@@ -51,9 +51,14 @@ object PetNeedsBalance {
     const val CUDDLE_HAPPINESS = 10.0
 
     // --- Limpieza (salud) --------------------------------------------------------------
+    // Lo que da un lavado completo. Con la ducha (mantener pulsado) se reparte en
+    // SHOWER_SECONDS segundos: cuanto más rato bajo el agua, más limpia.
     const val CLEAN_HYGIENE = 45.0
     const val CLEAN_PLUMAGE = 20.0
     const val CLEAN_BEAK = 15.0
+
+    /** Segundos de ducha que equivalen a un lavado completo. */
+    const val SHOWER_SECONDS = 2.0
 
     // --- Combate (por cada disparo) ------------------------------------------------------
     const val ENERGY_PER_SHOT = 1.0

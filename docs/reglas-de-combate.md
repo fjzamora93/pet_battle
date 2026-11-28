@@ -7,7 +7,7 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-11-25.
+Última actualización: 2026-11-28.
 
 Fuentes en el código:
 - Combate (modo defensa): `features/defense/domain/DefenseRules.kt` (`DefenseBalance`),
@@ -183,4 +183,4 @@ Cómo sube y baja cada necesidad fuera del combate está en
 5. *(Compartida)* La digestión solo sube comiendo bien (+8 por comida con hambre) y baja
    −5/h: sin comidas bien medidas tiende a bajar, y con ella la velocidad.
 6. *(Compartida)* Limpiar a menudo compensa de sobra lo que el combate ensucia y despeina
-   (0,5 por disparo frente a +45 / +20 por limpieza).
+   (0,5 por disparo frente a +45 / +20 por cada 2 s de ducha).

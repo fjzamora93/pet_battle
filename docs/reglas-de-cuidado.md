@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-11-25.
+Última actualización: 2026-11-28.
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -32,9 +32,9 @@ también mientras la app está cerrada).
 | Descanso (energía) | — | −4/h despierta | Dormir o la noche: de 0 a 100 en ~10 s | Combate: −1 por disparo | Velocidad: −0,5 % (a 0: la mitad) |
 | Diversión | — | −12/h (+50% por cada necesidad básica descuidada) | Interacción directa (mimos): +10 por toque | El tiempo | Confianza: −0,33 puntos |
 | Digestión | — | −5/h | Su comida con hambre: +8 | Comida ajena: −15 · comer sin hambre: −10 | Velocidad: −0,33 % |
-| Higiene | **Salud** | −8/h | Limpieza: +45 | Combate: −0,5 por disparo | Confianza: −0,33 puntos |
-| Plumaje | **Salud** | −3/h | Limpieza: +20 | Combate: −0,5 por disparo | Daño: −0,33 % |
-| Pico y garras | **Salud** | −6/h | Limpieza: +15 · combate: +0,5 por disparo | El tiempo | Daño: −0,33 % |
+| Higiene | **Salud** | −8/h | Ducha: +45 cada 2 s | Combate: −0,5 por disparo | Confianza: −0,33 puntos |
+| Plumaje | **Salud** | −3/h | Ducha: +20 cada 2 s | Combate: −0,5 por disparo | Daño: −0,33 % |
+| Pico y garras | **Salud** | −6/h | Ducha: +15 cada 2 s · combate: +0,5 por disparo | El tiempo | Daño: −0,33 % |
 | Social | **Ambientales** | No (se calcula) | Otra de su especie en el bioma: 100 · solo otras especies: 50 | Estar sola: 0 | Confianza: −0,33 puntos (sola: −33,3) |
 | Clima | **Ambientales** | No (se calcula) | — | — (siempre 100, pendiente de reglas) | Velocidad: −0,33 % |
 
@@ -62,9 +62,11 @@ Las **ambientales** no dependen de la interacción del jugador y no se guardan.
   - como solo van a por comida de su dieta, dejándola en el suelo nunca comen comida ajena;
     pero sí pueden **comer sin hambre**: dejar comida de más castiga la digestión de quien
     llegue antes.
-- **Limpiar**: con el agua en la mano se toca la mascota que se quiere limpiar (cualquiera del
-  bioma, no solo la seleccionada). Mejora a la vez higiene, plumaje y pico y garras; se puede si
-  a cualquiera de las tres le falta algo.
+- **Limpiar (ducha)**: con el agua en la mano se **mantiene pulsada** la mascota que se quiere
+  duchar (cualquiera del bioma, no solo la seleccionada). Mientras dura le caen gotas, se queda
+  quieta y se va limpiando: cada **2 s** de ducha equivalen a un lavado completo (higiene +45,
+  plumaje +20, pico y garras +15), repartido de forma continua. Al soltar se para. Mejora a la
+  vez las tres; se puede si a cualquiera de ellas le falta algo.
 - **Dormida** no come, no se limpia ni se deja mimar, y se despierta sola con el descanso
   lleno. De noche descansa pero sigue despierta (se puede interactuar).
 
@@ -207,4 +209,4 @@ fueron de noche), con un máximo de 7 días.
 7. *(Compartida)* La digestión solo sube comiendo bien (+8 por comida con hambre) y baja
    −5/h: sin comidas bien medidas tiende a bajar, y con ella la velocidad.
 8. *(Compartida)* Limpiar a menudo compensa de sobra lo que el combate ensucia y despeina
-   (0,5 por disparo frente a +45 / +20 por limpieza).
+   (0,5 por disparo frente a +45 / +20 por cada 2 s de ducha).

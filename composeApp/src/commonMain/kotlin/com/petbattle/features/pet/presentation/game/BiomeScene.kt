@@ -107,7 +107,8 @@ private const val DEPTH_GAP = 0.35
  * [walkStartInset] y [walkEndInset] dejan libre a cada lado el espacio que ocupen los botones.
  *
  * Con una herramienta en la mano ([handTool]) el cursor se convierte en ella y los toques
- * cambian: con agua, tocar una mascota la limpia ([onPetCleaned]); con comida, tocar el suelo
+ * cambian: con agua, **mantener pulsada** una mascota la ducha (le caen gotas y se va limpiando
+ * mientras dure, ver [onPetShowered]); con comida, tocar el suelo
  * la deja allí ([onFoodDropped]). La comida del suelo ([groundFood]) atrae a todas las
  * mascotas despiertas que la quieran ([wantsFood]): vuelan hasta ella, la primera en llegar la
  * picotea y avisa con [onFoodEaten], y las demás desisten.
@@ -125,7 +126,8 @@ fun BiomeScene(
     handTool: HandTool? = null,
     groundFood: List<GroundFood> = emptyList(),
     wantsFood: (PetEntity, Food) -> Boolean = { _, _ -> false },
-    onPetCleaned: (String) -> Unit = {},
+    /** Una mascota ha estado bajo la ducha: (id, segundos). Se avisa a ratos mientras dura. */
+    onPetShowered: (String, Double) -> Unit = { _, _ -> },
     onFoodDropped: (food: Food, x: Double, depth: Double) -> Unit = { _, _, _ -> },
     onFoodEaten: (foodId: Long, petId: String) -> Unit = { _, _ -> },
 ) {
@@ -151,7 +153,7 @@ fun BiomeScene(
     val currentTool by rememberUpdatedState(handTool)
     val currentFood by rememberUpdatedState(groundFood)
     val currentWants by rememberUpdatedState(wantsFood)
-    val onCleaned by rememberUpdatedState(onPetCleaned)
+    val onShowered by rememberUpdatedState(onPetShowered)
     val onDropped by rememberUpdatedState(onFoodDropped)
     val onEaten by rememberUpdatedState(onFoodEaten)
     val textMeasurer = rememberTextMeasurer()
@@ -165,6 +167,14 @@ fun BiomeScene(
                 last = now
                 val eaten = state.update(min(dt, 0.1), currentPets, currentPhase, currentFood, currentWants)
                 eaten.forEach { (foodId, petId) -> onEaten(foodId, petId) }
+                // Ducha: con el agua en la mano y pulsando sobre una mascota (que no sea un huevo).
+                val showered = if (currentTool == HandTool.Water && state.pointerPressed) {
+                    state.petAt(state.pointer, currentActive)
+                        ?.takeIf { id -> currentPets.firstOrNull { it.id == id }?.isEgg == false }
+                } else {
+                    null
+                }
+                state.shower(showered, min(dt, 0.1))?.let { (id, seconds) -> onShowered(id, seconds) }
                 frame++
             }
         }
@@ -181,6 +191,7 @@ fun BiomeScene(
                         val change = event.changes.firstOrNull() ?: continue
                         state.pointer = change.position
                         state.pointerIsTouch = change.type != PointerType.Mouse
+                        state.pointerPressed = change.pressed
                         // Con ratón se ve mientras esté sobre la escena; con el dedo, mientras toca.
                         state.pointerVisible = when {
                             event.type == PointerEventType.Exit -> false
@@ -193,12 +204,8 @@ fun BiomeScene(
             .pointerInput(state) {
                 detectTapGestures { pos ->
                     when (val tool = currentTool) {
-                        HandTool.Water -> {
-                            val id = state.petAt(pos, currentActive) ?: return@detectTapGestures
-                            if (currentPets.firstOrNull { it.id == id }?.isEgg != false) return@detectTapGestures
-                            state.onSplashed(id)
-                            onCleaned(id)
-                        }
+                        // La ducha va mientras se mantiene pulsado (ver el bucle de frames).
+                        HandTool.Water -> Unit
                         is HandTool.FoodItem -> {
                             val (x, depth) = state.groundSpotAt(pos)
                             onDropped(tool.food, x, depth)
@@ -446,6 +453,33 @@ private class BiomeSceneState {
     var pointer = Offset.Zero
     var pointerVisible = false
     var pointerIsTouch = false
+    var pointerPressed = false
+
+    // Ducha en curso: a quién y cuántos segundos van sin avisar.
+    private var showerId: String? = null
+    private var showerPending = 0.0
+
+    /**
+     * Un frame de ducha sobre [id] (null = nadie bajo el agua): le caen gotas sin parar y no
+     * echa a volar. Devuelve (id, segundos) cuando toca avisar: cada [SHOWER_REPORT_SECONDS] o
+     * al cambiar de mascota o soltar.
+     */
+    fun shower(id: String?, dt: Double): Pair<String, Double>? {
+        var report: Pair<String, Double>? = null
+        val previous = showerId
+        if (previous != null && previous != id && showerPending > 0) report = previous to showerPending
+        if (previous != id) showerPending = 0.0
+        showerId = id
+        val a = id?.let { actors[it] } ?: return report
+        if (a.splashT < 0) a.splashT = 0.0
+        a.restFor = max(a.restFor, 1.0) // quieta bajo el agua
+        showerPending += dt
+        if (showerPending >= SHOWER_REPORT_SECONDS) {
+            report = id to showerPending
+            showerPending = 0.0
+        }
+        return report
+    }
 
     /** Posición (x 0..1, profundidad 0..1) del suelo bajo el punto de pantalla [pos]. */
     fun groundSpotAt(pos: Offset): Pair<Double, Double> {
@@ -549,7 +583,8 @@ private class BiomeSceneState {
             a.hearts.forEach { it.age += dt }
             a.hearts.removeAll { it.age > HEART_LIFE }
             if (a.splashT >= 0) a.splashT += dt
-            if (a.splashT > SPLASH_DURATION) a.splashT = -1.0
+            // Bajo la ducha las gotas no paran: el ciclo vuelve a empezar.
+            if (a.splashT > SPLASH_DURATION) a.splashT = if (showerId == pet.id) a.splashT - SPLASH_DURATION else -1.0
         }
 
         // Cada mascota libre va a por la comida que quiera más cercana que nadie esté comiendo.
@@ -705,18 +740,14 @@ private class BiomeSceneState {
         if (!isResting(pet)) a.reactT = 0.0
     }
 
-    /** Le cae agua encima (al limpiarla). */
-    fun onSplashed(id: String) {
-        val a = actors[id] ?: return
-        a.splashT = 0.0
-        a.bounceT = 0.0
-    }
-
     companion object {
         const val SPEED = 0.16 // fracción de la zona de paseo por segundo
         const val BOUNCE_DURATION = 0.35
         const val HEART_LIFE = 0.9
         const val SPLASH_DURATION = 0.7
+
+        /** Cada cuánto se avisa de los segundos de ducha acumulados. */
+        const val SHOWER_REPORT_SECONDS = 0.25
         const val EAT_DURATION = 1.6 // segundos picoteando antes de acabarse la comida
 
         /** Segundos antes de llegar en que baja al ras del suelo (especies con aterrizaje). */

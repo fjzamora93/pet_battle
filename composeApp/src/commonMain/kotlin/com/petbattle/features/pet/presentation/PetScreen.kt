@@ -79,7 +79,8 @@ private val MenuButtonSize = 68.dp
  * - arriba en el centro, el nivel de la mascota seleccionada;
  * - arriba a la derecha, sus estados (desplegable, con scroll);
  * - abajo a la izquierda, la columna de acciones (comida y agua se llevan en la mano y se usan
- *   tocando la escena: el agua limpia a la mascota tocada y la comida se deja en el suelo);
+ *   sobre la escena: manteniendo pulsado con el agua se ducha a la mascota y la comida se
+ *   deja en el suelo tocándolo);
  * - abajo a la derecha, el botón del menú de juego (cajón con "Huevos" y "Biomas").
  *
  * El único lugar donde se encuentran el controlador y la escena.
@@ -176,9 +177,9 @@ fun PetScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -> 
             handTool = handTool,
             groundFood = groundFood,
             wantsFood = GameRules::wantsGroundFood,
-            onPetCleaned = { id ->
+            onPetShowered = { id, seconds ->
                 val target = current.byId(id) ?: return@BiomeScene
-                if (!controller.clean(id)) {
+                if (!controller.shower(id, seconds)) {
                     feedback = if (target.needs.isSleeping) "${target.name} está durmiendo" else "${target.name} no necesita un baño"
                 }
             },

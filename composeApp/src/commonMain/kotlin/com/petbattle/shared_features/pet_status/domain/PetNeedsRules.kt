@@ -117,6 +117,20 @@ object PetNeedsRules {
         beakAndClaws = clamp(pet.beakAndClaws + PetNeedsBalance.CLEAN_BEAK),
     )
 
+    /**
+     * Ducha de [seconds] segundos: limpia la parte proporcional de un lavado completo
+     * ([clean] equivale a PetNeedsBalance.SHOWER_SECONDS segundos).
+     */
+    fun shower(pet: PetNeedsEntity, seconds: Double): PetNeedsEntity {
+        if (!canClean(pet) || seconds <= 0) return pet
+        val k = seconds / PetNeedsBalance.SHOWER_SECONDS
+        return pet.copy(
+            hygiene = clamp(pet.hygiene + PetNeedsBalance.CLEAN_HYGIENE * k),
+            plumage = clamp(pet.plumage + PetNeedsBalance.CLEAN_PLUMAGE * k),
+            beakAndClaws = clamp(pet.beakAndClaws + PetNeedsBalance.CLEAN_BEAK * k),
+        )
+    }
+
     /** Tocar a la mascota (interacción directa): la forma de hacerla más feliz. */
     fun cuddle(pet: PetNeedsEntity) =
         if (pet.isSleeping) pet else pet.copy(happiness = clamp(pet.happiness + PetNeedsBalance.CUDDLE_HAPPINESS))

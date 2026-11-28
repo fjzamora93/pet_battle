@@ -99,14 +99,17 @@ class PetController(
 
     fun toggleSleep() = applyToActive(PetNeedsRules::toggleSleep, saveNow = true)
 
-    /** Limpia a la mascota [petId]; `false` si ahora no se puede (dormida o ya limpia). */
-    fun clean(petId: String): Boolean {
+    /**
+     * Ducha a la mascota [petId] durante [seconds] segundos (mientras se mantiene pulsada);
+     * `false` si ahora no se puede (dormida o ya limpia).
+     */
+    fun shower(petId: String, seconds: Double): Boolean {
         val gameState = _gameState.value ?: return false
         val now = clock.nowMillis()
         val current = advanceAll(gameState, now)
         val pet = current.byId(petId)?.takeIf { !it.isEgg } ?: return false
         if (!PetNeedsRules.canClean(pet.needs)) return false
-        set(GameRules.updateNeeds(current, petId, PetNeedsRules::clean))
+        set(GameRules.updateNeeds(current, petId) { PetNeedsRules.shower(it, seconds) })
         return true
     }
     fun cuddle() = applyToActive(PetNeedsRules::cuddle)

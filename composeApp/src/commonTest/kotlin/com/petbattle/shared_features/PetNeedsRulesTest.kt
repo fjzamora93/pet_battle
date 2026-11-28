@@ -71,4 +71,17 @@ class PetNeedsRulesTest {
         assertEquals(79.0, PetNeedsRules.spendEnergy(needs(), 1.0).energy)
         assertEquals(0.0, PetNeedsRules.spendEnergy(needs(stats = 0.5), 1.0).energy)
     }
+
+    @Test fun showerCleansInProportionToTheTimeUnderWater() {
+        val dirty = needs(stats = 20.0).copy(plumage = 20.0, beakAndClaws = 20.0)
+        // Medio lavado: la mitad de lo que da un lavado completo.
+        val half = PetNeedsRules.shower(dirty, PetNeedsBalance.SHOWER_SECONDS / 2)
+        assertEquals(20.0 + PetNeedsBalance.CLEAN_HYGIENE / 2, half.hygiene, 1e-9)
+        assertEquals(20.0 + PetNeedsBalance.CLEAN_PLUMAGE / 2, half.plumage, 1e-9)
+        // Un lavado completo es lo mismo que limpiar de golpe.
+        assertEquals(PetNeedsRules.clean(dirty), PetNeedsRules.shower(dirty, PetNeedsBalance.SHOWER_SECONDS))
+        // Dormida no se ducha.
+        val asleep = dirty.copy(isSleeping = true)
+        assertEquals(asleep, PetNeedsRules.shower(asleep, 1.0))
+    }
 }
