@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.petbattle.core.ui.drawSpriteFrame
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
+import com.petbattle.shared_features.pet_species.presentation.BirdAnimation
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
 import com.petbattle.shared_features.pet_status.domain.PetNeedsBalance
 import com.petbattle.features.defense.domain.DefenseBalance
@@ -36,6 +37,11 @@ class DefenseSprites(
     val enemies: Map<EnemyKind, ImageBitmap>,
     val skills: Map<PetElement, ImageBitmap>,
     val pets: Map<PetSpecies, ImageBitmap>,
+    /**
+     * Hojas de partícula propias de las habilidades de combate, por id. Con una habilidad
+     * equipada, su proyectil y su impacto se dibujan con su hoja; si no, con la de su elemento.
+     */
+    val skillSheets: Map<String, ImageBitmap> = emptyMap(),
 )
 
 /**
@@ -96,13 +102,20 @@ class EnemySheet(
     }
 }
 
-/** Disposición de `skill_<element>.png`: 4x3 frames de 32x32. */
+/**
+ * Disposición de `skill_<element>.png` (4x3 frames de 32x32) y de `skill_<id>.png` (4x2): siempre
+ * 4 columnas, pero el tamaño del frame puede variar (las hojas hechas con Forge van a 64 px).
+ */
 object SkillSheet {
     const val FRAME = 32
+    const val COLUMNS = 4
     const val PROJECTILE_ROW = 0
     const val IMPACT_ROW = 1
     const val STATUS_ROW = 2
     const val SIZE = FRAME * 2f
+
+    /** Lado del frame de una hoja, deducido de su ancho. */
+    fun frameOf(image: ImageBitmap) = image.width / COLUMNS
 }
 
 /** Dibuja texto en píxeles de mapa, cacheando los layouts (las etiquetas rara vez cambian). */
@@ -158,19 +171,20 @@ fun DrawScope.drawDefense(game: DefenseGame, sprites: DefenseSprites, text: Text
     drawables.forEach { it.second() }
 
     for (p in game.projectiles) {
-        val image = sprites.skills.getValue(p.element)
+        val image = sprites.skillSheets[p.skill.id] ?: sprites.skills.getValue(p.element)
         val col = floor(p.age / 0.07).toInt() % 4
         rotate(Math_toDegrees(p.angle), pivot = p.position) {
             drawSpriteFrame(
-                image, SkillSheet.FRAME, col, SkillSheet.PROJECTILE_ROW,
+                image, SkillSheet.frameOf(image), col, SkillSheet.PROJECTILE_ROW,
                 p.position - Offset(SkillSheet.SIZE / 2, SkillSheet.SIZE / 2), SkillSheet.SIZE,
             )
         }
     }
     for (fx in game.effects) {
         if (fx.kind != AnimEffect.Kind.SkillImpact) continue
+        val image = fx.skillId?.let { sprites.skillSheets[it] } ?: sprites.skills.getValue(fx.element!!)
         drawSpriteFrame(
-            sprites.skills.getValue(fx.element!!), SkillSheet.FRAME, fx.frame, SkillSheet.IMPACT_ROW,
+            image, SkillSheet.frameOf(image), fx.frame, SkillSheet.IMPACT_ROW,
             fx.position - Offset(SkillSheet.SIZE / 2, SkillSheet.SIZE / 2), SkillSheet.SIZE,
         )
     }
@@ -205,9 +219,9 @@ private fun DrawScope.drawHandPet(game: DefenseGame, sprites: DefenseSprites) {
     val foot = if (ok) Color(0xFF7CFF6B) else Color(0xFFE53935)
     drawCircle(foot.copy(alpha = 0.45f), DefenseBalance.PET_FOOTPRINT_RADIUS.toFloat(), at)
     drawCircle(foot, DefenseBalance.PET_FOOTPRINT_RADIUS.toFloat(), at, style = Stroke(3f))
-    val col = BirdSheet.loopFrame(BirdSheet.IDLE_ROW, pet.species, game.time)
+    val (col, row) = BirdAnimation.Idle.let { it.cell(it.loopFrame(game.time)) }
     drawSpriteFrame(
-        sprites.pets.getValue(pet.species), BirdSheet.FRAME_SIZE, col, BirdSheet.IDLE_ROW,
+        sprites.pets.getValue(pet.species), BirdSheet.FRAME_SIZE, col, row,
         Offset(feet.x - size / 2, feet.y - size), size, alpha = if (ok) 0.85f else 0.5f,
         filterQuality = BirdSheet.FILTER,
     )
@@ -229,12 +243,12 @@ private fun DrawScope.drawDefender(d: Defender, game: DefenseGame, sprites: Defe
     // Efecto de aparición + aplastamiento al disparar.
     val pop = if (d.age < 0.3) 1 + 0.15f * sin(d.age / 0.3 * kotlin.math.PI).toFloat() else 1f
     val squash = if (d.shotAge < 0.16) sin(d.shotAge / 0.16 * kotlin.math.PI).toFloat() else 0f
-    val col = BirdSheet.loopFrame(BirdSheet.IDLE_ROW, d.pet.species, game.time)
+    val (col, row) = BirdAnimation.Idle.let { it.cell(it.loopFrame(game.time)) }
     // Recogida para recolocarla: semitransparente.
     val alpha = if (game.editingId == d.pet.id) 0.45f else 1f
     scale(pop * (1 + 0.08f * squash), pop * (1 - 0.08f * squash), pivot = feet) {
         drawSpriteFrame(
-            sprites.pets.getValue(d.pet.species), BirdSheet.FRAME_SIZE, col, BirdSheet.IDLE_ROW,
+            sprites.pets.getValue(d.pet.species), BirdSheet.FRAME_SIZE, col, row,
             Offset(feet.x - size / 2, feet.y - size), size, flipX = d.facingRight,
             alpha = alpha, filterQuality = BirdSheet.FILTER,
         )

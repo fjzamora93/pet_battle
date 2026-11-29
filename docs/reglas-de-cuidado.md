@@ -182,9 +182,9 @@ ve (con sus estrellas) en su ficha. **De momento no tiene efecto en el juego.**
 
 Además del **bioma** (todas las mascotas del bioma a la vez) hay un **modo cuidado**, al
 estilo tamagotchi: la mascota seleccionada sola, más grande, sobre una ampliación del fondo
-de su bioma (×1,8; ×2,2 en el reloj). Se dibuja **siempre con el mismo pájaro** (el pájaro azul
-de `pet_care_bird_1.png`, a tamaño de adulto), sea cual sea su especie; sus necesidades y stats
-siguen siendo los de la mascota.
+de su bioma (×1,8; ×2,2 en el reloj). Como en el resto del juego, se dibuja con el **pájaro de
+referencia** (`pet_reference.png`, ver `docs/sprites-de-pajaros.md`), sea cual sea su especie;
+sus necesidades y stats siguen siendo los de la mascota.
 
 - **Cómo se entra**: desde el bioma, con el botón "Cuidar" (encima del menú de juego, solo si
   hay una mascota seleccionada). En la app de **reloj** es la pantalla de entrada y la única.

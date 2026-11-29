@@ -1,0 +1,634 @@
+{
+  "_comentario": "Borrador de alturas (polígonos en unidades de habitación, 16 x 9). Cada habitación: nivel de fondo y polígonos que se pintan en orden encima. Nivel = dígito de altura (altura = nivel x 0,5 unidades). Sirve solo para generar la primera versión de las imágenes de alturas con `build_heights.py draft`; después se retocan las imágenes.",
+  "map_forest_1_1": {
+    "base": 2,
+    "polygons": [
+      {
+        "level": 4,
+        "name": "arriba: rocas y meseta tras las escaleras",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            16,
+            0
+          ],
+          [
+            16,
+            2.6
+          ],
+          [
+            14.3,
+            2.6
+          ],
+          [
+            13.3,
+            2.0
+          ],
+          [
+            12.6,
+            1.2
+          ],
+          [
+            0,
+            1.2
+          ]
+        ]
+      },
+      {
+        "level": 3,
+        "name": "escaleras",
+        "points": [
+          [
+            12.6,
+            0.5
+          ],
+          [
+            13.9,
+            0.5
+          ],
+          [
+            14.1,
+            2.0
+          ],
+          [
+            12.9,
+            2.0
+          ]
+        ]
+      },
+      {
+        "level": 0,
+        "name": "barranco con agua",
+        "points": [
+          [
+            11.7,
+            4.6
+          ],
+          [
+            13.9,
+            4.5
+          ],
+          [
+            13.9,
+            6.7
+          ],
+          [
+            12.7,
+            6.7
+          ],
+          [
+            11.7,
+            5.9
+          ]
+        ]
+      },
+      {
+        "level": 0,
+        "name": "acantilados de la derecha",
+        "points": [
+          [
+            13.9,
+            5.6
+          ],
+          [
+            16,
+            5.4
+          ],
+          [
+            16,
+            9
+          ],
+          [
+            13,
+            9
+          ],
+          [
+            13,
+            6.8
+          ],
+          [
+            13.9,
+            6.7
+          ]
+        ]
+      },
+      {
+        "level": 0,
+        "name": "acantilados de abajo",
+        "points": [
+          [
+            6.3,
+            7.1
+          ],
+          [
+            13.1,
+            6.9
+          ],
+          [
+            13.1,
+            9
+          ],
+          [
+            6.3,
+            9
+          ]
+        ]
+      }
+    ]
+  },
+  "map_forest_1_0": {
+    "base": 2,
+    "polygons": [
+      {
+        "level": 6,
+        "name": "meseta de las ruinas y el estanque",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            16,
+            0
+          ],
+          [
+            16,
+            5.6
+          ],
+          [
+            14.0,
+            5.8
+          ],
+          [
+            12.8,
+            5.6
+          ],
+          [
+            11.0,
+            4.6
+          ],
+          [
+            4.2,
+            4.3
+          ],
+          [
+            4.0,
+            3.0
+          ],
+          [
+            0,
+            3.0
+          ]
+        ]
+      },
+      {
+        "level": 4,
+        "name": "escaleras",
+        "points": [
+          [
+            12.0,
+            5.5
+          ],
+          [
+            13.5,
+            5.6
+          ],
+          [
+            13.4,
+            7.2
+          ],
+          [
+            12.0,
+            7.0
+          ]
+        ]
+      }
+    ]
+  },
+  "map_forest_2_1": {
+    "base": 2,
+    "polygons": [
+      {
+        "level": 4,
+        "name": "meseta tras las escaleras",
+        "points": [
+          [
+            2.6,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            5,
+            0.9
+          ],
+          [
+            2.6,
+            0.9
+          ]
+        ]
+      },
+      {
+        "level": 3,
+        "name": "escaleras",
+        "points": [
+          [
+            3,
+            0.4
+          ],
+          [
+            4.4,
+            0.4
+          ],
+          [
+            4.4,
+            1.9
+          ],
+          [
+            3,
+            1.9
+          ]
+        ]
+      },
+      {
+        "level": 0,
+        "name": "río (cauce principal, bajo el puente de piedra)",
+        "points": [
+          [
+            6.0,
+            3.0
+          ],
+          [
+            7.4,
+            2.6
+          ],
+          [
+            8.3,
+            2.6
+          ],
+          [
+            8.6,
+            1.8
+          ],
+          [
+            12,
+            1.6
+          ],
+          [
+            12.2,
+            0.8
+          ],
+          [
+            13.2,
+            0
+          ],
+          [
+            14.6,
+            0
+          ],
+          [
+            14.0,
+            1.2
+          ],
+          [
+            12.4,
+            2.0
+          ],
+          [
+            11.8,
+            4.4
+          ],
+          [
+            12.6,
+            5.8
+          ],
+          [
+            13.4,
+            6.6
+          ],
+          [
+            12.6,
+            7.1
+          ],
+          [
+            9,
+            7.1
+          ],
+          [
+            7.6,
+            6.4
+          ],
+          [
+            7.3,
+            5.0
+          ],
+          [
+            7.0,
+            4.6
+          ],
+          [
+            6.0,
+            4.0
+          ]
+        ]
+      },
+      {
+        "level": 0,
+        "name": "río (brazo de la cascada y bajo el puente de madera)",
+        "points": [
+          [
+            2.0,
+            4.5
+          ],
+          [
+            5.6,
+            3.4
+          ],
+          [
+            6.0,
+            4.0
+          ],
+          [
+            5.0,
+            4.6
+          ],
+          [
+            3.8,
+            4.6
+          ],
+          [
+            3.8,
+            5.6
+          ],
+          [
+            2.0,
+            5.6
+          ]
+        ]
+      },
+      {
+        "level": 0,
+        "name": "acantilados de abajo a la izquierda",
+        "points": [
+          [
+            0,
+            7.0
+          ],
+          [
+            3.7,
+            7.0
+          ],
+          [
+            3.7,
+            9
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      },
+      {
+        "level": 0,
+        "name": "acantilados del centro",
+        "points": [
+          [
+            3.7,
+            5.6
+          ],
+          [
+            7.6,
+            5.8
+          ],
+          [
+            7.6,
+            9
+          ],
+          [
+            3.7,
+            9
+          ]
+        ]
+      },
+      {
+        "level": 0,
+        "name": "río bajo los árboles",
+        "points": [
+          [
+            7.6,
+            7.1
+          ],
+          [
+            12.6,
+            7.1
+          ],
+          [
+            12.6,
+            9
+          ],
+          [
+            7.6,
+            9
+          ]
+        ]
+      },
+      {
+        "level": 3,
+        "name": "puente de piedra",
+        "points": [
+          [
+            8.3,
+            1.5
+          ],
+          [
+            12.1,
+            1.4
+          ],
+          [
+            12.1,
+            2.4
+          ],
+          [
+            8.3,
+            2.5
+          ]
+        ]
+      },
+      {
+        "level": 2,
+        "name": "puente de madera",
+        "points": [
+          [
+            2.5,
+            3.6
+          ],
+          [
+            4.8,
+            3.9
+          ],
+          [
+            4.8,
+            4.8
+          ],
+          [
+            2.5,
+            4.5
+          ]
+        ]
+      }
+    ]
+  },
+  "map_forest_1_2": {
+    "base": 0,
+    "polygons": [
+      {
+        "level": 2,
+        "name": "lo alto de los acantilados de arriba",
+        "points": [
+          [
+            4.0,
+            0
+          ],
+          [
+            12.6,
+            0
+          ],
+          [
+            12.6,
+            1.0
+          ],
+          [
+            4.0,
+            1.0
+          ]
+        ]
+      },
+      {
+        "level": 1,
+        "name": "camino que baja",
+        "points": [
+          [
+            4.6,
+            0
+          ],
+          [
+            6.2,
+            0
+          ],
+          [
+            6.2,
+            1.5
+          ],
+          [
+            4.6,
+            1.5
+          ]
+        ]
+      }
+    ]
+  },
+  "map_forest_0_1": {
+    "base": 2,
+    "polygons": [
+      {
+        "level": 4,
+        "name": "arriba: rocas y árboles",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            16,
+            0
+          ],
+          [
+            16,
+            1.2
+          ],
+          [
+            8.2,
+            1.3
+          ],
+          [
+            7.2,
+            2.3
+          ],
+          [
+            5.0,
+            1.9
+          ],
+          [
+            0,
+            1.9
+          ]
+        ]
+      },
+      {
+        "level": 3,
+        "name": "escaleras",
+        "points": [
+          [
+            6.8,
+            1.2
+          ],
+          [
+            8.1,
+            1.2
+          ],
+          [
+            8.1,
+            2.4
+          ],
+          [
+            6.8,
+            2.4
+          ]
+        ]
+      },
+      {
+        "level": 0,
+        "name": "acantilados de abajo",
+        "points": [
+          [
+            0,
+            6.4
+          ],
+          [
+            2.3,
+            6.0
+          ],
+          [
+            4.1,
+            6.3
+          ],
+          [
+            8.6,
+            6.6
+          ],
+          [
+            9.0,
+            7.2
+          ],
+          [
+            16,
+            7.0
+          ],
+          [
+            16,
+            9
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      }
+    ]
+  }
+}

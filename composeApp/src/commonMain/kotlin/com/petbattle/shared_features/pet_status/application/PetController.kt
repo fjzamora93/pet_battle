@@ -180,6 +180,12 @@ class PetController(
         set(GameRules.petFired(gameState, petId))
     }
 
+    /** Equipa la habilidad de combate [skillId] a la mascota [petId] (ver GameRules.equipSkill). */
+    fun equipSkill(petId: String, skillId: String) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.equipSkill(gameState, petId, skillId), saveNow = true)
+    }
+
     /** La mascota [petId] descansa en la reserva del combate (ver GameRules.restInBattle). */
     fun restInBattle(petId: String, amount: Double, cap: Double) {
         val gameState = _gameState.value ?: return

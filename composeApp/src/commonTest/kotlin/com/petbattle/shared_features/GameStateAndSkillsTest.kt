@@ -22,6 +22,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.PetType
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.entities.BurnEffect
@@ -107,6 +108,31 @@ class GameStateAndSkillsTest {
         // Por encima del tope no recupera (ni baja).
         val full = GameRules.updateNeeds(r, "Una-id") { it.copy(energy = 90.0) }
         assertEquals(90.0, GameRules.restInBattle(full, "Una-id", 10.0, cap = 80.0).byId("Una-id")!!.needs.energy)
+    }
+
+    @Test fun combatSkillGridIsFourElementsByFourRanges() {
+        val grid = PetSkillsCatalog.combatGrid
+        assertEquals(listOf(PetElement.fire, PetElement.air, PetElement.water, PetElement.earth), grid.map { it.first().element })
+        for (row in grid) {
+            assertEquals(SkillRange.entries.toList(), row.map { it.range })
+            assertTrue(row.all { it.element == row.first().element })
+        }
+        assertEquals(16, PetSkillsCatalog.combatSkills.map { it.id }.toSet().size)
+    }
+
+    @Test fun petsOnlyEquipSkillsOfTheirElementAndAttackWithThem() {
+        val r = withAdult(inWoodland, PetSpecies.cardinal, "Fuego")
+        val pet = r.active!!
+        val element = pet.progression.element
+        val own = PetSkillsCatalog.combatSkills.first { it.element == element && it.range == SkillRange.long }
+        val other = PetSkillsCatalog.combatSkills.first { it.element != element }
+        // Sin equipar: ataca con la básica de su elemento.
+        assertEquals(PetSkillsCatalog.byElement.getValue(element).first(), PetSkillsCatalog.basicAttackFor(pet.progression))
+        val equipped = GameRules.equipSkill(r, pet.id, own.id)
+        assertEquals(own.id, equipped.byId(pet.id)!!.progression.equippedSkillId)
+        assertEquals(own, PetSkillsCatalog.basicAttackFor(equipped.byId(pet.id)!!.progression))
+        // Las de otro elemento no se equipan.
+        assertEquals(equipped, GameRules.equipSkill(equipped, pet.id, other.id))
     }
 
     @Test fun everySpeciesHasDietAndEveryFoodHasSpecies() {

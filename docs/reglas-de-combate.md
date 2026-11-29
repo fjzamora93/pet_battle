@@ -137,6 +137,16 @@ alcance). Su botón **i** explica cómo se calcula cada stat.
 
 Las tablas de habilidades por tipo y por especie+tipo existen pero están vacías.
 
+### Habilidades equipables
+Cada mascota puede equipar como **habilidad principal** una de las 16 habilidades de combate
+de la cuadrícula (4 elementos × 4 alcances; catálogo y diseño en
+[habilidades.md](habilidades.md)), desde el botón de las dos espadas del modo cuidado.
+- Solo se equipan las de **su mismo elemento**; las demás se ven deshabilitadas.
+- La equipada se guarda en la partida.
+- **Provisional:** con una habilidad equipada, su **partícula** sustituye a la del elemento (el
+  proyectil y el impacto se dibujan con su propia hoja), pero el efecto es el básico de su
+  elemento (la tabla de arriba). La lógica propia de cada habilidad está pendiente.
+
 ## 4. Cuidados y combate (compartido con reglas-de-cuidado.md)
 
 **Cómo afectan los cuidados al combate:**

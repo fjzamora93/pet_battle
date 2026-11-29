@@ -19,6 +19,11 @@ data class PetProgressionEntity(
     val level: Int = 0,
     /** Experiencia acumulada hacia el siguiente nivel (se reinicia al subir de nivel). */
     val xp: Int = 0,
+    /**
+     * Habilidad de combate equipada como principal (id de PetSkillsCatalog.combatSkills), o
+     * null para atacar con la básica de su elemento.
+     */
+    val equippedSkillId: String? = null,
 ) {
     companion object {
     /** Nivel 0 con los rasgos naturales de [species]. */

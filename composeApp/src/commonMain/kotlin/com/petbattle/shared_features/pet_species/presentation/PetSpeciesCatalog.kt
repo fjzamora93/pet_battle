@@ -2,61 +2,40 @@ package com.petbattle.shared_features.pet_species.presentation
 
 import androidx.compose.ui.graphics.FilterQuality
 import com.petbattle.resources.Res
-import com.petbattle.resources.pet_bee_eater
-import com.petbattle.resources.pet_blue_jay
-import com.petbattle.resources.pet_care_bird_1
-import com.petbattle.resources.pet_cardinal
-import com.petbattle.resources.pet_cedar_waxwing
-import com.petbattle.resources.pet_chucao
-import com.petbattle.resources.pet_chickadee
-import com.petbattle.resources.pet_crow
-import com.petbattle.resources.pet_house_finch
-import com.petbattle.resources.pet_hummingbird
-import com.petbattle.resources.pet_kestrel
-import com.petbattle.resources.pet_magpie
-import com.petbattle.resources.pet_red_robin
-import com.petbattle.resources.pet_vanilla_chick
-import com.petbattle.resources.pet_white_dove
-import com.petbattle.resources.pet_wood_thrush
+import com.petbattle.resources.pet_reference
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import org.jetbrains.compose.resources.DrawableResource
 import kotlin.math.floor
 import kotlin.math.min
 
 /**
- * Cómo está organizada una hoja de pájaro: cuántas columnas tiene, cuántos frames hay en cada
- * animación y si trae despegue y aterrizaje. Las filas son siempre las mismas (ver [BirdSheet]).
+ * La hoja del pájaro de referencia (`pet_reference.png`): de momento **todas las mascotas se
+ * dibujan con este mismo modelo**, sea cual sea su especie (la especie sigue contando para las
+ * reglas: dieta, bioma, combate...). Se monta con tools/bird_sprites/reference_sheet_chroma.py (ver
+ * docs/sprites-de-pajaros.md).
+ *
+ * Rejilla de casillas de [FRAME_SIZE] px: 8 filas, una por vista o acción, de 3 a 11 frames
+ * (las casillas sobrantes a la derecha quedan vacías). En todas las casillas lo más bajo del
+ * pájaro queda a la misma altura, cerca del borde de abajo. De perfil, **mira a la izquierda**
+ * (el juego lo refleja para mirar a la derecha). La hoja no trae vistas en diagonal: en
+ * diagonal se usa la de perfil.
+ *
+ * | Fila | Vista | Contenido |
+ * |---|---|---|
+ * | 0 | Perfil | Volando: ciclo de aleteo de 8 frames (alas arriba en 0 y 4, abajo en 2 y 6) |
+ * | 1 | Perfil | De pie, en reposo (0-7) |
+ * | 2 | Perfil | Andando a saltitos (0-8) |
+ * | 3 | De frente | Reposo (0-2, 5, 7, 9, 10), alas abiertas (3) y a medias (4), ojos cerrados (6), alas abiertas con los ojos cerrados, contento (8) |
+ * | 4 | De espaldas | Reposo (0-1, 5-6, 9-10), alas abiertas (3, 8) y a medias (2, 4, 7) |
+ * | 5 | Durmiendo | Tumbado de perfil (0, 1, 6), sentado de frente con los ojos cerrados (2), acurrucado (3, 4), tumbado de espaldas (5, 7) |
+ * | 6 | De frente, patas recogidas | Volando: los frames 3, 4 y 0 de la fila 3 con las patas recogidas |
+ * | 7 | De espaldas, patas recogidas | Volando: los frames 3, 4, 0 y 2 de la fila 4 con las patas recogidas |
  */
-enum class BirdLayout {
-    /** Rejilla de 8 columnas: 8 frames de vuelo, 6 de reposo y de andar, 4 en el resto. */
-    classic,
-
-    /** Hoja ampliada del arrendajo: 16 columnas, con despegue y aterrizaje. */
-    extended,
-
-    /**
-     * El pájaro del modo cuidado ([CareBird]): 8 frames de vuelo, 6 de reposo, 8 de saltar, 6 de
-     * reacción al mimo (estira las alas), 3 de descansar sentado y 5 de dormir.
-     */
-    care,
-}
-
-/** Disposición de la hoja de cada especie. */
-val PetSpecies.layout: BirdLayout get() = if (this == PetSpecies.blueJay) BirdLayout.extended else BirdLayout.classic
-
-/**
- * El pájaro que se ve siempre en el modo cuidado, sea cual sea la especie de la mascota. Se monta
- * con tools/bird_sprites/care_sheet.py (ver docs/sprites-de-pajaros.md).
- */
-object CareBird {
-    val sheet: DrawableResource = Res.drawable.pet_care_bird_1
-    val layout = BirdLayout.care
-}
-
-/** Disposición común a todos los spritesheets de pájaros: una animación por fila, frames de 256x256. */
 object BirdSheet {
-    /** Lado de un frame en píxeles de la hoja (sprites de alta resolución). */
-    const val FRAME_SIZE = 256
+    val sheet: DrawableResource = Res.drawable.pet_reference
+
+    /** Lado de una casilla en píxeles de la hoja (la fuente de Meshy sin escalar, ver docs). */
+    const val FRAME_SIZE = 176
 
     /**
      * Rejilla lógica de diseño de un frame: las coordenadas de detalles superpuestos (p. ej.
@@ -66,128 +45,90 @@ object BirdSheet {
 
     /** Los sprites de pájaro se escalan con suavizado (no son pixel art de texel grande). */
     val FILTER = FilterQuality.Medium
-
-    /**
-     * Rejilla de la hoja: 8 columnas x 6 filas, una animación por fila (cada una con su número
-     * de frames, ver [frames]). Una especie con más frames (más fluida) tiene la hoja más ancha.
-     * Las hojas se montan con tools/bird_sprites/build_grid.py.
-     */
-    const val COLUMNS = 8
-
-    /** Índice de fila de cada animación en la hoja. */
-    const val FLY_ROW = 0 // volar (8 frames)
-    const val IDLE_ROW = 1 // reposo de pie (6)
-    const val HOP_ROW = 2 // andar / saltar (6)
-    const val LOOK_UP_ROW = 3 // mirar arriba: su reacción al tocarla (4)
-    const val REST_ROW = 4 // descansar despierta, de noche (4)
-    const val SLEEP_ROW = 5 // dormir (4)
-
-    /** Filas normales (una por animación); detrás pueden ir las transiciones. */
-    const val ROWS = 6
-
-    /**
-     * Transiciones entre estar posado y volar (solo algunas especies, ver [hasTransitions]).
-     * Son animaciones largas: cada una ocupa varias filas seguidas detrás de las normales (ver
-     * [cell]). Se identifican como las filas normales, con estos números.
-     */
-    const val TAKEOFF = 6 // despegar: de pie -> agacharse, abrir alas -> en el aire
-    const val LANDING = 7 // aterrizar: en el aire -> posar las patas -> de pie
-
-    /** Frame del despegue en que el pájaro deja el suelo: desde ahí ya se desplaza. */
-    const val LIFTOFF_FRAME = 16
-
-    // Cada función tiene dos versiones: por disposición de hoja ([BirdLayout]) y, por comodidad,
-    // por especie (con la disposición de su hoja).
-
-    /** Si la hoja tiene despegue y aterrizaje propios (si no, despega y se posa sin más). */
-    fun hasTransitions(layout: BirdLayout) = layout == BirdLayout.extended
-    fun hasTransitions(species: PetSpecies) = hasTransitions(species.layout)
-
-    /** Columnas de la hoja. */
-    fun columns(layout: BirdLayout) = if (layout == BirdLayout.extended) 16 else COLUMNS
-    fun columns(species: PetSpecies) = columns(species.layout)
-
-    /** Número de frames de la animación [row] (fila normal o transición). */
-    fun frames(row: Int, layout: BirdLayout): Int = when (layout) {
-        // Hoja ampliada (tools/bird_sprites/arrendajo): 12 frames de vuelo, 16 en las demás
-        // filas y 31 en cada transición.
-        BirdLayout.extended -> when (row) {
-            FLY_ROW -> 12
-            TAKEOFF, LANDING -> 31
-            else -> 16
-        }
-        // Pájaro del modo cuidado (tools/bird_sprites/care_sheet.py).
-        BirdLayout.care -> when (row) {
-            FLY_ROW, HOP_ROW -> 8
-            IDLE_ROW, LOOK_UP_ROW -> 6
-            REST_ROW -> 3
-            SLEEP_ROW -> 5
-            else -> 0
-        }
-        BirdLayout.classic -> when (row) {
-            FLY_ROW -> 8
-            IDLE_ROW, HOP_ROW -> 6
-            TAKEOFF, LANDING -> 0
-            else -> 4
-        }
-    }
-    fun frames(row: Int, species: PetSpecies): Int = frames(row, species.layout)
-
-    /**
-     * Casilla (columna, fila) de la hoja del frame [frame] de la animación [row]: en las filas
-     * normales, (frame, row); las transiciones siguen en la fila de abajo al llegar al final.
-     */
-    fun cell(row: Int, frame: Int, layout: BirdLayout): Pair<Int, Int> {
-        if (row < ROWS) return frame to row
-        val cols = columns(layout)
-        var base = ROWS
-        for (r in TAKEOFF until row) base += (frames(r, layout) + cols - 1) / cols
-        return frame % cols to base + frame / cols
-    }
-    fun cell(row: Int, frame: Int, species: PetSpecies) = cell(row, frame, species.layout)
-
-    /**
-     * Segundos que dura un ciclo de la animación de la fila [row]. En bucle es igual para todas
-     * las especies: con más frames, cada uno dura menos y el movimiento es más fluido. Mirar
-     * arriba (la reacción al tocarla, de una sola vez) dura más en el arrendajo, cuya animación
-     * sube la cabeza y la vuelve a bajar, y en el pájaro del modo cuidado, que estira las alas;
-     * las demás acaban mirando arriba.
-     */
-    fun cycleSeconds(row: Int, layout: BirdLayout): Double = when (row) {
-        FLY_ROW -> 0.48
-        IDLE_ROW, HOP_ROW -> 1.8
-        LOOK_UP_ROW -> when (layout) {
-            BirdLayout.extended -> 1.2
-            BirdLayout.care -> 0.9
-            BirdLayout.classic -> 0.4
-        }
-        REST_ROW -> 2.8
-        TAKEOFF, LANDING -> 1.2
-        else -> 3.6 // dormir
-    }
-    fun cycleSeconds(row: Int, species: PetSpecies) = cycleSeconds(row, species.layout)
-
-    /** Segundos desde que empieza a despegar hasta que deja el suelo ([LIFTOFF_FRAME]). */
-    fun liftoffSeconds(layout: BirdLayout) =
-        cycleSeconds(TAKEOFF, layout) * LIFTOFF_FRAME / frames(TAKEOFF, layout).coerceAtLeast(1)
-    fun liftoffSeconds(species: PetSpecies) = liftoffSeconds(species.layout)
-
-    /** Frame de la animación en bucle de la fila [row] en el instante [time] (s). */
-    fun loopFrame(row: Int, layout: BirdLayout, time: Double): Int {
-        val n = frames(row, layout)
-        return floor(time / cycleSeconds(row, layout) * n).toInt().mod(n)
-    }
-    fun loopFrame(row: Int, species: PetSpecies, time: Double) = loopFrame(row, species.layout, time)
-
-    /** Frame de una animación de una sola vez (mirar arriba) tras [elapsed] s: se queda en el último. */
-    fun onceFrame(row: Int, layout: BirdLayout, elapsed: Double): Int {
-        val n = frames(row, layout)
-        return min(n - 1, floor(elapsed / cycleSeconds(row, layout) * n).toInt()).coerceAtLeast(0)
-    }
-    fun onceFrame(row: Int, species: PetSpecies, elapsed: Double) = onceFrame(row, species.layout, elapsed)
 }
 
-/** Datos de presentación de cada especie: nombre visible y spritesheet. */
+/**
+ * Las animaciones del pájaro de referencia: qué casillas de [BirdSheet] (fila [row], columnas
+ * [columns] en orden; pueden repetirse para ir y volver), cuántos segundos dura cada ciclo y
+ * hacia qué lado mira el dibujo ([facesRight]: true a la derecha, false a la izquierda, null
+ * de frente o de espaldas). Para mirar al otro lado se refleja ([flipFor]).
+ */
+enum class BirdAnimation(
+    val row: Int,
+    val columns: List<Int>,
+    val cycleSeconds: Double,
+    val facesRight: Boolean? = null,
+) {
+    /**
+     * De pie, de frente, despierta: un frame fijo. En la fuente todos los frames de pie mueven
+     * las patas, y quieta en el suelo no debe moverlas (el juego ya le añade la respiración).
+     */
+    Idle(3, listOf(1), 3.2),
+
+    /**
+     * Volando hacia la cámara (hacia abajo en la exploración): alas abiertas, a medias y abajo,
+     * con las patas recogidas (fila 6), como de perfil.
+     */
+    FlyFront(6, listOf(0, 1, 2, 1), 0.4),
+
+    /** Volando de espaldas (hacia arriba en la exploración), con las patas recogidas (fila 7). */
+    FlyBack(7, listOf(0, 1, 2, 3), 0.4),
+
+    /** Volando de perfil hacia la izquierda. */
+    FlyLeft(0, (0..7).toList(), 0.5, facesRight = false),
+
+    /** Volando de perfil hacia la derecha (la misma fila, reflejada). */
+    FlyRight(0, (0..7).toList(), 0.5, facesRight = false),
+
+    /** Volando en diagonal hacia abajo-izquierda: la hoja no tiene ¾, se usa el perfil. */
+    FlyDownLeft(0, (0..7).toList(), 0.5, facesRight = false),
+
+    /** Volando en diagonal hacia abajo-derecha: el perfil, reflejado. */
+    FlyDownRight(0, (0..7).toList(), 0.5, facesRight = false),
+
+    /** Volando en diagonal hacia arriba (izquierda o derecha): el perfil, mirando hacia donde va. */
+    FlyUp(0, (0..7).toList(), 0.5, facesRight = false),
+
+    /** Andando de perfil a saltitos (aún no se usa). */
+    Walk(2, (0..8).toList(), 0.9, facesRight = false),
+
+    /** Reacción al tocarla (mimo), una sola vez: abre las alas contenta y vuelve. */
+    Cheer(3, listOf(0, 3, 3, 0, 8, 8, 0), 1.2),
+
+    /**
+     * Comiendo: de pie de perfil, un frame fijo para que no mueva las patas (el picoteo lo hace
+     * el juego inclinándola hacia delante).
+     */
+    Peck(1, listOf(0), 0.8, facesRight = false),
+
+    /** Descansando de noche: sentada de frente, ahuecada y con los ojos cerrados. */
+    Rest(5, listOf(2, 3, 4, 3), 2.8),
+
+    /** Dormida, tumbada de perfil. */
+    Sleep(5, listOf(0, 1, 6, 1), 3.6, facesRight = false);
+
+    val frames: Int get() = columns.size
+
+    /** Casilla (columna, fila) de la hoja del frame [frame]. */
+    fun cell(frame: Int): Pair<Int, Int> = columns[frame] to row
+
+    /** Frame de la animación en bucle en el instante [time] (s). */
+    fun loopFrame(time: Double): Int = floor(time / cycleSeconds * frames).toInt().mod(frames)
+
+    /** Frame de la animación de una sola vez tras [elapsed] s: se queda en el último. */
+    fun onceFrame(elapsed: Double): Int =
+        min(frames - 1, floor(elapsed / cycleSeconds * frames).toInt()).coerceAtLeast(0)
+
+    /** Si hay que reflejar el dibujo para que mire a la derecha ([right]) o a la izquierda. */
+    fun flipFor(right: Boolean): Boolean = facesRight != null && facesRight != right
+
+    companion object {
+        /** Volando de perfil hacia la derecha ([right]) o hacia la izquierda. */
+        fun flySideways(right: Boolean) = if (right) FlyRight else FlyLeft
+    }
+}
+
+/** Nombre visible de cada especie. */
 val PetSpecies.label: String
     get() = when (this) {
         PetSpecies.chick -> "Polluelo"
@@ -207,24 +148,9 @@ val PetSpecies.label: String
         PetSpecies.chucao -> "Chucao"
     }
 
-val PetSpecies.sheet: DrawableResource
-    get() = when (this) {
-        PetSpecies.chick -> Res.drawable.pet_vanilla_chick
-        PetSpecies.cardinal -> Res.drawable.pet_cardinal
-        PetSpecies.blueJay -> Res.drawable.pet_blue_jay
-        PetSpecies.cedarWaxwing -> Res.drawable.pet_cedar_waxwing
-        PetSpecies.chickadee -> Res.drawable.pet_chickadee
-        PetSpecies.crow -> Res.drawable.pet_crow
-        PetSpecies.houseFinch -> Res.drawable.pet_house_finch
-        PetSpecies.hummingbird -> Res.drawable.pet_hummingbird
-        PetSpecies.magpie -> Res.drawable.pet_magpie
-        PetSpecies.redRobin -> Res.drawable.pet_red_robin
-        PetSpecies.beeEater -> Res.drawable.pet_bee_eater
-        PetSpecies.whiteDove -> Res.drawable.pet_white_dove
-        PetSpecies.woodThrush -> Res.drawable.pet_wood_thrush
-        PetSpecies.kestrel -> Res.drawable.pet_kestrel
-        PetSpecies.chucao -> Res.drawable.pet_chucao
-    }
+/** Hoja con la que se dibuja la especie: de momento, la del pájaro de referencia para todas. */
+@Suppress("UnusedReceiverParameter")
+val PetSpecies.sheet: DrawableResource get() = BirdSheet.sheet
 
 /** Tamaño relativo al dibujarla: el polluelo es más pequeño que los adultos. */
 val PetSpecies.spriteScale: Float get() = if (this == PetSpecies.chick) 0.6f else 1f

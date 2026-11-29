@@ -47,6 +47,7 @@ import com.petbattle.design_system.components.StatsPanel
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
 import com.petbattle.design_system.components.WoodPanel
+import com.petbattle.features.care.presentation.widgets.SkillsDialog
 import com.petbattle.features.biome.presentation.cleanRefusedMessage
 import com.petbattle.features.biome.presentation.feedAndDescribe
 import com.petbattle.features.biome.presentation.game.BiomeScene
@@ -55,7 +56,6 @@ import com.petbattle.features.biome.presentation.game.HandTool
 import com.petbattle.features.biome.presentation.lifeEventMessage
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.shared_features.pet_food.presentation.icon
-import com.petbattle.shared_features.pet_species.presentation.CareBird
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
@@ -89,7 +89,8 @@ private val CompactScreen = 360.dp
 
 /**
  * Modo cuidado ("tamagotchi"): la mascota seleccionada sola, más grande, sobre una ampliación
- * del fondo de su bioma, dibujada siempre con el mismo pájaro ([CareBird]) sea cual sea su especie. Se mueve por un trozo pequeño del suelo (lo que se ve) y cerca del
+ * del fondo de su bioma, dibujada con el sprite de su propia especie. Se mueve por un trozo
+ * pequeño del suelo (lo que se ve) y cerca del
  * frente. Es una versión simplificada del bioma: solo alimentar, limpiar, dormir y, si
  * [onBiome] no es null, volver al bioma. Arriba están el engranaje de opciones y el panel
  * desplegable de estados (sin liberar, ni huevos, ni cambio de bioma).
@@ -103,6 +104,8 @@ fun CareScreen(
     controller: PetController,
     onBiome: (() -> Unit)?,
     onOptions: () -> Unit,
+    /** Sacar la mascota a explorar (modo exploración); null si no se puede (reloj). */
+    onExplore: (() -> Unit)? = null,
     /** Pantalla redonda: se dejan libres sus esquinas (sustituible en tests). */
     roundScreen: Boolean = isRoundScreen(),
 ) {
@@ -110,6 +113,7 @@ fun CareScreen(
     val dayPhase by controller.dayPhase.collectAsState()
     var choosingFood by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
+    var showingSkills by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var handTool by remember { mutableStateOf<HandTool?>(null) }
     val groundFood = remember { mutableStateListOf<GroundFood>() }
@@ -139,8 +143,8 @@ fun CareScreen(
         val topButton = if (compact) CompactTopButton else TopButton
         val buttonSize = when {
             // En columna: hasta su tamaño, sin pasar del hueco que queda bajo el engranaje
-            // (4 botones, sus separaciones y los márgenes).
-            !compact -> minOf(ActionButton, (screenHeight - topButton - 16.dp - 16.dp - 8.dp - 6.dp * 3) / 4)
+            // (hasta 5 botones, sus separaciones y los márgenes).
+            !compact -> minOf(ActionButton, (screenHeight - topButton - 16.dp - 16.dp - 8.dp - 6.dp * 4) / 5)
             roundScreen -> RoundActionButton // en fila abajo, dentro del círculo
             else -> CompactActionButton
         }
@@ -202,8 +206,6 @@ fun CareScreen(
                 flightCeiling = flightCeiling,
                 // Su nombre ya está en el panel de estados (y ampliado taparía media pantalla).
                 showNames = false,
-                // Siempre el mismo pájaro, sea cual sea la especie de la mascota.
-                birdOverride = CareBird.sheet to CareBird.layout,
                 handTool = handTool,
                 groundFood = groundFood,
                 wantsFood = GameRules::wantsGroundFood,
@@ -273,7 +275,17 @@ fun CareScreen(
                                 it()
                             }
                         },
+                        onExplore = onExplore?.let {
+                            {
+                                handTool = null
+                                it()
+                            }
+                        },
                         modifier = mod,
+                        onSkills = if (compact) ({
+                            handTool = null
+                            showingSkills = true
+                        }) else null,
                     )
                 }
                 if (compact) {
@@ -293,6 +305,15 @@ fun CareScreen(
                     gear(Modifier.align(Alignment.TopStart))
                     stats(Modifier.align(Alignment.TopEnd).heightIn(max = screenHeight - 24.dp))
                     actions(Modifier.align(Alignment.BottomStart))
+                    // Habilidades de combate (las dos espadas), abajo a la derecha.
+                    WoodIconButton(
+                        GameIcon.Skills, "Habilidades",
+                        {
+                            handTool = null
+                            showingSkills = true
+                        },
+                        Modifier.align(Alignment.BottomEnd).padding(8.dp), size = buttonSize,
+                    )
                 }
             } else {
                 gear(Modifier.align(if (compact) Alignment.TopCenter else Alignment.TopStart))
@@ -327,6 +348,14 @@ fun CareScreen(
                 onDismiss = { choosingFood = false },
             )
         }
+        val skillsPet = current.active?.takeIf { !it.isEgg }
+        if (showingSkills && skillsPet != null) {
+            SkillsDialog(
+                pet = skillsPet,
+                onEquip = { skillId -> controller.equipSkill(skillsPet.id, skillId) },
+                onDismiss = { showingSkills = false },
+            )
+        }
         if (naming) {
             PetNameDialog(
                 biome = biome,
@@ -342,8 +371,8 @@ fun CareScreen(
 private fun actionColumnWidth(buttonSize: Dp): Dp = buttonSize + 16.dp
 
 /**
- * Botones del modo cuidado: alimentar, limpiar, dormir/despertar y, si hay [onBiome], volver
- * al bioma. Comida y agua se llevan en la mano como en el bioma (aro dorado mientras tanto).
+ * Botones del modo cuidado: alimentar, limpiar, dormir/despertar y, si los hay, salir a
+ * explorar ([onExplore]) y volver al bioma ([onBiome]). Comida y agua se llevan en la mano como en el bioma (aro dorado mientras tanto).
  * En columna (pantallas grandes) o en fila ([horizontal], reloj).
  */
 @Composable
@@ -356,14 +385,19 @@ private fun CareActions(
     onClean: () -> Unit,
     onToggleSleep: () -> Unit,
     onBiome: (() -> Unit)?,
+    onExplore: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** En fila (reloj) el botón de habilidades va al final; en columna va aparte, abajo a la derecha. */
+    onSkills: (() -> Unit)? = null,
 ) {
     val food = (handTool as? HandTool.FoodItem)?.food
     val buttons = @Composable {
         WoodIconButton(food?.icon ?: GameIcon.Feed, "Alimentar", onFeed, size = buttonSize, selected = food != null)
         WoodIconButton(GameIcon.Wash, "Limpiar", onClean, size = buttonSize, selected = handTool == HandTool.Water)
         WoodIconButton(if (sleeping) GameIcon.Wake else GameIcon.Sleep, if (sleeping) "Despertar" else "Dormir", onToggleSleep, size = buttonSize)
+        if (onExplore != null) WoodIconButton(GameIcon.Air, "Explorar", onExplore, size = buttonSize)
         if (onBiome != null) WoodIconButton(GameIcon.Biome, "Bioma", onBiome, size = buttonSize)
+        if (onSkills != null) WoodIconButton(GameIcon.Skills, "Habilidades", onSkills, size = buttonSize)
     }
     val gap = if (horizontal) 8.dp else 6.dp
     if (horizontal) {

@@ -5,7 +5,7 @@ Ideas y sistemas **aún no implementados**. A diferencia de
 que describen lo que hace el código, aquí se apunta lo planeado. Cuando algo se implemente,
 se pasa al documento que corresponda y se quita de aquí.
 
-Última actualización: 2026-11-25.
+Última actualización: 2026-11-28.
 
 ---
 
@@ -76,3 +76,12 @@ Por definir:
 - Cómo se trata el clima durante la puesta al día con la app cerrada (la API solo da el
   tiempo actual).
 - Si la ubicación siempre es fija o se usa la del dispositivo.
+
+## 4. Lógica de las habilidades de combate
+
+Las 16 habilidades de la cuadrícula (ver [habilidades.md](habilidades.md)) ya se pueden equipar
+y tienen su partícula, pero todavía no hacen lo que describen: corto y largo alcance reales,
+auras alrededor del pájaro (antorcha, curación, céfiro, petrificación), efectos en área (torre
+de fuego, glaciación, tornado, bichos), parálisis, atrapar, curar necesidades y subir la
+velocidad de ataque de los cercanos. Falta decidir sus números (daño, radios, duraciones,
+recarga) y si se desbloquean por nivel.

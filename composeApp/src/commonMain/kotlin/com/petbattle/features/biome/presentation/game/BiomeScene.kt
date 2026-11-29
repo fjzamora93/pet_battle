@@ -58,11 +58,8 @@ import com.petbattle.shared_features.biomes.presentation.background
 import com.petbattle.shared_features.biomes.presentation.backgroundLayers
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_food.presentation.icon
-import com.petbattle.shared_features.pet_species.domain.PetSpecies
-import com.petbattle.shared_features.pet_species.presentation.BirdLayout
+import com.petbattle.shared_features.pet_species.presentation.BirdAnimation
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
-import com.petbattle.shared_features.pet_species.presentation.layout
-import com.petbattle.shared_features.pet_species.presentation.sheet
 import com.petbattle.shared_features.pet_species.presentation.spriteScale
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
@@ -76,7 +73,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.random.Random
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.imageResource
 
 /** Altura (fracción del lienzo) del suelo más cercano, donde se posan los pájaros de delante. */
@@ -112,9 +108,8 @@ private const val DEPTH_GAP = 0.35
  * deja la comida (el modo cuidado la mantiene cerca para verla grande). Si [flightCeiling] es
  * mayor que 0, al volar ninguna sube (con su nombre) por encima de esa distancia desde arriba
  * del lienzo: el modo cuidado lo usa para que no se salga de lo visible ni pase bajo el HUD.
- * Con [showNames] a false no se dibuja el nombre sobre cada mascota. Con [birdOverride] todas
- * se dibujan con esa hoja (y su disposición), sea cual sea su especie, y a tamaño de adulto: el
- * modo cuidado muestra siempre el mismo pájaro.
+ * Con [showNames] a false no se dibuja el nombre sobre cada mascota. Todas se dibujan con el
+ * pájaro de referencia ([BirdSheet]): de frente posadas y de perfil al volar.
  *
  * Con una herramienta en la mano ([handTool]) el cursor se convierte en ella y los toques
  * cambian: con agua, **mantener pulsada** una mascota la ducha (le caen gotas y se va limpiando
@@ -136,7 +131,6 @@ fun BiomeScene(
     depthRange: ClosedFloatingPointRange<Double> = 0.0..1.0,
     flightCeiling: Dp = 0.dp,
     showNames: Boolean = true,
-    birdOverride: Pair<DrawableResource, BirdLayout>? = null,
     handTool: HandTool? = null,
     groundFood: List<GroundFood> = emptyList(),
     wantsFood: (PetEntity, Food) -> Boolean = { _, _ -> false },
@@ -155,15 +149,13 @@ fun BiomeScene(
         val filter = if (it.smooth) FilterQuality.Medium else FilterQuality.None
         BackdropLayers(imageResource(it.sky), imageResource(it.back), terrain, solid, wind, filter, it.groundEdge)
     }
-    val sheets = PetSpecies.entries.associateWith { imageResource(it.sheet) }
-    val overrideSheet = birdOverride?.let { imageResource(it.first) }
+    val birdSheet = imageResource(BirdSheet.sheet)
     val eggImage = imageResource(Res.drawable.pet_egg)
     val foodImages = Food.entries.associateWith { imageResource(it.icon.res) }
     val waterImage = imageResource(GameIcon.Wash.res)
     val state = remember(biome) { BiomeSceneState() }
     state.depthRange = depthRange
     state.showNames = showNames
-    state.layoutOverride = birdOverride?.second
     val currentPets by rememberUpdatedState(pets)
     val currentActive by rememberUpdatedState(activeId)
     val currentPhase by rememberUpdatedState(dayPhase)
@@ -272,7 +264,7 @@ fun BiomeScene(
             val actor = state.actors[pet.id] ?: continue
             drawFoodsBehind(actor.depth)
             if (pet.isEgg) drawEgg(state, actor, pet, eggImage, now)
-            else drawActor(state, actor, pet, overrideSheet ?: sheets.getValue(pet.species))
+            else drawActor(state, actor, pet, birdSheet)
             // La hierba que nace por delante de ella la tapa (y deja ver entre las briznas).
             if (wind != null && crop != null) drawGrassInFront(wind, crop, state.time, actor)
         }
@@ -314,18 +306,6 @@ private class Actor(var x: Double, var depth: Double, val phase: Double) {
     var depthSpeed = 0.0
     var moving = false
     var lift = 0.0 // 0 = posada, 1 = altura de vuelo
-
-    /** Su especie tiene animaciones de despegar y aterrizar (BirdSheet.hasTransitions). */
-    var transitions = false
-
-    /** Segundos despegando (<0 = no): hasta dejar el suelo no se desplaza. */
-    var takeoffT = -1.0
-
-    /** Segundos aterrizando (<0 = no): ya en su sitio, termina de posarse. */
-    var landT = -1.0
-
-    /** Despegando o aterrizando: no hace otra cosa hasta terminar. */
-    val inTransition get() = takeoffT >= 0 || landT >= 0
     var facingRight = Random.nextBoolean()
     var restFor = 1.0 + Random.nextDouble() * 4
     var nextTurnIn = 2.0 + Random.nextDouble() * 4
@@ -417,12 +397,6 @@ private class BiomeSceneState {
 
     /** Si se dibuja el nombre sobre cada mascota (ver BiomeScene). */
     var showNames = true
-
-    /** Disposición de la hoja con la que se dibujan todas, si no es la de su especie (ver BiomeScene). */
-    var layoutOverride: BirdLayout? = null
-
-    /** Disposición de la hoja con la que se dibuja [pet]. */
-    fun layoutOf(pet: PetEntity): BirdLayout = layoutOverride ?: pet.species.layout
 
     /** Techo en píxeles del lienzo (0 = sin techo); lo fija el dibujo en cada frame. */
     var ceilingPx = 0f
@@ -586,7 +560,7 @@ private class BiomeSceneState {
         // Posadas por encima del techo (aparecieron antes del primer dibujo, o cambió el tamaño
         // de la pantalla): se adelantan lo justo.
         if (ceilingPx > 0f) {
-            for (a in actors.values) if (!a.moving && !a.inTransition) {
+            for (a in actors.values) if (!a.moving) {
                 val max = maxDepthUnderCeiling(a.x)
                 if (a.depth > max) {
                     a.depth = max
@@ -602,22 +576,7 @@ private class BiomeSceneState {
             a.sleepT += ((if (asleep) 1.0 else 0.0) - a.sleepT) * ease
             val targetSat = 0.3 + 0.7 * pet.needs.wellbeing.coerceIn(0.0, 1.0)
             a.saturation += (targetSat - a.saturation) * ease
-            val layout = layoutOf(pet)
-            a.transitions = BirdSheet.hasTransitions(layout)
-            if (a.takeoffT >= 0) {
-                a.takeoffT += dt
-                // Deja el suelo: empieza a desplazarse mientras termina la animación.
-                if (!a.moving && a.takeoffT >= BirdSheet.liftoffSeconds(layout)) a.moving = true
-                if (a.takeoffT >= BirdSheet.cycleSeconds(BirdSheet.TAKEOFF, layout)) a.takeoffT = -1.0
-            }
-            if (a.landT >= 0) {
-                a.landT += dt
-                if (a.landT >= BirdSheet.cycleSeconds(BirdSheet.LANDING, layout)) a.landT = -1.0
-            }
-            // Con aterrizaje propio baja al ras del suelo al final del vuelo: la animación de
-            // aterrizar empieza justo en la postura de vuelo y lo posa.
-            val descending = a.transitions && a.moving && timeToArrive(a) <= DESCENT_LEAD
-            a.lift += ((if (a.moving && !descending) 1.0 else 0.0) - a.lift) * (dt * 5).coerceIn(0.0, 1.0)
+            a.lift += ((if (a.moving) 1.0 else 0.0) - a.lift) * (dt * 5).coerceIn(0.0, 1.0)
 
             // La comida a la que iba ya no está (se la comió otra o caducó).
             if (a.foodId != null && a.foodId !in foodIds) {
@@ -627,8 +586,7 @@ private class BiomeSceneState {
             // Otra llegó antes y ya se la está comiendo: sigue su vuelo y se posa donde pueda.
             if (a.foodId != null && a.eatT < 0 && isBeingEatenByOther(a.foodId!!, a)) a.foodId = null
             if (a.eatT >= 0) {
-                // Empieza a picotear cuando termina de posarse.
-                if (a.landT < 0) a.eatT += dt
+                a.eatT += dt
                 if (a.eatT >= EAT_DURATION) {
                     a.foodId?.let { eaten += it to pet.id }
                     a.foodId = null
@@ -637,7 +595,6 @@ private class BiomeSceneState {
                 }
             } else if (pet.isEgg) a.moving = false // los huevos no se mueven
             else if (a.moving) fly(a, dt)
-            else if (a.inTransition) Unit // agachándose para despegar o terminando de posarse
             else if (!asleep && a.reactT < 0) {
                 a.restFor -= dt
                 a.nextTurnIn -= dt
@@ -649,8 +606,8 @@ private class BiomeSceneState {
             }
 
             if (a.reactT >= 0) a.reactT += dt
-            // La reacción dura lo que su animación de mirar arriba (depende de la especie).
-            if (a.reactT > BirdSheet.cycleSeconds(BirdSheet.LOOK_UP_ROW, layout) || asleep) a.reactT = -1.0
+            // La reacción dura lo que su animación (abrir las alas contenta).
+            if (a.reactT > BirdAnimation.Cheer.cycleSeconds || asleep) a.reactT = -1.0
             if (a.bounceT >= 0) a.bounceT += dt
             if (a.bounceT > BOUNCE_DURATION) a.bounceT = -1.0
             a.hearts.forEach { it.age += dt }
@@ -696,34 +653,14 @@ private class BiomeSceneState {
         a.facingRight = a.target > a.x
     }
 
-    /**
-     * Echa a volar hacia el destino ya elegido. Si su especie tiene despegue propio y está
-     * posada, primero lo anima (y no se desplaza hasta dejar el suelo); si ya volaba o estaba
-     * despegando, solo cambia de rumbo.
-     */
+    /** Echa a volar hacia el destino ya elegido (si ya volaba, solo cambia de rumbo). */
     private fun startFlight(a: Actor) {
-        when {
-            a.moving || a.takeoffT >= 0 -> Unit
-            a.transitions -> {
-                a.landT = -1.0
-                a.takeoffT = 0.0
-            }
-            else -> a.moving = true
-        }
+        a.moving = true
     }
 
-    /** Se posa donde está; si su especie tiene aterrizaje propio, lo anima. */
+    /** Se posa donde está. */
     private fun land(a: Actor) {
         a.moving = false
-        a.takeoffT = -1.0
-        if (a.transitions) a.landT = 0.0
-    }
-
-    /** Segundos que le faltan para llegar a su destino (en horizontal y en profundidad). */
-    private fun timeToArrive(a: Actor): Double {
-        val horizontal = abs(a.target - a.x) / SPEED
-        val depth = if (a.depthSpeed > 0) abs(a.targetDepth - a.depth) / a.depthSpeed else 0.0
-        return max(horizontal, depth)
     }
 
     /** Elige un destino al azar (suficientemente lejos) y despega. */
@@ -822,9 +759,6 @@ private class BiomeSceneState {
         /** Cada cuánto se avisa de los segundos de ducha acumulados. */
         const val SHOWER_REPORT_SECONDS = 0.25
         const val EAT_DURATION = 1.6 // segundos picoteando antes de acabarse la comida
-
-        /** Segundos antes de llegar en que baja al ras del suelo (especies con aterrizaje). */
-        const val DESCENT_LEAD = 0.45
     }
 }
 
@@ -865,9 +799,7 @@ private fun DrawScope.drawActor(state: BiomeSceneState, a: Actor, pet: PetEntity
     // Los sprites son de alta resolución: se escalan libremente con suavizado.
     // Más lejos (al fondo), más pequeño y más arriba en la pantalla.
     val perspective = state.scaleAt(a.depth)
-    // Con la hoja del modo cuidado, siempre a tamaño de adulto (también los polluelos).
-    val spriteScale = if (state.layoutOverride != null) 1f else pet.species.spriteScale
-    val side = state.slotSide * spriteScale * perspective
+    val side = state.slotSide * pet.species.spriteScale * perspective
     val slotLeft = state.walkLeft + a.x.toFloat() * state.walkWidth
     val left = slotLeft + (state.slotSide - side) / 2
     val groundY = state.groundYAt(a.depth, a.x)
@@ -887,30 +819,30 @@ private fun DrawScope.drawActor(state: BiomeSceneState, a: Actor, pet: PetEntity
 
     val asleep = state.isResting(pet)
     val t = state.time + a.phase
-    val layout = state.layoutOf(pet)
     val animation = when {
-        // Despegando o aterrizando: su animación de transición, de principio a fin.
-        a.takeoffT >= 0 -> BirdSheet.TAKEOFF
-        a.landT >= 0 -> BirdSheet.LANDING
-        a.lift > 0.05 -> BirdSheet.FLY_ROW
-        // Al tocarla, mira arriba (hacia quien la mima).
-        a.reactT >= 0 -> BirdSheet.LOOK_UP_ROW
-        // Dormida: su animación de dormir, muy lenta. De noche despierta: descansa.
-        pet.needs.isSleeping -> BirdSheet.SLEEP_ROW
-        asleep -> BirdSheet.REST_ROW
-        else -> BirdSheet.IDLE_ROW
+        // Volando: de perfil, hacia donde va.
+        a.lift > 0.05 -> BirdAnimation.flySideways(a.facingRight)
+        // Comiendo: agachada mirando al suelo (y picotea, ver abajo).
+        a.eatT >= 0 -> BirdAnimation.Peck
+        // Al tocarla, abre las alas contenta.
+        a.reactT >= 0 -> BirdAnimation.Cheer
+        // Dormida: tumbada, muy lento. De noche despierta: sentada, descansando.
+        pet.needs.isSleeping -> BirdAnimation.Sleep
+        asleep -> BirdAnimation.Rest
+        else -> BirdAnimation.Idle
     }
     val frame = when (animation) {
-        BirdSheet.TAKEOFF -> BirdSheet.onceFrame(animation, layout, a.takeoffT)
-        BirdSheet.LANDING -> BirdSheet.onceFrame(animation, layout, a.landT)
-        BirdSheet.LOOK_UP_ROW -> BirdSheet.onceFrame(animation, layout, a.reactT)
-        else -> BirdSheet.loopFrame(animation, layout, t)
+        BirdAnimation.Cheer -> animation.onceFrame(a.reactT)
+        BirdAnimation.Peck -> animation.loopFrame(a.eatT)
+        else -> animation.loopFrame(t)
     }
-    val (col, row) = BirdSheet.cell(animation, frame, layout)
+    val (col, row) = animation.cell(frame)
+    // Las vistas de lado se reflejan para mirar hacia donde va; las de frente, no.
+    val flip = animation.flipFor(a.facingRight)
 
-    // Respiración idle: más lenta y profunda mientras duerme (no mientras despega o se posa).
+    // Respiración idle: más lenta y profunda mientras duerme.
     val speed = 2.2 - a.sleepT * 1.2
-    val amount = (0.02 + a.sleepT * 0.02) * (1 - a.lift) * (if (a.inTransition) 0.0 else 1.0)
+    val amount = (0.02 + a.sleepT * 0.02) * (1 - a.lift)
     val b = (sin(t * speed) * amount).toFloat()
     val (bx, by) = a.bounceScale()
     // Desaturado si está mal (el filtro del momento del día solo cae sobre el cielo).
@@ -919,12 +851,12 @@ private fun DrawScope.drawActor(state: BiomeSceneState, a: Actor, pet: PetEntity
     val dirtiness = ((60 - pet.needs.hygiene) / 60).coerceIn(0.0, 1.0)
 
     // Comiendo: picotea inclinándose hacia delante (hacia donde mira) a golpes.
-    val peck = if (a.eatT >= 0 && a.landT < 0) (max(0.0, sin(a.eatT * 2 * kotlin.math.PI * 2.2)) * 28).toFloat() else 0f
+    val peck = if (a.eatT >= 0) (max(0.0, sin(a.eatT * 2 * kotlin.math.PI * 2.2)) * 24).toFloat() else 0f
     rotate(if (a.facingRight) peck else -peck, pivot) {
     scale(bx * (1 + b), by * (1 - b), pivot) {
         val bounds = Rect(left, topY, left + side, topY + side)
         drawIntoCanvas { it.saveLayer(bounds, Paint()) }
-        drawSpriteFrame(sheet, BirdSheet.FRAME_SIZE, col, row, Offset(left, topY), side, flipX = a.facingRight, colorFilter = filter, filterQuality = BirdSheet.FILTER)
+        drawSpriteFrame(sheet, BirdSheet.FRAME_SIZE, col, row, Offset(left, topY), side, flipX = flip, colorFilter = filter, filterQuality = BirdSheet.FILTER)
         if (dirtiness > 0) {
             // SrcAtop: la suciedad solo cae sobre los píxeles del propio pájaro.
             val texel = side / BirdSheet.DESIGN_GRID
@@ -933,7 +865,7 @@ private fun DrawScope.drawActor(state: BiomeSceneState, a: Actor, pet: PetEntity
             fun splat(points: List<Pair<Int, Int>>, color: Color, sx: Int, sy: Int) {
                 for ((dx, dy) in points) {
                     var x = (sx + dx) * texel
-                    if (a.facingRight) x = side - x - texel
+                    if (flip) x = side - x - texel
                     drawRect(color.copy(alpha = alpha), Offset(left + x, topY + (sy + dy) * texel), Size(texel, texel), blendMode = BlendMode.SrcAtop)
                 }
             }

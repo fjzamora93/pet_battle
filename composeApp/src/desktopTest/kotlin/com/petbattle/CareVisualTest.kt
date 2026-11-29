@@ -15,8 +15,13 @@ import androidx.compose.ui.use
 import com.petbattle.core.persistence.InMemoryKeyValueStore
 import com.petbattle.core.time.DayPhase
 import com.petbattle.features.care.presentation.CareScreen
+import com.petbattle.features.care.presentation.widgets.SkillsDialog
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_status.application.PetController
+import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_status.data.LocalPetRepository
+import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
+import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -76,6 +81,60 @@ class CareVisualTest {
                 val image = scene.render(t)
                 File(out, "care-$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
             }
+        }
+    }
+
+    /** Con una mascota adulta se ve el sprite de su especie (aquí, la urraca con arte nuevo). */
+    @Test
+    fun showsTheSpriteOfThePetsOwnSpecies() {
+        val store = InMemoryKeyValueStore()
+        val now = System.currentTimeMillis()
+        val magpie = PetEntity.newborn("Urraca", PetSpecies.magpie, now, id = "urraca")
+        runBlocking {
+            LocalPetRepository(store).save(
+                GameStateEntity.newGame.copy(
+                    pets = listOf(magpie), activeId = magpie.id, currentBiome = magpie.biome,
+                    unlockedBiomes = listOf(magpie.biome), freeEggUsed = true,
+                ),
+            )
+        }
+        val controller = PetController(
+            LocalPetRepository(store), { System.currentTimeMillis() }, CoroutineScope(Dispatchers.Unconfined),
+            autoTick = false, dayPhaseAt = { DayPhase.morning },
+        )
+        runBlocking { controller.load() }
+        assertNotNull(controller.gameState.value?.active)
+        val out = File("build/visual").apply { mkdirs() }
+        ImageComposeScene(1600, 800, Density(2f)).use { scene ->
+            scene.setContent { CareScreen(controller, onBiome = {}, onOptions = {}, onExplore = {}, roundScreen = false) }
+            var t = 0L
+            repeat(40) {
+                scene.render(t)
+                t += 50_000_000L
+                Thread.sleep(25)
+            }
+            File(out, "care-magpie.png").writeBytes(scene.render(t).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        }
+    }
+
+    /** La cuadrícula de habilidades con una de su elemento equipada y otra tocada (detalle). */
+    @Test
+    fun rendersTheSkillsGrid() {
+        val pet = PetEntity.newborn("Urraca", PetSpecies.magpie, 0, id = "urraca").let {
+            val own = PetSkillsCatalog.combatSkills.first { s -> s.element == it.progression.element }
+            it.copy(progression = it.progression.copy(equippedSkillId = own.id))
+        }
+        val touched = PetSkillsCatalog.combatSkills.last { it.element == pet.progression.element }
+        val out = File("build/visual").apply { mkdirs() }
+        ImageComposeScene(1600, 800, Density(2f)).use { scene ->
+            scene.setContent { SkillsDialog(pet, onEquip = {}, onDismiss = {}, initialSelected = touched) }
+            var t = 0L
+            repeat(20) {
+                scene.render(t)
+                t += 50_000_000L
+                Thread.sleep(20)
+            }
+            File(out, "skills-dialog.png").writeBytes(scene.render(t).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         }
     }
 }

@@ -4,6 +4,7 @@ import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.biomes.domain.isPlayable
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
@@ -215,6 +216,17 @@ object GameRules {
         if (amount <= 0 || pet.needs.energy >= cap) return gameState
         val energy = minOf(cap, pet.needs.energy + amount)
         return gameState.replace(pet.copy(needs = pet.needs.copy(energy = energy)))
+    }
+
+    /**
+     * Equipa la habilidad de combate [skillId] como principal de la mascota [petId]. No hace
+     * nada si no existe o no es de su elemento (PetSkillsCatalog.canEquip).
+     */
+    fun equipSkill(gameState: GameStateEntity, petId: String, skillId: String): GameStateEntity {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
+        val skill = PetSkillsCatalog.combatSkill(skillId) ?: return gameState
+        if (!PetSkillsCatalog.canEquip(pet.progression, skill)) return gameState
+        return gameState.replace(pet.copy(progression = pet.progression.copy(equippedSkillId = skill.id)))
     }
 
     /** La mascota [petId] se cansa por luchar (cualquiera, activa o en reposo). */

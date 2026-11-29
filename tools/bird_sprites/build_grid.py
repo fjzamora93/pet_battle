@@ -97,7 +97,7 @@ SOURCE_COLUMNS = 4
 # Para cada una, el primer frame en el aire (despegue) o el primero con las patas en el suelo
 # (aterrizaje), contados en el dibujo. El del despegue es BirdSheet.LIFTOFF_FRAME en el juego
 # (desde ese frame el pájaro ya se desplaza): si cambia aquí, hay que cambiarlo allí.
-TRANSITIONS = [("despegue", 16), ("aterrizaje", 4)]
+TRANSITIONS = [("despegue", 10), ("aterrizaje", 17)]
 
 
 def load_frames(path):

@@ -13,6 +13,8 @@ BG_LEVEL = 26
 EDGE = 16
 MIN_AREA = 1500  # los rótulos de texto son mucho más pequeños
 LEGS_BAND = 0.22  # franja inferior (fracción del pájaro) donde los huecos son fondo
+INTERIOR_MARGIN = 3  # px desde el contorno exterior a partir de los cuales el pájaro es opaco
+NOTCH_CLOSE = 4  # px: las muescas oscuras más estrechas que el doble de esto se consideran pájaro
 
 
 def extract(path):
@@ -38,6 +40,16 @@ def extract(path):
             if centre[0] >= legs_from:
                 holes[hole_labels == h] = False
         a = np.where(holes, 1.0, alpha[sl] * region)
+        # Dentro de la silueta todo es opaco: lo muy oscuro (plumas negras, el contorno del ojo)
+        # no debe transparentar. El borde suave queda solo en el contorno exterior.
+        # Las muescas estrechas que dejan las zonas oscuras pegadas al borde (la cara junto al
+        # pico) también se cierran, salvo en la franja de las patas (el hueco entre ellas es fondo).
+        solid = region | holes
+        closed = ndimage.binary_fill_holes(ndimage.binary_closing(solid, iterations=NOTCH_CLOSE, border_value=0))
+        closed[int(legs_from):] = solid[int(legs_from):]
+        solid = closed
+        interior = ndimage.binary_erosion(solid, iterations=INTERIOR_MARGIN)
+        a = np.maximum(a, interior)
         rgba = np.dstack([img[sl], a * 255]).astype(np.uint8)
         y0, x0 = sl[0].start, sl[1].start
         birds.append((y0, x0, sl[0].stop, Image.fromarray(rgba, "RGBA")))

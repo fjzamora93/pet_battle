@@ -100,7 +100,7 @@ class GrasslandWindVisualTest {
             img("biome_grassland_sky"), img("biome_grassland_hills"), terrain, solidRowFraction(terrain), wind,
             FilterQuality.Medium, Biome.grassland.backgroundLayers!!.groundEdge,
         )
-        val bird = img("pet_cardinal")
+        val bird = img("pet_reference")
         val edge = layers.groundEdge!!
         val (w, h) = 1280 to 720
         fun render(withGrass: Boolean) = ImageComposeScene(w, h).use { scene ->
@@ -128,7 +128,7 @@ class GrasslandWindVisualTest {
                         val ground = frontY + (backAt(cx) - frontY) * depth
                         val side = slot * (1f - (frontY - refBack) * depth / size.height * 1.6f).coerceAtLeast(0.6f)
                         val topLeft = Offset(cx - side / 2, ground - side)
-                        drawSpriteFrame(bird, BirdSheet.FRAME_SIZE, 0, BirdSheet.IDLE_ROW, topLeft, side, filterQuality = BirdSheet.FILTER)
+                        drawSpriteFrame(bird, BirdSheet.FRAME_SIZE, 0, 0, topLeft, side, filterQuality = BirdSheet.FILTER)
                         if (withGrass) {
                             drawRect(
                                 wind.brush(cropLeft, cropTop, srcPerDst, 2f, grassFrontOf = cropTop + ground * srcPerDst),

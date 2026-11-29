@@ -18,9 +18,10 @@ import com.petbattle.design_system.components.OptionsDialog
 import com.petbattle.features.biome.presentation.BiomeScreen
 import com.petbattle.features.care.presentation.CareScreen
 import com.petbattle.features.defense.presentation.DefenseScreen
+import com.petbattle.features.exploration.presentation.ExplorationScreen
 import com.petbattle.shared_features.pet_status.application.PetController
 
-private enum class Screen { Biome, Care, Defense }
+private enum class Screen { Biome, Care, Defense, Exploration }
 
 private val AppColors = lightColorScheme(
     primary = Color(0xFF1F6B4F),
@@ -31,7 +32,7 @@ private val AppColors = lightColorScheme(
 )
 
 /**
- * Raíz: decide qué pantalla se ve (bioma, cuidado o defensa), cada una con su música en bucle.
+ * Raíz: decide qué pantalla se ve (bioma, cuidado, defensa o exploración), cada una con su música en bucle.
  * En la variante [AppVariant.watch] solo existe el modo cuidado: es la pantalla de entrada y
  * no se puede salir de él.
  */
@@ -58,7 +59,9 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                     controller,
                     onBiome = if (variant.canLeaveCare) ({ screen = Screen.Biome }) else null,
                     onOptions = { optionsOpen = true },
+                    onExplore = if (variant.canLeaveCare) ({ screen = Screen.Exploration }) else null,
                 )
+                Screen.Exploration -> ExplorationScreen(controller, onExit = { screen = Screen.Care })
                 Screen.Defense -> DefenseScreen(controller, onExit = { screen = Screen.Biome })
             }
             if (optionsOpen) {

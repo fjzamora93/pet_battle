@@ -26,6 +26,7 @@ import com.petbattle.features.defense.presentation.game.TextPainter
 import com.petbattle.features.defense.presentation.game.drawDefense
 import com.petbattle.features.defense.presentation.widgets.DefenseHud
 import com.petbattle.shared_features.pet_skills.domain.PetElement
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import org.jetbrains.skia.EncodedImageFormat
@@ -52,9 +53,9 @@ class DefenseVisualTest {
         map = img("map_defense_1"),
         enemies = mapOf(EnemyKind.worm to img("enemy_slime"), EnemyKind.butterfly to img("enemy_butterfly")),
         skills = PetElement.entries.associateWith { img("skill_${it.name}") },
-        pets = PetSpecies.adults.associateWith { sp ->
-            img("pet_" + sp.name.replace(Regex("([A-Z])")) { "_" + it.value.lowercase() })
-        },
+        // Todas las especies se dibujan con el pájaro de referencia.
+        pets = img("pet_reference").let { bird -> PetSpecies.adults.associateWith { bird } },
+        skillSheets = PetSkillsCatalog.combatSkills.associate { it.id to img("skill_${it.id}") },
     )
 
     @Test
@@ -215,6 +216,40 @@ class DefenseVisualTest {
             val png = scene.render(2_000_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes
             File(out, "defense-hud.png").writeBytes(png)
         }
+    }
+
+    @Test
+    fun anEquippedSkillReplacesTheCombatParticle() = rendersSkillShot("fire_heat_laser", "defense-skill-laser.png")
+
+    /** La bola de fuego usa una hoja hecha con Forge, con frames de 64 px en vez de 32. */
+    @Test
+    fun theFireballSheetWithBiggerFramesIsDrawn() = rendersSkillShot("fire_fireball", "defense-skill-fireball.png", frames = 3)
+
+    /** Equipa la habilidad, espera al primer disparo y guarda [frames] capturas seguidas. */
+    private fun rendersSkillShot(skillId: String, file: String, frames: Int = 1) {
+        val game = DefenseGame(forestMap, {}, {}, Random(4))
+        val base = PetEntity.newborn("Fuego", PetSpecies.cardinal, 0, id = "fuego")
+        val laser = PetSkillsCatalog.combatSkills.first { it.id == skillId }
+        val pet = base.copy(progression = base.progression.copy(level = 1, equippedSkillId = laser.id))
+        game.updatePets(listOf(pet))
+        game.selectPet(pet.id)
+        game.placePetAt(Offset(380f, 420f))
+        game.start()
+        var shot = false
+        var saved = 0
+        repeat(60 * 20) {
+            game.update(1.0 / 60)
+            if (saved < frames && game.projectiles.isNotEmpty()) {
+                shot = true
+                assertEquals(laser, game.projectiles.first().skill)
+                // Varias capturas separadas ~0,07 s (lo que dura cada frame del proyectil).
+                if (saved == 0 || it % 4 == 0) {
+                    render(game, if (frames == 1) file else file.replace(".png", "-$saved.png"))
+                    saved++
+                }
+            }
+        }
+        assertTrue(shot, "la mascota disparó")
     }
 
     private fun render(game: DefenseGame, name: String) {

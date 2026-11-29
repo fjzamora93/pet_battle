@@ -1,5 +1,8 @@
 package com.petbattle.shared_features.pet_skills.domain.entities
 
+import com.petbattle.shared_features.pet_skills.domain.PetElement
+import com.petbattle.shared_features.pet_skills.domain.SkillRange
+
 /**
  * Un poder especial que una mascota desbloquea al alcanzar [unlockLevel]. Qué mascotas pueden
  * aprenderlo lo decide PetSkillsCatalog. Se compara por [id].
@@ -11,6 +14,10 @@ class PetSkillEntity(
     val unlockLevel: Int,
     /** Lo que hace al enemigo al que golpea. */
     val effect: SkillEffectEntity = DirectDamageEffect,
+    /** Elemento de las habilidades de combate de la cuadrícula (solo lo equipan las de ese elemento). */
+    val element: PetElement? = null,
+    /** Alcance (columna de la cuadrícula) de las habilidades de combate. */
+    val range: SkillRange? = null,
 ) {
     override fun equals(other: Any?) = other is PetSkillEntity && other.id == id
     override fun hashCode() = id.hashCode()

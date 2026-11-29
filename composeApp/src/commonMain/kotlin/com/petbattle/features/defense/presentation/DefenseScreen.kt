@@ -46,6 +46,8 @@ import com.petbattle.resources.skill_fire
 import com.petbattle.resources.skill_water
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.presentation.particleSheet
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.presentation.sheet
@@ -213,5 +215,9 @@ private fun rememberDefenseSprites(): DefenseSprites {
             PetElement.earth to imageResource(Res.drawable.skill_earth),
         ),
         pets = pets,
+        // Partículas de las habilidades de combate (sustituyen a la del elemento si están equipadas).
+        skillSheets = PetSkillsCatalog.combatSkills.mapNotNull { skill ->
+            skill.particleSheet?.let { skill.id to imageResource(it) }
+        }.toMap(),
     )
 }

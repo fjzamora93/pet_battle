@@ -19,6 +19,7 @@ import com.petbattle.resources.ui_wash
 import com.petbattle.resources.ui_close
 import com.petbattle.resources.ui_coin
 import com.petbattle.resources.ui_defend
+import com.petbattle.resources.ui_skills
 import com.petbattle.resources.ui_egg
 import com.petbattle.resources.ui_feed
 import com.petbattle.resources.ui_level
@@ -66,7 +67,8 @@ import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * Estilo común de la interfaz del juego: paneles y botones de madera con contorno oscuro y
- * texto blanco con sombra, a juego con los iconos cartoon (tools/ui_icons/generate_ui.py).
+ * texto blanco con sombra, a juego con los iconos cartoon (tools/ui_icons/generate_ui_forge.py,
+ * generados con Forge/Flux; generate_ui.py es el generador vectorial anterior).
  */
 object GameUi {
     val Outline = Color(0xFF3A2416)
@@ -94,7 +96,7 @@ enum class GameIcon(val res: DrawableResource) {
     Coin(Res.drawable.ui_coin), Egg(Res.drawable.ui_egg), Biome(Res.drawable.ui_biome),
     Menu(Res.drawable.ui_menu), Level(Res.drawable.ui_level), Feed(Res.drawable.ui_feed),
     Sleep(Res.drawable.ui_sleep), Wake(Res.drawable.ui_wake), Clean(Res.drawable.ui_clean),
-    Defend(Res.drawable.ui_defend), Wash(Res.drawable.ui_wash), Release(Res.drawable.ui_release), Plus(Res.drawable.ui_plus),
+    Defend(Res.drawable.ui_defend), Wash(Res.drawable.ui_wash), Skills(Res.drawable.ui_skills), Release(Res.drawable.ui_release), Plus(Res.drawable.ui_plus),
     ArrowDown(Res.drawable.ui_arrow_down), Close(Res.drawable.ui_close), Play(Res.drawable.ui_play),
     Hunger(Res.drawable.ui_stat_hunger), Energy(Res.drawable.ui_stat_energy), Fun(Res.drawable.ui_stat_fun),
     Hygiene(Res.drawable.ui_stat_hygiene), Social(Res.drawable.ui_stat_social), Climate(Res.drawable.ui_stat_climate),

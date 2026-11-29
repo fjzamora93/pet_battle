@@ -578,7 +578,7 @@ class Projectile(
             if (!hits) {
                 game.texts += FloatingText("¡Fallo!", lastTarget, life = 0.7, rise = 25.0, color = 0xFFFFFFFF, sizePx = 16f)
             } else {
-                game.effects += AnimEffect.skillImpact(element, lastTarget)
+                game.effects += AnimEffect.skillImpact(element, lastTarget, skill.id)
                 if (target.alive) target.takeHit(damage, skill, ownerId, game)
             }
             game.projectiles.remove(this)
@@ -600,6 +600,8 @@ class AnimEffect(
     val stepTime: Double,
     /** Qué enemigo muere (solo en [Kind.EnemyDeath]). */
     val enemyKind: EnemyKind? = null,
+    /** Habilidad cuyo impacto es (para usar su propia hoja de partícula, si la tiene). */
+    val skillId: String? = null,
 ) {
     enum class Kind { SkillImpact, EnemyDeath }
 
@@ -608,8 +610,8 @@ class AnimEffect(
     val done get() = age >= frames * stepTime
 
     companion object {
-        fun skillImpact(element: PetElement, at: Offset) =
-            AnimEffect(Kind.SkillImpact, element, at, false, frames = 4, stepTime = 0.06)
+        fun skillImpact(element: PetElement, at: Offset, skillId: String? = null) =
+            AnimEffect(Kind.SkillImpact, element, at, false, frames = 4, stepTime = 0.06, skillId = skillId)
 
         fun enemyDeath(enemy: EnemyKind, at: Offset, flip: Boolean): AnimEffect {
             val sheet = EnemySheet.of(enemy)

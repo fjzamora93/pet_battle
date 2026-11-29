@@ -29,5 +29,9 @@ para comandos de compilación y reglas del juego.
 - `docs/mapas-de-defensa.md` explica cómo se generan la ruta de los enemigos y las zonas
   colocables de cada mapa de defensa a partir de su imagen (`tools/defense_maps/`). Si cambia
   ese proceso o se añade un mapa, hay que actualizarlo.
+- `docs/habilidades.md` es el catálogo de las habilidades de combate equipables (cuadrícula de
+  elemento × alcance) y su diseño; si se añade, cambia o se implementa una, hay que actualizarlo.
+- `docs/exploracion.md` describe el modo exploración (vuelo por habitaciones) y cómo añadir
+  habitaciones; si cambian sus reglas o se añade una habitación, hay que actualizarlo.
 - `docs/reglas-pendientes.md` recoge lo planeado pero aún no implementado. Al implementar
   algo de ahí, pásalo al documento de reglas que corresponda y quítalo de pendientes.
