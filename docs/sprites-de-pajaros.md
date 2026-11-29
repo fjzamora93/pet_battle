@@ -2,17 +2,32 @@
 
 Última actualización: 2026-11-29.
 
-## El pájaro de referencia
+## Una hoja por especie
 
-De momento **todas las mascotas se dibujan con el mismo modelo**, el pájaro azul de
-`composeApp/src/commonMain/composeResources/drawable/pet_reference.png`, sea cual sea su especie
-(en el bioma, el modo cuidado, la exploración, la defensa y las fichas). La especie sigue
-contando para las reglas (dieta, bioma, combate, cría); solo cambia el dibujo. El polluelo se
-dibuja con el mismo pájaro, más pequeño (`spriteScale`, 0,6).
+Cada especie se dibuja con su hoja (en el bioma, el modo cuidado, la exploración, la defensa y
+las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 
-En el código: `BirdSheet` (la hoja) y `BirdAnimation` (las animaciones), en
-`shared_features/pet_species/presentation/PetSpeciesCatalog.kt`. `PetSpecies.sheet` devuelve la
-misma hoja para todas: para volver a tener un dibujo por especie bastaría con cambiarlo ahí.
+| Especie | Hoja | Fuente (`tools/bird_sprites/`) |
+|---|---|---|
+| Polluelo | `pet_reference.png` (el pájaro azul de referencia, más pequeño: `spriteScale` 0,6) | `referencia/fuente_meshy_chroma.png` |
+| Arrendajo | `pet_blue_jay.png` | `arrendajo/fuente_meshy_negro.png` |
+| Cuervo | `pet_crow.png` | `cuervo/fuente_meshy_negro.png` |
+| Urraca | `pet_magpie.png` | `urraca/fuente_meshy_negro.png` |
+| Abejaruco | `pet_bee_eater.png` | `abejaruco/fuente_meshy_negro.png` |
+| Paloma blanca | `pet_white_dove.png` | `paloma/fuente_meshy_negro.png` |
+| Cernícalo | `pet_kestrel.png` | `cernicalo/fuente_meshy_negro.png` |
+
+**Todas tienen la misma disposición** (la de la hoja de referencia, descrita abajo), así que las
+animaciones valen para todas. En el código: `BirdSheet` (rejilla y hoja de referencia),
+`BirdAnimation` (las animaciones) y `PetSpecies.sheet` (la hoja de cada especie), en
+`shared_features/pet_species/presentation/PetSpeciesCatalog.kt`.
+
+Para añadir una especie: una fuente de Meshy con la misma disposición, montarla con
+`species_sheet_black.py` (abajo), añadir el valor a `PetSpecies` con sus reglas (bioma, dieta,
+elemento, rango) y su caso en `PetSpecies.sheet` y en `label`, y el fichero a la lista de
+`BirdSheetsTest`.
+
+## La hoja de referencia
 
 ### La hoja
 
@@ -52,7 +67,7 @@ Cada animación dice hacia qué lado mira su dibujo (`facesRight`); para mirar a
 | `Walk` | 2: 0-8 | 0,9 s | izq. | Aún no se usa |
 
 Este modelo no tiene despegue ni aterrizaje: echa a volar y se posa sin animación de transición.
-El test `BirdSheetsTest` comprueba que la hoja mide lo esperado y que hay dibujo en todas las
+El test `BirdSheetsTest` comprueba que cada hoja mide lo esperado y que hay dibujo en todas las
 casillas que usa cada animación.
 
 ### Cómo se monta (`tools/bird_sprites/reference_sheet_chroma.py`)
@@ -85,6 +100,34 @@ Con `DEBUG=1` guarda además `pet_reference_debug.png` con la fila y la columna 
 disposición, hay que revisar `CELL` (y `BirdSheet.FRAME_SIZE`, que debe valer lo mismo) y las
 casillas de `BirdAnimation`.
 
+### Hojas de las especies (`tools/bird_sprites/species_sheet_black.py`)
+
+Las fuentes de las especies son hojas de Meshy de 1536 × 1152 sobre **fondo negro**, ya con la
+misma disposición que la final (8 filas de 8, 8, 9, 11, 11, 8, 3 y 4 frames; las filas de patas
+recogidas ya vienen hechas):
+
+```bash
+cd tools/bird_sprites
+python3 species_sheet_black.py cuervo/fuente_meshy_negro.png \
+    ../../composeApp/src/commonMain/composeResources/drawable/pet_crow.png
+```
+
+1. **Quita el negro**. No basta con un umbral de brillo porque el cuervo es casi negro: es
+   pájaro lo que pasa de `SOLID` (14) y está unido a algo claro (más de `SEED`, 40), con los
+   huecos rellenos; las sombras difusas del fondo, más oscuras, quedan fuera. En los `EDGE`
+   (2) px del contorno la opacidad sale de comparar el brillo con el del pájaro más cercano por
+   dentro, y al color se le quita el negro.
+2. **Escala** la hoja para que la mediana del alto de los pájaros sea la de la referencia
+   (`REF_HEIGHT`, 115 px), salvo que alguno no quepa en la casilla (el abejaruco, por la cola).
+3. **Coloca cada pájaro** en la rejilla como `reference_sheet_chroma.py` (sin añadir filas).
+
+Un tercer argumento opcional cambia `SOLID` para esa fuente: el arrendajo se monta con **26**
+(`... arrendajo/fuente_meshy_negro.png .../pet_blue_jay.png 26`) porque su fondo trae manchas
+más claras que se pegaban a la cola; el resto, con el valor por defecto.
+
+Falla si no salen los frames por fila esperados (`EXPECTED_ROWS`). Con `DEBUG=1` guarda además
+`<salida>_debug.png` sobre fondo claro con la fila y la columna de cada casilla.
+
 ### Fuentes anteriores
 
 `referencia/fuente_meshy.png` (8 direcciones sobre fondo blanco, con rótulos) y
@@ -94,7 +137,8 @@ sigue haciendo falta: el nuevo montaje reutiliza sus funciones de separar y colo
 
 ## Hojas antiguas (sin usar)
 
-Las hojas por especie (`pet_<especie>.png`, de 8 o 12 columnas con frames de 256 px),
-`pet_care_bird_1.png` y sus herramientas (`build_grid.py`, `split_sheet.py`, `care_sheet.py`,
-`extract_frames.py` y las carpetas de cada especie en `tools/bird_sprites/`) siguen en el
-proyecto pero el juego ya no las usa.
+`pet_care_bird_1.png`, `pet_vanilla_chick.png` y las herramientas de las hojas por especie
+anteriores (de 8 o 12 columnas con frames de 256 px: `build_grid.py`, `split_sheet.py`,
+`care_sheet.py`, `extract_frames.py` y lo que hay en las carpetas de cada especie en
+`tools/bird_sprites/` aparte de `fuente_meshy_negro.png`) siguen en el proyecto pero el juego ya
+no las usa. Las hojas de las especies retiradas se han borrado.

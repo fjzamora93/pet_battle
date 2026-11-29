@@ -121,7 +121,7 @@ class GameStateAndSkillsTest {
     }
 
     @Test fun petsOnlyEquipSkillsOfTheirElementAndAttackWithThem() {
-        val r = withAdult(inWoodland, PetSpecies.cardinal, "Fuego")
+        val r = withAdult(inWoodland, PetSpecies.kestrel, "Fuego")
         val pet = r.active!!
         val element = pet.progression.element
         val own = PetSkillsCatalog.combatSkills.first { it.element == element && it.range == SkillRange.long }
@@ -255,10 +255,10 @@ class GameStateAndSkillsTest {
 
     @Test fun rangeGrowsWithTheSizeOfTheSpecies() {
         val r = { s: PetSpecies -> PetCombatBalance.range(s) }
-        assertTrue(r(PetSpecies.crow) > r(PetSpecies.cardinal))
-        assertTrue(r(PetSpecies.cardinal) > r(PetSpecies.hummingbird))
+        assertTrue(r(PetSpecies.crow) > r(PetSpecies.kestrel))
+        assertTrue(r(PetSpecies.kestrel) > r(PetSpecies.beeEater))
         assertEquals(r(PetSpecies.crow), PetCombatStatsRules.maxRange)
-        assertEquals(PetSpecies.hummingbird, PetSpecies.adults.minBy { r(it) })
+        assertEquals(PetSpecies.beeEater, PetSpecies.adults.minBy { r(it) })
     }
 
     @Test fun combatCleaningAndFoodMoveTheirOwnNeeds() {
@@ -308,15 +308,15 @@ class GameStateAndSkillsTest {
             }
             assertEquals(expected, s.type, s.name)
         }
-        assertEquals(PetElement.fire, PetSpecies.cardinal.element)
-        assertEquals(PetElement.water, PetSpecies.woodThrush.element)
+        assertEquals(PetElement.fire, PetSpecies.kestrel.element)
+        assertEquals(PetElement.water, PetSpecies.blueJay.element)
         assertEquals(PetElement.earth, PetSpecies.crow.element)
-        assertEquals(PetElement.air, PetSpecies.hummingbird.element)
+        assertEquals(PetElement.air, PetSpecies.beeEater.element)
     }
 
     @Test fun progressionLevelsUpAndCaps() {
         assertEquals(listOf(10, 20, 100, 0), listOf(0, 1, 9, 10).map(PetProgression::xpToNextLevel))
-        var s = PetProgressionEntity.forSpecies(PetSpecies.cardinal)
+        var s = PetProgressionEntity.forSpecies(PetSpecies.kestrel)
         var kills = 0
         while (!PetProgression.isMaxLevel(s)) {
             s = PetProgression.gainXp(s, PetProgression.XP_PER_ENEMY); kills++
@@ -331,9 +331,9 @@ class GameStateAndSkillsTest {
 
     @Test fun skillsCatalog() {
         val sk = { s: PetSpecies -> PetProgressionEntity.forSpecies(s) }
-        assertEquals(PetSkillsCatalog.fireBurn, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.cardinal)))
-        assertEquals(PetSkillsCatalog.waterSlow, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.woodThrush)))
-        assertEquals(PetSkillsCatalog.airGust, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.hummingbird)))
+        assertEquals(PetSkillsCatalog.fireBurn, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.kestrel)))
+        assertEquals(PetSkillsCatalog.waterSlow, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.blueJay)))
+        assertEquals(PetSkillsCatalog.airGust, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.beeEater)))
         assertEquals(PetSkillsCatalog.earthRock, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.crow)))
         assertEquals(BurnEffect(1.2, 3.0), PetSkillsCatalog.fireBurn.effect)
 
@@ -464,15 +464,23 @@ class GameStateAndSkillsTest {
     }
 
     @Test fun growthTiesAndImpossibleDietsPickAtRandomWithinTheBiome() {
-        // Empate gusanos/néctar en el bosque: solo encajan quienes comen gusanos (no hay colibrí).
+        // Empate gusanos/néctar en el bosque: solo encajan quienes comen gusanos (el abejaruco,
+        // que come néctar, no vive en el bosque).
         val tie = mapOf(Food.worms to 5, Food.nectar to 5)
-        val woodlandWorms = setOf(PetSpecies.crow, PetSpecies.redRobin, PetSpecies.woodThrush, PetSpecies.chucao)
+        val woodlandWorms = setOf(PetSpecies.crow)
         val seen = (0 until 200).map { GrowthRules.adultFor(Biome.woodland, tie, Random(it)) }.toSet()
         assertEquals(woodlandWorms, seen)
         // Nadie en la costa come néctar: cualquiera de la costa.
         val coast = PetSpecies.adults.filter { Biome.coast in it.biomes }.toSet()
         val anyCoast = (0 until 200).map { GrowthRules.adultFor(Biome.coast, mapOf(Food.nectar to 10), Random(it)) }.toSet()
         assertEquals(coast, anyCoast)
+    }
+
+    @Test fun retiredSpeciesAreMigratedToApprovedOnes() {
+        val old = """{"v":1,"roster":{"pets":[{"id":"p-1","name":"Rojo","species":"cardinal",
+            "status":{"satiety":80.0,"energy":100.0,"happiness":80.0,"hygiene":80.0,"lastUpdatedAt":1},
+            "skills":{"element":"fire","type":"elemental"}}],"activeId":"p-1"}}"""
+        assertEquals(PetSpecies.kestrel, LocalPetRepository.decode(old)!!.active!!.species)
     }
 
     @Test fun oldSavesWithoutBiomesAreMigrated() {

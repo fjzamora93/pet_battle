@@ -6,7 +6,7 @@ package com.petbattle.shared_features.pet_food.domain
  * una migración.
  */
 enum class Food {
-    /** Semillas y granos (pinzones, palomas, cardenales...). */
+    /** Semillas y granos (palomas, arrendajos, cuervos). */
     seeds,
 
     /** Frutos secos: bellotas, avellanas, piñones (arrendajos). */
@@ -18,10 +18,10 @@ enum class Food {
     /** Insectos y larvas: la base de casi todos los pájaros en cría. */
     insects,
 
-    /** Lombrices y gusanos que se sacan del suelo (petirrojos, zorzales). */
+    /** Lombrices y gusanos que se sacan del suelo (cuervos). */
     worms,
 
-    /** Néctar de flores (colibríes). */
+    /** Néctar de flores (abejarucos). */
     nectar,
 
     /** Carroña y restos (córvidos). */

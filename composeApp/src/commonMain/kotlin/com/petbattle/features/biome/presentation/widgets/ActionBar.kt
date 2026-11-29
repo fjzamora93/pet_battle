@@ -19,7 +19,8 @@ val ActionBarWidth: Dp = 72.dp
 /**
  * Acciones: pequeña columna de botones abajo a la izquierda. Comida y limpieza no van a la
  * mascota seleccionada: ponen una herramienta en la mano ([handTool], con aro dorado) que se usa
- * tocando la escena; pulsar otra vez el botón la suelta. Dormir y defender actúan sobre [pet].
+ * tocando la escena; pulsar otra vez el botón la suelta. Dormir y combatir actúan sobre [pet]
+ * (combatir lleva al combate 1 contra 1).
  */
 @Composable
 fun ActionBar(
@@ -38,6 +39,6 @@ fun ActionBar(
         WoodIconButton(food?.icon ?: GameIcon.Feed, "Alimentar", onFeed, selected = food != null)
         WoodIconButton(if (sleeping) GameIcon.Wake else GameIcon.Sleep, if (sleeping) "Despertar" else "Dormir", onToggleSleep)
         WoodIconButton(GameIcon.Wash, "Limpiar", onClean, selected = handTool == HandTool.Water)
-        WoodIconButton(GameIcon.Defend, "Defender", onDefend)
+        WoodIconButton(GameIcon.Defend, "Combatir", onDefend)
     }
 }

@@ -1,6 +1,6 @@
 # Modo exploración
 
-Última actualización: 2026-11-28.
+Última actualización: 2026-11-29.
 
 Desde el modo cuidado (botón del viento, "Explorar") la mascota seleccionada sale a volar por
 un mapa grande hecho de **habitaciones**. No está en el reloj.
@@ -11,8 +11,8 @@ un mapa grande hecho de **habitaciones**. No está en el reloj.
   frente, de espaldas, de perfil y las cuatro diagonales en ¾; la diagonal arriba-izquierda es
   la de arriba-derecha reflejada). El ángulo se mide con la vertical "real" (sin el
   aplastamiento de la vista ¾) y solo cambia de dirección al salirse más de 8° de su sector de
-  45°, para que no parpadee entre dos. Quieta 1,5 s, se vuelve hacia la cámara. Usa el pájaro
-  de referencia (ver `docs/sprites-de-pajaros.md`). Se mueve:
+  45°, para que no parpadee entre dos. Quieta 1,5 s, se vuelve hacia la cámara. Se dibuja con
+  la hoja de su especie (ver `docs/sprites-de-pajaros.md`). Se mueve:
   - **tocando o arrastrando** hacia donde ir (mientras se mantiene pulsado, el destino sigue
     al dedo o al ratón); tocar a menos de 0,6 unidades de un borde cuenta como querer salir
     por él;

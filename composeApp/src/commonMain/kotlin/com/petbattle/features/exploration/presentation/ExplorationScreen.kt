@@ -49,6 +49,7 @@ import com.petbattle.features.exploration.presentation.game.ExplorationGame.Comp
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.presentation.BirdAnimation
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
+import com.petbattle.shared_features.pet_species.presentation.sheet
 import com.petbattle.shared_features.pet_species.presentation.spriteScale
 import com.petbattle.shared_features.pet_status.application.PetController
 import kotlinx.coroutines.delay
@@ -124,7 +125,7 @@ fun ExplorationScreen(
     }
 
     val map = imageResource(roomImages.getValue(room))
-    val sheet = imageResource(BirdSheet.sheet)
+    val sheet = imageResource(pet.species.sheet)
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val held = remember { mutableSetOf<Key>() }
@@ -209,8 +210,8 @@ private fun DrawScope.drawRoom(map: ImageBitmap, fit: RoomFit) {
 /**
  * El pájaro volando (con un ligero vaivén) y su sombra en la superficie de debajo
  * ([ExplorationGame.shadowY]): más pequeña y clara cuanto más lejos cae. Algo más pequeño
- * cuanto más arriba de la pantalla (más al fondo de la vista ¾). Todas las mascotas usan el
- * pájaro de referencia ([BirdSheet]).
+ * cuanto más arriba de la pantalla (más al fondo de la vista ¾). [sheet] es la hoja de su
+ * especie (con la disposición de [BirdSheet]).
  */
 private fun DrawScope.drawPet(game: ExplorationGame, species: PetSpecies, sheet: ImageBitmap, fit: RoomFit) {
     val depth = (DEPTH_SCALE_TOP + (1 - DEPTH_SCALE_TOP) * 2 * game.y / ROOM_HEIGHT).toFloat()

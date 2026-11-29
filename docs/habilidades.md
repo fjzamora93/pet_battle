@@ -1,6 +1,6 @@
 # Habilidades de combate
 
-Última actualización: 2026-11-28.
+Última actualización: 2026-11-29.
 
 Catálogo de las 16 habilidades de combate que se pueden equipar a una mascota. **Estado:** se
 pueden ver, consultar y equipar, y cada una tiene su partícula; su **lógica propia aún no está
@@ -83,6 +83,10 @@ equiparlas).
   (1, 2, 3, 2). La hoja va a 64 px por frame y la monta
   `python3 tools/skill_sprites/forge_sheet.py fire_fireball`, que recorta el fondo blanco y
   dibuja el impacto con el generador vectorial.
+- **Duelo (combate 1 contra 1):** tu mascota ataca con la equipada (o la básica de su
+  elemento) y el rival con una al azar de las 16, de cualquier elemento. Igual que en defensa,
+  solo cambia la partícula y el efecto es el básico de su elemento (ver
+  [reglas-de-combate.md](reglas-de-combate.md), sección 0).
 - **Pendiente:** el comportamiento de cada habilidad descrito arriba (alcances, auras, áreas,
   parálisis, curación…). Hoy, equipada, solo cambia la partícula del ataque y aplica el efecto
   básico de su elemento (ver [reglas-pendientes.md](reglas-pendientes.md)).

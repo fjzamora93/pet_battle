@@ -17,11 +17,12 @@ import com.petbattle.core.config.AppVariant
 import com.petbattle.design_system.components.OptionsDialog
 import com.petbattle.features.biome.presentation.BiomeScreen
 import com.petbattle.features.care.presentation.CareScreen
+import com.petbattle.features.combat.presentation.CombatScreen
 import com.petbattle.features.defense.presentation.DefenseScreen
 import com.petbattle.features.exploration.presentation.ExplorationScreen
 import com.petbattle.shared_features.pet_status.application.PetController
 
-private enum class Screen { Biome, Care, Defense, Exploration }
+private enum class Screen { Biome, Care, Combat, Defense, Exploration }
 
 private val AppColors = lightColorScheme(
     primary = Color(0xFF1F6B4F),
@@ -32,7 +33,9 @@ private val AppColors = lightColorScheme(
 )
 
 /**
- * Raíz: decide qué pantalla se ve (bioma, cuidado, defensa o exploración), cada una con su música en bucle.
+ * Raíz: decide qué pantalla se ve (bioma, cuidado, combate, defensa o exploración), cada una con
+ * su música en bucle. De momento el botón de defender del bioma lleva al combate 1 contra 1; el
+ * modo defensa sigue aquí, pero sin botón que lleve a él.
  * En la variante [AppVariant.watch] solo existe el modo cuidado: es la pantalla de entrada y
  * no se puede salir de él.
  */
@@ -43,7 +46,7 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
     val soundEnabled by music.soundEnabled.collectAsState()
 
     LaunchedEffect(screen) {
-        music.setTrack(if (screen == Screen.Defense) MusicTrack.randomBattle() else MusicTrack.MainTheme)
+        music.setTrack(if (screen == Screen.Defense || screen == Screen.Combat) MusicTrack.randomBattle() else MusicTrack.MainTheme)
     }
 
     MaterialTheme(colorScheme = AppColors) {
@@ -51,7 +54,7 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
             when (screen) {
                 Screen.Biome -> BiomeScreen(
                     controller,
-                    onDefend = { screen = Screen.Defense },
+                    onDefend = { screen = Screen.Combat },
                     onCare = { screen = Screen.Care },
                     onOptions = { optionsOpen = true },
                 )
@@ -62,6 +65,7 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                     onExplore = if (variant.canLeaveCare) ({ screen = Screen.Exploration }) else null,
                 )
                 Screen.Exploration -> ExplorationScreen(controller, onExit = { screen = Screen.Care })
+                Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome })
                 Screen.Defense -> DefenseScreen(controller, onExit = { screen = Screen.Biome })
             }
             if (optionsOpen) {

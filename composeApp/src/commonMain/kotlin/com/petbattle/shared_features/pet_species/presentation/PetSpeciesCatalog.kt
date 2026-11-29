@@ -2,16 +2,24 @@ package com.petbattle.shared_features.pet_species.presentation
 
 import androidx.compose.ui.graphics.FilterQuality
 import com.petbattle.resources.Res
+import com.petbattle.resources.pet_bee_eater
+import com.petbattle.resources.pet_blue_jay
+import com.petbattle.resources.pet_crow
+import com.petbattle.resources.pet_kestrel
+import com.petbattle.resources.pet_magpie
 import com.petbattle.resources.pet_reference
+import com.petbattle.resources.pet_white_dove
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import org.jetbrains.compose.resources.DrawableResource
 import kotlin.math.floor
 import kotlin.math.min
 
 /**
- * La hoja del pájaro de referencia (`pet_reference.png`): de momento **todas las mascotas se
- * dibujan con este mismo modelo**, sea cual sea su especie (la especie sigue contando para las
- * reglas: dieta, bioma, combate...). Se monta con tools/bird_sprites/reference_sheet_chroma.py (ver
+ * Las hojas de los pájaros. Todas tienen **la misma disposición** que la del pájaro de
+ * referencia (`pet_reference.png`, con la que se dibuja el polluelo), así que [BirdAnimation]
+ * vale para todas: cada especie adulta tiene la suya (`pet_<especie>.png`, ver
+ * [PetSpecies.sheet]). La de referencia se monta con tools/bird_sprites/reference_sheet_chroma.py
+ * y las de las especies con tools/bird_sprites/species_sheet_black.py (ver
  * docs/sprites-de-pajaros.md).
  *
  * Rejilla de casillas de [FRAME_SIZE] px: 8 filas, una por vista o acción, de 3 a 11 frames
@@ -32,6 +40,7 @@ import kotlin.math.min
  * | 7 | De espaldas, patas recogidas | Volando: los frames 3, 4, 0 y 2 de la fila 4 con las patas recogidas |
  */
 object BirdSheet {
+    /** La hoja del pájaro de referencia (la del polluelo). */
     val sheet: DrawableResource = Res.drawable.pet_reference
 
     /** Lado de una casilla en píxeles de la hoja (la fuente de Meshy sin escalar, ver docs). */
@@ -48,7 +57,7 @@ object BirdSheet {
 }
 
 /**
- * Las animaciones del pájaro de referencia: qué casillas de [BirdSheet] (fila [row], columnas
+ * Las animaciones de los pájaros (las mismas casillas en todas las hojas): qué casillas de [BirdSheet] (fila [row], columnas
  * [columns] en orden; pueden repetirse para ir y volver), cuántos segundos dura cada ciclo y
  * hacia qué lado mira el dibujo ([facesRight]: true a la derecha, false a la izquierda, null
  * de frente o de espaldas). Para mirar al otro lado se refleja ([flipFor]).
@@ -132,25 +141,25 @@ enum class BirdAnimation(
 val PetSpecies.label: String
     get() = when (this) {
         PetSpecies.chick -> "Polluelo"
-        PetSpecies.cardinal -> "Cardenal"
         PetSpecies.blueJay -> "Arrendajo"
-        PetSpecies.cedarWaxwing -> "Ampelis"
-        PetSpecies.chickadee -> "Carbonero"
         PetSpecies.crow -> "Cuervo"
-        PetSpecies.houseFinch -> "Pinzón"
-        PetSpecies.hummingbird -> "Colibrí"
         PetSpecies.magpie -> "Urraca"
-        PetSpecies.redRobin -> "Petirrojo"
         PetSpecies.beeEater -> "Abejaruco"
         PetSpecies.whiteDove -> "Paloma blanca"
-        PetSpecies.woodThrush -> "Zorzal"
         PetSpecies.kestrel -> "Cernícalo"
-        PetSpecies.chucao -> "Chucao"
     }
 
-/** Hoja con la que se dibuja la especie: de momento, la del pájaro de referencia para todas. */
-@Suppress("UnusedReceiverParameter")
-val PetSpecies.sheet: DrawableResource get() = BirdSheet.sheet
+/** Hoja con la que se dibuja la especie (todas con la disposición de [BirdSheet]). */
+val PetSpecies.sheet: DrawableResource
+    get() = when (this) {
+        PetSpecies.chick -> BirdSheet.sheet
+        PetSpecies.blueJay -> Res.drawable.pet_blue_jay
+        PetSpecies.crow -> Res.drawable.pet_crow
+        PetSpecies.magpie -> Res.drawable.pet_magpie
+        PetSpecies.beeEater -> Res.drawable.pet_bee_eater
+        PetSpecies.whiteDove -> Res.drawable.pet_white_dove
+        PetSpecies.kestrel -> Res.drawable.pet_kestrel
+    }
 
 /** Tamaño relativo al dibujarla: el polluelo es más pequeño que los adultos. */
 val PetSpecies.spriteScale: Float get() = if (this == PetSpecies.chick) 0.6f else 1f

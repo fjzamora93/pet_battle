@@ -59,7 +59,9 @@ import com.petbattle.shared_features.biomes.presentation.backgroundLayers
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_food.presentation.icon
 import com.petbattle.shared_features.pet_species.presentation.BirdAnimation
+import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
+import com.petbattle.shared_features.pet_species.presentation.sheet
 import com.petbattle.shared_features.pet_species.presentation.spriteScale
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
@@ -108,8 +110,9 @@ private const val DEPTH_GAP = 0.35
  * deja la comida (el modo cuidado la mantiene cerca para verla grande). Si [flightCeiling] es
  * mayor que 0, al volar ninguna sube (con su nombre) por encima de esa distancia desde arriba
  * del lienzo: el modo cuidado lo usa para que no se salga de lo visible ni pase bajo el HUD.
- * Con [showNames] a false no se dibuja el nombre sobre cada mascota. Todas se dibujan con el
- * pájaro de referencia ([BirdSheet]): de frente posadas y de perfil al volar.
+ * Con [showNames] a false no se dibuja el nombre sobre cada mascota. Cada una se dibuja con la
+ * hoja de su especie ([sheet], con la disposición de [BirdSheet]): de frente posadas y de perfil
+ * al volar.
  *
  * Con una herramienta en la mano ([handTool]) el cursor se convierte en ella y los toques
  * cambian: con agua, **mantener pulsada** una mascota la ducha (le caen gotas y se va limpiando
@@ -149,7 +152,7 @@ fun BiomeScene(
         val filter = if (it.smooth) FilterQuality.Medium else FilterQuality.None
         BackdropLayers(imageResource(it.sky), imageResource(it.back), terrain, solid, wind, filter, it.groundEdge)
     }
-    val birdSheet = imageResource(BirdSheet.sheet)
+    val birdSheets = PetSpecies.entries.associateWith { imageResource(it.sheet) }
     val eggImage = imageResource(Res.drawable.pet_egg)
     val foodImages = Food.entries.associateWith { imageResource(it.icon.res) }
     val waterImage = imageResource(GameIcon.Wash.res)
@@ -264,7 +267,7 @@ fun BiomeScene(
             val actor = state.actors[pet.id] ?: continue
             drawFoodsBehind(actor.depth)
             if (pet.isEgg) drawEgg(state, actor, pet, eggImage, now)
-            else drawActor(state, actor, pet, birdSheet)
+            else drawActor(state, actor, pet, birdSheets.getValue(pet.species))
             // La hierba que nace por delante de ella la tapa (y deja ver entre las briznas).
             if (wind != null && crop != null) drawGrassInFront(wind, crop, state.time, actor)
         }

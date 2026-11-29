@@ -42,14 +42,6 @@ object PetCombatBalance {
         PetSpecies.blueJay -> 340.0 // ~34 cm
         PetSpecies.whiteDove -> 330.0 // ~30 cm
         PetSpecies.beeEater -> 310.0 // ~28 cm
-        PetSpecies.cardinal -> 290.0 // ~22 cm
-        PetSpecies.woodThrush -> 285.0 // ~20 cm
-        PetSpecies.chucao -> 280.0 // ~19 cm
-        PetSpecies.cedarWaxwing -> 270.0 // ~17 cm
-        PetSpecies.redRobin -> 260.0 // ~14 cm
-        PetSpecies.houseFinch -> 255.0 // ~14 cm
-        PetSpecies.chickadee -> 245.0 // ~12 cm
-        PetSpecies.hummingbird -> 230.0 // ~9 cm
         PetSpecies.chick -> 220.0 // no combate
     }
 }

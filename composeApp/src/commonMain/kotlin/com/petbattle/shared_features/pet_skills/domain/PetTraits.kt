@@ -15,12 +15,10 @@ enum class PetType { light, darkness, elemental }
 val PetSpecies.element: PetElement
     get() = when (this) {
         PetSpecies.chick -> PetElement.earth
-        PetSpecies.cardinal, PetSpecies.houseFinch, PetSpecies.kestrel -> PetElement.fire
-        PetSpecies.woodThrush -> PetElement.water
-        PetSpecies.crow, PetSpecies.magpie, PetSpecies.redRobin -> PetElement.earth
-        PetSpecies.blueJay, PetSpecies.cedarWaxwing, PetSpecies.chickadee,
-        PetSpecies.hummingbird, PetSpecies.beeEater, PetSpecies.whiteDove, PetSpecies.chucao,
-        -> PetElement.air
+        PetSpecies.kestrel -> PetElement.fire
+        PetSpecies.blueJay -> PetElement.water
+        PetSpecies.crow, PetSpecies.magpie -> PetElement.earth
+        PetSpecies.beeEater, PetSpecies.whiteDove -> PetElement.air
     }
 
 /** Todos son elementales salvo el cuervo (oscuridad) y la paloma blanca (luz). */

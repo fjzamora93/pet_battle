@@ -15,7 +15,7 @@ import com.petbattle.shared_features.pet_species.presentation.spriteScale
 import org.jetbrains.compose.resources.imageResource
 
 /**
- * Un frame nítido y ampliado del pájaro de referencia (por defecto, el primero de [animation]:
+ * Un frame nítido y ampliado de la hoja de [species] (por defecto, el primero de [animation]:
  * de pie, de frente). Las especies pequeñas (el polluelo) se dibujan más pequeñas, apoyadas
  * abajo y centradas.
  */

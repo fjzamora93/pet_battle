@@ -54,14 +54,15 @@ class DefenseVisualTest {
         enemies = mapOf(EnemyKind.worm to img("enemy_slime"), EnemyKind.butterfly to img("enemy_butterfly")),
         skills = PetElement.entries.associateWith { img("skill_${it.name}") },
         // Todas las especies se dibujan con el pájaro de referencia.
-        pets = img("pet_reference").let { bird -> PetSpecies.adults.associateWith { bird } },
+        // La hoja de cada especie (el fichero se llama como la especie, en snake_case).
+        pets = PetSpecies.adults.associateWith { img("pet_" + it.name.replace(Regex("([A-Z])"), "_$1").lowercase()) },
         skillSheets = PetSkillsCatalog.combatSkills.associate { it.id to img("skill_${it.id}") },
     )
 
     @Test
     fun petsArePlacedFromTheReserveAndCanBeMovedAtAnyTime() {
         val game = DefenseGame(forestMap, {}, {}, Random(1))
-        val (a, b) = listOf(PetSpecies.crow to "A", PetSpecies.cardinal to "B").map { (s, n) -> PetEntity.newborn(n, s, 0) }
+        val (a, b) = listOf(PetSpecies.crow to "A", PetSpecies.kestrel to "B").map { (s, n) -> PetEntity.newborn(n, s, 0) }
         game.updatePets(listOf(a, b))
         assertFalse(game.canStart)
         // Nadie está elegido de entrada: tocar el mapa no coloca nada.
@@ -131,8 +132,8 @@ class DefenseVisualTest {
         var shots = 0
         val game = DefenseGame(forestMap, { killed++ }, { shots++ }, Random(7))
         val pets = listOf(
-            PetSpecies.cardinal to "Fuego", PetSpecies.woodThrush to "Agua",
-            PetSpecies.hummingbird to "Aire", PetSpecies.crow to "Tierra",
+            PetSpecies.kestrel to "Fuego", PetSpecies.blueJay to "Agua",
+            PetSpecies.beeEater to "Aire", PetSpecies.crow to "Tierra",
         ).map { (s, n) ->
             val p = PetEntity.newborn(n, s, 0)
             p.copy(progression = p.progression.copy(level = 1))
@@ -154,7 +155,7 @@ class DefenseVisualTest {
     @Test
     fun rendersButterfliesFlyingAndDying() {
         val game = DefenseGame(forestMap, {}, {}, Random(3))
-        val pet = PetEntity.newborn("Fuego", PetSpecies.cardinal, 0)
+        val pet = PetEntity.newborn("Fuego", PetSpecies.kestrel, 0)
         game.updatePets(listOf(pet.copy(progression = pet.progression.copy(level = 1))))
         game.selectPet(pet.id)
         game.placePetAt(Offset(380f, 420f))
@@ -185,7 +186,7 @@ class DefenseVisualTest {
         val game = DefenseGame(forestMap, {}, {}, Random(5))
         val pets = listOf(
             Triple(PetSpecies.crow, "Cuervo", 3), Triple(PetSpecies.crow, "Grajo", 1), Triple(PetSpecies.crow, "Negrito", 5),
-            Triple(PetSpecies.cardinal, "Fuego", 2), Triple(PetSpecies.hummingbird, "Zumbi", 1),
+            Triple(PetSpecies.kestrel, "Fuego", 2), Triple(PetSpecies.beeEater, "Zumbi", 1),
         ).map { (s, n, tier) -> PetEntity.newborn(n, s, 0, id = n).copy(tier = tier) }
         game.updatePets(pets)
         game.selectPet(pets[0].id)
@@ -228,7 +229,7 @@ class DefenseVisualTest {
     /** Equipa la habilidad, espera al primer disparo y guarda [frames] capturas seguidas. */
     private fun rendersSkillShot(skillId: String, file: String, frames: Int = 1) {
         val game = DefenseGame(forestMap, {}, {}, Random(4))
-        val base = PetEntity.newborn("Fuego", PetSpecies.cardinal, 0, id = "fuego")
+        val base = PetEntity.newborn("Fuego", PetSpecies.kestrel, 0, id = "fuego")
         val laser = PetSkillsCatalog.combatSkills.first { it.id == skillId }
         val pet = base.copy(progression = base.progression.copy(level = 1, equippedSkillId = laser.id))
         game.updatePets(listOf(pet))

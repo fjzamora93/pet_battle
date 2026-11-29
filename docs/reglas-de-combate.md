@@ -7,9 +7,11 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-11-28.
+Última actualización: 2026-11-29.
 
 Fuentes en el código:
+- Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
+  `features/combat/domain/DuelSetup.kt`, `features/combat/presentation/game/DuelGame.kt`.
 - Combate (modo defensa): `features/defense/domain/DefenseRules.kt` (`DefenseBalance`),
   `features/defense/domain/entities/EnemyEntity.kt`, `features/defense/domain/CombatRules.kt`,
   `features/defense/presentation/game/DefenseGame.kt`.
@@ -20,6 +22,54 @@ Fuentes en el código:
 - Recompensas: `shared_features/pet_status/domain/GameRules.kt`.
 
 ---
+
+## 0. Combate 1 contra 1 (duelo)
+
+El botón de las espadas del bioma (**"Combatir"**, donde antes se entraba al modo defensa) abre
+ahora un **duelo**: la mascota seleccionada contra un pájaro rival. De momento el modo defensa
+(secciones 1 y 2) sigue en el código, pero ya no hay botón que lleve a él. Los **polluelos** no
+combaten: con uno seleccionado, el botón solo avisa de que aún no sabe luchar.
+
+**Los luchadores** (se fijan al empezar; lo que cambie después en la partida no les afecta):
+
+| | Tu mascota | El rival |
+|---|---|---|
+| Especie | La suya | Una al azar de las **adultas** (todas tienen hoja de frames); puede repetir la tuya |
+| Nivel | El suyo | **El mismo** que tu mascota |
+| Habilidad | La **equipada** (o la básica de su elemento) | Una **al azar** de las 16 de la cuadrícula, de cualquier elemento |
+| Stats de combate | Los de **ahora**, con lo que le resten sus necesidades (sección 3) | Al **máximo**: todas sus necesidades a 100 (social incluida) |
+| Vida inicial | Su **satisfacción global** (0..100) | **100** |
+
+**Desarrollo** (automático: el jugador solo mira):
+- La arena es la pantalla entera, con el fondo del bioma de tu mascota. Mide **900** unidades de
+  alto y su ancho sigue la proporción de la pantalla.
+- Los dos pájaros **vuelan siempre** en línea recta y **rebotan** en los bordes. En cada rebote
+  su velocidad se multiplica por un valor al azar entre **0,75 y 1,3** (sube o baja), siempre
+  entre **170 y 400** unidades/s, y la dirección se desvía hasta **±0,3 rad** (sin quedarse casi
+  horizontal o vertical). Salen hacia el centro en una diagonal al azar.
+- Cada uno **dispara su habilidad** en línea recta, a **600** unidades/s, hacia **donde está el
+  otro en ese momento**: como el otro sigue volando, se puede esquivar. El proyectil golpea si
+  pasa a menos de **50** unidades del centro del rival; si sale de la pantalla, se pierde.
+- **Cada cuánto dispara:** su intervalo de defensa (1 / velocidad de ataque) × **1,5**; el primer
+  disparo, a los **1–1,6 s**. Sin velocidad de ataque (agotado) no dispararía (hoy no ocurre:
+  la velocidad nunca baja de 0).
+- **Puntería:** la confianza desvía el disparo al azar hasta **±0,35 rad × (1 − confianza/100)**:
+  con 100 de confianza apunta perfecto.
+- **Daño de un golpe:** **12 × daño / daño máximo**. Como los dos tienen el mismo nivel, lo
+  único que cuenta es cuánto le restan las necesidades (el rival, nada).
+- **Efecto de la habilidad** (el de su elemento, como en defensa): **tierra**, el daño de una
+  vez; **agua**, el daño y vuela a la mitad de velocidad 2 s; **aire**, el daño y un empujón de
+  **90** unidades (30 × 3) en la dirección del proyectil; **fuego**, sin daño instantáneo:
+  **1,2 × el daño** repartido en 3 s (otra quemadura la renueva).
+- **Final:** el primero que se queda **sin vida pierde**. Si caen los dos a la vez, gana el
+  que menos por debajo de cero ha quedado (con empate, tu mascota). Se anuncia el ganador y se
+  vuelve al bioma solo a los **4 s** (o antes, con "Salir"). Una mascota con satisfacción 0
+  pierde nada más empezar.
+- **Se puede salir en cualquier momento** (botón de cerrar o atrás).
+- El duelo **no cambia la partida**: no da XP ni oro y no desgasta necesidades.
+
+Con los mismos stats un duelo dura de media **~35 s** y cada uno gana la mitad de las veces;
+con tu mascota algo desmejorada (vida 70, daño y confianza al 70–75 %) pierde casi siempre.
 
 ## 1. Desarrollo de una partida (modo defensa)
 
@@ -110,14 +160,6 @@ y su nivel.
 | Arrendajo | 34 cm | 340 |
 | Paloma blanca | 30 cm | 330 |
 | Abejaruco | 28 cm | 310 |
-| Cardenal | 22 cm | 290 |
-| Zorzal | 20 cm | 285 |
-| Chucao | 19 cm | 280 |
-| Ampelis | 17 cm | 270 |
-| Petirrojo | 14 cm | 260 |
-| Pinzón | 14 cm | 255 |
-| Carbonero | 12 cm | 245 |
-| Colibrí | 9 cm | 230 |
 
 - Con el daño total, una mascota de nivel N mata de un golpe a enemigos de nivel ≤ N.
 - La confianza **es** la probabilidad de acertar cada disparo.
@@ -126,6 +168,18 @@ y su nivel.
 En el juego, el panel de la mascota tiene una pestaña **Combate** con daño, velocidad y
 confianza como "actual / total", y el rango (con una barra que lo compara con el de más
 alcance). Su botón **i** explica cómo se calcula cada stat.
+
+### Elemento y tipo de cada especie
+| Especie | Elemento | Tipo |
+|---|---|---|
+| Cernícalo | Fuego | Elemental |
+| Arrendajo | Agua | Elemental |
+| Cuervo | Tierra | Oscuridad |
+| Urraca | Tierra | Elemental |
+| Abejaruco | Aire | Elemental |
+| Paloma blanca | Aire | Luz |
+
+El polluelo no combate (al crecer toma el elemento de su especie adulta).
 
 ### Habilidades por elemento (ataque básico, desde el nivel 0)
 | Elemento | Habilidad | Efecto |
@@ -162,7 +216,7 @@ de la cuadrícula (4 elementos × 4 alcances; catálogo y diseño en
   perfecta; con otra de su especie en el bioma, social vale 100 (con solo otras especies, 50).
 - El **clima** vale siempre 100 (pendiente de reglas).
 
-**Cómo afecta el combate a los cuidados:** **cada disparo** gasta **1 de descanso**, resta
+**Cómo afecta el combate a los cuidados:** el **duelo** no las toca. En defensa, **cada disparo** gasta **1 de descanso**, resta
 **0,5** de higiene y de plumaje, y afila **+0,5** el pico y las garras. Una mascota retirada a la
 **reserva** en plena partida **descansa**: recupera **5 de descanso por segundo** de partida,
 pero **solo hasta el descanso con el que entró al combate** (la primera vez que se colocó en esa

@@ -58,6 +58,7 @@ import com.petbattle.features.biome.presentation.widgets.MenuTab
 import com.petbattle.shared_features.biomes.domain.isPlayable
 import com.petbattle.shared_features.biomes.presentation.label
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
+import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
@@ -234,9 +235,14 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onCare: () -> U
                         handTool = if (handTool == HandTool.Water) null else HandTool.Water
                     },
                     onDefend = {
-                        controller.wake()
                         handTool = null
-                        onDefend()
+                        // Los polluelos aún no saben luchar.
+                        if (pet.species.isChick) {
+                            feedback = "Los polluelos aún no saben luchar"
+                        } else {
+                            controller.wake()
+                            onDefend()
+                        }
                     },
                     modifier = Modifier.align(Alignment.BottomStart),
                 )

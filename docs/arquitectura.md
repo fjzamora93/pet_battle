@@ -1,6 +1,6 @@
 # Arquitectura del proyecto
 
-Última actualización: 2026-11-26.
+Última actualización: 2026-11-29.
 
 ## En resumen
 
@@ -105,7 +105,10 @@ composeApp/src/
         biome/                  pantalla del bioma (escena con todas sus mascotas + paneles)
         care/                   modo cuidado: una mascota de cerca (reutiliza la escena
                                 del bioma, ampliada); en el reloj es la única pantalla
-        defense/                modo defensa (reglas, mapa, bucle, renderizado); los mapas
+        combat/                 combate 1 contra 1 (duelo): reglas, bucle y renderizado; se
+                                entra desde el botón de combatir del bioma
+        defense/                modo defensa (reglas, mapa, bucle, renderizado); sin botón que
+                                lleve a él de momento; los mapas
                                 se generan con tools/defense_maps (ver mapas-de-defensa.md)
     composeResources/
       drawable/                 sprites, fondos, iconos (PNG)
@@ -251,6 +254,7 @@ No se usa un motor de juego. Las dos escenas siguen el mismo patrón:
 |---|---|---|
 | Bioma (`features/biome/presentation/game/BiomeScene.kt`) | Estado interno de la escena: las mascotas andan, vuelan, comen y duermen; comida en el suelo | Fondo por capas (cielo que se desplaza + paisaje), mascotas, filtro de color según el momento del día (`DayLight.kt`) |
 | Cuidado (`features/care/presentation/CareScreen.kt`) | La misma `BiomeScene` con una sola mascota, la zona de paseo recortada a lo visible, un rango de profundidad (`depthRange`) cercano, un techo de vuelo (`flightCeiling`) bajo el HUD y sin nombres (`showNames = false`) | La escena ampliada con `graphicsLayer` (escala desde el centro de abajo); los toques se transforman solos a coordenadas de la escena |
+| Duelo (`features/combat/presentation/game/DuelGame.kt`) | `DuelGame.update(dt)`: vuelo con rebotes, disparos rectos, efectos de elemento, ganador | `DuelRenderer.kt`. Las fichas de vida y el cartel del ganador son Compose, encima del `Canvas` |
 | Defensa (`features/defense/presentation/game/DefenseGame.kt`) | `DefenseGame.update(dt)`: aparición de enemigos, movimiento por rutas (`RoutePath`), disparos, habilidades | `DefenseRenderer.kt`. El HUD es Compose normal, encima del `Canvas`, alimentado con `DefenseHudState` |
 
 **Shader de viento.** La hierba y los árboles del bioma se mecen con un shader escrito una

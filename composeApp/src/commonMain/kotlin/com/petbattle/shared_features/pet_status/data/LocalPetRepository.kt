@@ -43,7 +43,19 @@ class LocalPetRepository(private val store: KeyValueStore) : PetRepository {
          * para no descartar partidas antiguas (las especies se guardan por nombre). Sólo se
          * cambia el valor JSON exacto entre comillas, no los ids que empiezan por ese nombre.
          */
-        private val RENAMED_SPECIES = mapOf("stellersJay" to "beeEater")
+        private val RENAMED_SPECIES = mapOf(
+            "stellersJay" to "beeEater",
+            // Retiradas al quedarse solo las especies con sprite propio: cada una pasa a una del
+            // mismo elemento.
+            "cardinal" to "kestrel",
+            "houseFinch" to "kestrel",
+            "woodThrush" to "blueJay",
+            "redRobin" to "magpie",
+            "cedarWaxwing" to "beeEater",
+            "chickadee" to "beeEater",
+            "hummingbird" to "beeEater",
+            "chucao" to "beeEater",
+        )
 
         private fun migrate(raw: String): String =
             RENAMED_SPECIES.entries.fold(raw) { acc, (old, new) -> acc.replace("\"$old\"", "\"$new\"") }

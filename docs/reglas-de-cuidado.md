@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-11-28.
+Última actualización: 2026-11-29.
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -119,8 +119,11 @@ y su nivel.
 - Una mascota **sola en su bioma** tiene social 0 y su confianza no pasa de ~67 aunque esté
   perfecta; con otra de su especie en el bioma, social vale 100 (con solo otras especies, 50).
 - El **clima** vale siempre 100 (pendiente de reglas).
+- En el **combate 1 contra 1 (duelo)**, la **vida** de la mascota es su **satisfacción global**
+  (la media de todas sus necesidades): descuidada, empieza el duelo con menos vida, además de
+  con menos daño, velocidad y confianza. El rival tiene siempre todas sus necesidades al máximo.
 
-**Cómo afecta el combate a los cuidados:** **cada disparo** gasta **1 de descanso**, resta
+**Cómo afecta el combate a los cuidados:** el **duelo** no las toca. En defensa, **cada disparo** gasta **1 de descanso**, resta
 **0,5** de higiene y de plumaje, y afila **+0,5** el pico y las garras. Una mascota retirada a la
 **reserva** en plena partida **descansa**: recupera **5 de descanso por segundo** de partida,
 pero **solo hasta el descanso con el que entró al combate** (la primera vez que se colocó en esa
@@ -130,7 +133,29 @@ a ser el descanso que tenga en ese momento.
 Los totales de cada stat, el rango por especie y el resto del combate están en
 [reglas-de-combate.md](reglas-de-combate.md).
 
-## 3. Cría
+## 3. Especies y cría
+
+### Especies
+
+Toda mascota nace **polluelo** (come de todo, vive en cualquier bioma y no combate). A las
+**10 comidas** crece a una especie adulta de su bioma cuya dieta incluya su comida favorita (la
+que más veces ha comido); con empate, o si encajan varias, al azar entre ellas; si ninguna de
+su bioma la come, cualquiera del bioma.
+
+| Especie | Biomas | Dieta | Elemento |
+|---|---|---|---|
+| Arrendajo | Bosque, coníferas | Frutos secos, semillas, insectos | Agua |
+| Cuervo | Pradera, bosque, tundra, costa | Carroña, semillas, insectos, gusanos, frutos secos | Tierra |
+| Urraca | Pradera, tierras altas | Carroña, insectos, fruta | Tierra |
+| Abejaruco | Prado, pradera, montaña | Insectos, néctar | Aire |
+| Paloma blanca | Tierras altas, costa | Semillas | Aire |
+| Cernícalo | Pradera, tierras altas, montaña, costa | Carroña, insectos | Fuego |
+
+Las especies retiradas (cardenal, pinzón, zorzal, petirrojo, ampelis, carbonero, colibrí y
+chucao) se convierten al cargar una partida en una de estas del mismo elemento: cardenal y
+pinzón en cernícalo, zorzal en arrendajo, petirrojo en urraca y el resto en abejaruco.
+
+### Cría
 
 - **Satisfacción global**: la media de **todas** las necesidades de la mascota (hambre,
   descanso, diversión, digestión, higiene, plumaje, pico y garras, social y clima), en %. Se ve
@@ -182,9 +207,9 @@ ve (con sus estrellas) en su ficha. **De momento no tiene efecto en el juego.**
 
 Además del **bioma** (todas las mascotas del bioma a la vez) hay un **modo cuidado**, al
 estilo tamagotchi: la mascota seleccionada sola, más grande, sobre una ampliación del fondo
-de su bioma (×1,8; ×2,2 en el reloj). Como en el resto del juego, se dibuja con el **pájaro de
-referencia** (`pet_reference.png`, ver `docs/sprites-de-pajaros.md`), sea cual sea su especie;
-sus necesidades y stats siguen siendo los de la mascota.
+de su bioma (×1,8; ×2,2 en el reloj). Como en el resto del juego, se dibuja con la hoja de su
+especie (el polluelo, con el pájaro de referencia; ver `docs/sprites-de-pajaros.md`); sus
+necesidades y stats siguen siendo los de la mascota.
 
 - **Cómo se entra**: desde el bioma, con el botón "Cuidar" (encima del menú de juego, solo si
   hay una mascota seleccionada). En la app de **reloj** es la pantalla de entrada y la única.
