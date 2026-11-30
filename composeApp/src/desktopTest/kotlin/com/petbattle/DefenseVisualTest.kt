@@ -27,6 +27,7 @@ import com.petbattle.features.defense.presentation.game.drawDefense
 import com.petbattle.features.defense.presentation.widgets.DefenseHud
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import org.jetbrains.skia.EncodedImageFormat
@@ -56,7 +57,8 @@ class DefenseVisualTest {
         // Todas las especies se dibujan con el pájaro de referencia.
         // La hoja de cada especie (el fichero se llama como la especie, en snake_case).
         pets = PetSpecies.adults.associateWith { img("pet_" + it.name.replace(Regex("([A-Z])"), "_$1").lowercase()) },
-        skillSheets = PetSkillsCatalog.combatSkills.associate { it.id to img("skill_${it.id}") },
+        // Las básicas (columna 0) no tienen hoja propia: usan la de su elemento.
+        skillSheets = PetSkillsCatalog.combatSkills.filter { it.range != SkillRange.basic }.associate { it.id to img("skill_${it.id}") },
     )
 
     @Test
@@ -231,7 +233,7 @@ class DefenseVisualTest {
         val game = DefenseGame(forestMap, {}, {}, Random(4))
         val base = PetEntity.newborn("Fuego", PetSpecies.kestrel, 0, id = "fuego")
         val laser = PetSkillsCatalog.combatSkills.first { it.id == skillId }
-        val pet = base.copy(progression = base.progression.copy(level = 1, equippedSkillId = laser.id))
+        val pet = base.copy(progression = base.progression.copy(level = 1, equippedSkillIds = listOf(laser.id)))
         game.updatePets(listOf(pet))
         game.selectPet(pet.id)
         game.placePetAt(Offset(380f, 420f))

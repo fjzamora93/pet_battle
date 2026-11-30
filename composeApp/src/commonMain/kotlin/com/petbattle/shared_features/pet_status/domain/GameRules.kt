@@ -5,6 +5,8 @@ import com.petbattle.shared_features.biomes.domain.isPlayable
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.element
+import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
@@ -157,10 +159,15 @@ object GameRules {
      * activa (o en la pradera); se dan por comprados la pradera y los biomas donde ya vive
      * alguna mascota, y si ya había mascotas el huevo gratis se considera usado. Las mascotas
      * que vivían en biomas que aún no se pueden jugar (Biome.isPlayable) se mudan a la pradera,
-     * para que no queden abandonadas donde no se puede ir.
+     * para que no queden abandonadas donde no se puede ir. Las adultas toman el elemento actual
+     * de su especie (el cuervo pasó a oscuridad y la paloma blanca a luz); si su habilidad
+     * equipada ya no es de su elemento, se desequipa.
      */
     fun migrate(gameState: GameStateEntity): GameStateEntity {
-        val pets = gameState.pets.map { if (it.biome.isPlayable) it else it.copy(biome = Biome.grassland) }
+        val pets = gameState.pets
+            .map { if (it.biome.isPlayable) it else it.copy(biome = Biome.grassland) }
+            .map(::withSpeciesElement)
+            .map(::withValidEquipped)
         val wanted = gameState.currentBiome ?: (gameState.active ?: gameState.pets.firstOrNull())?.biome ?: Biome.grassland
         val current = if (wanted.isPlayable) wanted else Biome.grassland
         val unlocked = (gameState.unlockedBiomes + Biome.grassland + current + gameState.pets.map { it.biome }).distinct()
@@ -170,6 +177,25 @@ object GameRules {
             unlockedBiomes = unlocked,
             freeEggUsed = gameState.freeEggUsed || gameState.pets.isNotEmpty(),
         )
+    }
+
+    /** [pet] con el elemento actual de su especie (solo adultas: el polluelo no combate). */
+    private fun withSpeciesElement(pet: PetEntity): PetEntity {
+        if (pet.isEgg || pet.species == PetSpecies.chick || pet.progression.element == pet.species.element) return pet
+        return pet.copy(progression = pet.progression.copy(element = pet.species.element))
+    }
+
+    /**
+     * [pet] con sus habilidades equipadas en la lista de huecos (las partidas antiguas tenían
+     * una sola, en el campo obsoleto) y solo las que puede llevar: de su elemento, sin repetir,
+     * hasta PetSkillsCatalog.MAX_EQUIPPED.
+     */
+    private fun withValidEquipped(pet: PetEntity): PetEntity {
+        val old = pet.progression
+        val ids = old.equippedSkillIds.ifEmpty { listOfNotNull(old.equippedSkillId) }
+        val valid = PetSkillsCatalog.equippedFor(old.copy(equippedSkillIds = ids)).map { it.id }
+        if (valid == old.equippedSkillIds && old.equippedSkillId == null) return pet
+        return pet.copy(progression = old.copy(equippedSkillIds = valid, equippedSkillId = null))
     }
 
     /** Aplica [change] a la mascota activa (no hace nada si no hay). */
@@ -219,14 +245,23 @@ object GameRules {
     }
 
     /**
-     * Equipa la habilidad de combate [skillId] como principal de la mascota [petId]. No hace
-     * nada si no existe o no es de su elemento (PetSkillsCatalog.canEquip).
+     * Equipa la habilidad de combate [skillId] a la mascota [petId] en su primer hueco libre.
+     * No hace nada si no existe, no es de su elemento (PetSkillsCatalog.canEquip), ya la lleva
+     * o tiene los PetSkillsCatalog.MAX_EQUIPPED huecos llenos (para eso, [resetSkills]).
      */
     fun equipSkill(gameState: GameStateEntity, petId: String, skillId: String): GameStateEntity {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
         val skill = PetSkillsCatalog.combatSkill(skillId) ?: return gameState
         if (!PetSkillsCatalog.canEquip(pet.progression, skill)) return gameState
-        return gameState.replace(pet.copy(progression = pet.progression.copy(equippedSkillId = skill.id)))
+        val ids = pet.progression.equippedSkillIds
+        if (skill.id in ids || ids.size >= PetSkillsCatalog.MAX_EQUIPPED) return gameState
+        return gameState.replace(pet.copy(progression = pet.progression.copy(equippedSkillIds = ids + skill.id)))
+    }
+
+    /** Vacía todos los huecos de habilidad de la mascota [petId] (vuelve a atacar con la básica). */
+    fun resetSkills(gameState: GameStateEntity, petId: String): GameStateEntity {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
+        return gameState.replace(pet.copy(progression = pet.progression.copy(equippedSkillIds = emptyList())))
     }
 
     /** La mascota [petId] se cansa por luchar (cualquiera, activa o en reposo). */

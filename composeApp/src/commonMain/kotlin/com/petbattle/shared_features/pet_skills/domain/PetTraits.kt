@@ -3,7 +3,7 @@ package com.petbattle.shared_features.pet_skills.domain
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 
 /** Elemento clásico de una mascota. Determina las habilidades propias del elemento. */
-enum class PetElement { fire, air, water, earth }
+enum class PetElement { fire, air, water, earth, darkness, light }
 
 /** Tipo (alineamiento) de una mascota. Determina las habilidades propias del tipo. */
 enum class PetType { light, darkness, elemental }
@@ -17,8 +17,10 @@ val PetSpecies.element: PetElement
         PetSpecies.chick -> PetElement.earth
         PetSpecies.kestrel -> PetElement.fire
         PetSpecies.blueJay -> PetElement.water
-        PetSpecies.crow, PetSpecies.magpie -> PetElement.earth
-        PetSpecies.beeEater, PetSpecies.whiteDove -> PetElement.air
+        PetSpecies.magpie -> PetElement.earth
+        PetSpecies.beeEater -> PetElement.air
+        PetSpecies.crow -> PetElement.darkness
+        PetSpecies.whiteDove -> PetElement.light
     }
 
 /** Todos son elementales salvo el cuervo (oscuridad) y la paloma blanca (luz). */

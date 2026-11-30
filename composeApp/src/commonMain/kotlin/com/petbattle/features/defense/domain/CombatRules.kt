@@ -1,7 +1,9 @@
 package com.petbattle.features.defense.domain
 
 import com.petbattle.features.defense.domain.entities.EnemyEntity
+import com.petbattle.shared_features.pet_skills.domain.entities.AttackSpeedLossEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.BurnEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.DirectDamageEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.KnockbackEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.SkillEffectEntity
@@ -19,5 +21,7 @@ object CombatRules {
             is BurnEffect -> HitOutcome(enemy.burn(damage * effect.damageMultiplier, effect.seconds, petId))
             is SlowEffect -> HitOutcome(enemy.hit(damage, petId).slow(effect.speedFactor, effect.seconds))
             is KnockbackEffect -> HitOutcome(enemy.hit(damage, petId), knockback = effect.distance)
+            // Los enemigos no tienen confianza ni atacan: oscuridad y luz son un golpe normal.
+            is ConfidenceLossEffect, is AttackSpeedLossEffect -> HitOutcome(enemy.hit(damage, petId))
         }
 }

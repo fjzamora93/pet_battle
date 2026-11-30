@@ -5,7 +5,7 @@ Ideas y sistemas **aún no implementados**. A diferencia de
 que describen lo que hace el código, aquí se apunta lo planeado. Cuando algo se implemente,
 se pasa al documento que corresponda y se quita de aquí.
 
-Última actualización: 2026-11-28.
+Última actualización: 2026-11-30.
 
 ---
 
@@ -79,9 +79,18 @@ Por definir:
 
 ## 4. Lógica de las habilidades de combate
 
-Las 16 habilidades de la cuadrícula (ver [habilidades.md](habilidades.md)) ya se pueden equipar
-y tienen su partícula, pero todavía no hacen lo que describen: corto y largo alcance reales,
+Las habilidades de las columnas 1 a 4 de fuego, aire, agua y tierra (ver [habilidades.md](habilidades.md)) ya
+se pueden equipar y tienen su partícula, pero todavía no hacen lo que describen: corto y largo
+alcance reales,
 auras alrededor del pájaro (antorcha, curación, céfiro, petrificación), efectos en área (torre
 de fuego, glaciación, tornado, bichos), parálisis, atrapar, curar necesidades y subir la
 velocidad de ataque de los cercanos. Falta decidir sus números (daño, radios, duraciones,
 recarga) y si se desbloquean por nivel.
+
+Las **especiales** (columna 5: purgatorio, relámpago en cadena, toque helado y lluvia de
+meteoros) ya funcionan en el **duelo**, pero en **defensa** todavía se comportan como las demás
+(partícula propia y efecto básico del elemento): falta decidir cómo se traducen a un mapa con
+mascotas quietas (no hay "velocidad del pájaro" ni rebotes en la pantalla). Lo mismo con
+**oscuridad y luz**: en defensa los enemigos no tienen confianza ni atacan, así que sus efectos
+son un golpe normal; falta decidir qué les hacen allí. Y los **tipos** luz y oscuridad siguen sin
+habilidades propias (las tablas por tipo están vacías).

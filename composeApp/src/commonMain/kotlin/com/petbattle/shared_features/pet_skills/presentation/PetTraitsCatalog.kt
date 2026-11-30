@@ -35,6 +35,8 @@ val PetElement.label get() = when (this) {
     PetElement.air -> "Aire"
     PetElement.water -> "Agua"
     PetElement.earth -> "Tierra"
+    PetElement.darkness -> "Oscuridad"
+    PetElement.light -> "Luz"
 }
 
 val PetElement.icon: ImageVector get() = when (this) {
@@ -42,6 +44,8 @@ val PetElement.icon: ImageVector get() = when (this) {
     PetElement.air -> Icons.Filled.Air
     PetElement.water -> Icons.Filled.WaterDrop
     PetElement.earth -> Icons.Filled.Terrain
+    PetElement.darkness -> Icons.Filled.DarkMode
+    PetElement.light -> Icons.Filled.LightMode
 }
 
 val PetElement.color get() = when (this) {
@@ -49,6 +53,8 @@ val PetElement.color get() = when (this) {
     PetElement.air -> Color(0xFF0288D1)
     PetElement.water -> Color(0xFF1565C0)
     PetElement.earth -> Color(0xFF6D4C41)
+    PetElement.darkness -> Color(0xFF4A148C)
+    PetElement.light -> Color(0xFFF9A825)
 }
 
 val PetType.label get() = when (this) {

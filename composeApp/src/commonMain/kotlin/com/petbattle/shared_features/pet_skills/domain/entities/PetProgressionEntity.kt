@@ -20,8 +20,13 @@ data class PetProgressionEntity(
     /** Experiencia acumulada hacia el siguiente nivel (se reinicia al subir de nivel). */
     val xp: Int = 0,
     /**
-     * Habilidad de combate equipada como principal (id de PetSkillsCatalog.combatSkills), o
-     * null para atacar con la básica de su elemento.
+     * Habilidades de combate equipadas, en orden de hueco (ids de PetSkillsCatalog.combatSkills;
+     * hasta PetSkillsCatalog.MAX_EQUIPPED). Vacía: ataca con la básica de su elemento.
+     */
+    val equippedSkillIds: List<String> = emptyList(),
+    /**
+     * Obsoleto: la única habilidad equipada de las partidas antiguas. Solo se lee al cargar
+     * (GameRules.migrate la pasa a [equippedSkillIds]); siempre se guarda null.
      */
     val equippedSkillId: String? = null,
 ) {

@@ -29,8 +29,8 @@ import org.jetbrains.compose.resources.painterResource
 import kotlin.math.ceil
 
 /**
- * Ficha de un luchador: su pájaro, nombre y nivel, la habilidad con la que ataca y su barra
- * de vida ([health] de 0 a 100: la satisfacción global con la que empezó, menos el daño).
+ * Ficha de un luchador: su pájaro, nombre y nivel, las habilidades con las que ataca (sus
+ * iconos; el nombre si solo es una) y su barra de vida ([health] de 0 a 100: la satisfacción global con la que empezó, menos el daño).
  */
 @Composable
 fun FighterCard(fighter: DuelFighter, health: Double, modifier: Modifier = Modifier, isPlayer: Boolean) {
@@ -44,11 +44,15 @@ fun FighterCard(fighter: DuelFighter, health: Double, modifier: Modifier = Modif
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    fighter.skill.icon?.let {
-                        Image(painterResource(it), null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
+                    for (skill in fighter.skills) {
+                        skill.icon?.let {
+                            Image(painterResource(it), skill.name, Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                        }
                     }
-                    Text(fighter.skill.name, style = GameUi.text(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    fighter.skills.singleOrNull()?.let {
+                        Text(it.name, style = GameUi.text(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     GameBar(

@@ -42,7 +42,9 @@ import com.petbattle.resources.enemy_slime
 import com.petbattle.resources.map_defense_1
 import com.petbattle.resources.skill_air
 import com.petbattle.resources.skill_earth
+import com.petbattle.resources.skill_darkness
 import com.petbattle.resources.skill_fire
+import com.petbattle.resources.skill_light
 import com.petbattle.resources.skill_water
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
@@ -213,6 +215,8 @@ private fun rememberDefenseSprites(): DefenseSprites {
             PetElement.water to imageResource(Res.drawable.skill_water),
             PetElement.air to imageResource(Res.drawable.skill_air),
             PetElement.earth to imageResource(Res.drawable.skill_earth),
+            PetElement.darkness to imageResource(Res.drawable.skill_darkness),
+            PetElement.light to imageResource(Res.drawable.skill_light),
         ),
         pets = pets,
         // Partículas de las habilidades de combate (sustituyen a la del elemento si están equipadas).

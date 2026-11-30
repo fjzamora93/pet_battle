@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-11-29.
+Última actualización: 2026-11-30.
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -145,11 +145,15 @@ su bioma la come, cualquiera del bioma.
 | Especie | Biomas | Dieta | Elemento |
 |---|---|---|---|
 | Arrendajo | Bosque, coníferas | Frutos secos, semillas, insectos | Agua |
-| Cuervo | Pradera, bosque, tundra, costa | Carroña, semillas, insectos, gusanos, frutos secos | Tierra |
+| Cuervo | Pradera, bosque, tundra, costa | Carroña, semillas, insectos, gusanos, frutos secos | Oscuridad |
 | Urraca | Pradera, tierras altas | Carroña, insectos, fruta | Tierra |
 | Abejaruco | Prado, pradera, montaña | Insectos, néctar | Aire |
-| Paloma blanca | Tierras altas, costa | Semillas | Aire |
+| Paloma blanca | Tierras altas, costa | Semillas | Luz |
 | Cernícalo | Pradera, tierras altas, montaña, costa | Carroña, insectos | Fuego |
+
+Al cargar una partida, las adultas toman el elemento actual de su especie (el cuervo era de
+tierra y la paloma blanca de aire); si su habilidad equipada ya no es de su elemento, se
+desequipa y vuelven a atacar con la básica.
 
 Las especies retiradas (cardenal, pinzón, zorzal, petirrojo, ampelis, carbonero, colibrí y
 chucao) se convierten al cargar una partida en una de estas del mismo elemento: cardenal y

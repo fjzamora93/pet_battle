@@ -18,6 +18,8 @@ class PetSkillEntity(
     val element: PetElement? = null,
     /** Alcance (columna de la cuadrícula) de las habilidades de combate. */
     val range: SkillRange? = null,
+    /** Lógica propia de las habilidades especiales (columna 5); null en las demás. */
+    val special: SpecialSkillEntity? = null,
 ) {
     override fun equals(other: Any?) = other is PetSkillEntity && other.id == id
     override fun hashCode() = id.hashCode()

@@ -32,6 +32,40 @@ import com.petbattle.resources.skill_water_glaciation
 import com.petbattle.resources.skill_water_healing
 import com.petbattle.resources.skill_water_ice_needle
 import com.petbattle.resources.skill_water_shot
+import com.petbattle.resources.skill_air_chain_lightning
+import com.petbattle.resources.skill_earth_meteor_shower
+import com.petbattle.resources.skill_fire_purgatory
+import com.petbattle.resources.skill_water_frost_touch
+import com.petbattle.resources.skill_icon_air_chain_lightning
+import com.petbattle.resources.skill_icon_earth_meteor_shower
+import com.petbattle.resources.skill_icon_fire_purgatory
+import com.petbattle.resources.skill_icon_water_frost_touch
+import com.petbattle.resources.skill_darkness_orb
+import com.petbattle.resources.skill_icon_darkness_orb
+import com.petbattle.resources.skill_darkness_nightmare
+import com.petbattle.resources.skill_icon_darkness_nightmare
+import com.petbattle.resources.skill_darkness_drain
+import com.petbattle.resources.skill_icon_darkness_drain
+import com.petbattle.resources.skill_darkness_shadows
+import com.petbattle.resources.skill_icon_darkness_shadows
+import com.petbattle.resources.skill_darkness_clone
+import com.petbattle.resources.skill_icon_darkness_clone
+import com.petbattle.resources.skill_light_flash
+import com.petbattle.resources.skill_icon_light_flash
+import com.petbattle.resources.skill_light_spear
+import com.petbattle.resources.skill_icon_light_spear
+import com.petbattle.resources.skill_light_sacred_aura
+import com.petbattle.resources.skill_icon_light_sacred_aura
+import com.petbattle.resources.skill_light_judgment
+import com.petbattle.resources.skill_icon_light_judgment
+import com.petbattle.resources.skill_light_prism
+import com.petbattle.resources.skill_icon_light_prism
+import com.petbattle.resources.ui_element_air
+import com.petbattle.resources.ui_element_earth
+import com.petbattle.resources.ui_element_fire
+import com.petbattle.resources.ui_element_water
+import com.petbattle.resources.ui_type_darkness
+import com.petbattle.resources.ui_type_light
 import com.petbattle.resources.Res
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
@@ -39,7 +73,7 @@ import org.jetbrains.compose.resources.DrawableResource
 
 // Assets de las habilidades de combate (se generan con tools/skill_sprites/generate_skills.py).
 
-/** Icono de la habilidad para la cuadrícula (192 px); null si no es de combate. */
+/** Icono de la habilidad para la cuadrícula (192 px); null si no está en la cuadrícula. */
 val PetSkillEntity.icon: DrawableResource?
     get() = when (id) {
         "fire_fireball" -> Res.drawable.skill_icon_fire_fireball
@@ -58,6 +92,27 @@ val PetSkillEntity.icon: DrawableResource?
         "earth_roots" -> Res.drawable.skill_icon_earth_roots
         "earth_petrify" -> Res.drawable.skill_icon_earth_petrify
         "earth_bugs" -> Res.drawable.skill_icon_earth_bugs
+        // Las básicas (columna 0) llevan el icono de su elemento.
+        "fire_burn" -> Res.drawable.ui_element_fire
+        "water_slow" -> Res.drawable.ui_element_water
+        "air_gust" -> Res.drawable.ui_element_air
+        "earth_rock" -> Res.drawable.ui_element_earth
+        "darkness_shade" -> Res.drawable.ui_type_darkness
+        "light_glare" -> Res.drawable.ui_type_light
+        "fire_purgatory" -> Res.drawable.skill_icon_fire_purgatory
+        "air_chain_lightning" -> Res.drawable.skill_icon_air_chain_lightning
+        "water_frost_touch" -> Res.drawable.skill_icon_water_frost_touch
+        "earth_meteor_shower" -> Res.drawable.skill_icon_earth_meteor_shower
+        "darkness_orb" -> Res.drawable.skill_icon_darkness_orb
+        "darkness_nightmare" -> Res.drawable.skill_icon_darkness_nightmare
+        "darkness_drain" -> Res.drawable.skill_icon_darkness_drain
+        "darkness_shadows" -> Res.drawable.skill_icon_darkness_shadows
+        "darkness_clone" -> Res.drawable.skill_icon_darkness_clone
+        "light_flash" -> Res.drawable.skill_icon_light_flash
+        "light_spear" -> Res.drawable.skill_icon_light_spear
+        "light_sacred_aura" -> Res.drawable.skill_icon_light_sacred_aura
+        "light_judgment" -> Res.drawable.skill_icon_light_judgment
+        "light_prism" -> Res.drawable.skill_icon_light_prism
         else -> null
     }
 
@@ -83,23 +138,41 @@ val PetSkillEntity.particleSheet: DrawableResource?
         "earth_roots" -> Res.drawable.skill_earth_roots
         "earth_petrify" -> Res.drawable.skill_earth_petrify
         "earth_bugs" -> Res.drawable.skill_earth_bugs
+        "fire_purgatory" -> Res.drawable.skill_fire_purgatory
+        "air_chain_lightning" -> Res.drawable.skill_air_chain_lightning
+        "water_frost_touch" -> Res.drawable.skill_water_frost_touch
+        "earth_meteor_shower" -> Res.drawable.skill_earth_meteor_shower
+        "darkness_orb" -> Res.drawable.skill_darkness_orb
+        "darkness_nightmare" -> Res.drawable.skill_darkness_nightmare
+        "darkness_drain" -> Res.drawable.skill_darkness_drain
+        "darkness_shadows" -> Res.drawable.skill_darkness_shadows
+        "darkness_clone" -> Res.drawable.skill_darkness_clone
+        "light_flash" -> Res.drawable.skill_light_flash
+        "light_spear" -> Res.drawable.skill_light_spear
+        "light_sacred_aura" -> Res.drawable.skill_light_sacred_aura
+        "light_judgment" -> Res.drawable.skill_light_judgment
+        "light_prism" -> Res.drawable.skill_light_prism
         else -> null
     }
 
 /** Nombre visible de cada alcance (columna de la cuadrícula). */
 val SkillRange.label: String
     get() = when (this) {
+        SkillRange.basic -> "Básica"
         SkillRange.short -> "Corto alcance"
         SkillRange.long -> "Largo alcance"
         SkillRange.defensive -> "Defensiva"
         SkillRange.area -> "En área"
+        SkillRange.special -> "Especial"
     }
 
 /** Explicación de cada alcance (el botón "i" de la cuadrícula). */
 val SkillRange.explanation: String
     get() = when (this) {
+        SkillRange.basic -> "La de su elemento, con la que nace: ataca con ella si no tiene nada equipado."
         SkillRange.short -> "Pensada para que no se aleje mucho del pájaro."
         SkillRange.long -> "Pensada para un largo recorrido por la pantalla."
         SkillRange.defensive -> "Pensada para envolver al propio pájaro."
         SkillRange.area -> "Pensada para afectar a una zona, como un círculo donde se lanza."
+        SkillRange.special -> "Una habilidad única de cada elemento, con su propia forma de funcionar."
     }

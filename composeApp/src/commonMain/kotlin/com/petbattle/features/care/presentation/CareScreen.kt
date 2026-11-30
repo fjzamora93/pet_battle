@@ -46,6 +46,7 @@ import com.petbattle.design_system.components.PetNameDialog
 import com.petbattle.design_system.components.StatsPanel
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
+import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.care.presentation.widgets.SkillsDialog
 import com.petbattle.features.biome.presentation.cleanRefusedMessage
@@ -92,7 +93,8 @@ private val CompactScreen = 360.dp
  * del fondo de su bioma, dibujada con el sprite de su propia especie. Se mueve por un trozo
  * pequeño del suelo (lo que se ve) y cerca del
  * frente. Es una versión simplificada del bioma: solo alimentar, limpiar, dormir y, si
- * [onBiome] no es null, volver al bioma. Arriba están el engranaje de opciones y el panel
+ * [onBiome] no es null, volver al bioma. Abajo a la derecha, si [onCombat] no es null, el botón
+ * de combatir (un duelo, como el de las espadas del bioma) y el de las habilidades. Arriba están el engranaje de opciones y el panel
  * desplegable de estados (sin liberar, ni huevos, ni cambio de bioma).
  *
  * En la variante de reloj [onBiome] es null: es la única pantalla de la app. En pantallas
@@ -106,6 +108,8 @@ fun CareScreen(
     onOptions: () -> Unit,
     /** Sacar la mascota a explorar (modo exploración); null si no se puede (reloj). */
     onExplore: (() -> Unit)? = null,
+    /** Llevar la mascota a un duelo contra un rival; null si no se puede (reloj). */
+    onCombat: (() -> Unit)? = null,
     /** Pantalla redonda: se dejan libres sus esquinas (sustituible en tests). */
     roundScreen: Boolean = isRoundScreen(),
 ) {
@@ -305,15 +309,36 @@ fun CareScreen(
                     gear(Modifier.align(Alignment.TopStart))
                     stats(Modifier.align(Alignment.TopEnd).heightIn(max = screenHeight - 24.dp))
                     actions(Modifier.align(Alignment.BottomStart))
-                    // Habilidades de combate (las dos espadas), abajo a la derecha.
-                    WoodIconButton(
-                        GameIcon.Skills, "Habilidades",
-                        {
-                            handTool = null
-                            showingSkills = true
-                        },
-                        Modifier.align(Alignment.BottomEnd).padding(8.dp), size = buttonSize,
-                    )
+                    // Abajo a la derecha, lo del combate: el duelo (las espadas) y las habilidades.
+                    Column(
+                        Modifier.align(Alignment.BottomEnd).padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (onCombat != null) {
+                            WoodIconButton(
+                                GameIcon.Defend, "Combatir",
+                                {
+                                    handTool = null
+                                    // Los polluelos aún no saben luchar.
+                                    if (pet.species.isChick) {
+                                        feedback = "Los polluelos aún no saben luchar"
+                                    } else {
+                                        controller.wake()
+                                        onCombat()
+                                    }
+                                },
+                                size = buttonSize,
+                            )
+                        }
+                        WoodIconButton(
+                            GameIcon.Skills, "Habilidades",
+                            {
+                                handTool = null
+                                showingSkills = true
+                            },
+                            size = buttonSize,
+                        )
+                    }
                 }
             } else {
                 gear(Modifier.align(if (compact) Alignment.TopCenter else Alignment.TopStart))
@@ -353,6 +378,7 @@ fun CareScreen(
             SkillsDialog(
                 pet = skillsPet,
                 onEquip = { skillId -> controller.equipSkill(skillsPet.id, skillId) },
+                onResetAndEquip = { skillId -> controller.resetAndEquipSkill(skillsPet.id, skillId) },
                 onDismiss = { showingSkills = false },
             )
         }

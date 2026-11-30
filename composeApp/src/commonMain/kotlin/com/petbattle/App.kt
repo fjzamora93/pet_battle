@@ -43,6 +43,8 @@ private val AppColors = lightColorScheme(
 fun App(controller: PetController, music: MusicController, variant: AppVariant = AppVariant.normal) {
     var screen by remember { mutableStateOf(if (variant == AppVariant.watch) Screen.Care else Screen.Biome) }
     var optionsOpen by remember { mutableStateOf(false) }
+    // A dónde vuelve el duelo al salir: a la pantalla desde la que se entró (bioma o cuidado).
+    var combatReturn by remember { mutableStateOf(Screen.Biome) }
     val soundEnabled by music.soundEnabled.collectAsState()
 
     LaunchedEffect(screen) {
@@ -54,7 +56,10 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
             when (screen) {
                 Screen.Biome -> BiomeScreen(
                     controller,
-                    onDefend = { screen = Screen.Combat },
+                    onDefend = {
+                        combatReturn = Screen.Biome
+                        screen = Screen.Combat
+                    },
                     onCare = { screen = Screen.Care },
                     onOptions = { optionsOpen = true },
                 )
@@ -63,9 +68,13 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                     onBiome = if (variant.canLeaveCare) ({ screen = Screen.Biome }) else null,
                     onOptions = { optionsOpen = true },
                     onExplore = if (variant.canLeaveCare) ({ screen = Screen.Exploration }) else null,
+                    onCombat = if (variant.canLeaveCare) ({
+                        combatReturn = Screen.Care
+                        screen = Screen.Combat
+                    }) else null,
                 )
                 Screen.Exploration -> ExplorationScreen(controller, onExit = { screen = Screen.Care })
-                Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome })
+                Screen.Combat -> CombatScreen(controller, onExit = { screen = combatReturn })
                 Screen.Defense -> DefenseScreen(controller, onExit = { screen = Screen.Biome })
             }
             if (optionsOpen) {

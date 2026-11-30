@@ -122,12 +122,12 @@ class CareVisualTest {
     fun rendersTheSkillsGrid() {
         val pet = PetEntity.newborn("Urraca", PetSpecies.magpie, 0, id = "urraca").let {
             val own = PetSkillsCatalog.combatSkills.first { s -> s.element == it.progression.element }
-            it.copy(progression = it.progression.copy(equippedSkillId = own.id))
+            it.copy(progression = it.progression.copy(equippedSkillIds = listOf(own.id)))
         }
         val touched = PetSkillsCatalog.combatSkills.last { it.element == pet.progression.element }
         val out = File("build/visual").apply { mkdirs() }
         ImageComposeScene(1600, 800, Density(2f)).use { scene ->
-            scene.setContent { SkillsDialog(pet, onEquip = {}, onDismiss = {}, initialSelected = touched) }
+            scene.setContent { SkillsDialog(pet, onEquip = {}, onResetAndEquip = {}, onDismiss = {}, initialSelected = touched) }
             var t = 0L
             repeat(20) {
                 scene.render(t)

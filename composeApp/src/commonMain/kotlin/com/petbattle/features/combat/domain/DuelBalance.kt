@@ -62,4 +62,68 @@ object DuelBalance {
 
     /** Segundos que dura el parpadeo al recibir un golpe. */
     const val HURT_FLASH = 0.25
+
+    // --- Habilidades especiales (columna 5; sus tiempos y ritmos van en PetSkillsCatalog) ---
+
+    /** Radio de las llamas del purgatorio (para rebotar y tocar), en fracción del lado del pájaro. */
+    const val PURGATORY_RADIUS_FRACTION = 0.55
+
+    /** Daño de la quemadura de cada toque del purgatorio, en golpes (× el 120 % del fuego). */
+    const val PURGATORY_DAMAGE_FACTOR = 2.5
+
+    /** Distancia de los virotes del toque helado al centro de su pájaro, en fracción de su lado. */
+    const val ICE_BOLT_ORBIT_FRACTION = 1.1
+
+    /** Velocidad de giro de los virotes del toque helado (radianes/s). */
+    const val ICE_BOLT_ANGULAR_SPEED = 3.0
+
+    /** Radio de un virote (para tocar), en fracción del lado del pájaro. */
+    const val ICE_BOLT_RADIUS_FRACTION = 0.12
+
+    /** Daño de un virote, en golpes. */
+    const val ICE_BOLT_DAMAGE_FACTOR = 1.4
+
+    /** Segundos que tarda un meteorito en caer desde que aparece su sombra. */
+    const val METEOR_FALL_SECONDS = 0.6
+
+    /** Radio del golpe de un meteorito, en fracción del lado del pájaro. */
+    const val METEOR_BLAST_FRACTION = 1.0
+
+    /** Daño de un meteorito, en golpes. */
+    const val METEOR_DAMAGE_FACTOR = 1.4
+
+    /** Daño del proyectil del relámpago en cadena, en golpes. */
+    const val CHAIN_BOLT_DAMAGE_FACTOR = 0.35
+
+    // --- Oscuridad y luz -----------------------------------------------------------------
+
+    /** Lo más que puede bajar la velocidad de ataque con la luz (fracción de la inicial). */
+    const val MIN_ATTACK_SPEED_FACTOR = 0.3
+
+    /** Segundos que se ve la capa de oscuridad o de luz sobre un pájaro tras perder confianza o velocidad. */
+    const val STATUS_MARK_SECONDS = 1.0
+
+    /** Radio del halo de Drenar y del Aura sagrada, en fracción del lado del pájaro. */
+    const val AURA_RADIUS_FRACTION = 0.9
+
+    /** Daño del halo de Drenar y del Aura sagrada al tocar al rival, en golpes. */
+    const val AURA_DAMAGE_FACTOR = 1.0
+
+    /** Radio de las zonas de Tinieblas y Juicio, en fracción del lado del pájaro. */
+    const val ZONE_RADIUS_FRACTION = 1.0
+
+    /** Daño por segundo de las zonas de Tinieblas y Juicio al rival que está dentro, en golpes. */
+    const val ZONE_DAMAGE_PER_SECOND = 0.3
+
+    /** Distancia a la que la copia de Clonación oscura golpea al rival, en fracción del lado del pájaro. */
+    const val CLONE_HIT_FRACTION = 0.6
+
+    /** Daño del golpe de la copia de Clonación oscura, en golpes. */
+    const val CLONE_DAMAGE_FACTOR = 1.0
+
+    /** Radio del prisma (a esa distancia devuelve los proyectiles), en fracción del lado del pájaro. */
+    const val PRISM_RADIUS_FRACTION = 0.75
+
+    /** Daño de cada rayo entre nodos del relámpago en cadena, en golpes. */
+    const val CHAIN_LINE_DAMAGE_FACTOR = 0.12
 }

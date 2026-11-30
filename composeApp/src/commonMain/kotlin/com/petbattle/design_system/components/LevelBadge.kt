@@ -123,10 +123,14 @@ private fun PetSheet(pet: PetEntity) {
                 }
             } else {
                 val skills = pet.progression
-                val skill = PetSkillsCatalog.basicAttackFor(skills)
+                val attacks = PetSkillsCatalog.attacksFor(skills)
                 SheetLine(skills.element.gameIcon, "Elemento", skills.element.label)
                 SheetLine(skills.type.gameIcon, "Tipo", skills.type.label)
-                SheetLine(skills.element.gameIcon, "Habilidad", "${skill.name}: ${skill.description}")
+                if (attacks.size == 1) {
+                    SheetLine(skills.element.gameIcon, "Habilidad", "${attacks[0].name}: ${attacks[0].description}")
+                } else {
+                    SheetLine(skills.element.gameIcon, "Habilidades", attacks.joinToString { it.name } + " (por turnos)")
+                }
             }
             SheetLine(GameIcon.Biome, "Vive en", pet.biome.label.lowercase())
             if (pet.species.isChick) {
@@ -197,6 +201,9 @@ private val PetElement.gameIcon get() = when (this) {
     PetElement.air -> GameIcon.Air
     PetElement.water -> GameIcon.Water
     PetElement.earth -> GameIcon.Earth
+    // Usan los iconos de los tipos luz y oscuridad.
+    PetElement.darkness -> GameIcon.Darkness
+    PetElement.light -> GameIcon.Light
 }
 
 /** Icono del juego de cada tipo. */

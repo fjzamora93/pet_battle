@@ -1,10 +1,23 @@
 package com.petbattle.shared_features.pet_skills.domain
 
+import com.petbattle.shared_features.pet_skills.domain.entities.AttackSpeedLossEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.DrainAuraSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.JudgmentZoneSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SacredAuraSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ShadowZoneSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.BurnEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.FrostTouchSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.KnockbackEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.MeteorShowerSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
+import com.petbattle.shared_features.pet_skills.domain.entities.PurgatorySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SlowEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.SpecialSkillEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 
 /**
@@ -13,7 +26,7 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
  * desarrollar habilidades distintas según la especie).
  *
  * Toda mascota conoce la habilidad de su elemento desde el nivel 0: es su ataque básico
- * ([basicAttackFor]). Las tablas de tipo y de especie+tipo siguen vacías.
+ * ([basicAttackFor]; columna 0 de la cuadrícula). Las tablas de tipo y de especie+tipo siguen vacías.
  */
 object PetSkillsCatalog {
     /** Fuego: 1,2x el daño del golpe, aplicado como quemadura durante 3 segundos. */
@@ -22,6 +35,8 @@ object PetSkillsCatalog {
         name = "Llamarada",
         description = "Quema al enemigo: 120% del daño repartido en 3 s.",
         unlockLevel = 0,
+        element = PetElement.fire,
+        range = SkillRange.basic,
         effect = BurnEffect(damageMultiplier = 1.2, seconds = 3.0),
     )
 
@@ -31,6 +46,8 @@ object PetSkillsCatalog {
         name = "Marea",
         description = "Empapa al enemigo: va a la mitad de velocidad 2 s.",
         unlockLevel = 0,
+        element = PetElement.water,
+        range = SkillRange.basic,
         effect = SlowEffect(speedFactor = 0.5, seconds = 2.0),
     )
 
@@ -40,7 +57,31 @@ object PetSkillsCatalog {
         name = "Ráfaga",
         description = "Empuja al enemigo un poco hacia atrás.",
         unlockLevel = 0,
+        element = PetElement.air,
+        range = SkillRange.basic,
         effect = KnockbackEffect(distance = 30.0),
+    )
+
+    /** Oscuridad: le baja un poco la confianza (la probabilidad de acertar) para siempre. */
+    val darkShade = PetSkillEntity(
+        id = "darkness_shade",
+        name = "Sombra",
+        description = "Golpe que le quita al enemigo 3 puntos de confianza para siempre (se acumula).",
+        unlockLevel = 0,
+        element = PetElement.darkness,
+        range = SkillRange.basic,
+        effect = ConfidenceLossEffect(points = 3.0),
+    )
+
+    /** Luz: le baja un poco la velocidad de ataque para siempre. */
+    val lightGlare = PetSkillEntity(
+        id = "light_glare",
+        name = "Resplandor",
+        description = "Golpe que deslumbra al enemigo: ataca un 3% más despacio para siempre (se acumula).",
+        unlockLevel = 0,
+        element = PetElement.light,
+        range = SkillRange.basic,
+        effect = AttackSpeedLossEffect(fraction = 0.03),
     )
 
     /** Tierra: una roca simple y honesta. */
@@ -49,23 +90,34 @@ object PetSkillsCatalog {
         name = "Roca",
         description = "Golpe normal, sin efectos.",
         unlockLevel = 0,
+        element = PetElement.earth,
+        range = SkillRange.basic,
     )
 
-    // --- Habilidades de combate (cuadrícula 4 x 4: elemento x alcance) --------------------
-    // Su lógica propia aún no está implementada (ver docs/habilidades.md): de momento, equipada,
-    // solo cambia la partícula del ataque y aplica el efecto básico de su elemento.
+    // --- Habilidades de combate (cuadrícula 6 x 5: elemento x alcance) --------------------
+    // La lógica propia de las columnas 1 a 4 aún no está implementada (ver docs/habilidades.md):
+    // de momento, equipadas, solo cambian la partícula del ataque y aplican el efecto básico de
+    // su elemento. Las especiales (columna 5) sí tienen la suya en el duelo ([special]).
 
-    private fun combat(id: String, name: String, description: String, element: PetElement, range: SkillRange) =
-        PetSkillEntity(
-            id = id, name = name, description = description, unlockLevel = 0,
-            effect = basicEffect(element), element = element, range = range,
-        )
+    private fun combat(
+        id: String,
+        name: String,
+        description: String,
+        element: PetElement,
+        range: SkillRange,
+        special: SpecialSkillEntity? = null,
+    ) = PetSkillEntity(
+        id = id, name = name, description = description, unlockLevel = 0,
+        effect = basicEffect(element), element = element, range = range, special = special,
+    )
 
     private fun basicEffect(element: PetElement) = when (element) {
         PetElement.fire -> fireBurn.effect
         PetElement.water -> waterSlow.effect
         PetElement.air -> airGust.effect
         PetElement.earth -> earthRock.effect
+        PetElement.darkness -> darkShade.effect
+        PetElement.light -> lightGlare.effect
     }
 
     val fireball = combat(
@@ -149,13 +201,102 @@ object PetSkillsCatalog {
         PetElement.earth, SkillRange.area,
     )
 
-    /** La cuadrícula de habilidades: filas fuego, aire, agua y tierra; columnas de alcance 1 a 4. */
-    val combatGrid: List<List<PetSkillEntity>> = listOf(
-        listOf(fireball, heatLaser, torch, fireTower),
-        listOf(staticShock, megaspark, zephyr, tornado),
-        listOf(waterShot, iceNeedle, healing, glaciation),
-        listOf(stone, roots, petrify, bugs),
+    // --- Especiales (columna 5): una por elemento, cada una con su propia lógica ------------
+
+    val purgatory = combat(
+        "fire_purgatory", "Purgatorio",
+        "Crea unas llamas que rebotan por los bordes de la pantalla a la mitad de la velocidad del pájaro y duran 15 s, quemando al enemigo que tocan. Solo puede tener un purgatorio a la vez.",
+        PetElement.fire, SkillRange.special, PurgatorySkill(),
     )
+    val chainLightning = combat(
+        "air_chain_lightning", "Relámpago en cadena",
+        "Lanza un rayo que no se pierde en el borde de la pantalla: rebota hasta 3 veces y en cada rebote une con un relámpago el nuevo punto y el anterior. Lo que toque recibe daño y queda paralizado un instante.",
+        PetElement.air, SkillRange.special, ChainLightningSkill(),
+    )
+    val frostTouch = combat(
+        "water_frost_touch", "Toque helado",
+        "Dos virotes de hielo giran alrededor del pájaro. Al tocar al enemigo le hacen daño y lo congelan por completo; cada toque acumulado lo deja congelado más tiempo.",
+        PetElement.water, SkillRange.special, FrostTouchSkill(),
+    )
+    val meteorShower = combat(
+        "earth_meteor_shower", "Lluvia de meteoros",
+        "Mientras está activa, caen meteoritos en puntos al azar de la pantalla, al triple de la velocidad de ataque del pájaro.",
+        PetElement.earth, SkillRange.special, MeteorShowerSkill(),
+    )
+
+    // --- Oscuridad: van bajando la confianza del enemigo (acumulable y para siempre) -------
+    // Orbe oscuro y Pesadilla llevan el efecto básico de la oscuridad; Drenar, Tinieblas y
+    // Clonación oscura tienen además su propia lógica en el duelo.
+
+    val darkOrb = combat(
+        "darkness_orb", "Orbe oscuro",
+        "Lanza un orbe oscuro de corto alcance que le quita al enemigo un poco de confianza para siempre.",
+        PetElement.darkness, SkillRange.short,
+    )
+    val nightmare = combat(
+        "darkness_nightmare", "Pesadilla",
+        "Lanza un murciélago de largo alcance que le quita al enemigo un poco de confianza para siempre.",
+        PetElement.darkness, SkillRange.long,
+    )
+    val drain = combat(
+        "darkness_drain", "Drenar",
+        "Un halo de oscuridad rodea al pájaro: al tocar al enemigo le roba confianza. Si su propia confianza ya está al 100%, lo robado se convierte en daño extra para siempre.",
+        PetElement.darkness, SkillRange.defensive, DrainAuraSkill(),
+    )
+    val shadows = combat(
+        "darkness_shadows", "Tinieblas",
+        "Envuelve en tinieblas la zona donde está el enemigo: mientras esté dentro, pierde confianza para siempre.",
+        PetElement.darkness, SkillRange.area, ShadowZoneSkill(),
+    )
+    val darkClone = combat(
+        "darkness_clone", "Clonación oscura",
+        "Crea una copia negra del pájaro que rebota por los bordes hasta 15 s. Solo desaparece al golpear al enemigo, y le roba confianza como Drenar. Solo puede haber una a la vez.",
+        PetElement.darkness, SkillRange.special, DarkCloneSkill(),
+    )
+
+    // --- Luz: van bajando la velocidad de ataque del enemigo (acumulable y para siempre) ---
+
+    val flash = combat(
+        "light_flash", "Destello",
+        "Lanza un destello de corto alcance que deslumbra al enemigo: ataca un poco más despacio para siempre.",
+        PetElement.light, SkillRange.short,
+    )
+    val lightSpear = combat(
+        "light_spear", "Lanza de luz",
+        "Lanza una lanza de luz de largo alcance que deslumbra al enemigo: ataca un poco más despacio para siempre.",
+        PetElement.light, SkillRange.long,
+    )
+    val sacredAura = combat(
+        "light_sacred_aura", "Aura sagrada",
+        "Un halo de luz rodea al pájaro: al tocar al enemigo le roba velocidad de ataque. Si la suya ya está al máximo, lo robado le cura.",
+        PetElement.light, SkillRange.defensive, SacredAuraSkill(),
+    )
+    val judgment = combat(
+        "light_judgment", "Juicio",
+        "Marca con un círculo de luz la zona donde está el enemigo: mientras esté dentro, ataca cada vez más despacio para siempre.",
+        PetElement.light, SkillRange.area, JudgmentZoneSkill(),
+    )
+    val prism = combat(
+        "light_prism", "Prisma",
+        "Levanta un prisma alrededor del pájaro que devuelve al enemigo hasta 3 de sus disparos, durante 15 s como máximo. Solo puede haber uno a la vez.",
+        PetElement.light, SkillRange.special, PrismSkill(),
+    )
+
+    /**
+     * La cuadrícula de habilidades: filas fuego, aire, agua, tierra, oscuridad y luz; columnas
+     * de alcance 0 (la básica del elemento) a 5.
+     */
+    val combatGrid: List<List<PetSkillEntity>> = listOf(
+        listOf(fireBurn, fireball, heatLaser, torch, fireTower, purgatory),
+        listOf(airGust, staticShock, megaspark, zephyr, tornado, chainLightning),
+        listOf(waterSlow, waterShot, iceNeedle, healing, glaciation, frostTouch),
+        listOf(earthRock, stone, roots, petrify, bugs, meteorShower),
+        listOf(darkShade, darkOrb, nightmare, drain, shadows, darkClone),
+        listOf(lightGlare, flash, lightSpear, sacredAura, judgment, prism),
+    )
+
+    /** Huecos de habilidad de cada mascota: puede equipar hasta tantas a la vez. */
+    const val MAX_EQUIPPED = 3
 
     val combatSkills: List<PetSkillEntity> = combatGrid.flatten()
 
@@ -170,6 +311,8 @@ object PetSkillsCatalog {
         PetElement.water to listOf(waterSlow),
         PetElement.air to listOf(airGust),
         PetElement.earth to listOf(earthRock),
+        PetElement.darkness to listOf(darkShade),
+        PetElement.light to listOf(lightGlare),
     )
 
     val byType: Map<PetType, List<PetSkillEntity>> = emptyMap()
@@ -200,11 +343,17 @@ object PetSkillsCatalog {
     ) = allFor(species, skills, elementTable, typeTable, speciesTypeTable)
         .filter { skills.level >= it.unlockLevel }
 
+    /** La básica del elemento de la mascota: con ella ataca si no tiene nada equipado. */
+    fun basicAttackFor(skills: PetProgressionEntity): PetSkillEntity = byElement.getValue(skills.element).first()
+
+    /** Sus habilidades equipadas válidas (de su elemento, sin repetir, hasta [MAX_EQUIPPED]), en orden de hueco. */
+    fun equippedFor(skills: PetProgressionEntity): List<PetSkillEntity> =
+        skills.equippedSkillIds.mapNotNull(::combatSkill).filter { canEquip(skills, it) }.distinct().take(MAX_EQUIPPED)
+
     /**
-     * La habilidad con la que ataca una mascota: la equipada, si tiene una válida (de su
-     * elemento); si no, la básica de su elemento.
+     * Con qué ataca una mascota: sus equipadas, por turnos (cada ataque, la siguiente); sin
+     * ninguna, la básica de su elemento.
      */
-    fun basicAttackFor(skills: PetProgressionEntity): PetSkillEntity =
-        combatSkill(skills.equippedSkillId)?.takeIf { canEquip(skills, it) }
-            ?: byElement.getValue(skills.element).first()
+    fun attacksFor(skills: PetProgressionEntity): List<PetSkillEntity> =
+        equippedFor(skills).ifEmpty { listOf(basicAttackFor(skills)) }
 }

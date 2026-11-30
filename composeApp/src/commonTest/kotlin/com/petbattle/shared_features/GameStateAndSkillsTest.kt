@@ -110,14 +110,45 @@ class GameStateAndSkillsTest {
         assertEquals(90.0, GameRules.restInBattle(full, "Una-id", 10.0, cap = 80.0).byId("Una-id")!!.needs.energy)
     }
 
-    @Test fun combatSkillGridIsFourElementsByFourRanges() {
+    @Test fun combatSkillGridIsSixElementsBySixColumns() {
         val grid = PetSkillsCatalog.combatGrid
-        assertEquals(listOf(PetElement.fire, PetElement.air, PetElement.water, PetElement.earth), grid.map { it.first().element })
+        assertEquals(PetElement.entries.toList(), grid.map { it.first().element })
         for (row in grid) {
             assertEquals(SkillRange.entries.toList(), row.map { it.range })
             assertTrue(row.all { it.element == row.first().element })
+            // La columna 0 es la básica; la 5 siempre tiene lógica propia; la básica y las de
+            // corto y largo alcance, nunca.
+            assertEquals(PetSkillsCatalog.byElement.getValue(row.first().element!!).first(), row.first())
+            assertTrue(row.last().special != null)
+            assertTrue(row.take(3).all { it.special == null })
         }
-        assertEquals(16, PetSkillsCatalog.combatSkills.map { it.id }.toSet().size)
+        // Cada especial es distinta.
+        assertEquals(grid.size, grid.map { it.last().special!!::class }.toSet().size)
+        assertEquals(36, PetSkillsCatalog.combatSkills.map { it.id }.toSet().size)
+        // Todo elemento tiene su ataque básico.
+        assertTrue(PetElement.entries.all { PetSkillsCatalog.byElement[it]?.isNotEmpty() == true })
+    }
+
+    @Test fun oldSavesGiveCrowsAndDovesTheirNewElementAndUnequipSkillsOfTheOldOne() {
+        val stone = PetSkillsCatalog.stone
+        val zephyr = PetSkillsCatalog.zephyr
+        val crow = PetEntity.newborn("Cuervo", PetSpecies.crow, now, id = "c").let {
+            it.copy(progression = it.progression.copy(element = PetElement.earth, equippedSkillId = stone.id))
+        }
+        val dove = PetEntity.newborn("Paloma", PetSpecies.whiteDove, now, id = "d").let {
+            it.copy(progression = it.progression.copy(element = PetElement.air, equippedSkillId = zephyr.id))
+        }
+        val magpie = PetEntity.newborn("Urraca", PetSpecies.magpie, now, id = "m").let {
+            it.copy(progression = it.progression.copy(equippedSkillId = stone.id))
+        }
+        val migrated = GameRules.migrate(inWoodland.copy(pets = listOf(crow, dove, magpie)))
+        assertEquals(PetElement.darkness, migrated.byId("c")!!.progression.element)
+        assertEquals(emptyList(), migrated.byId("c")!!.progression.equippedSkillIds)
+        assertEquals(PetElement.light, migrated.byId("d")!!.progression.element)
+        assertEquals(emptyList(), migrated.byId("d")!!.progression.equippedSkillIds)
+        // La urraca sigue de tierra y con su habilidad.
+        assertEquals(PetElement.earth, migrated.byId("m")!!.progression.element)
+        assertEquals(listOf(stone.id), migrated.byId("m")!!.progression.equippedSkillIds)
     }
 
     @Test fun petsOnlyEquipSkillsOfTheirElementAndAttackWithThem() {
@@ -127,12 +158,40 @@ class GameStateAndSkillsTest {
         val own = PetSkillsCatalog.combatSkills.first { it.element == element && it.range == SkillRange.long }
         val other = PetSkillsCatalog.combatSkills.first { it.element != element }
         // Sin equipar: ataca con la básica de su elemento.
-        assertEquals(PetSkillsCatalog.byElement.getValue(element).first(), PetSkillsCatalog.basicAttackFor(pet.progression))
+        assertEquals(listOf(PetSkillsCatalog.byElement.getValue(element).first()), PetSkillsCatalog.attacksFor(pet.progression))
         val equipped = GameRules.equipSkill(r, pet.id, own.id)
-        assertEquals(own.id, equipped.byId(pet.id)!!.progression.equippedSkillId)
-        assertEquals(own, PetSkillsCatalog.basicAttackFor(equipped.byId(pet.id)!!.progression))
-        // Las de otro elemento no se equipan.
+        assertEquals(listOf(own.id), equipped.byId(pet.id)!!.progression.equippedSkillIds)
+        assertEquals(listOf(own), PetSkillsCatalog.attacksFor(equipped.byId(pet.id)!!.progression))
+        // Las de otro elemento no se equipan; la misma dos veces, tampoco.
         assertEquals(equipped, GameRules.equipSkill(equipped, pet.id, other.id))
+        assertEquals(equipped, GameRules.equipSkill(equipped, pet.id, own.id))
+    }
+
+    @Test fun upToThreeSkillsAreEquippedInSlotOrderAndResetEmptiesThem() {
+        val r = withAdult(inWoodland, PetSpecies.kestrel, "Fuego")
+        val id = r.active!!.id
+        val row = PetSkillsCatalog.combatGrid.first { it.first().element == r.active!!.progression.element }
+        // La básica (columna 0) también se puede equipar.
+        var state = r
+        for (skill in row.take(3)) state = GameRules.equipSkill(state, id, skill.id)
+        assertEquals(row.take(3).map { it.id }, state.byId(id)!!.progression.equippedSkillIds)
+        assertEquals(row.take(3), PetSkillsCatalog.attacksFor(state.byId(id)!!.progression))
+        // Con los tres huecos llenos no entra otra.
+        assertEquals(state, GameRules.equipSkill(state, id, row[3].id))
+        // Resetear los vacía (vuelve a la básica) y deja equipar de nuevo desde el primero.
+        val reset = GameRules.resetSkills(state, id)
+        assertEquals(emptyList(), reset.byId(id)!!.progression.equippedSkillIds)
+        assertEquals(listOf(row[3].id), GameRules.equipSkill(reset, id, row[3].id).byId(id)!!.progression.equippedSkillIds)
+    }
+
+    @Test fun oldSavesWithASingleEquippedSkillKeepItInTheFirstSlot() {
+        val stone = PetSkillsCatalog.stone
+        val magpie = PetEntity.newborn("Urraca", PetSpecies.magpie, now, id = "m").let {
+            it.copy(progression = it.progression.copy(equippedSkillId = stone.id))
+        }
+        val migrated = GameRules.migrate(inWoodland.copy(pets = listOf(magpie))).byId("m")!!.progression
+        assertEquals(listOf(stone.id), migrated.equippedSkillIds)
+        assertEquals(null, migrated.equippedSkillId)
     }
 
     @Test fun everySpeciesHasDietAndEveryFoodHasSpecies() {
@@ -310,8 +369,10 @@ class GameStateAndSkillsTest {
         }
         assertEquals(PetElement.fire, PetSpecies.kestrel.element)
         assertEquals(PetElement.water, PetSpecies.blueJay.element)
-        assertEquals(PetElement.earth, PetSpecies.crow.element)
+        assertEquals(PetElement.darkness, PetSpecies.crow.element)
+        assertEquals(PetElement.earth, PetSpecies.magpie.element)
         assertEquals(PetElement.air, PetSpecies.beeEater.element)
+        assertEquals(PetElement.light, PetSpecies.whiteDove.element)
     }
 
     @Test fun progressionLevelsUpAndCaps() {
@@ -334,7 +395,9 @@ class GameStateAndSkillsTest {
         assertEquals(PetSkillsCatalog.fireBurn, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.kestrel)))
         assertEquals(PetSkillsCatalog.waterSlow, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.blueJay)))
         assertEquals(PetSkillsCatalog.airGust, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.beeEater)))
-        assertEquals(PetSkillsCatalog.earthRock, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.crow)))
+        assertEquals(PetSkillsCatalog.earthRock, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.magpie)))
+        assertEquals(PetSkillsCatalog.darkShade, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.crow)))
+        assertEquals(PetSkillsCatalog.lightGlare, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.whiteDove)))
         assertEquals(BurnEffect(1.2, 3.0), PetSkillsCatalog.fireBurn.effect)
 
         val shadow = PetSkillEntity("shadow", "Sombra", "", 0)

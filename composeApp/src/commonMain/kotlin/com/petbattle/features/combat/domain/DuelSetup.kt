@@ -14,15 +14,16 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlin.random.Random
 
 /**
- * Uno de los dos pájaros de un duelo, tal como sale al combate: quién es, con qué habilidad
- * ataca, sus stats de combate y con cuánta vida empieza ([health], su satisfacción global).
- * [element] decide la partícula si la habilidad no tiene hoja propia (las básicas).
+ * Uno de los dos pájaros de un duelo, tal como sale al combate: quién es, con qué habilidades
+ * ataca ([skills], por turnos: cada ataque, la siguiente), sus stats de combate y con cuánta
+ * vida empieza ([health], su satisfacción global). [element] decide la partícula de las que no
+ * tienen hoja propia (las básicas).
  */
 data class DuelFighter(
     val name: String,
     val species: PetSpecies,
     val level: Int,
-    val skill: PetSkillEntity,
+    val skills: List<PetSkillEntity>,
     val element: PetElement,
     val stats: PetCombatStats,
     val health: Double,
@@ -35,8 +36,9 @@ data class DuelFighter(
  *   habilidad que tenga equipada (o la básica de su elemento) y con tanta vida como su
  *   satisfacción global.
  * - **El rival** es un pájaro de una especie al azar de [opponentSpecies], del mismo nivel, con
- *   todas sus necesidades al máximo (vida llena, stats completos) y una habilidad de combate al
- *   azar de toda la cuadrícula, sea del elemento que sea.
+ *   todas sus necesidades al máximo (vida llena, stats completos) y, como tus huecos,
+ *   PetSkillsCatalog.MAX_EQUIPPED habilidades distintas al azar de una misma fila (elemento) de
+ *   la cuadrícula, sea el elemento que sea.
  */
 object DuelSetup {
     /** Especies con las que puede tocar el rival: las adultas (todas tienen su hoja de frames). */
@@ -48,7 +50,7 @@ object DuelSetup {
             name = pet.name,
             species = pet.species,
             level = pet.progression.level,
-            skill = PetSkillsCatalog.basicAttackFor(pet.progression),
+            skills = PetSkillsCatalog.attacksFor(pet.progression),
             element = pet.progression.element,
             stats = PetCombatStatsRules.statsFor(pet, social),
             health = PetDerivedNeeds.satisfaction(pet, gameState).coerceIn(0.0, DuelBalance.MAX_HEALTH),
@@ -58,7 +60,7 @@ object DuelSetup {
     /** Un rival para [pet]; [nameOf] da el nombre visible de su especie. */
     fun opponent(pet: PetEntity, nameOf: (PetSpecies) -> String, random: Random = Random.Default): DuelFighter {
         val species = opponentSpecies.random(random)
-        val skill = PetSkillsCatalog.combatSkills.random(random)
+        val skills = PetSkillsCatalog.combatGrid.random(random).shuffled(random).take(PetSkillsCatalog.MAX_EQUIPPED)
         val max = PetNeedsBalance.MAX_STAT
         // Un pájaro del mismo nivel y con todas las necesidades al máximo.
         val rival = PetEntity.newborn(nameOf(species), species, now = 0L, id = "duel-rival").let {
@@ -74,8 +76,8 @@ object DuelSetup {
             name = rival.name,
             species = species,
             level = rival.progression.level,
-            skill = skill,
-            element = skill.element ?: species.element,
+            skills = skills,
+            element = skills.first().element ?: species.element,
             stats = PetCombatStatsRules.statsFor(rival, max),
             health = DuelBalance.MAX_HEALTH,
         )

@@ -39,7 +39,9 @@ import com.petbattle.features.combat.presentation.widgets.FighterCard
 import com.petbattle.resources.Res
 import com.petbattle.resources.skill_air
 import com.petbattle.resources.skill_earth
+import com.petbattle.resources.skill_darkness
 import com.petbattle.resources.skill_fire
+import com.petbattle.resources.skill_light
 import com.petbattle.resources.skill_water
 import com.petbattle.shared_features.biomes.presentation.background
 import com.petbattle.shared_features.pet_skills.domain.PetElement
@@ -142,20 +144,17 @@ private fun DuelContent(game: DuelGame, pet: PetEntity, onExit: () -> Unit) {
 @Composable
 private fun rememberDuelSprites(game: DuelGame, pet: PetEntity): DuelSprites {
     val elements: Map<PetElement, ImageBitmap> = PetElement.entries.associateWith { imageResource(it.particles) }
-    // La hoja propia de la habilidad o, si no tiene (las básicas), la de su elemento.
-    val shotSheets = listOf(game.player.fighter, game.opponent.fighter).map { f ->
-        imageResource(f.skill.particleSheet ?: f.element.particles)
-    }
+    // Las hojas propias de las habilidades de los dos (las básicas usan la de su elemento).
+    val sheets = (game.player.fighter.skills + game.opponent.fighter.skills).distinct()
+        .mapNotNull { skill -> skill.particleSheet?.let { skill.id to imageResource(it) } }
+        .toMap()
     return DuelSprites(
         background = imageResource(pet.biome.background),
         birds = mapOf(
             DuelSide.Player to imageResource(game.player.fighter.species.sheet),
             DuelSide.Opponent to imageResource(game.opponent.fighter.species.sheet),
         ),
-        shots = mapOf(
-            DuelSide.Player to shotSheets[0],
-            DuelSide.Opponent to shotSheets[1],
-        ),
+        sheets = sheets,
         elements = elements,
     )
 }
@@ -167,4 +166,6 @@ private val PetElement.particles: DrawableResource
         PetElement.water -> Res.drawable.skill_water
         PetElement.air -> Res.drawable.skill_air
         PetElement.earth -> Res.drawable.skill_earth
+        PetElement.darkness -> Res.drawable.skill_darkness
+        PetElement.light -> Res.drawable.skill_light
     }

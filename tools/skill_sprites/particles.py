@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Animaciones de las hojas de partícula: las 16 habilidades y las 4 básicas de elemento.
+"""Animaciones de las hojas de partícula: las 30 habilidades y las 6 básicas de elemento.
 
 Cada hoja tiene COLUMNS frames de FRAME px por fila:
 - fila 0: el proyectil volando hacia la derecha, en bucle (t = i / COLUMNS);
@@ -961,51 +961,572 @@ def petrify_hit(L, t, rnd):
             L.under.circle(side * (0.4 + 0.4 * u), 0.55 - 0.15 * u, 0.12 + 0.12 * u, GRANITE[3], 0.8 * (1 - u))
 
 
+def schematic_bug(L, cx, cy, size, rot, ph, alpha=1.0):
+    """Bicho esquemático, como el icono bug_report de Material: una silueta de un solo color
+    (cuerpo ovalado, cabeza, dos antenas y tres patas por lado) con dos franjas recortadas en el
+    cuerpo. Mira hacia [rot] (0 = arriba); las patas se mueven con la fase [ph]."""
+    s = size
+    col = TOXIC[1]
+
+    def tr(pts):
+        return move(rot_pts(pts, rot), cx, cy)
+
+    for k, y in enumerate((-0.1, 0.14, 0.38)):
+        swing = 0.08 * math.sin(TAU * ph + k * 2.1)
+        for side in (-1, 1):
+            tilt = (k - 1) * 0.16
+            L.body.line(tr([(side * 0.25 * s, y * s), (side * 0.6 * s, (y + tilt + side * swing) * s)]), col, 0.11 * s, alpha)
+    for side in (-1, 1):
+        L.body.line(tr([(side * 0.08 * s, -0.48 * s), (side * 0.26 * s, -0.74 * s)]), col, 0.09 * s, alpha)
+    L.body.poly(tr(ellipse_pts(0, -0.4 * s, 0.22 * s, 0.17 * s, n=20)), col, alpha)
+    L.body.poly(tr(ellipse_pts(0, 0.12 * s, 0.33 * s, 0.44 * s, n=28)), col, alpha)
+    for y in (0.02, 0.26):
+        L.over.line(tr([(-0.17 * s, y * s), (0.17 * s, y * s)]), TOXIC[0], 0.09 * s, alpha)
+    L.over.poly(tr(ellipse_pts(-0.13 * s, -0.42 * s, 0.06 * s, 0.05 * s, n=12)), TOXIC[3], 0.9 * alpha)
+
+
 def bug_proj(L, t, rnd):
-    """Bicho: escarabajo que bate las alas y cabecea, con dos bichitos siguiéndole."""
-    bob = 0.06 * math.sin(TAU * t + 0.6)
-    flap = math.sin(TAU * t * 2)
-    for k in range(2):
-        ph = t + k * 0.5
-        x, y = -0.7 + 0.1 * k + 0.06 * math.cos(TAU * ph), (0.45 if k else -0.45) + 0.08 * math.sin(TAU * ph)
-        L.over.ellipse(x, y - 0.07, 0.07, 0.04 + 0.03 * abs(math.sin(TAU * ph * 2)), (230, 245, 255), 0.85)
-        L.body.circle(x, y, 0.07, TOXIC[0])
-    y0 = bob
-    for sign in (-1, 1):
-        for k in range(3):
-            x = -0.2 + k * 0.2
-            L.body.line([(x, y0 + 0.15), (x + 0.06, y0 + 0.36 + 0.04 * math.sin(TAU * t * 2 + k))], DIRT[0], 0.05)
-    L.under.ellipse(-0.12, y0 - 0.35 - 0.12 * flap, 0.34, 0.14 + 0.06 * flap, (225, 240, 255), 0.75)
-    L.body.ellipse(0.0, y0, 0.45, 0.3, TOXIC[1])
-    L.over.ellipse(-0.08, y0 - 0.1, 0.25, 0.12, TOXIC[2])
-    L.over.line([(-0.42, y0), (0.4, y0)], TOXIC[0], 0.03)
-    for k in range(3):
-        L.over.circle(-0.25 + k * 0.17, y0 + 0.12 - 0.05 * (k % 2), 0.035, TOXIC[3])
-    L.body.circle(0.5, y0 - 0.02, 0.17, DIRT[0])
-    L.over.circle(0.56, y0 - 0.06, 0.05, (255, 255, 255))
-    for s in (-1, 1):
-        L.body.line([(0.6, y0 - 0.08), (0.78, y0 - 0.2 + s * 0.08)], DIRT[0], 0.03)
-    L.over.ellipse(0.0, y0 - 0.3 + 0.1 * flap, 0.3, 0.1 + 0.04 * flap, (235, 248, 255), 0.85)
+    """Bicho: un enjambre de tres bichos esquemáticos que avanza, cada uno a su compás."""
+    for k, (x, y, s) in enumerate([(0.45, 0.0, 0.58), (-0.42, -0.5, 0.46), (-0.42, 0.5, 0.46)]):
+        bob = 0.06 * math.sin(TAU * (t + k / 3))
+        schematic_bug(L, x, y + bob, s, math.pi / 2 + 0.12 * math.sin(TAU * (t + k / 3)), t * 2 + k / 3)
 
 
 def bug_hit(L, t, rnd):
-    """Bicho: revienta en un pegote tóxico; goterones verdes que salen y una nube de gas morado."""
-    gas = ease_out(t)
-    for k, (x, y) in enumerate([(-0.3, 0.0), (0.25, -0.12), (0.05, 0.2), (-0.05, -0.3)]):
-        L.under.circle(x * (0.5 + gas), y * (0.5 + gas), 0.2 + 0.25 * gas, GAS[k % 3], 0.65 * (1 - max(0, t - 0.5) / 0.5))
-    if t < 0.25:
-        L.over.circle(0, 0, 0.3 * (1 - t * 3), (255, 255, 255), 0.9)
-    for k in range(7):
-        a = TAU * k / 7 + 0.4
-        d = 0.15 + 0.65 * ease_out(t * 1.2)
+    """Bicho: de un agujero salen varios bichos corriendo y, uno tras otro, revientan."""
+    hole = clamp01(1 - (t - 0.7) / 0.3)
+    L.under.ellipse(0, 0.05, 0.22, 0.1, DIRT[0], 0.8 * hole)
+    bugs = [(-2.4, 0.45), (-0.7, 0.55), (0.9, 0.62), (2.5, 0.75)]  # (ángulo de salida, cuándo revienta)
+    for k, (a, pop) in enumerate(bugs):
+        run = ease_out(min(t, pop) / pop)
+        d = 0.12 + 0.55 * run
+        x, y = d * math.sin(a), 0.05 - d * math.cos(a) * 0.8
+        if t < pop:
+            schematic_bug(L, x, y, 0.3 + 0.16 * run, a, t * 4 + k)
+            continue
+        u = clamp01((t - pop) / 0.3)
+        L.under.glow(x, y, 0.3, TOXIC[2], 0.7 * (1 - u))
+        L.body.poly(star(x, y, 0.1 + 0.22 * ease_out(u), 0.05 + 0.08 * u, 7, k), TOXIC[2], 1 - u * 0.5)
+        L.over.poly(star(x, y, 0.06 + 0.12 * ease_out(u), 0.03 + 0.04 * u, 7, k + 0.2), TOXIC[3], 1 - u * 0.5)
+        for j in range(4):
+            b = TAU * j / 4 + k
+            dd = 0.08 + 0.25 * u
+            L.body.circle(x + dd * math.cos(b), y + dd * math.sin(b) + 0.1 * u * u, 0.035, GAS[j % 3], 1 - u)
+
+
+# =============================================================================================
+# ESPECIALES (columna 5)
+# =============================================================================================
+
+HELL = [(80, 10, 40), (165, 25, 55), (235, 80, 50), (255, 195, 110)]
+CHAIN = [(90, 40, 170), (165, 105, 245), (225, 195, 255), (255, 255, 255)]
+
+
+def purgatory_proj(L, t, rnd):
+    """Purgatorio: hoguera errante de llamas carmesí sobre un núcleo oscuro, con ascuas que suben."""
+    L.under.glow(0, 0.05, 0.85, HELL[1], 0.55)
+    L.under.ellipse(0, 0.42, 0.5, 0.12, (120, 40, 140), 0.5)
+    for k, (x, h) in enumerate([(-0.32, 0.55), (0.32, 0.6), (-0.12, 0.85), (0.14, 0.8), (0.0, 1.0)]):
+        hh = h * (0.85 + 0.15 * math.sin(TAU * (t + k * 0.23)))
+        L.body.poly(flame_pts(x, 0.35, 0.22, hh, t + k * 0.3, lean=0.1 * math.sin(TAU * t)), HELL[1])
+    for k, (x, h) in enumerate([(-0.16, 0.55), (0.16, 0.6), (0.0, 0.75)]):
+        hh = h * (0.85 + 0.15 * math.sin(TAU * (t + k * 0.31 + 0.5)))
+        L.over.poly(flame_pts(x, 0.33, 0.14, hh, t + k * 0.4), HELL[2])
+    L.body.ellipse(0, 0.38, 0.38, 0.16, HELL[0])
+    L.over.poly(flame_pts(0, 0.32, 0.08, 0.42, t), HELL[3])
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.over.circle(-0.4 + 0.4 * k + 0.08 * math.sin(TAU * u), 0.1 - 0.95 * u, 0.04, HELL[3], 1 - u)
+
+
+def purgatory_hit(L, t, rnd):
+    """Purgatorio: un corro de llamas carmesí brota alrededor del punto y se apaga en humo morado."""
+    L.under.glow(0, 0, 0.7, HELL[2], 0.7 * (1 - t))
+    life = bump(t)
+    r = 0.25 + 0.35 * ease_out(t)
+    for k in range(6):
+        a = TAU * k / 6 + 0.3
+        f = flame_pts(0, -r + 0.05, 0.14, 0.45 * life + 0.05, t * 2 + k * 0.3)
+        L.body.poly(rot_pts(f, a + math.pi / 2), HELL[1])
+        L.over.poly(rot_pts(flame_pts(0, -r + 0.03, 0.07, 0.28 * life + 0.03, t * 2 + k * 0.3), a + math.pi / 2), HELL[3])
+    L.body.circle(0, 0, 0.18 * (1 - t) + 0.04, HELL[0])
+    if t > 0.45:
+        u = (t - 0.45) / 0.55
+        for k, (x, y) in enumerate([(-0.3, -0.1), (0.25, -0.2), (0.0, 0.15)]):
+            L.under.circle(x, y - 0.4 * u, 0.12 + 0.12 * u, (120, 80, 140), 0.8 * (1 - u))
+
+
+def frost_touch_proj(L, t, rnd):
+    """Toque helado: virote de hielo con punta facetada, plumas de escarcha y estela de cristales."""
+    L.under.line([(-0.85, 0), (0.85, 0)], ICE[1], 0.32, 0.45, blur=0.1)
+    L.body.line([(-0.8, 0), (0.35, 0)], ICE[1], 0.1)
+    for side in (-1, 1):
+        L.body.poly([(-0.85, 0), (-0.55, side * 0.05), (-0.75, side * 0.28)], ICE[2])
+        L.body.poly([(-0.55, 0), (-0.3, side * 0.05), (-0.48, side * 0.22)], ICE[2])
+    head = [(0.25, 0), (0.48, -0.2), (0.92, 0), (0.48, 0.2)]
+    L.body.poly(head, ICE[1])
+    L.over.poly([(0.3, 0), (0.48, -0.17), (0.88, 0)], ICE[3])
+    L.over.line([(-0.6, -0.02), (0.3, -0.02)], ICE[3], 0.03)
+    L.over.poly(star(0.3 + 0.5 * t, -0.08, 0.13, 0.03, 4), ICE[3])
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.over.poly(star(-0.85 - 0.15 * u, (0.3 if k % 2 else -0.3) * (0.5 + u), 0.07 * (1 - u) + 0.02, 0.02, 4, u), ICE[3], 1 - u)
+
+
+def frost_touch_hit(L, t, rnd):
+    """Toque helado: se forma un bloque de hielo hexagonal alrededor del punto, con escarcha y destellos."""
+    g = ease_out(t / 0.4)
+    L.under.glow(0, 0, 0.8, ICE[1], 0.5)
+    r = 0.62 * g
+    if r > 0.05:
+        hexa = [(r * math.cos(math.pi / 6 + i * math.pi / 3), r * 1.05 * math.sin(math.pi / 6 + i * math.pi / 3)) for i in range(6)]
+        L.body.poly(hexa, ICE[1], 0.85)
+        L.over.poly([hexa[3], hexa[4], hexa[5], (0, 0)], ICE[2], 0.7)
+        L.over.line([(-r * 0.5, -r * 0.6), (-r * 0.2, -r * 0.75)], ICE[3], 0.05)
+    for k in range(6):
+        a = TAU * k / 6
+        ln = (0.15 + 0.3 * g) * (1 if k % 2 else 0.7)
+        base = r * 0.95
+        tip = (math.cos(a) * (base + ln), math.sin(a) * (base + ln))
+        side = 0.07
+        L.body.poly([(math.cos(a - side) * base, math.sin(a - side) * base), tip, (math.cos(a + side) * base, math.sin(a + side) * base)], ICE[2])
+    if t > 0.5:
+        u = (t - 0.5) / 0.5
+        L.over.line([(0.05, -0.4), (-0.05, -0.1), (0.1, 0.15)][:2 + int(u * 1.5)], ICE[0], 0.04)
+        for k, (x, y) in enumerate([(-0.35, -0.4), (0.4, -0.25), (0.2, 0.45)]):
+            L.over.poly(star(x, y, 0.13 * bump(u + k * 0.2), 0.03, 4), ICE[3])
+
+
+def meteor_proj(L, t, rnd):
+    """Lluvia de meteoros: roca con cráteres que entra con una larga cola de fuego y polvo."""
+    flick = 0.06 * math.sin(TAU * t)
+    tail = [(-1.0, 0.0), (0.3, -0.3 - flick), (0.3, 0.3 + flick)]
+    L.under.poly(tail, FIRE[0], 0.55, blur=0.05)
+    L.under.poly([(-0.75, 0.0), (0.3, -0.2), (0.3, 0.2)], FIRE[1], 0.8)
+    L.under.poly([(-0.35, 0.0), (0.3, -0.11), (0.3, 0.11)], FIRE[3], 0.9)
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.over.circle(-0.3 - 0.6 * u, (0.25 if k % 2 else -0.22) * (1 - u * 0.5), 0.045 * (1 - u) + 0.015, FIRE[2], 1 - u)
+    rot = TAU * t / 3
+    L.body.poly(rock_pts(0.38, 0, 0.34, rot, 41, n=9), MAGMA[2])
+    L.over.poly(move(rock_pts(0.38, 0, 0.2, rot, 41, n=9), -0.05, -0.07), DIRT[2])
+    for k in range(3):
+        a = rot + TAU * k / 3 + 0.4
+        L.over.circle(0.38 + 0.17 * math.cos(a), 0.17 * math.sin(a), 0.055, MAGMA[1])
+    L.over.ellipse(0.5, -0.03, 0.08, 0.18, FIRE[2], 0.7)
+
+
+def meteor_hit(L, t, rnd):
+    """Lluvia de meteoros: fogonazo, cráter en el suelo, onda expansiva y rocas que salen despedidas."""
+    base = 0.3
+    flash = clamp01(1 - t / 0.35)
+    L.under.glow(0, base - 0.1, 0.8, FIRE[2], 0.8 * flash)
+    ring = ease_out(t)
+    L.over.line(ellipse_pts(0, base, 0.25 + 0.65 * ring, 0.08 + 0.18 * ring, n=32) + [(0.25 + 0.65 * ring, base)], DIRT[3], 0.05, 1 - ring)
+    cr = 0.2 + 0.25 * ease_out(t / 0.3)
+    L.body.ellipse(0, base, cr * 1.3, cr * 0.42, DIRT[1])
+    L.over.ellipse(0, base + 0.02, cr * 0.95, cr * 0.26, MAGMA[0])
+    L.over.ellipse(0, base + 0.02, cr * 0.5 * flash, cr * 0.14 * flash, FIRE[2])
+    for k, (x, y) in enumerate([(-0.3, 0.0), (0.3, -0.05), (0.0, -0.2)]):
+        s = ease_out(t)
+        L.under.circle(x * (1 + s), base + y - 0.35 * s, 0.12 + 0.18 * s, DIRT[3], 0.7 * (1 - t))
+    for k in range(5):
+        a = -math.pi / 2 + (k - 2) * 0.55
+        v = 1.1 + 0.15 * (k % 2)
+        x = math.cos(a) * v * t
+        y = base - 0.1 + math.sin(a) * v * t + 1.6 * t * t
+        L.body.poly(rock_pts(x, y, 0.07, t * 6 + k, 50 + k, n=5), MAGMA[2] if k % 2 else DIRT[1], 1 - max(0, t - 0.8) / 0.2)
+
+
+def chain_proj(L, t, rnd):
+    """Relámpago en cadena: orbe de plasma violeta con tres nodos en órbita unidos por chispas."""
+    L.under.glow(0, 0, 0.8, CHAIN[1], 0.6)
+    rot = TAU * t / 3
+    nodes = [(0.62 * math.cos(rot + TAU * k / 3), 0.62 * math.sin(rot + TAU * k / 3)) for k in range(3)]
+    for k, (x, y) in enumerate(nodes):
+        pts = bolt(0, 0, x, y, 4, 0.1, rnd)
+        L.under.line(pts, CHAIN[1], 0.14, 0.6, blur=0.04)
+        L.over.line(pts, CHAIN[2], 0.05)
+    for x, y in nodes:
+        L.body.circle(x, y, 0.1, CHAIN[1])
+        L.over.circle(x - 0.02, y - 0.02, 0.05, CHAIN[3])
+    L.body.circle(0, 0, 0.27 + 0.03 * math.sin(TAU * t), CHAIN[1])
+    L.over.circle(0, 0, 0.18, CHAIN[2])
+    L.over.circle(-0.04, -0.05, 0.08, CHAIN[3])
+
+
+def chain_hit(L, t, rnd):
+    """Relámpago en cadena: el nodo se enciende con un anillo violeta y chispas en cruz."""
+    L.under.glow(0, 0, 0.7, CHAIN[1], 0.8 * (1 - t))
+    ring = 0.2 + 0.6 * ease_out(t)
+    L.body.line(ellipse_pts(0, 0, ring, ring, n=32) + [(ring, 0)], CHAIN[1], 0.08, 1 - t * 0.7)
+    L.over.circle(0, 0, 0.22 * (1 - t) + 0.05, CHAIN[3], 1 - t * 0.5)
+    for k in range(4):
+        a = TAU * k / 4 + t * 1.5
+        pts = bolt(0.1 * math.cos(a), 0.1 * math.sin(a), (ring + 0.15) * math.cos(a), (ring + 0.15) * math.sin(a), 3, 0.08, rnd)
+        L.over.line(pts, CHAIN[2], 0.05, 1 - t * 0.6)
+    L.over.poly(star(0, 0, 0.3 * (1 - t) + 0.08, 0.06, 4, math.pi / 4), CHAIN[3], 1 - t * 0.5)
+
+
+# =============================================================================================
+# OSCURIDAD (roba confianza) Y LUZ (roba velocidad de ataque)
+# =============================================================================================
+
+DARK = [(25, 12, 40), (70, 30, 105), (135, 75, 185), (205, 165, 240)]
+LIGHT = [(205, 150, 35), (255, 210, 70), (255, 240, 170), (255, 255, 255)]
+RAINBOW = [(255, 120, 120), (255, 200, 100), (250, 245, 120), (130, 230, 140), (120, 190, 255), (190, 140, 255)]
+
+
+def wisp_path(x0, y0, length, ang, ph, amp=0.06, n=12):
+    """Hilo de humo ondulado que sale de (x0, y0) hacia [ang]."""
+    c, s = math.cos(ang), math.sin(ang)
+    pts = []
+    for i in range(n + 1):
+        u = i / n
+        o = amp * math.sin(TAU * (ph + u * 1.3)) * u
+        pts.append((x0 + c * length * u - s * o, y0 + s * length * u + c * o))
+    return pts
+
+
+def darkness_proj(L, t, rnd):
+    """Básica (Sombra): orbe de sombra con jirones de humo detrás."""
+    L.under.glow(0.15, 0, 0.6, DARK[2], 0.5)
+    for k, y in enumerate((-0.18, 0.0, 0.18)):
+        L.under.taper(wisp_path(0.0, y, 0.95, math.pi, t + k * 0.33, 0.1), DARK[1], 0.16, 0.03, 0.85)
+    L.body.circle(0.2, 0, 0.32, DARK[0])
+    arc = [(0.2 + 0.22 * math.cos(a), 0.22 * math.sin(a)) for a in [TAU * (t + i / 20 * 0.6) for i in range(11)]]
+    L.over.line(arc, DARK[2], 0.05)
+    L.over.circle(0.27, -0.07, 0.07, DARK[3])
+
+
+def darkness_hit(L, t, rnd):
+    """Básica (Sombra): las motas de sombra se cierran hacia el centro y estallan en humo."""
+    if t < 0.5:
+        u = t / 0.5
+        for k in range(8):
+            a = TAU * k / 8 + u
+            d = 0.85 * (1 - u) + 0.1
+            L.body.circle(d * math.cos(a), d * math.sin(a), 0.06 + 0.04 * u, DARK[1])
+        L.under.glow(0, 0, 0.4, DARK[2], 0.6 * u)
+        L.body.circle(0, 0, 0.12 + 0.15 * u, DARK[0])
+    else:
+        u = (t - 0.5) / 0.5
+        for k in range(6):
+            a = TAU * k / 6 + 0.4
+            d = 0.2 + 0.5 * ease_out(u)
+            L.body.circle(d * math.cos(a), d * math.sin(a) - 0.2 * u, 0.15 + 0.08 * u, DARK[1 + k % 2], 1 - u * 0.8)
+        L.over.circle(0, 0, 0.25 * (1 - u), DARK[3], 1 - u)
+
+
+def darkness_status(L, t, rnd):
+    """Capa de oscuridad (ha perdido confianza): jirones de sombra que suben enroscándose."""
+    for k, x in enumerate((-0.45, 0.0, 0.45)):
+        u = (t + k / 3) % 1
+        y = 0.45 - 0.75 * u
+        L.body.taper(wisp_path(x, y, 0.5, -math.pi / 2, t * 2 + k, 0.12, n=10), DARK[1], 0.18, 0.03, bump(u))
+        L.over.circle(x + 0.05 * math.sin(TAU * u), y - 0.1, 0.03, DARK[3], bump(u))
+
+
+def light_proj(L, t, rnd):
+    """Básica (Resplandor): orbe radiante con rayos que giran."""
+    L.under.glow(0.1, 0, 0.75, LIGHT[1], 0.6)
+    for k in range(8):
+        a = TAU * k / 8 + TAU * t / 8
+        r1 = 0.32 + 0.12 * (k % 2)
+        L.over.line([(0.1 + 0.22 * math.cos(a), 0.22 * math.sin(a)), (0.1 + (r1 + 0.18) * math.cos(a), (r1 + 0.18) * math.sin(a))], LIGHT[2], 0.04)
+    L.body.circle(0.1, 0, 0.26, LIGHT[1])
+    L.over.circle(0.1, 0, 0.17, LIGHT[2])
+    L.over.circle(0.07, -0.04, 0.08, LIGHT[3])
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.over.poly(star(-0.4 - 0.5 * u, (0.25 if k % 2 else -0.25) * (1 - u), 0.08 * (1 - u) + 0.02, 0.02, 4), LIGHT[2], 1 - u)
+
+
+def light_hit(L, t, rnd):
+    """Básica (Resplandor): fogonazo de rayos que se abre en un anillo dorado."""
+    L.under.glow(0, 0, 0.8, LIGHT[1], 0.8 * (1 - t))
+    for k in range(10):
+        a = TAU * k / 10 + 0.2
+        r0, r1 = 0.15 + 0.3 * t, 0.35 + 0.55 * ease_out(t)
+        L.over.line([(r0 * math.cos(a), r0 * math.sin(a)), (r1 * math.cos(a), r1 * math.sin(a))], LIGHT[2], 0.05 * (1 - t) + 0.015, 1 - t * 0.7)
+    ring = 0.2 + 0.6 * ease_out(t)
+    L.body.line(ellipse_pts(0, 0, ring, ring, n=32) + [(ring, 0)], LIGHT[1], 0.06, 1 - t)
+    L.over.circle(0, 0, 0.25 * (1 - t) + 0.04, LIGHT[3], 1 - t * 0.5)
+
+
+def light_status(L, t, rnd):
+    """Capa de luz (deslumbrado: ataca más despacio): aureola sobre la cabeza y estrellitas que giran."""
+    L.body.line(ellipse_pts(0, -0.62, 0.3, 0.08, n=28) + [(0.3, -0.62)], LIGHT[1], 0.06)
+    L.over.line(ellipse_pts(0, -0.63, 0.3, 0.08, n=28)[14:], LIGHT[3], 0.025)
+    for k in range(3):
+        a = TAU * (t + k / 3)
+        x, y = 0.42 * math.cos(a), -0.45 + 0.12 * math.sin(a)
+        L.over.poly(star(x, y, 0.09, 0.025, 4, a), LIGHT[2])
+
+
+def dark_orb_proj(L, t, rnd):
+    """Orbe oscuro: esfera negra con un remolino violeta dentro y dos motas en órbita."""
+    L.under.glow(0, 0, 0.75, DARK[2], 0.55)
+    L.body.circle(0, 0, 0.42, DARK[0])
+    for k in range(2):
+        sw = [((0.05 + 0.3 * u) * math.cos(TAU * (t + u * 0.8) + k * math.pi), (0.05 + 0.3 * u) * math.sin(TAU * (t + u * 0.8) + k * math.pi)) for u in [i / 14 for i in range(15)]]
+        L.over.line(sw, DARK[2], 0.05)
+    L.over.circle(0, 0, 0.08, DARK[3])
+    for k in range(2):
+        a = TAU * (t / 2 + k / 2)
+        L.body.circle(0.62 * math.cos(a), 0.3 * math.sin(a), 0.08, DARK[1])
+
+
+def dark_orb_hit(L, t, rnd):
+    """Orbe oscuro: salpicadura de tinta oscura con gotas que caen."""
+    r = 0.2 + 0.45 * ease_out(t / 0.5)
+    L.under.glow(0, 0, 0.6, DARK[2], 0.6 * (1 - t))
+    blob = [((r + 0.1 * math.sin(i * 2.7)) * math.cos(TAU * i / 12), (r + 0.1 * math.sin(i * 2.7)) * math.sin(TAU * i / 12)) for i in range(12)]
+    L.body.poly(blob, DARK[0], 1 - max(0, t - 0.6) / 0.4)
+    L.over.circle(-0.08, -0.08, r * 0.35, DARK[1], 1 - t)
+    for k in range(6):
+        a = TAU * k / 6 + 0.3
+        d = r + 0.1 + 0.3 * t
+        L.body.circle(d * math.cos(a), d * math.sin(a) + 0.4 * t * t, 0.06 * (1 - t) + 0.02, DARK[1])
+
+
+def bat(L, cx, cy, s, span, alpha=1.0):
+    """Murciélago visto desde arriba, volando hacia la derecha: alas festoneadas a los lados
+    (arriba y abajo en la hoja) que se abren y cierran con [span] (0..1)."""
+    for side in (-1, 1):
+        w = side * (0.35 + 0.5 * span)
+        wing = [(0.12, 0), (0.0, w * 0.55), (-0.1, w), (-0.22, w * 0.72), (-0.3, w * 0.8), (-0.36, w * 0.5), (-0.46, w * 0.5), (-0.3, 0)]
+        L.body.poly([(cx + x * s, cy + y * s) for x, y in wing], DARK[0], alpha)
+        L.over.line([(cx + 0.1 * s, cy), (cx - 0.1 * s, cy + w * s)], DARK[1], 0.03 * s, alpha)
+    L.body.ellipse(cx - 0.05 * s, cy, 0.25 * s, 0.13 * s, DARK[0], alpha)
+    L.body.circle(cx + 0.24 * s, cy, 0.12 * s, DARK[0], alpha)
+    for side in (-1, 1):
+        L.body.poly([(cx + 0.28 * s, cy + side * 0.05 * s), (cx + 0.44 * s, cy + side * 0.13 * s), (cx + 0.3 * s, cy + side * 0.12 * s)], DARK[0], alpha)
+        L.over.circle(cx + 0.3 * s, cy + side * 0.05 * s, 0.03 * s, (255, 90, 200), alpha)
+
+
+def nightmare_proj(L, t, rnd):
+    """Pesadilla: un murciélago que bate las alas, con estela de humo violeta."""
+    span = 0.5 + 0.5 * math.cos(TAU * t)
+    for k in range(2):
+        u = (t + k / 2) % 1
+        L.under.circle(-0.55 - 0.35 * u, 0.1 * (k - 0.5), 0.1 * (1 - u) + 0.04, DARK[2], 0.6 * (1 - u))
+    L.under.glow(0, 0, 0.6, DARK[2], 0.45)
+    bat(L, 0.1, 0, 1.05, span)
+
+
+def nightmare_hit(L, t, rnd):
+    """Pesadilla: el murciélago se deshace en humo y salen murcielaguitos en todas direcciones."""
+    L.under.circle(0, 0, 0.25 + 0.35 * ease_out(t), DARK[1], 0.6 * (1 - t))
+    for k in range(4):
+        a = TAU * k / 4 + 0.6
+        d = 0.15 + 0.65 * ease_out(t)
+        span = 0.5 + 0.5 * math.cos(TAU * (t * 3 + k * 0.25))
+        bat(L, d * math.cos(a), d * math.sin(a) - 0.2 * t, 0.4, span, 1 - max(0, t - 0.75) / 0.25)
+
+
+def drain_proj(L, t, rnd):
+    """Drenar: halo de oscuridad (va alrededor del pájaro) con tentáculos que se mecen hacia dentro."""
+    r = 0.82
+    for k in range(24):
+        a = TAU * k / 24 + TAU * t / 6
+        L.under.circle(r * math.cos(a), r * math.sin(a), 0.1 + 0.03 * math.sin(TAU * t + k), DARK[1], 0.55)
+    L.body.line(ellipse_pts(0, 0, r, r, n=48) + [(r, 0)], DARK[1], 0.07)
+    L.over.line(ellipse_pts(0, 0, r, r, n=48) + [(r, 0)], DARK[2], 0.025)
+    for k in range(6):
+        a = TAU * k / 6 - TAU * t / 6
+        L.body.taper(wisp_path(r * math.cos(a), r * math.sin(a), 0.22, a + math.pi, t * 2 + k * 0.3, 0.05, n=8), DARK[1], 0.08, 0.02)
+
+
+def drain_hit(L, t, rnd):
+    """Drenar: la confianza robada (motas claras) se va absorbida hacia el centro."""
+    L.under.glow(0, 0, 0.5, DARK[2], 0.5 * bump(t))
+    for k in range(8):
+        a = TAU * k / 8 + t * 2
+        d = 0.9 * (1 - ease_out(t)) + 0.05
+        L.over.circle(d * math.cos(a), d * math.sin(a), 0.06, DARK[3], 1 - max(0, t - 0.8) / 0.2)
+        L.under.line([(d * math.cos(a), d * math.sin(a)), ((d + 0.25) * math.cos(a - 0.3), (d + 0.25) * math.sin(a - 0.3))], DARK[2], 0.05, 0.6 * (1 - t))
+    L.body.circle(0, 0, 0.1 + 0.15 * bump(t), DARK[0])
+
+
+def shadows_proj(L, t, rnd):
+    """Tinieblas: charco de oscuridad (la zona) que se arremolina, con ojos que parpadean."""
+    L.under.circle(0, 0, 0.88, DARK[0], 0.55, blur=0.08)
+    L.under.circle(0, 0, 0.62, DARK[1], 0.45, blur=0.06)
+    for k in range(3):
+        a0 = TAU * (t / 3 + k / 3)
+        arc = [((0.25 + 0.5 * u) * math.cos(a0 + u * 2.4), (0.25 + 0.5 * u) * math.sin(a0 + u * 2.4)) for u in [i / 14 for i in range(15)]]
+        L.over.line(arc, DARK[2], 0.04, 0.8)
+    for k, (x, y) in enumerate([(-0.35, -0.2), (0.3, 0.25)]):
+        open_ = abs(math.sin(math.pi * ((t + k * 0.5) % 1)))
+        for dx in (-0.07, 0.07):
+            L.over.ellipse(x + dx, y, 0.045, 0.04 * open_ + 0.005, (255, 90, 200))
+
+
+def shadows_hit(L, t, rnd):
+    """Tinieblas: la niebla oscura se extiende desde el punto y se disipa."""
+    r = 0.25 + 0.65 * ease_out(t)
+    for k in range(9):
+        a = TAU * k / 9 + t
+        L.under.circle(r * 0.8 * math.cos(a), r * 0.8 * math.sin(a), 0.2 + 0.1 * t, DARK[1], 0.7 * (1 - t))
+    L.body.circle(0, 0, 0.3 * (1 - t) + 0.05, DARK[0], 1 - t * 0.5)
+
+
+def bird_silhouette(L, cx, cy, s, flap, col, layer):
+    """Pájaro esquemático de perfil mirando a la derecha (para la copia oscura); el ala sube y
+    baja con [flap] (-1..1)."""
+    layer.poly([(cx - 0.62 * s, cy - 0.02 * s), (cx - 0.25 * s, cy - 0.06 * s), (cx - 0.25 * s, cy + 0.14 * s), (cx - 0.6 * s, cy + 0.14 * s)], col)
+    layer.ellipse(cx, cy + 0.05 * s, 0.38 * s, 0.24 * s, col)
+    layer.circle(cx + 0.32 * s, cy - 0.15 * s, 0.17 * s, col)
+    layer.poly([(cx + 0.45 * s, cy - 0.2 * s), (cx + 0.66 * s, cy - 0.12 * s), (cx + 0.45 * s, cy - 0.07 * s)], col)
+    tip = (cx - 0.3 * s, cy - 0.55 * flap * s)
+    layer.poly([(cx - 0.18 * s, cy - 0.02 * s), (cx + 0.18 * s, cy - 0.02 * s), tip], col)
+
+
+def clone_proj(L, t, rnd):
+    """Clonación oscura: silueta negra de pájaro con borde violeta y rastro de sombra."""
+    flap = math.sin(TAU * t)
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.under.circle(-0.5 - 0.4 * u, 0.1 * math.sin(TAU * (u + k / 3)), 0.12 * (1 - u) + 0.03, DARK[1], 0.6 * (1 - u))
+    L.under.glow(0.05, 0, 0.6, DARK[2], 0.5)
+    bird_silhouette(L, 0.05, 0.05 * math.sin(TAU * t), 1.0, flap, DARK[0], L.body)
+    L.over.circle(0.4, -0.12 + 0.05 * math.sin(TAU * t), 0.04, (255, 90, 200))
+
+
+def clone_hit(L, t, rnd):
+    """Clonación oscura: la copia se rompe en plumas negras y humo."""
+    L.under.circle(0, 0, 0.3 + 0.35 * ease_out(t), DARK[1], 0.6 * (1 - t))
+    for k in range(6):
+        a = TAU * k / 6 + 0.2
+        d = 0.15 + 0.6 * ease_out(t)
         x, y = d * math.cos(a), d * math.sin(a) + 0.3 * t * t
-        r = 0.11 * (1 - 0.5 * t)
-        L.body.poly(ellipse_pts(x, y, r * 1.5, r, a, n=14), TOXIC[1], 1 - max(0, t - 0.8) / 0.2)
-        L.over.circle(x - r * 0.3, y - r * 0.3, r * 0.35, TOXIC[3], 1 - max(0, t - 0.8) / 0.2)
-    if t > 0.4:
-        u = (t - 0.4) / 0.6
-        for k, x in enumerate([-0.25, 0.1, 0.35]):
-            L.over.circle(x, 0.1 - 0.6 * u - 0.1 * k, 0.05, GAS[2], 1 - u)
+        L.body.poly(ellipse_pts(x, y, 0.14, 0.05, a + t * 4, n=12), DARK[0], 1 - max(0, t - 0.75) / 0.25)
+        L.over.line([(x - 0.1 * math.cos(a + t * 4), y - 0.1 * math.sin(a + t * 4)), (x + 0.1 * math.cos(a + t * 4), y + 0.1 * math.sin(a + t * 4))], DARK[2], 0.02, 1 - t)
+
+
+def flash_proj(L, t, rnd):
+    """Destello: estrella de cuatro puntas que gira, con destellos alrededor."""
+    L.under.glow(0, 0, 0.8, LIGHT[1], 0.6)
+    rot = t * math.pi / 2
+    L.body.poly(star(0, 0, 0.62, 0.16, 4, rot), LIGHT[1])
+    L.over.poly(star(0, 0, 0.42, 0.1, 4, rot), LIGHT[2])
+    L.over.poly(star(0, 0, 0.3, 0.12, 4, rot + math.pi / 4), LIGHT[3], 0.8)
+    for k in range(3):
+        a = TAU * (t + k / 3)
+        L.over.poly(star(0.7 * math.cos(a), 0.7 * math.sin(a), 0.08, 0.02, 4), LIGHT[3], bump((t * 2 + k / 3) % 1))
+
+
+def flash_hit(L, t, rnd):
+    """Destello: un fogonazo en estrella que crece y se apaga, deslumbrando."""
+    L.under.glow(0, 0, 0.9, LIGHT[2], 0.9 * (1 - t))
+    s = 0.3 + 0.6 * ease_out(t)
+    L.body.poly(star(0, 0, s, s * 0.18, 4, t * 0.5), LIGHT[1], 1 - t * 0.8)
+    L.over.poly(star(0, 0, s * 0.7, s * 0.12, 4, t * 0.5 + math.pi / 4), LIGHT[3], 1 - t)
+    L.over.line(ellipse_pts(0, 0, s * 0.9, s * 0.9, n=32) + [(s * 0.9, 0)], LIGHT[2], 0.03, 1 - t)
+
+
+def spear_proj(L, t, rnd):
+    """Lanza de luz: lanza dorada con punta de cristal y estela de chispas."""
+    L.under.line([(-0.95, 0), (0.9, 0)], LIGHT[1], 0.3, 0.45, blur=0.08)
+    L.body.line([(-0.85, 0), (0.35, 0)], LIGHT[0], 0.09)
+    L.over.line([(-0.8, -0.015), (0.35, -0.015)], LIGHT[2], 0.03)
+    L.body.poly([(0.28, 0), (0.45, -0.17), (0.95, 0), (0.45, 0.17)], LIGHT[1])
+    L.over.poly([(0.33, 0), (0.45, -0.13), (0.9, 0)], LIGHT[3])
+    L.body.poly([(0.22, -0.16), (0.32, 0), (0.22, 0.16), (0.16, 0)], LIGHT[0])
+    for k in range(4):
+        u = (t + k / 4) % 1
+        L.over.poly(star(-0.85 - 0.12 * u, (0.22 if k % 2 else -0.22) * (0.4 + u), 0.07 * (1 - u) + 0.02, 0.02, 4), LIGHT[2], 1 - u)
+
+
+def spear_hit(L, t, rnd):
+    """Lanza de luz: cae un pilar de luz sobre el punto y deja un anillo en el suelo."""
+    base = 0.45
+    pillar = bump(t / 0.7) if t < 0.7 else 0
+    if pillar > 0:
+        L.under.poly([(-0.25 * pillar, -1.0), (0.25 * pillar, -1.0), (0.18 * pillar, base), (-0.18 * pillar, base)], LIGHT[1], 0.7, blur=0.03)
+        L.over.poly([(-0.08 * pillar, -1.0), (0.08 * pillar, -1.0), (0.06 * pillar, base), (-0.06 * pillar, base)], LIGHT[3], 0.9)
+    ring = ease_out(t)
+    L.body.line(ellipse_pts(0, base, 0.2 + 0.55 * ring, 0.06 + 0.12 * ring, n=30) + [(0.2 + 0.55 * ring, base)], LIGHT[1], 0.05, 1 - ring * 0.7)
+    for k in range(4):
+        a = -math.pi / 2 + (k - 1.5) * 0.6
+        d = 0.15 + 0.6 * t
+        L.over.poly(star(d * math.cos(a), base + d * math.sin(a), 0.08, 0.02, 4), LIGHT[2], 1 - t)
+
+
+def sacred_aura_proj(L, t, rnd):
+    """Aura sagrada: halo dorado (alrededor del pájaro) con rombos que giran y rayos cortos."""
+    r = 0.82
+    L.under.line(ellipse_pts(0, 0, r, r, n=48) + [(r, 0)], LIGHT[1], 0.22, 0.4, blur=0.06)
+    L.body.line(ellipse_pts(0, 0, r, r, n=48) + [(r, 0)], LIGHT[0], 0.06)
+    L.over.line(ellipse_pts(0, 0, r, r, n=48) + [(r, 0)], LIGHT[2], 0.025)
+    for k in range(8):
+        a = TAU * k / 8 + TAU * t / 8
+        x, y = r * math.cos(a), r * math.sin(a)
+        L.body.poly(rot_pts([(x - 0.08, y), (x, y - 0.06), (x + 0.08, y), (x, y + 0.06)], a + math.pi / 2, x, y), LIGHT[1])
+        ln = 0.1 + 0.06 * math.sin(TAU * t + k)
+        L.over.line([((r + 0.08) * math.cos(a + 0.4), (r + 0.08) * math.sin(a + 0.4)), ((r + 0.08 + ln) * math.cos(a + 0.4), (r + 0.08 + ln) * math.sin(a + 0.4))], LIGHT[2], 0.03)
+
+
+def sacred_aura_hit(L, t, rnd):
+    """Aura sagrada: motas de luz robada que se juntan en el centro y suben."""
+    L.under.glow(0, 0, 0.5, LIGHT[1], 0.6 * bump(t))
+    for k in range(8):
+        a = TAU * k / 8 - t * 2
+        d = 0.9 * (1 - ease_out(t)) + 0.05
+        L.over.poly(star(d * math.cos(a), d * math.sin(a) - 0.3 * t, 0.07, 0.02, 4), LIGHT[2], 1 - max(0, t - 0.8) / 0.2)
+    L.body.poly(plus_pts(0, -0.4 * t, 0.12 * bump(t) + 0.02, 0.04 * bump(t) + 0.01), LIGHT[1])
+
+
+def judgment_proj(L, t, rnd):
+    """Juicio: sello de luz (la zona): doble círculo con una estrella de seis puntas que gira."""
+    L.under.circle(0, 0, 0.88, LIGHT[1], 0.25, blur=0.06)
+    for r, w in ((0.85, 0.05), (0.7, 0.03)):
+        L.body.line(ellipse_pts(0, 0, r, r, n=48) + [(r, 0)], LIGHT[0], w)
+        L.over.line(ellipse_pts(0, 0, r, r, n=48) + [(r, 0)], LIGHT[2], w * 0.4)
+    rot = TAU * t / 6
+    pts = [(0.68 * math.cos(rot + TAU * i / 6), 0.68 * math.sin(rot + TAU * i / 6)) for i in range(6)]
+    for tri in (pts[0::2], pts[1::2]):
+        L.over.line(tri + [tri[0]], LIGHT[1], 0.035)
+    for k in range(6):
+        a = -rot + TAU * k / 6
+        L.over.circle(0.78 * math.cos(a), 0.78 * math.sin(a), 0.035, LIGHT[3])
+
+
+def judgment_hit(L, t, rnd):
+    """Juicio: columna de luz que baja sobre el punto, con anillos que se abren."""
+    w = 0.35 * bump(t)
+    L.under.poly([(-w, -1.0), (w, -1.0), (w * 0.8, 0.4), (-w * 0.8, 0.4)], LIGHT[1], 0.6, blur=0.04)
+    L.over.poly([(-w * 0.35, -1.0), (w * 0.35, -1.0), (w * 0.3, 0.4), (-w * 0.3, 0.4)], LIGHT[3], 0.9)
+    for k in range(2):
+        u = clamp01(t * 1.3 - k * 0.3)
+        L.body.line(ellipse_pts(0, 0.4, 0.15 + 0.6 * u, 0.05 + 0.13 * u, n=30) + [(0.15 + 0.6 * u, 0.4)], LIGHT[1], 0.05, 1 - u)
+
+
+def prism_proj(L, t, rnd):
+    """Prisma: escudo de cristal hexagonal (alrededor del pájaro) con caras de colores que giran."""
+    rot = TAU * t / 6
+    r0, r1 = 0.72, 0.88
+    for i in range(6):
+        a0, a1 = rot + TAU * i / 6, rot + TAU * (i + 1) / 6
+        face = [(r0 * math.cos(a0), r0 * math.sin(a0)), (r1 * math.cos(a0), r1 * math.sin(a0)),
+                (r1 * math.cos(a1), r1 * math.sin(a1)), (r0 * math.cos(a1), r0 * math.sin(a1))]
+        L.body.poly(face, RAINBOW[i], 0.8)
+        L.over.line([face[1], face[2]], (255, 255, 255), 0.025, 0.9)
+    L.under.circle(0, 0, 0.72, (220, 240, 255), 0.18)
+    L.over.poly(star(r1 * math.cos(rot * 3), r1 * math.sin(rot * 3), 0.12, 0.03, 4), (255, 255, 255))
+
+
+def prism_hit(L, t, rnd):
+    """Prisma: devuelve el disparo con un estallido de esquirlas de colores."""
+    L.under.glow(0, 0, 0.6, (220, 240, 255), 0.7 * (1 - t))
+    for k in range(6):
+        a = TAU * k / 6 + 0.3
+        d = 0.1 + 0.7 * ease_out(t)
+        cx, cy = d * math.cos(a), d * math.sin(a)
+        sz = 0.14 * (1 - 0.5 * t)
+        L.body.poly(rot_pts([(cx - sz, cy), (cx, cy - sz * 0.6), (cx + sz, cy)], a + t * 5, cx, cy), RAINBOW[k], 1 - max(0, t - 0.75) / 0.25)
+    L.over.poly(star(0, 0, 0.3 * (1 - t) + 0.05, 0.06, 4, 0.4), (255, 255, 255), 1 - t * 0.5)
 
 
 # =============================================================================================
@@ -1018,6 +1539,8 @@ ELEMENT_SHEETS = {
     "water": [(water_proj, True), (water_hit, False), (water_status, True)],
     "air": [(air_proj, True), (air_hit, False), (air_status, True)],
     "earth": [(earth_proj, True), (earth_hit, False), (earth_status, True)],
+    "darkness": [(darkness_proj, True), (darkness_hit, False), (darkness_status, True)],
+    "light": [(light_proj, True), (light_hit, False), (light_status, True)],
 }
 
 SKILL_SHEETS = {
@@ -1037,4 +1560,22 @@ SKILL_SHEETS = {
     "earth_roots": [(roots_proj, True), (roots_hit, False)],
     "earth_petrify": [(petrify_proj, True), (petrify_hit, False)],
     "earth_bugs": [(bug_proj, True), (bug_hit, False)],
+    # Especiales (columna 5).
+    "fire_purgatory": [(purgatory_proj, True), (purgatory_hit, False)],
+    "water_frost_touch": [(frost_touch_proj, True), (frost_touch_hit, False)],
+    "earth_meteor_shower": [(meteor_proj, True), (meteor_hit, False)],
+    "air_chain_lightning": [(chain_proj, True), (chain_hit, False)],
+    # Oscuridad y luz. En el duelo, la fila 0 de los halos (drenar, aura sagrada), las zonas
+    # (tinieblas, juicio) y el prisma se dibuja alrededor del pájaro o sobre la zona, así que
+    # dejan el centro libre.
+    "darkness_orb": [(dark_orb_proj, True), (dark_orb_hit, False)],
+    "darkness_nightmare": [(nightmare_proj, True), (nightmare_hit, False)],
+    "darkness_drain": [(drain_proj, True), (drain_hit, False)],
+    "darkness_shadows": [(shadows_proj, True), (shadows_hit, False)],
+    "darkness_clone": [(clone_proj, True), (clone_hit, False)],
+    "light_flash": [(flash_proj, True), (flash_hit, False)],
+    "light_spear": [(spear_proj, True), (spear_hit, False)],
+    "light_sacred_aura": [(sacred_aura_proj, True), (sacred_aura_hit, False)],
+    "light_judgment": [(judgment_proj, True), (judgment_hit, False)],
+    "light_prism": [(prism_proj, True), (prism_hit, False)],
 }

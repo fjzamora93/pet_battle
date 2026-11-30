@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera los assets de las 16 habilidades de combate (ver docs/habilidades.md).
+"""Genera los assets de las 30 habilidades de combate (ver docs/habilidades.md).
 
 Uso:
     python3 tools/skill_sprites/generate_skills.py
@@ -316,6 +316,183 @@ def bug(pen, t, icon):
         pen.ellipse(-0.25 + k * 0.2, 0.05 + 0.1 * (k % 2), 0.05, 0.05, LEAF[3], edge=False)
 
 
+# --- Iconos de las especiales (columna 5) ----------------------------------------------------
+
+HELL = [(80, 10, 40), (165, 25, 55), (235, 80, 50), (255, 195, 110)]
+CHAIN = [(90, 40, 170), (165, 105, 245), (225, 195, 255), (255, 255, 255)]
+
+
+def purgatory(pen, t, icon):
+    """Tres llamas carmesí sobre un aro oscuro."""
+    pen.ellipse(0, 0.62, 0.78, 0.22, HELL[0])
+    pen.ellipse(0, 0.58, 0.55, 0.13, (120, 40, 140), edge=False)
+    flame(-0.42, 0.62, 0.3, 0.95, 0.3, HELL, pen)
+    flame(0.42, 0.62, 0.3, 0.95, 0.6, HELL, pen)
+    flame(0, 0.62, 0.42, 1.45, 0.0, HELL, pen)
+
+
+def frost_touch(pen, t, icon):
+    """Dos virotes de hielo girando en un aro, uno a cada lado."""
+    r = 0.55
+    pts = [(r * math.cos(a), r * math.sin(a)) for a in [math.pi * 2 * i / 48 for i in range(49)]]
+    pen.line(pts, ICE[0], 0.08)
+    pen.line(pts, ICE[2], 0.035, edge=False)
+    for ang in (-math.pi / 4, 3 * math.pi / 4):
+        c, s_ = math.cos(ang), math.sin(ang)
+        # Virote tangente al aro (hacia donde gira).
+        tx, ty = -s_, c
+        cx, cy = r * c, r * s_
+
+        def at(u, v):
+            return (cx + tx * u + c * v, cy + ty * u + s_ * v)
+        pen.line([at(-0.6, 0), at(0.3, 0)], ICE[1], 0.16)
+        pen.poly([at(0.15, 0), at(0.36, -0.2), at(0.78, 0), at(0.36, 0.2)], ICE[2])
+        pen.poly([at(0.22, 0), at(0.36, -0.15), at(0.7, 0)], ICE[3], edge=False)
+        for side in (-1, 1):
+            pen.poly([at(-0.7, 0), at(-0.42, side * 0.05), at(-0.62, side * 0.3)], ICE[2])
+    pen.ellipse(0, 0, 0.2, 0.2, ICE[2])
+
+
+def meteor_shower(pen, t, icon):
+    """Tres meteoritos cayendo en diagonal con su cola de fuego."""
+    for (x, y, r) in [(-0.45, -0.35, 0.2), (0.45, -0.05, 0.24), (-0.05, 0.5, 0.3)]:
+        dx, dy = -0.7, -0.7
+        pen.poly([(x + dx * 1.4 * r / 0.3, y + dy * 1.4 * r / 0.3), (x - r * 0.75, y + r * 0.6), (x + r * 0.6, y - r * 0.75)], FIRE[1])
+        pen.poly([(x + dx * 0.9 * r / 0.3, y + dy * 0.9 * r / 0.3), (x - r * 0.4, y + r * 0.3), (x + r * 0.3, y - r * 0.4)], FIRE[3], edge=False)
+        pen.poly(rock_points(x, y, r, 0.3), (150, 60, 35))
+        pen.ellipse(x - r * 0.25, y - r * 0.25, r * 0.4, r * 0.3, DIRT[2], edge=False)
+        pen.ellipse(x + r * 0.3, y + r * 0.2, r * 0.18, r * 0.18, (100, 40, 30), edge=False)
+
+
+def chain_lightning(pen, t, icon):
+    """Tres nodos violeta unidos por relámpagos."""
+    nodes = [(-0.6, 0.55), (0.0, -0.6), (0.62, 0.45)]
+    for (x1, y1), (x2, y2) in zip(nodes, nodes[1:]):
+        mid = []
+        for i in range(6):
+            u = i / 5
+            off = 0 if i in (0, 5) else (0.12 if i % 2 else -0.12)
+            nx, ny = -(y2 - y1), (x2 - x1)
+            ln = math.hypot(nx, ny)
+            mid.append((x1 + (x2 - x1) * u + nx / ln * off, y1 + (y2 - y1) * u + ny / ln * off))
+        pen.line(mid, CHAIN[1], 0.14)
+        pen.line(mid, CHAIN[3], 0.05, edge=False)
+    for x, y in nodes:
+        pen.ellipse(x, y, 0.2, 0.2, CHAIN[1])
+        pen.ellipse(x - 0.04, y - 0.04, 0.1, 0.1, CHAIN[2], edge=False)
+
+
+# --- Iconos de oscuridad y luz ----------------------------------------------------------------
+
+DARK = [(25, 12, 40), (70, 30, 105), (135, 75, 185), (205, 165, 240)]
+LIGHT = [(205, 150, 35), (255, 210, 70), (255, 240, 170), (255, 255, 255)]
+EYES = (255, 90, 200)
+
+
+def ring_points(r, n=48, cx=0.0, cy=0.0):
+    return [(cx + r * math.cos(math.pi * 2 * i / n), cy + r * math.sin(math.pi * 2 * i / n)) for i in range(n + 1)]
+
+
+def dark_orb(pen, t, icon):
+    """Esfera negra con un remolino violeta."""
+    pen.ellipse(0, 0, 0.7, 0.7, DARK[0])
+    for k in range(2):
+        pts = [((0.08 + 0.5 * u) * math.cos(u * 4.5 + k * math.pi), (0.08 + 0.5 * u) * math.sin(u * 4.5 + k * math.pi)) for u in [i / 30 for i in range(31)]]
+        pen.line(pts, DARK[2], 0.08, edge=False)
+    pen.ellipse(0, 0, 0.12, 0.12, DARK[3], edge=False)
+
+
+def nightmare(pen, t, icon):
+    """Murciélago de frente con las alas abiertas."""
+    for side in (-1, 1):
+        wing = [(0.12 * side, -0.1), (0.55 * side, -0.45), (0.95 * side, -0.25), (0.8 * side, 0.0), (0.65 * side, 0.05),
+                (0.55 * side, 0.25), (0.4 * side, 0.15), (0.25 * side, 0.35), (0.1 * side, 0.15)]
+        pen.poly(wing, DARK[0])
+    pen.ellipse(0, 0.05, 0.2, 0.32, DARK[0])
+    for side in (-1, 1):
+        pen.poly([(0.06 * side, -0.3), (0.2 * side, -0.55), (0.18 * side, -0.25)], DARK[0])
+        pen.ellipse(0.08 * side, -0.12, 0.05, 0.05, EYES, edge=False)
+
+
+def drain(pen, t, icon):
+    """Halo oscuro con tentáculos que apuntan hacia dentro."""
+    pen.line(ring_points(0.72), DARK[1], 0.16)
+    pen.line(ring_points(0.72), DARK[2], 0.05, edge=False)
+    for k in range(6):
+        a = math.pi * 2 * k / 6 + 0.3
+        pts = [((0.72 - 0.45 * u) * math.cos(a + 0.5 * u), (0.72 - 0.45 * u) * math.sin(a + 0.5 * u)) for u in [i / 10 for i in range(11)]]
+        pen.line(pts, DARK[1], 0.1)
+    pen.ellipse(0, 0, 0.16, 0.16, DARK[3])
+
+
+def shadows(pen, t, icon):
+    """Nube de tinieblas con dos ojos."""
+    for x, y, r in [(-0.45, 0.15, 0.38), (0.45, 0.15, 0.38), (0.0, -0.1, 0.5), (0.0, 0.3, 0.42)]:
+        pen.ellipse(x, y, r, r * 0.85, DARK[0])
+    pen.ellipse(-0.2, -0.05, 0.3, 0.2, DARK[1], edge=False)
+    for side in (-1, 1):
+        pen.ellipse(0.18 * side, 0.1, 0.09, 0.06, EYES, edge=False)
+
+
+def dark_clone(pen, t, icon):
+    """Un pájaro gris y, delante, su copia negra con ojos violeta."""
+    for dx, dy, col, wing in ((0.22, 0.22, (110, 100, 120), (140, 130, 150)), (-0.2, -0.18, DARK[0], DARK[1])):
+        pen.poly([(dx - 0.25, dy - 0.05), (dx - 0.8, dy - 0.2), (dx - 0.72, dy + 0.2), (dx - 0.25, dy + 0.18)], col)
+        pen.ellipse(dx, dy + 0.05, 0.45, 0.3, col)
+        pen.ellipse(dx + 0.38, dy - 0.2, 0.22, 0.22, col)
+        pen.poly([(dx + 0.55, dy - 0.3), (dx + 0.85, dy - 0.18), (dx + 0.55, dy - 0.08)], col)
+        pen.ellipse(dx - 0.08, dy + 0.02, 0.28, 0.15, wing, edge=False)
+    pen.ellipse(-0.2 + 0.44, -0.18 - 0.24, 0.06, 0.06, EYES, edge=False)
+
+
+def flash(pen, t, icon):
+    """Estrella de cuatro puntas brillante."""
+    pen.poly(star(0, 0, 0.92, 0.22, 4, -math.pi / 2), LIGHT[1])
+    pen.poly(star(0, 0, 0.6, 0.15, 4, -math.pi / 2), LIGHT[2], edge=False)
+    pen.poly(star(0.55, -0.55, 0.22, 0.06, 4, -math.pi / 2), LIGHT[3])
+
+
+def light_spear(pen, t, icon):
+    """Lanza dorada en diagonal."""
+    a = (-0.85, 0.85)
+    b = (0.4, -0.4)
+    pen.line([a, b], LIGHT[0], 0.14)
+    pen.line([a, b], LIGHT[2], 0.04, edge=False)
+    pen.poly([(0.3, -0.3), (0.55, -0.25), (0.88, -0.88), (0.25, -0.55)], LIGHT[1])
+    pen.poly([(0.37, -0.37), (0.8, -0.8), (0.32, -0.5)], LIGHT[3], edge=False)
+    pen.poly([(0.15, -0.35), (0.35, -0.15), (0.28, -0.08), (0.08, -0.28)], LIGHT[0])
+
+
+def sacred_aura(pen, t, icon):
+    """Aureola dorada con rayos."""
+    for k in range(12):
+        a = math.pi * 2 * k / 12
+        r1 = 0.95 if k % 2 == 0 else 0.85
+        pen.line([(0.72 * math.cos(a), 0.72 * math.sin(a)), (r1 * math.cos(a), r1 * math.sin(a))], LIGHT[1], 0.07)
+    pen.line(ring_points(0.58), LIGHT[0], 0.16)
+    pen.line(ring_points(0.58), LIGHT[2], 0.06, edge=False)
+
+
+def judgment(pen, t, icon):
+    """Sello de luz: círculo con una estrella de seis puntas."""
+    pen.line(ring_points(0.82), LIGHT[0], 0.1)
+    pen.line(ring_points(0.82), LIGHT[2], 0.035, edge=False)
+    pts = [(0.72 * math.cos(-math.pi / 2 + math.pi * 2 * i / 6), 0.72 * math.sin(-math.pi / 2 + math.pi * 2 * i / 6)) for i in range(6)]
+    for tri in (pts[0::2], pts[1::2]):
+        pen.line(tri + [tri[0]], LIGHT[1], 0.07)
+    pen.ellipse(0, 0, 0.14, 0.14, LIGHT[3])
+
+
+def prism(pen, t, icon):
+    """Prisma triangular que abre un rayo de luz en colores."""
+    colors = [(255, 120, 120), (255, 200, 100), (250, 245, 120), (130, 230, 140), (120, 190, 255), (190, 140, 255)]
+    pen.line([(-0.95, 0.1), (-0.15, 0.05)], (255, 255, 255), 0.08)
+    for k, c in enumerate(colors):
+        pen.line([(0.1, 0.05), (0.92, -0.35 + k * 0.15)], c, 0.07, edge=False)
+    pen.poly([(-0.05, -0.65), (0.5, 0.55), (-0.6, 0.55)], (200, 235, 255))
+    pen.poly([(-0.05, -0.45), (0.1, 0.45), (-0.4, 0.45)], (240, 250, 255), edge=False)
+
+
 SKILLS = [
     ("fire_fireball", fireball),
     ("fire_heat_laser", heat_laser),
@@ -333,6 +510,20 @@ SKILLS = [
     ("earth_roots", roots),
     ("earth_petrify", petrify),
     ("earth_bugs", bug),
+    ("fire_purgatory", purgatory),
+    ("water_frost_touch", frost_touch),
+    ("earth_meteor_shower", meteor_shower),
+    ("air_chain_lightning", chain_lightning),
+    ("darkness_orb", dark_orb),
+    ("darkness_nightmare", nightmare),
+    ("darkness_drain", drain),
+    ("darkness_shadows", shadows),
+    ("darkness_clone", dark_clone),
+    ("light_flash", flash),
+    ("light_spear", light_spear),
+    ("light_sacred_aura", sacred_aura),
+    ("light_judgment", judgment),
+    ("light_prism", prism),
 ]
 
 

@@ -7,7 +7,7 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-11-29.
+Última actualización: 2026-11-30.
 
 Fuentes en el código:
 - Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
@@ -28,7 +28,9 @@ Fuentes en el código:
 El botón de las espadas del bioma (**"Combatir"**, donde antes se entraba al modo defensa) abre
 ahora un **duelo**: la mascota seleccionada contra un pájaro rival. De momento el modo defensa
 (secciones 1 y 2) sigue en el código, pero ya no hay botón que lleve a él. Los **polluelos** no
-combaten: con uno seleccionado, el botón solo avisa de que aún no sabe luchar.
+combaten: con uno seleccionado, el botón solo avisa de que aún no sabe luchar. También se entra
+desde el **detalle de la mascota** (modo cuidado, el botón de las espadas encima del de
+habilidades; no en el reloj). Al salir del duelo se vuelve a la pantalla desde la que se entró.
 
 **Los luchadores** (se fijan al empezar; lo que cambie después en la partida no les afecta):
 
@@ -36,7 +38,7 @@ combaten: con uno seleccionado, el botón solo avisa de que aún no sabe luchar.
 |---|---|---|
 | Especie | La suya | Una al azar de las **adultas** (todas tienen hoja de frames); puede repetir la tuya |
 | Nivel | El suyo | **El mismo** que tu mascota |
-| Habilidad | La **equipada** (o la básica de su elemento) | Una **al azar** de las 16 de la cuadrícula, de cualquier elemento |
+| Habilidades | Sus **equipadas** (hasta 3), por turnos; sin ninguna, la básica de su elemento | **3 distintas al azar de una misma fila** de la cuadrícula (de cualquier elemento), por turnos |
 | Stats de combate | Los de **ahora**, con lo que le resten sus necesidades (sección 3) | Al **máximo**: todas sus necesidades a 100 (social incluida) |
 | Vida inicial | Su **satisfacción global** (0..100) | **100** |
 
@@ -57,10 +59,148 @@ combaten: con uno seleccionado, el botón solo avisa de que aún no sabe luchar.
   con 100 de confianza apunta perfecto.
 - **Daño de un golpe:** **12 × daño / daño máximo**. Como los dos tienen el mismo nivel, lo
   único que cuenta es cuánto le restan las necesidades (el rival, nada).
+- **Habilidades:** cada uno ataca con las suyas **por turnos** (cada ataque, la siguiente).
 - **Efecto de la habilidad** (el de su elemento, como en defensa): **tierra**, el daño de una
   vez; **agua**, el daño y vuela a la mitad de velocidad 2 s; **aire**, el daño y un empujón de
   **90** unidades (30 × 3) en la dirección del proyectil; **fuego**, sin daño instantáneo:
   **1,2 × el daño** repartido en 3 s (otra quemadura la renueva).
+- **Habilidades especiales** (columna 5): en lugar de disparar, cada "ataque" (al mismo ritmo
+  que los disparos) hace lo de su habilidad. "Un golpe" es el daño de arriba (12 × daño / daño
+  máximo); las distancias se miden en lados de pájaro (~150 unidades en una pantalla normal).
+  - **Purgatorio (fuego):** si no tiene ya uno, crea unas llamas en su posición, hacia el
+    rival. Rebotan en los bordes a **la mitad de la velocidad actual del pájaro** y duran
+    **15 s**; mientras duran, sus ataques no hacen nada (**solo un purgatorio a la vez**). Si
+    tocan al rival (radio **0,55** lados), le aplican la quemadura del fuego con **2,5 golpes**
+    (o sea, 2,5 × 1,2 = 3 golpes repartidos en 3 s), como mucho una vez cada **0,5 s**.
+  - **Toque helado (agua):** empieza con **2 virotes** girando a su alrededor (a **1,1** lados
+    del centro, a 3 rad/s). El virote que toca al rival le hace **1,4 golpes** y lo **congela**:
+    no se mueve ni ataca durante **0,6 s + 0,3 s por cada toque helado que ya hubiera
+    recibido** en el duelo (máximo **3 s**). El virote se gasta y cada ataque repone uno.
+  - **Lluvia de meteoros (tierra):** si no está activa, la activa **8 s**. Mientras dura cae un
+    meteorito en un punto al azar de la arena cada intervalo de ataque / **3** (el primero,
+    enseguida). Cada uno tarda **0,6 s** en caer (se ve su sombra y el aro de lo que alcanza) y
+    hace **1,4 golpes** al rival si está a menos de **1** lado del punto. A tu pájaro no le hace
+    nada.
+  - **Relámpago en cadena (aire):** dispara un orbe como un proyectil normal, pero al llegar a
+    un borde de la pantalla **rebota** (hasta **3 veces**; después se pierde por el borde). En
+    cada rebote deja un nodo y un **relámpago** entre ese nodo y el anterior (el primero, desde
+    donde salió), que dura **0,6 s**. El orbe hace **0,35 golpes** y cada relámpago **0,12
+    golpes**; cada uno golpea una sola vez, y cada golpe **paraliza** al rival **0,2 s**.
+  - Todas sus métricas (tiempos, tamaños, daño) y lo simulado están en la tabla de abajo.
+- **Oscuridad y luz:** cada pájaro tiene en el duelo su **confianza** (empieza en la de sus stats;
+  decide la puntería), un **daño extra** (empieza en 0) y su **velocidad de ataque** (empieza en
+  la de sus stats). La oscuridad baja la confianza del rival y la luz su velocidad de ataque,
+  **para siempre** (durante el duelo) y **acumulándose**. La velocidad nunca baja del **30 %**
+  de la inicial. Al perder confianza / velocidad se le ve 1 s la capa de su elemento encima.
+  - **Orbe oscuro, Pesadilla** (y la básica, Sombra): disparos normales; cada golpe, el daño y
+    **−3 de confianza**. **Destello, Lanza de luz** (y Resplandor): el daño y **−3 %** de
+    velocidad de ataque.
+  - **Drenar / Aura sagrada:** un halo alrededor del pájaro (sus ataques no disparan). Si el
+    rival lo toca, como mucho una vez por intervalo de ataque: **1 golpe** y le roba **6 de
+    confianza** / **5 % de velocidad**. Lo robado se suma a lo suyo hasta su máximo; lo que no
+    cabe se convierte en **daño extra para siempre** (+1 % por punto de confianza) / **cura**
+    (1 de vida por cada 1 %, sin pasar de su vida inicial).
+  - **Tinieblas / Juicio:** cada ataque cubre la zona donde está el rival (círculo de 1 lado de
+    radio, **4 s**). Mientras está dentro pierde **4 de confianza/s** / **4 % de velocidad/s** y
+    **0,3 golpes/s** de vida (esto último lo añadí para que un duelo con zonas pueda acabar).
+  - **Clonación oscura:** si no tiene una, crea una copia negra que rebota por los bordes a su
+    misma velocidad, **15 s** como máximo; **solo una**. Si toca al rival (a 0,6 lados):
+    **1 golpe**, le roba confianza como Drenar y desaparece.
+  - **Prisma:** si no tiene uno, lo levanta (**15 s** como máximo, **3 devoluciones**); con el
+    prisma en pie dispara normal (con el efecto de la luz). Los **disparos normales** del rival
+    que llegan a 0,75 lados se devuelven hacia él como si fueran suyos (con su efecto). No
+    devuelve lo de las especiales (llamas, virotes, meteoritos, relámpagos, copias...).
+
+### Métricas de las habilidades especiales (duelo)
+
+Valores actuales, **pendientes de probar en juego** (los primeros números de daño y tamaño
+salen de simulaciones, no de partidas). Referencias para leerlos:
+- **1 golpe** = 12 de vida × daño / daño máximo (`DuelBalance.HIT_DAMAGE`); la vida máxima es 100.
+- **1 lado** = el lado del pájaro en la arena: ~**150 unidades** en una pantalla de 1080 px de
+  alto (hasta 250 en pantallas pequeñas). La arena mide 900 unidades de alto.
+- **Radio de golpe del pájaro** = 1/3 de lado (~50 u). Un proyectil normal va a 600 u/s.
+- **Intervalo de ataque** = 1 / velocidad de ataque × 1,5 (con 1,4 ataques/s: **~1,07 s**).
+
+Dónde se cambia cada valor: `SpecialSkillEntity.kt` (los de la habilidad, por defecto de cada
+clase) y `DuelBalance.kt` (los del duelo).
+
+| Habilidad | Métrica | Valor | Constante |
+|---|---|---|---|
+| **Purgatorio** | Duración | **15 s** | `PurgatorySkill.seconds` |
+| | Velocidad | **0,5 ×** la del pájaro (170–400 u/s → 85–200 u/s) | `PurgatorySkill.speedFactor` |
+| | Cuántos a la vez | **1** (mientras dura, los ataques no hacen nada) | (regla) |
+| | Radio de contacto | **0,55 lados** (~83 u); se dibuja a 1,3 lados | `PURGATORY_RADIUS_FRACTION` |
+| | Daño por toque | Quemadura de **2,5 golpes × 1,2 = 3 golpes** (36 de vida) en 3 s | `PURGATORY_DAMAGE_FACTOR` |
+| | Recarga entre toques | **0,5 s** | `PurgatorySkill.hitCooldown` |
+| **Toque helado** | Virotes | **2** (empieza con ellos; cada ataque repone uno gastado) | `FrostTouchSkill.bolts` |
+| | Órbita | a **1,1 lados** del centro (~165 u), **3 rad/s** (una vuelta cada ~2,1 s) | `ICE_BOLT_ORBIT_FRACTION`, `ICE_BOLT_ANGULAR_SPEED` |
+| | Radio del virote | **0,12 lados** (~18 u) + el radio de golpe del rival | `ICE_BOLT_RADIUS_FRACTION` |
+| | Daño por toque | **1,4 golpes** (~17 de vida) | `ICE_BOLT_DAMAGE_FACTOR` |
+| | Congelación | **0,6 s + 0,3 s** por toque ya recibido, máx. **3 s** (0,6 → 0,9 → 1,2 …) | `FrostTouchSkill.freezeSeconds`, `freezePerStack`, `maxFreezeSeconds` |
+| **Lluvia de meteoros** | Duración de la lluvia | **8 s** (se reactiva en el siguiente ataque) | `MeteorShowerSkill.seconds` |
+| | Ritmo | **3 ×** la velocidad de ataque: uno cada ~0,36 s (~22 por lluvia) | `MeteorShowerSkill.rateMultiplier` |
+| | Tiempo de caída | **0,6 s** (con sombra y aro de alcance) | `METEOR_FALL_SECONDS` |
+| | Radio del golpe | **1 lado** (~150 u) desde el punto de caída | `METEOR_BLAST_FRACTION` |
+| | Daño | **1,4 golpes** (~17 de vida); a tu pájaro no le afecta | `METEOR_DAMAGE_FACTOR` |
+| **Relámpago en cadena** | Velocidad del orbe | **600 u/s** (la de un proyectil) | `PROJECTILE_SPEED` |
+| | Rebotes | **3** (luego se pierde por el borde) | `ChainLightningSkill.bounces` |
+| | Duración de cada relámpago | **0,6 s** | `ChainLightningSkill.lineSeconds` |
+| | Daño del orbe | **0,35 golpes** (~4 de vida), una vez | `CHAIN_BOLT_DAMAGE_FACTOR` |
+| | Daño de cada relámpago | **0,12 golpes** (~1,4 de vida), una vez cada uno | `CHAIN_LINE_DAMAGE_FACTOR` |
+| | Parálisis por golpe | **0,2 s** | `ChainLightningSkill.stunSeconds` |
+
+### Métricas de oscuridad y luz (duelo)
+
+Valores iniciales, **sin simular ni probar** (no he ajustado nada: quedan para que los pruebes).
+Mismas referencias que la tabla de arriba (1 golpe ≈ 12 de vida; 1 lado ≈ 150 u).
+
+| Habilidad | Métrica | Valor | Constante |
+|---|---|---|---|
+| **Sombra, Orbe oscuro, Pesadilla** | Daño | 1 golpe | (golpe normal) |
+| | Confianza que quita | **3 puntos** por golpe (de 100), para siempre | `PetSkillsCatalog.darkShade` (`ConfidenceLossEffect.points`) |
+| **Resplandor, Destello, Lanza de luz** | Daño | 1 golpe | (golpe normal) |
+| | Velocidad que quita | **3 %** de la inicial por golpe, para siempre | `PetSkillsCatalog.lightGlare` (`AttackSpeedLossEffect.fraction`) |
+| *(común)* | Velocidad de ataque mínima | **30 %** de la inicial | `MIN_ATTACK_SPEED_FACTOR` |
+| | Capa de estado visible | **1 s** tras perder confianza o velocidad | `STATUS_MARK_SECONDS` |
+| **Drenar** | Radio del halo | **0,9 lados** (~135 u) + el radio de golpe del rival | `AURA_RADIUS_FRACTION` |
+| | Recarga | un intervalo de ataque (~1,07 s) | (regla) |
+| | Daño | **1 golpe** | `AURA_DAMAGE_FACTOR` |
+| | Confianza robada | **6 puntos** | `DrainAuraSkill.confidenceSteal` |
+| | Daño extra por punto sobrante | **+1 %** para siempre | `DrainAuraSkill.damagePerExtraPoint` |
+| **Tinieblas** | Radio | **1 lado** (~150 u) | `ZONE_RADIUS_FRACTION` |
+| | Duración | **4 s** (una nueva en cada ataque) | `ShadowZoneSkill.seconds` |
+| | Confianza que quita | **4 puntos/s** dentro | `ShadowZoneSkill.confidencePerSecond` |
+| | Daño dentro | **0,3 golpes/s** (~3,6 de vida/s) | `ZONE_DAMAGE_PER_SECOND` |
+| **Clonación oscura** | Duración máxima | **15 s**; una a la vez | `DarkCloneSkill.seconds` |
+| | Velocidad | **1 ×** la del pájaro | `DarkCloneSkill.speedFactor` |
+| | Distancia de golpe | **0,6 lados** (~90 u) | `CLONE_HIT_FRACTION` |
+| | Daño | **1 golpe** | `CLONE_DAMAGE_FACTOR` |
+| | Robo | **6 puntos**, +1 % de daño por punto sobrante | `DarkCloneSkill.confidenceSteal`, `damagePerExtraPoint` |
+| **Aura sagrada** | Radio, recarga, daño | como Drenar | `AURA_RADIUS_FRACTION`, `AURA_DAMAGE_FACTOR` |
+| | Velocidad robada | **5 %** de la inicial del rival | `SacredAuraSkill.attackSpeedSteal` |
+| | Curación por lo sobrante | **1 de vida** por cada 1 % (5 por toque si ya va al máximo) | `SacredAuraSkill.healPerExtraPercent` |
+| **Juicio** | Radio, duración, daño dentro | como Tinieblas (1 lado, **4 s**, 0,3 golpes/s) | `ZONE_RADIUS_FRACTION`, `JudgmentZoneSkill.seconds`, `ZONE_DAMAGE_PER_SECOND` |
+| | Velocidad que quita | **4 %/s** dentro | `JudgmentZoneSkill.attackSpeedPerSecond` |
+| **Prisma** | Duración máxima | **15 s**; uno a la vez | `PrismSkill.seconds` |
+| | Devoluciones | **3** disparos normales | `PrismSkill.reflections` |
+| | Radio | **0,75 lados** (~113 u) | `PRISM_RADIUS_FRACTION` |
+
+**Simulaciones** (300 duelos por fila, los dos pájaros con stats al máximo: daño 6/6, 1,4
+ataques/s, confianza 100; pájaro de 150 u y arena 16:9):
+
+| Especial | Contra Roca: gana / dura | Contra Bola de fuego: gana / dura |
+|---|---|---|
+| Purgatorio | 46 % / 35 s | 56 % / 39 s |
+| Relámpago en cadena | 46 % / 43 s | 58 % / 45 s |
+| Toque helado | 51 % / 41 s | 62 % / 43 s |
+| Lluvia de meteoros | 50 % / 35 s | 62 % / 38 s |
+| *(referencia)* Roca contra Roca | 48 % / 36 s | — |
+
+Con los primeros valores (todos los daños a 1 golpe, radios pequeños y parálisis de 0,35 s)
+salía: purgatorio 0 %, meteoros 0 %, toque helado 12 % y relámpago en cadena 99 %. El
+relámpago es muy sensible a su daño y a la parálisis (con 0,4 golpes por orbe ya gana el
+63–73 %), porque cada disparo tiene cuatro ocasiones de acertar y las parálisis encadenadas
+dejan al rival sin atacar.
 - **Final:** el primero que se queda **sin vida pierde**. Si caen los dos a la vez, gana el
   que menos por debajo de cero ha quedado (con empate, tu mascota). Se anuncia el ganador y se
   vuelve al bioma solo a los **4 s** (o antes, con "Salir"). Una mascota con satisfacción 0
@@ -174,12 +314,15 @@ alcance). Su botón **i** explica cómo se calcula cada stat.
 |---|---|---|
 | Cernícalo | Fuego | Elemental |
 | Arrendajo | Agua | Elemental |
-| Cuervo | Tierra | Oscuridad |
+| Cuervo | Oscuridad | Oscuridad |
 | Urraca | Tierra | Elemental |
 | Abejaruco | Aire | Elemental |
-| Paloma blanca | Aire | Luz |
+| Paloma blanca | Luz | Luz |
 
-El polluelo no combate (al crecer toma el elemento de su especie adulta).
+El polluelo no combate (al crecer toma el elemento de su especie adulta). Los elementos
+**oscuridad** y **luz** son distintos de los **tipos** del mismo nombre (que siguen sin
+habilidades propias). En partidas antiguas, al cargar, las adultas toman el elemento actual de
+su especie y se les desequipa la habilidad si ya no es de su elemento.
 
 ### Habilidades por elemento (ataque básico, desde el nivel 0)
 | Elemento | Habilidad | Efecto |
@@ -188,18 +331,27 @@ El polluelo no combate (al crecer toma el elemento de su especie adulta).
 | Agua | Marea | Golpe normal y ralentiza a la mitad durante 2 s (no se acumula: gana el más fuerte). |
 | Aire | Ráfaga | Golpe normal y empuja 30 px hacia atrás por su camino. |
 | Tierra | Roca | Golpe normal, sin efectos. |
+| Oscuridad | Sombra | Golpe normal y le quita **3 puntos de confianza** para siempre (se acumula). En defensa, golpe normal. |
+| Luz | Resplandor | Golpe normal y le quita un **3 % de velocidad de ataque** para siempre (se acumula). En defensa, golpe normal. |
 
 Las tablas de habilidades por tipo y por especie+tipo existen pero están vacías.
 
 ### Habilidades equipables
-Cada mascota puede equipar como **habilidad principal** una de las 16 habilidades de combate
-de la cuadrícula (4 elementos × 4 alcances; catálogo y diseño en
-[habilidades.md](habilidades.md)), desde el botón de las dos espadas del modo cuidado.
+Cada mascota puede equipar **hasta 3** de las 36 habilidades de combate de la cuadrícula
+(6 elementos × 6 columnas: la básica y los 5 alcances; catálogo y diseño en
+[habilidades.md](habilidades.md)), desde el botón de las dos espadas del modo cuidado: doble
+toque o el botón Equipar, en el primer hueco libre. Con los 3 huecos llenos se pregunta si se
+resetean (se vacían todos y la elegida queda en el primero).
 - Solo se equipan las de **su mismo elemento**; las demás se ven deshabilitadas.
-- La equipada se guarda en la partida.
+- Las equipadas se guardan en la partida (en orden de hueco).
+- **Ataca con ellas por turnos**, en el duelo y en defensa: cada ataque, la siguiente (1, 2, 3,
+  1…). Lo que dura (halos, virotes, prisma, lluvia) funciona mientras esté equipada; el turno de
+  un halo no dispara. Sin ninguna equipada, la básica de su elemento.
 - **Provisional:** con una habilidad equipada, su **partícula** sustituye a la del elemento (el
   proyectil y el impacto se dibujan con su propia hoja), pero el efecto es el básico de su
-  elemento (la tabla de arriba). La lógica propia de cada habilidad está pendiente.
+  elemento (la tabla de arriba). La lógica propia de cada habilidad está pendiente, salvo la de
+  las **especiales** (columna 5) y las de **oscuridad y luz** en el **duelo** (sección 0); en
+  defensa también se comportan como las demás.
 
 ## 4. Cuidados y combate (compartido con reglas-de-cuidado.md)
 

@@ -379,6 +379,9 @@ class Defender(pet: PetEntity, val foot: Offset) {
     var shotAge = 1.0
         private set
 
+    /** Cuántos disparos lleva: decide cuál de sus habilidades equipadas usa el siguiente. */
+    private var attackIndex = 0
+
     /** Si [p] cae sobre el sprite (para recogerla con un toque). */
     fun contains(p: Offset) =
         p.x in (position.x - SIZE / 2)..(position.x + SIZE / 2) && p.y in (position.y - SIZE)..(position.y + 8f)
@@ -420,7 +423,8 @@ class Defender(pet: PetEntity, val foot: Offset) {
                 position = muzzle,
                 target = target,
                 element = pet.progression.element,
-                skill = PetSkillsCatalog.basicAttackFor(pet.progression),
+                // Sus equipadas, por turnos (sin ninguna, la básica de su elemento).
+                skill = PetSkillsCatalog.attacksFor(pet.progression).let { it[attackIndex++ % it.size] },
                 ownerId = pet.id,
                 speed = DefenseBalance.PROJECTILE_SPEED,
                 damage = current.damage,

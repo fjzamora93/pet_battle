@@ -186,6 +186,15 @@ class PetController(
         set(GameRules.equipSkill(gameState, petId, skillId), saveNow = true)
     }
 
+    /**
+     * Vacía los huecos de habilidad de [petId] y equipa [skillId] en el primero (lo que se hace
+     * al intentar equipar con los huecos llenos y aceptar resetearlos).
+     */
+    fun resetAndEquipSkill(petId: String, skillId: String) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.equipSkill(GameRules.resetSkills(gameState, petId), petId, skillId), saveNow = true)
+    }
+
     /** La mascota [petId] descansa en la reserva del combate (ver GameRules.restInBattle). */
     fun restInBattle(petId: String, amount: Double, cap: Double) {
         val gameState = _gameState.value ?: return
