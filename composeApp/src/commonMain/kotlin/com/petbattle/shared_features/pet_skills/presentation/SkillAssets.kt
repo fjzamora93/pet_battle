@@ -63,7 +63,7 @@ val PetSkillEntity.icon: DrawableResource?
 
 /**
  * Hoja de partícula de la habilidad (como las de elemento: fila 0 proyectil, fila 1 impacto,
- * frames de 32 px); null si no tiene propia y se usa la de su elemento.
+ * 6 frames de 64 px por fila); null si no tiene propia y se usa la de su elemento.
  */
 val PetSkillEntity.particleSheet: DrawableResource?
     get() = when (id) {

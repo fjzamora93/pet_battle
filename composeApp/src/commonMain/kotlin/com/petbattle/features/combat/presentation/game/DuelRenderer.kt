@@ -39,12 +39,12 @@ class DuelSprites(
 )
 
 /**
- * Hojas de partícula (`skill_<elemento>.png` y `skill_<id>.png`): 4 columnas; fila 0
+ * Hojas de partícula (`skill_<elemento>.png` y `skill_<id>.png`): 6 columnas; fila 0
  * proyectil, fila 1 impacto, fila 2 capa de estado (solo las de elemento). El lado del frame
  * se deduce del ancho.
  */
 private object ParticleSheet {
-    const val COLUMNS = 4
+    const val COLUMNS = 6
     const val PROJECTILE_ROW = 0
     const val IMPACT_ROW = 1
     const val STATUS_ROW = 2

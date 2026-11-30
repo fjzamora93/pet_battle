@@ -4,23 +4,27 @@
 Uso:
     python3 tools/skill_sprites/generate_skills.py
 
-Para cada habilidad dibuja, con las mismas formas vectoriales:
-- su hoja de partícula `skill_<id>.png` (frames de 32 px, como las hojas de elemento: fila 0 el
-  proyectil volando hacia la derecha en 4 frames, fila 1 el impacto en 4 frames);
-- su icono `skill_icon_<id>.png` (192 px, con contorno oscuro como los iconos ui_*).
-
-Además, `ui_skills.png`: el icono de dos espadas cruzadas del botón de habilidades.
+Genera:
+- el icono `skill_icon_<id>.png` de cada habilidad (192 px, con contorno oscuro como los iconos
+  ui_*), dibujado aquí;
+- las hojas de partícula `skill_<id>.png` (fila 0 proyectil, fila 1 impacto) y las de elemento
+  `skill_<elemento>.png` (más la fila 2, capa de estado), cuyas animaciones están en
+  particles.py: 6 frames de 64 px por fila;
+- `ui_skills.png`: el icono de dos espadas cruzadas del botón de habilidades.
 Todo se dibuja a mayor tamaño y se reduce, para que los bordes salgan suaves. Solo necesita Pillow.
 """
 import math
 import os
+import sys
 
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import particles  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = os.path.join(ROOT, "composeApp", "src", "commonMain", "composeResources", "drawable")
 
-FRAME = 32  # px de un frame en la hoja (SkillSheet.FRAME en el juego)
 ICON = 192
 SS = 8  # sobremuestreo
 OUTLINE = (58, 36, 22, 255)
@@ -115,8 +119,8 @@ def flame(cx, cy, w, h, t, pal, pen):
         pen.poly(pts, col, edge=k == 0)
 
 
-# --- Formas de cada habilidad: draw(pen, t, icon) -------------------------------------------
-# t es la fase de la animación (0..1). En las hojas el proyectil vuela hacia la derecha.
+# --- Iconos de cada habilidad: draw(pen, t, icon) --------------------------------------------
+# Las animaciones de las hojas de partícula están en particles.py.
 
 def fireball(pen, t, icon):
     tail = 0.55 + 0.1 * math.sin(t * 2 * math.pi)
@@ -312,49 +316,23 @@ def bug(pen, t, icon):
         pen.ellipse(-0.25 + k * 0.2, 0.05 + 0.1 * (k % 2), 0.05, 0.05, LEAF[3], edge=False)
 
 
-# Impactos: estallido con la paleta y la forma de cada familia.
-def burst(pal, kind):
-    def draw(pen, t, icon):
-        r = 0.25 + 0.65 * t
-        alpha = int(255 * (1 - 0.6 * t))
-        if kind == "star":
-            pen.poly(star(0, 0, r, r * 0.45, 8, t), pal[1] + (alpha,), edge=False)
-            pen.poly(star(0, 0, r * 0.6, r * 0.28, 8, t + 0.3), pal[3] + (alpha,), edge=False)
-        elif kind == "splash":
-            for i in range(7):
-                a = i * 2 * math.pi / 7
-                pen.ellipse(r * math.cos(a), r * math.sin(a), 0.14 * (1 - t) + 0.05, 0.14 * (1 - t) + 0.05, pal[2] + (alpha,), edge=False)
-            pen.ellipse(0, 0, r * 0.45, r * 0.3, pal[1] + (alpha,), edge=False)
-        elif kind == "spark":
-            for i in range(6):
-                a = i * math.pi / 3 + t
-                pen.line([(0.15 * math.cos(a), 0.15 * math.sin(a)), (r * math.cos(a), r * math.sin(a))], pal[1] + (alpha,), 0.1, edge=False)
-            pen.ellipse(0, 0, 0.25 * (1 - t) + 0.08, 0.25 * (1 - t) + 0.08, pal[3] + (alpha,), edge=False)
-        else:  # dust
-            for i in range(6):
-                a = i * math.pi / 3 + 0.4
-                pen.ellipse(r * 0.8 * math.cos(a), r * 0.6 * math.sin(a) + 0.1, 0.22, 0.18, pal[2] + (alpha,), edge=False)
-            pen.ellipse(0, 0.1, r * 0.5, r * 0.35, pal[1] + (alpha,), edge=False)
-    return draw
-
-
 SKILLS = [
-    ("fire_fireball", fireball, burst(FIRE, "star")),
-    ("fire_heat_laser", heat_laser, burst(FIRE, "spark")),
-    ("fire_torch", torch, burst(FIRE, "star")),
-    ("fire_tower", fire_tower, burst(FIRE, "star")),
-    ("water_shot", water_shot, burst(WATER, "splash")),
-    ("water_ice_needle", ice_needle, burst(ICE, "spark")),
-    ("water_healing", healing, burst(HEAL, "splash")),
-    ("water_glaciation", glaciation, burst(ICE, "splash")),
-    ("air_static", static, burst(ELECTRIC, "spark")),
-    ("air_megaspark", megaspark, burst(ELECTRIC, "spark")),
-    ("air_zephyr", zephyr, burst(WIND, "dust")),
-    ("air_tornado", tornado, burst(WIND, "dust")),
-    ("earth_stone", stone, burst(DIRT, "dust")),
-    ("earth_roots", roots, burst(LEAF, "dust")),
-    ("earth_petrify", petrify, burst(STONE, "dust")),
-    ("earth_bugs", bug, burst(LEAF, "star")),
+    ("fire_fireball", fireball),
+    ("fire_heat_laser", heat_laser),
+    ("fire_torch", torch),
+    ("fire_tower", fire_tower),
+    ("water_shot", water_shot),
+    ("water_ice_needle", ice_needle),
+    ("water_healing", healing),
+    ("water_glaciation", glaciation),
+    ("air_static", static),
+    ("air_megaspark", megaspark),
+    ("air_zephyr", zephyr),
+    ("air_tornado", tornado),
+    ("earth_stone", stone),
+    ("earth_roots", roots),
+    ("earth_petrify", petrify),
+    ("earth_bugs", bug),
 ]
 
 
@@ -388,19 +366,16 @@ def crossed_swords():
 
 
 def main():
-    for skill_id, projectile, impact in SKILLS:
+    for skill_id, icon in SKILLS:
+        render(icon, ICON, 0.1, True, 0.035).save(os.path.join(OUT, f"skill_icon_{skill_id}.png"), optimize=True)
+    for skill_id, rows in particles.SKILL_SHEETS.items():
         if skill_id in FORGE_SHEETS:
-            # Su hoja la monta forge_sheet.py con frames de Forge; aquí solo se hace el icono.
-            render(projectile, ICON, 0.1, True, 0.035).save(os.path.join(OUT, f"skill_icon_{skill_id}.png"), optimize=True)
-            continue
-        sheet = Image.new("RGBA", (FRAME * 4, FRAME * 2), (0, 0, 0, 0))
-        for i in range(4):
-            sheet.alpha_composite(render(projectile, FRAME, i / 4, False, 0.0), (i * FRAME, 0))
-            sheet.alpha_composite(render(impact, FRAME, i / 3, False, 0.0), (i * FRAME, FRAME))
-        sheet.save(os.path.join(OUT, f"skill_{skill_id}.png"), optimize=True)
-        render(projectile, ICON, 0.1, True, 0.035).save(os.path.join(OUT, f"skill_icon_{skill_id}.png"), optimize=True)
+            continue  # su hoja la monta forge_sheet.py con frames de Forge
+        particles.sheet(rows).save(os.path.join(OUT, f"skill_{skill_id}.png"), optimize=True)
+    for element, rows in particles.ELEMENT_SHEETS.items():
+        particles.sheet(rows).save(os.path.join(OUT, f"skill_{element}.png"), optimize=True)
     crossed_swords().save(os.path.join(OUT, "ui_skills.png"), optimize=True)
-    print(f"{len(SKILLS)} habilidades + ui_skills.png en {os.path.relpath(OUT, ROOT)}")
+    print(f"{len(SKILLS)} habilidades, {len(particles.ELEMENT_SHEETS)} elementos y ui_skills.png en {os.path.relpath(OUT, ROOT)}")
 
 
 if __name__ == "__main__":

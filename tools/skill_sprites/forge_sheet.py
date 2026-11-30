@@ -9,10 +9,12 @@ sobre él (denoising 0,45) para que la forma se mantenga y solo cambien las llam
 Uso:
     python3 tools/skill_sprites/forge_sheet.py fire_fireball
 
-Hoja resultante (skill_<id>.png): 4 columnas x 2 filas de FRAME px (el juego deduce el tamaño
-del frame del ancho de la hoja). Fila 0: proyectil en ping-pong 1,2,3,2. Fila 1: impacto,
-dibujado con el mismo generador vectorial que el resto (generate_skills.py), con contorno.
+Hoja resultante (skill_<id>.png): particles.COLUMNS columnas x 2 filas de particles.FRAME px.
+Fila 0: el proyectil en bucle; entre cada par de frames de Forge se intercala un fundido de
+los dos, para tener 6 frames distintos con solo 3 fuentes (1, 1-2, 2, 2-3, 3, 3-1), y se
+añaden unas chispas que se desprenden por detrás. Fila 1: el impacto de particles.py.
 """
+import math
 import os
 import sys
 from pathlib import Path
@@ -23,10 +25,22 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "ui_icons"))
 import generate_skills as gs  # noqa: E402
+import particles as pt  # noqa: E402
 from generate_ui_forge import cut_out  # noqa: E402
 
-FRAME = 64     # px de cada frame en la hoja
+FRAME = pt.FRAME
+COLUMNS = pt.COLUMNS
 MARGIN = 2     # px libres a cada lado del proyectil
+
+
+def embers(t):
+    """Chispas que se quedan atrás del proyectil (en bucle con la fase [t])."""
+    def draw(L, _t, rnd):
+        for k in range(3):
+            u = (t + k / 3) % 1
+            y = 0.22 * math.sin(math.pi * 2 * (u + k / 3))
+            L.over.circle(-0.55 - 0.4 * u, y, 0.05 * (1 - u) + 0.02, pt.FIRE[2], 1 - u)
+    return draw
 
 
 def main():
@@ -42,12 +56,20 @@ def main():
     size = (round(w * scale), round(h * scale))
     small = [f.crop(box).resize(size, Image.LANCZOS) for f in frames]
 
-    order = [0, 1, 2, 1] if len(small) == 3 else [i % len(small) for i in range(4)]
-    impact = dict((s[0], s[2]) for s in gs.SKILLS)[skill_id]
-    sheet = Image.new("RGBA", (FRAME * 4, FRAME * 2), (0, 0, 0, 0))
-    for col, i in enumerate(order):
-        sheet.alpha_composite(small[i], (col * FRAME + (FRAME - size[0]) // 2, (FRAME - size[1]) // 2))
-        sheet.alpha_composite(gs.render(impact, FRAME, col / 3, False, 0.03), (col * FRAME, FRAME))
+    # Frames de Forge con un fundido entre cada par consecutivo (en bucle).
+    loop = []
+    for i, f in enumerate(small):
+        loop.append(f)
+        loop.append(Image.blend(f, small[(i + 1) % len(small)], 0.5))
+    loop = (loop * COLUMNS)[:COLUMNS]
+
+    impact_fn = [fn for fn, looped in pt.SKILL_SHEETS[skill_id] if not looped][0]
+    sheet = Image.new("RGBA", (FRAME * COLUMNS, FRAME * 2), (0, 0, 0, 0))
+    for col in range(COLUMNS):
+        t = col / COLUMNS
+        sheet.alpha_composite(pt.render(embers(t), t), (col * FRAME, 0))
+        sheet.alpha_composite(loop[col], (col * FRAME + (FRAME - size[0]) // 2, (FRAME - size[1]) // 2))
+        sheet.alpha_composite(pt.render(impact_fn, (col + 0.5) / COLUMNS, seed=col), (col * FRAME, FRAME))
     out = os.path.join(gs.OUT, f"skill_{skill_id}.png")
     sheet.save(out, optimize=True)
     print("ok", os.path.relpath(out, gs.ROOT), sheet.size)

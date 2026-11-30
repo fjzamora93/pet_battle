@@ -611,7 +611,7 @@ class AnimEffect(
 
     companion object {
         fun skillImpact(element: PetElement, at: Offset, skillId: String? = null) =
-            AnimEffect(Kind.SkillImpact, element, at, false, frames = 4, stepTime = 0.06, skillId = skillId)
+            AnimEffect(Kind.SkillImpact, element, at, false, frames = SkillSheet.COLUMNS, stepTime = 0.05, skillId = skillId)
 
         fun enemyDeath(enemy: EnemyKind, at: Offset, flip: Boolean): AnimEffect {
             val sheet = EnemySheet.of(enemy)

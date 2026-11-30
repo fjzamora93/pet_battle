@@ -103,16 +103,18 @@ class EnemySheet(
 }
 
 /**
- * Disposición de `skill_<element>.png` (4x3 frames de 32x32) y de `skill_<id>.png` (4x2): siempre
- * 4 columnas, pero el tamaño del frame puede variar (las hojas hechas con Forge van a 64 px).
+ * Disposición de `skill_<element>.png` (6x3 frames) y de `skill_<id>.png` (6x2): siempre
+ * [COLUMNS] columnas de frames cuadrados (hoy de 64 px; el lado se deduce del ancho de la hoja).
+ * Las genera tools/skill_sprites/generate_skills.py.
  */
 object SkillSheet {
-    const val FRAME = 32
-    const val COLUMNS = 4
+    const val COLUMNS = 6
     const val PROJECTILE_ROW = 0
     const val IMPACT_ROW = 1
     const val STATUS_ROW = 2
-    const val SIZE = FRAME * 2f
+
+    /** Lado con el que se dibuja una partícula (píxeles de mapa). */
+    const val SIZE = 64f
 
     /** Lado del frame de una hoja, deducido de su ancho. */
     fun frameOf(image: ImageBitmap) = image.width / COLUMNS
@@ -172,7 +174,7 @@ fun DrawScope.drawDefense(game: DefenseGame, sprites: DefenseSprites, text: Text
 
     for (p in game.projectiles) {
         val image = sprites.skillSheets[p.skill.id] ?: sprites.skills.getValue(p.element)
-        val col = floor(p.age / 0.07).toInt() % 4
+        val col = floor(p.age / 0.07).toInt() % SkillSheet.COLUMNS
         rotate(Math_toDegrees(p.angle), pivot = p.position) {
             drawSpriteFrame(
                 image, SkillSheet.frameOf(image), col, SkillSheet.PROJECTILE_ROW,
@@ -282,10 +284,13 @@ private fun DrawScope.drawEnemy(e: Enemy, sprites: DefenseSprites, text: TextPai
     // Las capas de efectos ocupan el mismo frame que el enemigo; se desplazan para que su
     // centro caiga sobre el cuerpo de cada tipo.
     val overlayTopLeft = topLeft + Offset(0f, (sheet.bodyCenterY - EnemySheet.OVERLAY_BODY_CENTER_Y) * EnemySheet.SCALE)
-    fun overlay(element: PetElement, step: Double) = drawSpriteFrame(
-        sprites.skills.getValue(element), SkillSheet.FRAME, floor(e.effectT / step).toInt() % 4,
-        SkillSheet.STATUS_ROW, overlayTopLeft, size, flipX = e.facingRight,
-    )
+    fun overlay(element: PetElement, step: Double) {
+        val image = sprites.skills.getValue(element)
+        drawSpriteFrame(
+            image, SkillSheet.frameOf(image), floor(e.effectT / step).toInt() % SkillSheet.COLUMNS,
+            SkillSheet.STATUS_ROW, overlayTopLeft, size, flipX = e.facingRight,
+        )
+    }
     if (e.entity.isSlowed) overlay(PetElement.water, 0.15)
     if (e.entity.isBurning) overlay(PetElement.fire, 0.1)
     if (e.gust > 0) overlay(PetElement.air, 0.08)
