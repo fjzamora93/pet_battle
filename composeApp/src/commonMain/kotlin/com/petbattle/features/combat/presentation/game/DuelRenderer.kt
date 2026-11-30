@@ -28,6 +28,7 @@ import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
 import com.petbattle.shared_features.pet_species.presentation.BirdAnimation
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
 import com.petbattle.shared_features.pet_species.presentation.spriteScale
@@ -82,6 +83,7 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
 
     drawZonesAndAuras(game, sprites, scale)
     drawBlasts(game, sprites, scale)
+    drawTornadoes(game, sprites, scale)
     for (c in game.clones) drawClone(game, c, sprites, scale)
     for (f in game.flyers) {
         drawFlyer(game, f, sprites, scale)
@@ -141,7 +143,7 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
 }
 
 /** La imagen llenando toda la pantalla, centrada (lo que sobra queda fuera). */
-private fun DrawScope.drawCover(image: ImageBitmap) {
+internal fun DrawScope.drawCover(image: ImageBitmap) {
     val s = max(size.width / image.width, size.height / image.height)
     val w = image.width * s
     val h = image.height * s
@@ -358,6 +360,21 @@ private fun DrawScope.drawAura(game: DuelGame, f: DuelFlyer, sprites: DuelSprite
 /** Vaivén vertical del pájaro (unidades de arena) para que lo que lo rodea vaya con él. */
 private fun birdBob(game: DuelGame, f: DuelFlyer): Float = sin(game.time * 3.0 + f.side.ordinal * 1.7).toFloat() * 6f
 
+/** Tornados: el aro de hasta dónde atraen y el embudo girando en el centro. */
+private fun DrawScope.drawTornadoes(game: DuelGame, sprites: DuelSprites, scale: Float) {
+    for (t in game.tornadoes) {
+        val rules = t.skill.special as? TornadoSkill ?: continue
+        val at = Offset(t.x.toFloat() * scale, t.y.toFloat() * scale)
+        val r = (game.birdSize * rules.radiusFraction).toFloat() * scale
+        // Aparece y se desvanece en medio segundo.
+        val fade = min(min(1.0, t.age / 0.5), min(1.0, (t.life - t.age) / 0.5)).toFloat().coerceIn(0f, 1f)
+        // El aro de hasta dónde atrae y, en el centro, el embudo (fila 0 de su hoja).
+        drawCircle(Color.White.copy(alpha = 0.12f * fade), r, at)
+        drawCircle(Color.White.copy(alpha = 0.45f * fade), r, at, style = Stroke(2.5f * scale))
+        drawOwnSheet(sprites, t.skill, at, r * 1.3f, t.age, 0.06, fade)
+    }
+}
+
 /**
  * Golpes en área que aún no han caído: el aro de lo que alcanzarán, cerrándose, y su partícula
  * (fila 0) creciendo en el centro.
@@ -399,6 +416,8 @@ private fun DrawScope.drawPrisms(game: DuelGame, sprites: DuelSprites, scale: Fl
     for (f in game.flyers) {
         if (!f.hasPrism) continue
         val prism = f.fighter.skills.firstOrNull { it.special is PrismSkill } ?: continue
-        drawOwnSheet(sprites, prism, Offset(f.x.toFloat() * scale, f.y.toFloat() * scale), size, game.time, 0.08, 0.75f)
+        // Se desvanece en su último medio segundo.
+        val fade = min(1.0, f.prismLeft / 0.5).toFloat()
+        drawOwnSheet(sprites, prism, Offset(f.x.toFloat() * scale, f.y.toFloat() * scale), size, game.time, 0.08, 0.75f * fade)
     }
 }

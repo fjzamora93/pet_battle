@@ -12,6 +12,7 @@ import com.petbattle.shared_features.pet_species.presentation.BirdAnimation
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
 import com.petbattle.shared_features.pet_species.presentation.sheet
 import com.petbattle.shared_features.pet_species.presentation.spriteScale
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.imageResource
 
 /**
@@ -26,8 +27,10 @@ fun BirdFrame(
     modifier: Modifier = Modifier,
     animation: BirdAnimation = BirdAnimation.Idle,
     frame: Int = 0,
+    /** Hoja con la que se dibuja: la de su especie o, p. ej., la de referencia (BirdSheet.sheet). */
+    sheet: DrawableResource = species.sheet,
 ) {
-    val image = imageResource(species.sheet)
+    val image = imageResource(sheet)
     Canvas(modifier.size(size)) {
         val side = this.size.width * species.spriteScale
         val origin = Offset((this.size.width - side) / 2, this.size.height - side)

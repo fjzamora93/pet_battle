@@ -47,7 +47,18 @@ data class MeteorShowerSkill(
 data object StoneSkinSkill : SpecialSkillEntity
 
 /**
- * Relámpago en cadena (aire): un proyectil que no desaparece en el borde, sino que rebota hasta
+ * Tornado (aire, especial): al lanzarlo desata un tornado en el punto tocado durante [seconds]
+ * que atrae hacia su centro al rival que esté a menos de [radiusFraction] lados, a
+ * [pullSpeed] unidades por segundo. No hace daño.
+ */
+data class TornadoSkill(
+    val seconds: Double = 4.0,
+    val radiusFraction: Double = 1.2,
+    val pullSpeed: Double = 160.0,
+) : SpecialSkillEntity
+
+/**
+ * Relámpago en cadena (electricidad): un proyectil que no desaparece en el borde, sino que rebota hasta
  * [bounces] veces. En cada rebote deja un nodo y enciende durante [lineSeconds] la cadena entera
  * de rayos: del pájaro al primer nodo y de cada nodo al siguiente. El proyectil y cada rayo
  * hacen daño al rival y lo paralizan [stunSeconds].
@@ -95,9 +106,11 @@ data object SacredAuraSkill : SpecialSkillEntity
 data object JudgmentSkill : SpecialSkillEntity
 
 /**
- * Prisma (luz, especial): al lanzarlo levanta un prisma a su alrededor (o lo rellena) que
- * devuelve al rival hasta [reflections] proyectiles normales (no los de las especiales).
+ * Prisma (luz, especial): al lanzarlo levanta un prisma a su alrededor durante [seconds], que
+ * devuelve al rival hasta [reflections] proyectiles normales (no los de las especiales). Cae al
+ * acabar el tiempo o al gastar las devoluciones.
  */
 data class PrismSkill(
     val reflections: Int = 3,
+    val seconds: Double = 3.0,
 ) : SpecialSkillEntity

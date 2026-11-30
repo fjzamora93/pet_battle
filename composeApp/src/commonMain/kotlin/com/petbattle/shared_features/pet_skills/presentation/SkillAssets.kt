@@ -67,6 +67,11 @@ import com.petbattle.resources.ui_element_water
 import com.petbattle.resources.ui_type_darkness
 import com.petbattle.resources.ui_type_light
 import com.petbattle.resources.Res
+import com.petbattle.resources.ui_element_electric
+import com.petbattle.resources.skill_icon_electric_storm
+import com.petbattle.resources.skill_icon_air_cyclone
+import com.petbattle.resources.skill_icon_air_gale
+import com.petbattle.resources.skill_icon_air_blizzard
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import org.jetbrains.compose.resources.DrawableResource
@@ -88,6 +93,10 @@ val PetSkillEntity.icon: DrawableResource?
         "air_megaspark" -> Res.drawable.skill_icon_air_megaspark
         "air_zephyr" -> Res.drawable.skill_icon_air_zephyr
         "air_tornado" -> Res.drawable.skill_icon_air_tornado
+        "air_blizzard" -> Res.drawable.skill_icon_air_blizzard
+        "air_gale" -> Res.drawable.skill_icon_air_gale
+        "air_cyclone" -> Res.drawable.skill_icon_air_cyclone
+        "electric_storm" -> Res.drawable.skill_icon_electric_storm
         "earth_stone" -> Res.drawable.skill_icon_earth_stone
         "earth_roots" -> Res.drawable.skill_icon_earth_roots
         "earth_petrify" -> Res.drawable.skill_icon_earth_petrify
@@ -96,6 +105,7 @@ val PetSkillEntity.icon: DrawableResource?
         "fire_burn" -> Res.drawable.ui_element_fire
         "water_slow" -> Res.drawable.ui_element_water
         "air_gust" -> Res.drawable.ui_element_air
+        "electric_bolt" -> Res.drawable.ui_element_electric
         "earth_rock" -> Res.drawable.ui_element_earth
         "darkness_shade" -> Res.drawable.ui_type_darkness
         "light_glare" -> Res.drawable.ui_type_light
@@ -118,7 +128,8 @@ val PetSkillEntity.icon: DrawableResource?
 
 /**
  * Hoja de partícula de la habilidad (como las de elemento: fila 0 proyectil, fila 1 impacto,
- * 6 frames de 64 px por fila); null si no tiene propia y se usa la de su elemento.
+ * 6 frames por fila); null si no tiene propia y se usa la de su elemento (las básicas y Ventisca,
+ * Vendaval, Ciclón y Tormenta eléctrica).
  */
 val PetSkillEntity.particleSheet: DrawableResource?
     get() = when (id) {

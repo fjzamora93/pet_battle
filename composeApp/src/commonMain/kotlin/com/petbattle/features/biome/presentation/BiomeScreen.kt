@@ -49,6 +49,7 @@ import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
 import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.biome.presentation.game.BiomeScene
+import com.petbattle.features.combat.presentation.duelSkillDetails
 import com.petbattle.features.biome.presentation.game.GroundFood
 import com.petbattle.features.biome.presentation.game.HandTool
 import com.petbattle.features.biome.presentation.widgets.ActionBar
@@ -306,6 +307,10 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                 pet = skillsPet,
                 onEquip = { skillId -> controller.equipSkill(skillsPet.id, skillId) },
                 onDismiss = { showingSkills = false },
+                // Con los números reales de la mascota (sus stats de combate de ahora).
+                details = { skill ->
+                    duelSkillDetails(skill, PetCombatStatsRules.statsFor(skillsPet, PetDerivedNeeds.socialization(skillsPet, current)))
+                },
             )
         }
         if (naming) {

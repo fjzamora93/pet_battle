@@ -14,6 +14,27 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlin.random.Random
 
 /**
+ * Modos de combate que se eligen al entrar:
+ * - [Normal] ("Combate normal"): tu mascota con sus stats de ahora; rival al azar.
+ * - [BasicsOnly] ("Entrenamiento básico"): solo las automáticas (columnas 0 a 3), sin habilidad
+ *   al tocar (4 y 5) en ninguno de los dos; tu mascota con los stats al máximo y eliges la del rival.
+ * - [Test] ("Entrenamiento completo"): tu mascota con los stats al máximo y eliges las dos del rival.
+ * En los dos entrenamientos, el rival se dibuja con el modelo de referencia (tu mascota, con el suyo).
+ */
+enum class DuelMode {
+    Normal, BasicsOnly, Test;
+
+    /** Tu mascota lucha con la vida y los stats al máximo. */
+    val maxStats: Boolean get() = this != Normal
+
+    /** Se eligen las habilidades del rival. */
+    val pickRivalSkills: Boolean get() = this != Normal
+
+    /** Hay habilidad al tocar (columnas 4 y 5). */
+    val manualSkills: Boolean get() = this != BasicsOnly
+}
+
+/**
  * Uno de los dos pájaros de un duelo, tal como sale al combate: quién es, sus dos habilidades
  * ([autoSkill], que se lanza sola cada vez que se recarga, y [manualSkill], que se lanza al tocar
  * la pantalla o, en el rival, cuando decide su IA), sus stats de combate y con cuánta vida
@@ -40,10 +61,10 @@ data class DuelFighter(
  * - **Tu mascota** lucha con sus stats de ahora (con lo que le resten sus necesidades), con sus
  *   dos huecos (la automática equipada o la básica de su elemento, y la manual si tiene) y con
  *   tanta vida como su satisfacción global.
- * - En **modo de prueba** ([player] con `testMode`), tu mascota sale como si tuviera todas sus
+ * - En los **entrenamientos** ([player] con `testMode`), tu mascota sale como si tuviera todas sus
  *   necesidades al máximo: vida 100 y stats completos (los de su nivel), igual que el rival. No
  *   cambia la partida guardada.
- * - En el modo de prueba el jugador puede elegir también las dos habilidades del rival
+ * - En los entrenamientos el jugador puede elegir también las dos habilidades del rival
  *   ([opponent] con `skills`), de cualquier elemento.
  * - **El rival** es un pájaro de una especie al azar de [opponentSpecies], del mismo nivel, con
  *   todas sus necesidades al máximo (vida llena, stats completos) y, como tus huecos, una
@@ -113,7 +134,7 @@ object DuelSetup {
         return auto to manual
     }
 
-    /** [pet] con todas sus necesidades al máximo y despierto (para el rival y el modo de prueba). */
+    /** [pet] con todas sus necesidades al máximo y despierto (para el rival y los entrenamientos). */
     private fun withMaxNeeds(pet: PetEntity): PetEntity {
         val max = PetNeedsBalance.MAX_STAT
         return pet.copy(

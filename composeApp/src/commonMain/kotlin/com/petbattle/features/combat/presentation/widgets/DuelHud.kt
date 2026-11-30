@@ -30,7 +30,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.GameIcon
+import com.petbattle.design_system.components.GameIconImage
+import com.petbattle.features.combat.domain.DuelBalance
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.petbattle.design_system.components.BirdFrame
+import com.petbattle.shared_features.pet_species.presentation.BirdSheet
+import com.petbattle.shared_features.pet_species.presentation.sheet
 import com.petbattle.design_system.components.GameBar
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodPanel
@@ -42,70 +48,105 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** Ancho de la barra lateral del duelo (fuera de la arena): estrecha, para que la arena mande. */
-val DuelSidebarWidth = 150.dp
+val DuelSidebarWidth = 160.dp
 
 /**
- * Ficha de un luchador en la barra lateral del duelo: su pájaro, nombre y nivel, su vida, sus
- * dos habilidades (automática y al tocar) y sus stats de combate de ahora: daño por golpe
- * ([hitDamage]), confianza, velocidad de ataque (con lo que la cambie el duelo) y, si los tiene,
- * resistencia (tierra) y prisa (aire). La barra de vida grande va bajo el pájaro, en la arena.
+ * Ficha de un luchador en la barra lateral del duelo, de arriba abajo:
+ * - su pájaro, nombre y nivel;
+ * - sus **puntos de vida**: barra grande y "actual / 100", que va bajando con cada golpe;
+ * - sus **stats de combate** de ahora, con su icono: ataque (daño por golpe, [hitDamage]),
+ *   velocidad (ataques por segundo, con lo ganado con la electricidad), confianza, resistencia
+ *   (tierra) y velocidad de vuelo ganada (aire), estas dos siempre visibles aunque estén a 0;
+ * - sus dos **habilidades** (automática y al tocar).
  */
 @Composable
-fun FighterCard(flyer: DuelFlyer, hitDamage: Double, isPlayer: Boolean, modifier: Modifier = Modifier) {
+fun FighterCard(
+    flyer: DuelFlyer,
+    hitDamage: Double,
+    isPlayer: Boolean,
+    modifier: Modifier = Modifier,
+    /** En los entrenamientos, el pájaro se ve con la hoja de referencia, no con la de su especie. */
+    referenceModel: Boolean = false,
+    /**
+     * Fotograma del duelo: [flyer] es siempre el mismo objeto (cambia por dentro), así que sin
+     * este número la ficha no se volvería a pintar y la vida y los stats se quedarían quietos.
+     */
+    frame: Long = 0L,
+) {
+    frame // se vuelve a pintar en cada fotograma
     val fighter = flyer.fighter
     WoodPanel(modifier.width(DuelSidebarWidth - 12.dp)) {
-        Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BirdFrame(fighter.species, 32.dp)
+                BirdFrame(fighter.species, 32.dp, sheet = if (referenceModel) BirdSheet.sheet else fighter.species.sheet)
                 Spacer(Modifier.width(4.dp))
                 Column {
-                    Text(
-                        fighter.name, style = GameUi.text(12.sp),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                    Text(fighter.name, style = GameUi.text(13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         "${if (isPlayer) "Tú" else "Rival"} · Nv.${fighter.level}",
-                        style = GameUi.text(10.sp, if (isPlayer) GameUi.Gold else Color(0xFFFFB4A8)),
+                        style = GameUi.text(11.sp, if (isPlayer) GameUi.Gold else Color(0xFFFFB4A8)),
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GameBar(
-                    flyer.healthFraction.toFloat(),
-                    if (isPlayer) GameUi.Green else Color(0xFFE0533F),
-                    Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(4.dp))
-                Text("${ceil(flyer.health).toInt()}", style = GameUi.text(11.sp))
-            }
+            // Puntos de vida.
+            Text("Vida  ${ceil(flyer.health).toInt()} / ${DuelBalance.MAX_HEALTH.toInt()}", style = GameUi.text(12.sp))
+            GameBar(
+                flyer.healthFraction.toFloat(),
+                if (isPlayer) GameUi.Green else Color(0xFFE0533F),
+                Modifier.fillMaxWidth(),
+                height = 12.dp,
+            )
+            // Stats de combate.
+            SectionTitle("Stats")
+            StatLine(GameIcon.Damage, "Ataque", hitDamage.format(1))
+            StatLine(GameIcon.Speed, "Velocidad", "${(fighter.stats.attacksPerSecond * (1 + flyer.attackHaste)).format(2)}/s")
+            StatLine(GameIcon.Confidence, "Confianza", "${flyer.confidence.roundToInt()}")
+            // Siempre a la vista, aunque estén a 0 (empiezan así y suben en el duelo).
+            StatLine(GameIcon.Earth, "Resistencia", "${(flyer.resistance * 100).roundToInt()} %", if (flyer.resistance > 0.0) GameUi.Gold else Color.White)
+            StatLine(GameIcon.Air, "Vuelo", "+${(flyer.flightHaste * 100).roundToInt()} %", if (flyer.flightHaste > 0.0) GameUi.Gold else Color.White)
+            // Habilidades.
+            SectionTitle("Habilidades")
             SkillLine(fighter.autoSkill)
             fighter.manualSkill?.let { SkillLine(it) }
-            StatLine("Daño por golpe", "${hitDamage.roundToInt()}")
-            StatLine("Confianza", "${flyer.confidence.roundToInt()}")
-            StatLine("Vel. ataque", "${(flyer.attackSpeedRatio * 100).roundToInt()} %")
-            if (flyer.resistance > 0.0) StatLine("Resistencia", "${(flyer.resistance * 100).roundToInt()} %", GameUi.Gold)
-            if (flyer.haste > 0.0) StatLine("Prisa", "+${(flyer.haste * 100).roundToInt()} %", GameUi.Gold)
         }
     }
+}
+
+/** Título pequeño de una sección de la ficha. */
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text, style = GameUi.text(10.sp, GameUi.Gold), modifier = Modifier.padding(top = 2.dp))
 }
 
 /** Icono y nombre de una habilidad, en pequeño. */
 @Composable
 private fun SkillLine(skill: PetSkillEntity) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(16.dp)) }
+        skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(18.dp)) }
         Spacer(Modifier.width(4.dp))
-        Text(skill.name, style = GameUi.text(10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(skill.name, style = GameUi.text(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** Una línea "nombre ..... valor" de la ficha. */
+/** Una línea de stat: icono, nombre y valor. */
 @Composable
-private fun StatLine(label: String, value: String, color: Color = Color.White) {
-    Row {
-        Text(label, style = GameUi.text(10.sp, Color(0xCCFFFFFF)), modifier = Modifier.weight(1f))
-        Text(value, style = GameUi.text(10.sp, color))
+private fun StatLine(icon: GameIcon, label: String, value: String, color: Color = Color.White) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        GameIconImage(icon, 16.dp)
+        Spacer(Modifier.width(4.dp))
+        Text(label, style = GameUi.text(11.sp, Color(0xDDFFFFFF)), modifier = Modifier.weight(1f))
+        Text(value, style = GameUi.text(11.sp, color))
     }
+}
+
+/** El número con [decimals] decimales y coma (como en el resto del juego). */
+private fun Double.format(decimals: Int): String {
+    var factor = 1.0
+    repeat(decimals) { factor *= 10 }
+    val rounded = kotlin.math.round(this * factor) / factor
+    val text = rounded.toString()
+    val (int, frac) = text.split(".").let { it[0] to it.getOrElse(1) { "" } }
+    return if (decimals == 0) int else "$int,${frac.padEnd(decimals, '0').take(decimals)}"
 }
 
 /** Cartel del final: quién ha ganado, el oro que se lleva tu mascota ([gold]) y el botón para salir. */

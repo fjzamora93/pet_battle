@@ -15,7 +15,9 @@ import androidx.compose.ui.use
 import com.petbattle.core.persistence.InMemoryKeyValueStore
 import com.petbattle.core.time.DayPhase
 import com.petbattle.design_system.components.SkillsDialog
+import com.petbattle.features.combat.presentation.duelSkillDetails
 import com.petbattle.features.watch.presentation.WatchScreen
+import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
@@ -125,7 +127,12 @@ class WatchVisualTest {
         val touched = PetSkillsCatalog.combatSkills.last { it.element == pet.progression.element }
         val out = File("build/visual").apply { mkdirs() }
         ImageComposeScene(1600, 800, Density(2f)).use { scene ->
-            scene.setContent { SkillsDialog(pet, onEquip = {}, onDismiss = {}, initialSelected = touched) }
+            scene.setContent {
+                SkillsDialog(
+                    pet, onEquip = {}, onDismiss = {}, initialSelected = touched,
+                    details = { duelSkillDetails(it, PetCombatStats(4.8, 6.0, 1.2, 1.4, 90.0)) },
+                )
+            }
             var t = 0L
             repeat(20) {
                 scene.render(t)

@@ -96,3 +96,9 @@ class DuelClone(
 class DuelBlast(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double) {
     var age = 0.0
 }
+
+/** Tornado: atrae al rival hacia ([x], [y]) durante [life] segundos. */
+class DuelTornado(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double, val life: Double) {
+    var age = 0.0
+    val done get() = age >= life
+}

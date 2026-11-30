@@ -53,6 +53,7 @@ import com.petbattle.resources.ui_food_nuts
 import com.petbattle.resources.ui_food_seeds
 import com.petbattle.resources.ui_food_worms
 import com.petbattle.resources.ui_element_air
+import com.petbattle.resources.ui_element_electric
 import com.petbattle.resources.ui_element_earth
 import com.petbattle.resources.ui_element_fire
 import com.petbattle.resources.ui_element_water
@@ -103,7 +104,7 @@ enum class GameIcon(val res: DrawableResource) {
     Plumage(Res.drawable.ui_stat_plumage), Digestion(Res.drawable.ui_stat_digestion), Beak(Res.drawable.ui_stat_beak),
     Confidence(Res.drawable.ui_stat_confidence), Info(Res.drawable.ui_info),
     Damage(Res.drawable.ui_combat_damage), Speed(Res.drawable.ui_combat_speed), Range(Res.drawable.ui_combat_range),
-    Fire(Res.drawable.ui_element_fire), Air(Res.drawable.ui_element_air),
+    Fire(Res.drawable.ui_element_fire), Air(Res.drawable.ui_element_air), Electric(Res.drawable.ui_element_electric),
     Water(Res.drawable.ui_element_water), Earth(Res.drawable.ui_element_earth),
     Light(Res.drawable.ui_type_light), Darkness(Res.drawable.ui_type_darkness),
     Elemental(Res.drawable.ui_type_elemental),

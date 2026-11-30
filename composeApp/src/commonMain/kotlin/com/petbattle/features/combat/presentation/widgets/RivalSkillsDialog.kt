@@ -1,6 +1,10 @@
 package com.petbattle.features.combat.presentation.widgets
 
 import androidx.compose.foundation.layout.Arrangement
+import com.petbattle.design_system.components.WoodIconButton
+import com.petbattle.design_system.GameIcon
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,20 +35,25 @@ import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 
 /**
- * Modo de prueba: el jugador elige las dos habilidades del rival en la cuadrícula, de cualquier
- * elemento. Tocar una de las columnas 0 a 3 la pone como automática; de la 4 o la 5, como
- * manual (tocar otra vez la manual elegida la quita). Empieza con una pareja al azar;
- * "Al azar" sortea otra. "Empezar" devuelve la elección ([onStart]).
+ * Modos de prueba y solo básicos: el jugador elige las habilidades del rival en la cuadrícula,
+ * de cualquier elemento. Tocar una de las columnas 0 a 3 la pone como automática; de la 4 o la 5,
+ * como manual (tocar otra vez la manual elegida la quita). Sin [allowManual] (solo básicos) solo
+ * se elige la automática. Empieza con una elección al azar; "Al azar" sortea otra. "Empezar"
+ * devuelve la elección ([onStart]) y la X de arriba vuelve a elegir el modo ([onBack]).
  */
 @Composable
-fun RivalSkillsDialog(onStart: (auto: PetSkillEntity, manual: PetSkillEntity?) -> Unit) {
+fun RivalSkillsDialog(
+    onStart: (auto: PetSkillEntity, manual: PetSkillEntity?) -> Unit,
+    onBack: () -> Unit,
+    allowManual: Boolean = true,
+) {
     val initial = remember { DuelSetup.randomOpponentSkills() }
     var auto by remember { mutableStateOf(initial.first) }
-    var manual by remember { mutableStateOf<PetSkillEntity?>(initial.second) }
+    var manual by remember { mutableStateOf<PetSkillEntity?>(initial.second.takeIf { allowManual }) }
 
     Dialog(
-        onDismissRequest = {},
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false),
+        onDismissRequest = onBack,
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
         BoxWithConstraints(Modifier.padding(12.dp)) {
             // Seis casillas más el icono de la fila caben en el ancho disponible.
@@ -54,17 +63,21 @@ fun RivalSkillsDialog(onStart: (auto: PetSkillEntity, manual: PetSkillEntity?) -
                     Modifier.padding(12.dp).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("Habilidades del rival", style = GameUi.text(18.sp))
+                    Box(Modifier.fillMaxWidth()) {
+                        Text("Habilidades del rival", style = GameUi.text(18.sp), modifier = Modifier.align(Alignment.Center))
+                        WoodIconButton(GameIcon.Close, "Volver", onBack, Modifier.align(Alignment.CenterEnd), size = 36.dp)
+                    }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Toca una de las columnas 0 a 3 para la automática y una de la 4 o la 5 para la manual.",
+                        if (allowManual) "Toca una de las columnas 0 a 3 para la automática y una de la 4 o la 5 para la manual."
+                        else "Solo básicos: toca una de las columnas 0 a 3 para su automática.",
                         style = GameUi.text(12.sp, GameUi.Gold), textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(8.dp))
                     SkillGrid(
                         tile = tile,
                         selected = null,
-                        enabled = { true },
+                        enabled = { allowManual || PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.AUTO_SLOT },
                         slotOf = { skill ->
                             when (skill) {
                                 auto -> PetSkillsCatalog.AUTO_SLOT
@@ -74,12 +87,12 @@ fun RivalSkillsDialog(onStart: (auto: PetSkillEntity, manual: PetSkillEntity?) -
                         },
                         onSelect = { skill ->
                             if (PetSkillsCatalog.slotOf(skill) == PetSkillsCatalog.AUTO_SLOT) auto = skill
-                            else manual = if (skill == manual) null else skill
+                            else if (allowManual) manual = if (skill == manual) null else skill
                         },
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "1. ${auto.name}   ·   2. ${manual?.name ?: "sin manual"}",
+                        if (allowManual) "1. ${auto.name}   ·   2. ${manual?.name ?: "sin manual"}" else "Automática: ${auto.name}",
                         style = GameUi.text(14.sp), textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(10.dp))
@@ -87,7 +100,7 @@ fun RivalSkillsDialog(onStart: (auto: PetSkillEntity, manual: PetSkillEntity?) -
                         WoodButton("Al azar", {
                             val (a, m) = DuelSetup.randomOpponentSkills()
                             auto = a
-                            manual = m
+                            manual = m.takeIf { allowManual }
                         })
                         WoodButton("Empezar", { onStart(auto, manual) })
                     }

@@ -20,6 +20,8 @@ import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PurgatorySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SkillEffectEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.SlowEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.ParalyzeEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.StoneSkinSkill
 import kotlin.math.PI
 import kotlin.math.abs
@@ -61,11 +63,11 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     var slowFactor = 1.0
     var slowLeft = 0.0
 
-    /** Velocidad de vuelo perdida para siempre por golpes de agua (fracción; se acumula). */
+    /** Velocidad de vuelo perdida durante el resto del combate por golpes de agua (fracción; se acumula). */
     var permanentSlow = 0.0
 
     /**
-     * Fracción de su velocidad de vuelo con la que vuela ahora: 1 menos lo perdido para siempre y
+     * Fracción de su velocidad de vuelo con la que vuela ahora: 1 menos lo perdido durante el resto del combate y
      * lo de la ralentización temporal (se suman), nunca menos de DuelBalance.MIN_FLIGHT_FACTOR.
      */
     val flightFactor: Double
@@ -94,15 +96,21 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
 
     /**
      * Resistencia (fracción del daño recibido que se ahorra), ganada golpeando con habilidades de
-     * tierra: para siempre en el duelo, hasta DuelBalance.MAX_RESISTANCE. Empieza en 0.
+     * tierra: durante el resto del combate, hasta DuelBalance.MAX_RESISTANCE. Empieza en 0.
      */
     var resistance = 0.0
 
     /**
-     * Prisa ganada golpeando con habilidades de aire (fracción, para siempre en el duelo): sube
-     * su velocidad de ataque y de vuelo (× (1 + haste)). Ver DuelBalance.AIR_HASTE_PER_HIT.
+     * Velocidad de vuelo ganada golpeando con habilidades de aire (fracción, durante el resto del
+     * combate): vuela × (1 + flightHaste). Ver DuelBalance.AIR_FLIGHT_PER_HIT.
      */
-    var haste = 0.0
+    var flightHaste = 0.0
+
+    /**
+     * Velocidad de ataque ganada golpeando con habilidades de electricidad (fracción, durante el
+     * resto del combate): ataca y recarga × (1 + attackHaste). Ver DuelBalance.ELECTRIC_ATTACK_PER_HIT.
+     */
+    var attackHaste = 0.0
 
     /** Segundos que aún se ve la capa de oscuridad tras perder confianza. */
     var darkMark = 0.0
@@ -113,21 +121,25 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     /** Ataques enemigos que ha parado su Aura sagrada desde que se encendió (al 2.º se apaga). */
     var auraBlocks = 0
 
-    /** Proyectiles que aún puede devolver su prisma (0: no tiene prisma en pie). */
+    /** Su prisma: proyectiles que aún puede devolver y segundos que le quedan. */
     var prismCharges = 0
+    var prismLeft = 0.0
+
+    /** Golpes que ha dado (solo cuenta los del jugador: cada uno da experiencia, ver CombatScreen). */
+    var hitsLanded = 0
 
     /** Probabilidad de acertar: su confianza actual sobre la máxima. */
     val hitChance get() = (confidence / fighter.stats.maxConfidence).coerceIn(0.0, 1.0)
-    val hasPrism get() = prismCharges > 0
+    val hasPrism get() = prismCharges > 0 && prismLeft > 0.0
     val isDarkened get() = darkMark > 0.0
 
     /**
-     * Velocidad de ataque actual sobre la máxima de sus stats, con la prisa del aire: 1 a tope,
-     * menos si está cansado, más con prisa.
+     * Velocidad de ataque actual sobre la máxima de sus stats, con lo ganado con la electricidad:
+     * 1 a tope, menos si está cansado, más con la electricidad.
      */
     val attackSpeedRatio: Double
         get() = fighter.stats.let {
-            if (it.maxAttacksPerSecond <= 0.0) 0.0 else it.attacksPerSecond * (1 + haste) / it.maxAttacksPerSecond
+            if (it.maxAttacksPerSecond <= 0.0) 0.0 else it.attacksPerSecond * (1 + attackHaste) / it.maxAttacksPerSecond
         }
 
     /**
@@ -233,6 +245,9 @@ class DuelGame(
     val chainLines = mutableListOf<DuelChainLine>()
     val clones = mutableListOf<DuelClone>()
 
+    /** Tornados (aire, especial) que atraen al rival a su centro. */
+    val tornadoes = mutableListOf<DuelTornado>()
+
     /** Golpes en área (columna 4 sin lógica propia) que aún no han caído. */
     val blasts = mutableListOf<DuelBlast>()
 
@@ -334,6 +349,7 @@ class DuelGame(
         updateChains(dt)
         updateAuras(dt)
         updateClones(dt)
+        updateTornadoes(dt)
         updateBlasts(dt)
         breakWithLight()
         checkWinner()
@@ -358,7 +374,7 @@ class DuelGame(
     private fun fly(f: DuelFlyer, dt: Double) {
         // La prisa del aire le hace volar más rápido (sin tocar la velocidad guardada, que sigue
         // acotada en los rebotes).
-        val factor = f.flightFactor * (1 + f.haste)
+        val factor = f.flightFactor * (1 + f.flightHaste)
         f.x += f.vx * factor * dt
         f.y += f.vy * factor * dt
         val m = edgeMargin
@@ -410,6 +426,7 @@ class DuelGame(
         f.flash = max(0.0, f.flash - dt)
         f.darkMark = max(0.0, f.darkMark - dt)
         f.auraCooldown = max(0.0, f.auraCooldown - dt)
+        f.prismLeft = max(0.0, f.prismLeft - dt)
         if (f.isParalyzed) {
             f.paralyzedLeft = max(0.0, f.paralyzedLeft - dt)
             if (!f.isParalyzed) f.paralysis = null
@@ -475,12 +492,17 @@ class DuelGame(
             // Golpe en área normal (al caer, además, quita los ataques enemigos del círculo).
             JudgmentSkill -> blasts += DuelBlast(f.side, skill, aimX.coerceIn(0.0, width), aimY.coerceIn(0.0, height))
             // Una copia más, sin límite.
+            // Un tornado en el punto tocado.
+            is TornadoSkill -> tornadoes += DuelTornado(f.side, skill, aimX.coerceIn(0.0, width), aimY.coerceIn(0.0, height), special.seconds)
             is DarkCloneSkill -> {
                 val angle = aimAngle(f, aimX, aimY)
                 clones += DuelClone(f.side, skill, f.x, f.y, cos(angle), sin(angle))
             }
-            // Levanta el prisma (o lo rellena) con todas sus devoluciones.
-            is PrismSkill -> f.prismCharges = special.reflections
+            // Levanta el prisma durante su tiempo, con todas sus devoluciones.
+            is PrismSkill -> {
+                f.prismCharges = special.reflections
+                f.prismLeft = special.seconds
+            }
             is ChainLightningSkill -> {
                 val angle = aimAngle(f, aimX, aimY)
                 chainBolts += DuelChainBolt(
@@ -577,14 +599,19 @@ class DuelGame(
             return
         }
         val attacker = flyer(by)
+        attacker.hitsLanded++
         // El daño, menos lo que ahorra la resistencia del que lo recibe.
         val damage = hitDamage(attacker.fighter) * damageFactor * (1 - target.resistance)
         target.flash = DuelBalance.HURT_FLASH
-        // Aire: cada golpe le da prisa a quien lo lanza, para siempre (hasta el tope).
+        // Aire: cada golpe le da velocidad de vuelo a quien lo lanza (hasta el tope).
         if (skill.element == PetElement.air) {
-            attacker.haste = min(DuelBalance.AIR_HASTE_MAX, attacker.haste + DuelBalance.AIR_HASTE_PER_HIT)
+            attacker.flightHaste = min(DuelBalance.AIR_FLIGHT_MAX, attacker.flightHaste + DuelBalance.AIR_FLIGHT_PER_HIT)
         }
-        // Tierra: cada golpe le da resistencia a quien lo lanza, para siempre (hasta el tope).
+        // Electricidad: cada golpe le da velocidad de ataque a quien lo lanza (hasta el tope).
+        if (skill.element == PetElement.electric) {
+            attacker.attackHaste = min(DuelBalance.ELECTRIC_ATTACK_MAX, attacker.attackHaste + DuelBalance.ELECTRIC_ATTACK_PER_HIT)
+        }
+        // Tierra: cada golpe le da resistencia a quien lo lanza, durante el resto del combate (hasta el tope).
         if (skill.element == PetElement.earth) {
             attacker.resistance = min(DuelBalance.MAX_RESISTANCE, attacker.resistance + DuelBalance.RESISTANCE_PER_EARTH_HIT)
         }
@@ -616,6 +643,10 @@ class DuelGame(
                 target.health -= damage
                 loseConfidence(target, effect.points)
             }
+            is ParalyzeEffect -> {
+                target.health -= damage
+                paralyze(target, effect.seconds, DuelParalysis.Shocked)
+            }
         }
         val shown = if (effect is BurnEffect) damage * effect.damageMultiplier else damage
         effects += DuelEffect(
@@ -645,9 +676,11 @@ class DuelGame(
             chainBolts.clear()
             chainLines.clear()
             clones.clear()
+            tornadoes.clear()
             blasts.clear()
             flyers.forEach {
                 it.prismCharges = 0
+                it.prismLeft = 0.0
                 it.health = max(0.0, it.health)
                 it.meteorRainLeft = 0.0
             }
@@ -865,7 +898,7 @@ class DuelGame(
 
     // --- Oscuridad y luz ----------------------------------------------------------------------
 
-    /** Le quita a [target] hasta [points] de confianza para siempre; devuelve lo que perdió. */
+    /** Le quita a [target] hasta [points] de confianza durante el resto del combate; devuelve lo que perdió. */
     private fun loseConfidence(target: DuelFlyer, points: Double): Double {
         val lost = min(points, target.confidence)
         target.confidence -= lost
@@ -1054,6 +1087,32 @@ class DuelGame(
                 while (breakNear(target.side, b.x, b.y, radius) != null) Unit
             }
             it.remove()
+        }
+    }
+
+    /**
+     * Tornado: mientras dura, atrae hacia su centro al rival que esté dentro de su radio (también
+     * si está paralizado). No hace daño.
+     */
+    private fun updateTornadoes(dt: Double) {
+        val it = tornadoes.iterator()
+        while (it.hasNext()) {
+            val t = it.next()
+            t.age += dt
+            if (t.done) {
+                it.remove()
+                continue
+            }
+            val rules = t.skill.special as TornadoSkill
+            val target = other(flyer(t.owner))
+            val dx = t.x - target.x
+            val dy = t.y - target.y
+            val distance = hypot(dx, dy)
+            if (distance > birdSize * rules.radiusFraction || distance < 1.0) continue
+            val step = min(distance, rules.pullSpeed * dt)
+            target.x += dx / distance * step
+            target.y += dy / distance * step
+            clampInside(target)
         }
     }
 

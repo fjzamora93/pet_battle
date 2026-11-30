@@ -5,6 +5,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.BurnEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.DirectDamageEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.KnockbackEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.ParalyzeEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.SkillEffectEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.SlowEffect
 
@@ -22,5 +23,7 @@ object CombatRules {
             is KnockbackEffect -> HitOutcome(enemy.hit(damage, petId), knockback = effect.distance)
             // Los enemigos no tienen confianza: la oscuridad es un golpe normal.
             is ConfidenceLossEffect -> HitOutcome(enemy.hit(damage, petId))
+            // La parálisis de la electricidad aún no tiene regla en defensa: golpe normal.
+            is ParalyzeEffect -> HitOutcome(enemy.hit(damage, petId))
         }
 }

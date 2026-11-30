@@ -2,7 +2,7 @@
 
 Última actualización: 2026-11-30.
 
-Catálogo de las 36 habilidades de combate (30 más las 6 básicas de la columna 0). Cada mascota
+Catálogo de las 41 habilidades de combate (34 más las 7 básicas de la columna 0). Cada mascota
 equipa **dos**: una automática y una al tocar.
 
 **Cómo leer este documento:**
@@ -21,10 +21,11 @@ elemento, y lo que falta está marcado como *pendiente*. A Enraizar le falta suj
 ## La cuadrícula
 
 Se abre con el **libro** del bioma (abajo a la derecha, encima del menú de juego) y se aplica a la
-mascota seleccionada; en el reloj, con el libro del final de la fila de acciones. Es una cuadrícula de **6 × 6**
+mascota seleccionada; en el reloj, con el libro del final de la fila de acciones. Es una cuadrícula de **7 filas × 6 columnas**
 (se desplaza si no cabe en alto):
 
-- **Filas: elemento** — fuego, aire, agua, tierra, oscuridad y luz.
+- **Filas: elemento** — fuego, aire, electricidad, agua, tierra, oscuridad y luz. La electricidad
+  no tiene habilidad en la columna 1 (corto alcance): esa casilla sale vacía.
 - **Columnas:** la 0, la **básica** de su elemento; del 1 al 4, el alcance; y la 5, las
   especiales.
 
@@ -41,6 +42,15 @@ Las columnas **0 a 3** van al hueco **automático** (se lanzan solas en el duelo
 **5**, al hueco **al tocar** (el jugador las lanza tocando la pantalla).
 
 El botón **"i"** de la cuadrícula muestra esta explicación.
+
+**Detalle de una habilidad (al tocarla):** dice lo que hace en el duelo **con los números reales
+de la mascota** (`duelSkillDetails`, en `features/combat/presentation/SkillDetails.kt`). Los
+valores que dependen de sus stats de ahora se resaltan en azul claro: el **daño** (5 de vida por
+golpe × su daño / daño máximo, por los golpes de la habilidad; el fuego, ×1,2 repartido en 3 s),
+la **curación** del Aura sagrada, el ritmo de los meteoritos y la **recarga** (la de su columna
+÷ su velocidad de ataque). Los valores fijos de la habilidad (tiempos, radios, porcentajes) van
+en el color normal. Si se cambia una regla o un número de una habilidad, hay que cambiarlo
+también ahí.
 
 **Equipar (2 huecos):** cada mascota tiene **2 huecos**, que se ven encima de la cuadrícula:
 **1. Automática** (columnas 0 a 3) y **2. Al tocar** (columnas 4 y 5).
@@ -64,13 +74,13 @@ En **defensa** todas las habilidades son un disparo con su partícula y el efect
 
 ### Unidades
 
-- **1 golpe** = **8 de vida** × daño / daño máximo (`DuelBalance.HIT_DAMAGE`). La vida máxima es
-  100, así que con el daño al máximo un golpe quita 8.
+- **1 golpe** = **5 de vida** × daño / daño máximo (`DuelBalance.HIT_DAMAGE`). La vida máxima es
+  100, así que con el daño al máximo un golpe quita 5.
 - **1 lado** = el lado del pájaro en la arena: ~**150 unidades** en una pantalla de 1080 px de
   alto (hasta 250 en pantallas pequeñas). La arena mide 900 unidades de alto. El **radio de
   golpe** de un pájaro es 1/3 de lado (~50 u).
 - **v** = velocidad de ataque actual / la máxima de sus stats. Vale 1 con los stats a tope;
-  menos si está cansado; más de 1 con la prisa del aire.
+  menos si está cansado; más de 1 con la velocidad de ataque ganada con la electricidad.
 
 ### Recarga
 
@@ -114,11 +124,12 @@ cosa.
 
 | Elemento | Efecto al golpear | Constantes |
 |---|---|---|
-| Tierra | El daño y **resistencia** para quien golpea: **+5 %** para siempre, hasta **80 %**. La resistencia es un stat de combate que empieza en 0 y quita ese porcentaje a todo el daño que recibe (golpes, quemaduras y zonas). Se ve en la ficha del luchador. | `RESISTANCE_PER_EARTH_HIT`, `MAX_RESISTANCE` |
-| Agua | El daño y dos ralentizaciones de la velocidad de **vuelo**, que se suman: **−25 % durante 2 s** (un golpe nuevo la renueva, no se suma) y **−2,5 % para siempre**, que sí se acumula. Tras 10 golpes: 25 % permanente + 25 % temporal = **−50 %**. Nunca vuela a menos del **10 %** de su velocidad. | `PetSkillsCatalog.waterSlow` (`SlowEffect`), `MIN_FLIGHT_FACTOR` |
+| Tierra | El daño y **resistencia** para quien golpea: **+5 %** durante el resto del combate, hasta **80 %**. La resistencia es un stat de combate que empieza en 0 y quita ese porcentaje a todo el daño que recibe (golpes, quemaduras y zonas). Se ve en la ficha del luchador. | `RESISTANCE_PER_EARTH_HIT`, `MAX_RESISTANCE` |
+| Agua | El daño y dos ralentizaciones de la velocidad de **vuelo**, que se suman: **−25 % durante 2 s** (un golpe nuevo la renueva, no se suma) y **−2,5 % durante el resto del combate**, que sí se acumula. Tras 10 golpes: 25 % permanente + 25 % temporal = **−50 %**. Nunca vuela a menos del **10 %** de su velocidad. | `PetSkillsCatalog.waterSlow` (`SlowEffect`), `MIN_FLIGHT_FACTOR` |
 | Fuego | Sin daño al momento: una quemadura de **1,2 × el daño** repartida en **3 s**. **Se acumulan**: cada golpe añade una quemadura que quema a la vez que las que ya tenía. | `PetSkillsCatalog.fireBurn` |
-| Aire | El daño, un empujón de **90** unidades en la dirección del golpe y **prisa** para quien golpea: **+5 %** de velocidad de ataque y de vuelo para siempre, hasta **+80 %** (16 golpes). | `airGust`, `KNOCKBACK_SCALE`, `AIR_HASTE_PER_HIT`, `AIR_HASTE_MAX` |
-| Oscuridad | El daño y **−5 de confianza** para siempre, sin límite: se acumula hasta dejarla en 0 (la confianza decide la puntería: a 0, el máximo desvío). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade` |
+| Aire | El daño, un **empujón** de **90** unidades en la dirección del golpe (en un golpe en área, hacia fuera del círculo) y, para quien golpea, **+5 % de velocidad de vuelo** durante el resto del combate, hasta **+80 %** (16 golpes). | `airGust`, `KNOCKBACK_SCALE`, `AIR_FLIGHT_PER_HIT`, `AIR_FLIGHT_MAX` |
+| Electricidad | El daño, **parálisis de 0,2 s** (no se mueve ni ataca) y, para quien golpea, **+5 % de velocidad de ataque** durante el resto del combate, hasta **+80 %**: ataca y recarga antes. | `electricBolt` (`ParalyzeEffect`), `ELECTRIC_ATTACK_PER_HIT`, `ELECTRIC_ATTACK_MAX` |
+| Oscuridad | El daño y **−5 de confianza** durante el resto del combate, sin límite: se acumula hasta dejarla en 0 (la confianza decide la puntería: a 0, el máximo desvío). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade` |
 | Luz | El daño. Además, sus **proyectiles rompen** lo del rival con lo que chocan (a **0,3 lados** + el tamaño de lo que tocan): proyectiles, orbes del relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro, **meteoritos** mientras caen (donde se ven) y **halos** encendidos (el halo se apaga y empieza su recarga). Rompen el primero y siguen; al romper el **segundo** se rompen también ellos. Lo único que no rompen son los **golpes en área** (columna 4), ni los relámpagos entre nodos del relámpago en cadena. | `LIGHT_BREAK_RADIUS_FRACTION`, `LIGHT_BREAKS` |
 
 ## Catálogo
@@ -158,15 +169,42 @@ Efecto del elemento: quemaduras que se acumulan.
 
 ### Aire
 
-Efecto del elemento: empujón y prisa para quien golpea.
+Efecto del elemento: empujón y velocidad de vuelo para quien golpea.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
-| 0 | **Ráfaga** | 2 s | Disparo: 1 golpe, empujón y prisa | Hecho: la básica del aire. |
-| 1 | **Electricidad estática** | 1 s | Disparo de corto alcance: 1 golpe, empujón y prisa | Hecho. |
-| 2 | **Megalochispa** | 1,5 s | Disparo de largo alcance: 1 golpe, empujón y prisa | Hecho. |
-| 3 | **Céfiro** | 5 s | Halo: 1 golpe, empujón y prisa | *Pendiente:* viento alrededor que sube la velocidad de ataque propia y empuja a los cercanos (la prisa del aire ya da parte de esto). |
-| 4 | **Tornado** | 5 s | Golpe en área: 1,5 golpes, empujón y prisa | *Pendiente:* tornado en una zona que arrastra a los que pasan. |
+| 0 | **Ráfaga** | 2 s | Disparo: 1 golpe, empujón y vuelo | Hecho: la básica del aire. |
+| 1 | **Ventisca** | 1 s | Disparo de corto alcance (con la partícula de Ráfaga): 1 golpe, empujón y vuelo | Hecho. |
+| 2 | **Vendaval** | 1,5 s | Disparo de largo alcance (con la partícula de Ráfaga): 1 golpe, empujón y vuelo | Hecho. |
+| 3 | **Céfiro** | 5 s | Halo: 1 golpe, empujón y vuelo | Hecho. |
+| 4 | **Ciclón** | 5 s | Golpe en área donde tocas: 1,5 golpes y empuja hacia fuera del círculo | Hecho. |
+| 5 | **Tornado** | 10 s | Tornado que atrae al rival a su centro (ficha abajo) | Hecho. |
+
+#### Tornado
+
+- **Al lanzarlo** desata un tornado en el punto tocado durante **4 s**.
+- **Mientras dura** atrae hacia su centro al rival que esté a menos de **1,2 lados**, a **160**
+  unidades por segundo (también si está paralizado). **No hace daño**: sirve para meterlo en
+  tus otros ataques.
+
+| Métrica | Valor | Constante |
+|---|---|---|
+| Duración | 4 s | `TornadoSkill.seconds` |
+| Radio | 1,2 lados | `TornadoSkill.radiusFraction` |
+| Velocidad a la que atrae | 160 u/s | `TornadoSkill.pullSpeed` |
+
+### Electricidad
+
+Efecto del elemento: parálisis de 0,2 s y velocidad de ataque para quien golpea. No tiene
+habilidad de corto alcance (columna 1).
+
+| Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
+|---|---|---|---|---|
+| 0 | **Rayo** | 2 s | Disparo (con la partícula de Electricidad estática): 1 golpe, parálisis y velocidad de ataque | Hecho: la básica de la electricidad. |
+| 1 | — | — | Vacía | — |
+| 2 | **Megalochispa** | 1,5 s | Disparo de largo alcance: 1 golpe, parálisis y velocidad de ataque | Hecho. |
+| 3 | **Electricidad estática** | 5 s | Halo eléctrico: 1 golpe y paraliza a quien lo toca | Hecho. |
+| 4 | **Tormenta eléctrica** | 5 s | Golpe en área donde tocas: 1,5 golpes y parálisis | Hecho. |
 | 5 | **Relámpago en cadena** | 10 s | Orbe que rebota y deja relámpagos que paralizan (ficha abajo) | Hecho. |
 
 #### Relámpago en cadena
@@ -178,8 +216,7 @@ Efecto del elemento: empujón y prisa para quien golpea.
   Primer rebote: pájaro → nodo 1. Segundo: pájaro → nodo 1 → nodo 2. Tercero: pájaro → nodo 1 →
   nodo 2 → nodo 3.
 - **Daño:** **1 golpe** el orbe (y el orbe desaparece) o **1 golpe** cada relámpago (cada uno
-  golpea una vez). En los dos casos **paraliza** al rival **0,2 s**. Sin empujón, pero da prisa
-  como todo el aire.
+  golpea una vez). En los dos casos **paraliza** al rival **0,2 s** y te da velocidad de ataque.
 
 | Métrica | Valor | Constante |
 |---|---|---|
@@ -190,7 +227,7 @@ Efecto del elemento: empujón y prisa para quien golpea.
 
 ### Agua
 
-Efecto del elemento: −25 % de vuelo 2 s y −2,5 % para siempre.
+Efecto del elemento: −25 % de vuelo 2 s y −2,5 % durante el resto del combate.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
@@ -257,7 +294,7 @@ Efecto del elemento: el daño y **resistencia** para quien golpea.
 
 ### Oscuridad
 
-Efecto del elemento: −5 de confianza para siempre, sin límite. La lleva el **cuervo**.
+Efecto del elemento: −5 de confianza durante el resto del combate, sin límite. La lleva el **cuervo**.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
@@ -315,8 +352,10 @@ velocidad de ataque.** La lleva la **paloma blanca**.
 
 #### Prisma
 
-- **Al lanzarlo** levanta un prisma alrededor del pájaro (o lo rellena) que **devuelve hasta 3
-  proyectiles** del rival, como si fueran suyos. No devuelve los de las especiales.
+- **Solo se activa al lanzarlo** (tocar la pantalla): levanta un prisma alrededor del pájaro que
+  dura **3 s** y **devuelve hasta 3 proyectiles** del rival, como si fueran suyos. Cae al acabar
+  el tiempo o al gastar las devoluciones; luego hay que esperar su recarga (10 s / v, contada
+  desde que se lanzó). No devuelve los de las especiales.
 
 | Habilidad | Métrica | Valor | Constante |
 |---|---|---|---|
@@ -324,7 +363,8 @@ velocidad de ataque.** La lleva la **paloma blanca**.
 | **Aura sagrada** | Radio | 0,6 lados | `AURA_RADIUS_FRACTION` |
 | | Curación al tocar | 1 golpe | `AURA_DAMAGE_FACTOR` |
 | | Ataques que para | 2 (al 2.º se apaga) | `LIGHT_BREAKS` |
-| **Prisma** | Devoluciones | 3 | `PrismSkill.reflections` |
+| **Prisma** | Duración | 3 s | `PrismSkill.seconds` |
+| | Devoluciones | 3 | `PrismSkill.reflections` |
 | | Radio | 0,55 lados | `PRISM_RADIUS_FRACTION` |
 
 ## Simulaciones antiguas

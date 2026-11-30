@@ -22,6 +22,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.FrostTouchSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.MeteorShowerSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PurgatorySkill
+import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_status.domain.PetNeedsBalance
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
@@ -382,20 +383,53 @@ class DuelGameTest {
     }
 
     @Test
-    fun airHitsGiveTheAttackerPermanentAttackAndFlightSpeedUpToACap() {
+    fun airHitsGiveFlightSpeedAndElectricHitsGiveAttackSpeedAndParalyze() {
         // Sin daño, para que el rival no muera antes de llegar al tope.
-        val game = DuelGame(fighter(skill = PetSkillsCatalog.staticShock, damage = 0.0), harmless(), Random(1))
-        val cooldown = game.player.cooldownOf(PetSkillsCatalog.staticShock)!!
-        game.shootRival(PetSkillsCatalog.staticShock)
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.megaspark, damage = 0.0), harmless(), Random(1))
+        val cooldown = game.player.cooldownOf(PetSkillsCatalog.megaspark)!!
+        // Aire: velocidad de vuelo, no de ataque.
         game.shootRival(PetSkillsCatalog.airGust)
-        assertEquals(2 * DuelBalance.AIR_HASTE_PER_HIT, game.player.haste, 1e-9)
-        assertEquals(cooldown / (1 + 2 * DuelBalance.AIR_HASTE_PER_HIT), game.player.cooldownOf(PetSkillsCatalog.staticShock)!!, 1e-9)
-        repeat(50) { game.shootRival(PetSkillsCatalog.airGust) }
-        assertEquals(DuelBalance.AIR_HASTE_MAX, game.player.haste, 1e-9)
-        // Lo que no es de aire no da prisa.
+        game.shootRival(PetSkillsCatalog.blizzard)
+        assertEquals(2 * DuelBalance.AIR_FLIGHT_PER_HIT, game.player.flightHaste, 1e-9)
+        assertEquals(0.0, game.player.attackHaste)
+        assertEquals(cooldown, game.player.cooldownOf(PetSkillsCatalog.megaspark)!!, 1e-9)
+        // Electricidad: velocidad de ataque (recarga antes) y paraliza 0,2 s.
+        game.shootRival(PetSkillsCatalog.electricBolt)
+        assertEquals(DuelBalance.ELECTRIC_ATTACK_PER_HIT, game.player.attackHaste, 1e-9)
+        assertEquals(cooldown / (1 + DuelBalance.ELECTRIC_ATTACK_PER_HIT), game.player.cooldownOf(PetSkillsCatalog.megaspark)!!, 1e-9)
+        assertEquals(DuelParalysis.Shocked, game.opponent.paralysis)
+        assertEquals(0.2, game.opponent.paralyzedLeft, 1e-3)
+        // Con su tope.
+        repeat(50) {
+            game.shootRival(PetSkillsCatalog.airGust)
+            game.shootRival(PetSkillsCatalog.electricBolt)
+        }
+        assertEquals(DuelBalance.AIR_FLIGHT_MAX, game.player.flightHaste, 1e-9)
+        assertEquals(DuelBalance.ELECTRIC_ATTACK_MAX, game.player.attackHaste, 1e-9)
+        // Lo que no es de aire ni electricidad no da nada.
         val earth = DuelGame(fighter(), harmless(), Random(1))
         earth.shootRival(PetSkillsCatalog.stone)
-        assertEquals(0.0, earth.player.haste)
+        assertEquals(0.0, earth.player.flightHaste)
+        assertEquals(0.0, earth.player.attackHaste)
+    }
+
+    @Test
+    fun theTornadoPullsTheRivalTowardsItsCenterAndThenEnds() {
+        val rules = PetSkillsCatalog.tornado.special as TornadoSkill
+        val game = DuelGame(fighter(manual = PetSkillsCatalog.tornado), harmless(), Random(2))
+        game.run(1.1)
+        val rival = game.opponent
+        rival.paralyzedLeft = 100.0
+        val (cx, cy) = game.width / 2 to game.height / 2
+        rival.x = cx + game.birdSize * rules.radiusFraction * 0.8
+        rival.y = cy
+        game.player.manualCooldown = 0.0
+        assertTrue(game.tapManual(cx, cy))
+        val before = hypot(rival.x - cx, rival.y - cy)
+        game.update(0.5)
+        assertTrue(hypot(rival.x - cx, rival.y - cy) < before, "lo atrae")
+        game.run(rules.seconds)
+        assertTrue(game.tornadoes.isEmpty(), "dura ${rules.seconds} s")
     }
 
     @Test
@@ -615,6 +649,11 @@ class DuelGameTest {
         val game = DuelGame(harmless(), fighter(skill = PetSkillsCatalog.prism), Random(5))
         while (!game.opponent.hasPrism) game.update(1.0 / 60)
         assertEquals(rules.reflections, game.opponent.prismCharges)
+        // Sin devolver nada, cae al acabar su tiempo (3 s).
+        assertEquals(3.0, rules.seconds)
+        game.update(rules.seconds + 0.01)
+        assertTrue(!game.opponent.hasPrism, "dura ${rules.seconds} s")
+        game.opponent.prismLeft = rules.seconds
         repeat(rules.reflections) {
             game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.stone, game.opponent.x - 10, game.opponent.y, 1.0, 0.0)
             game.update(1e-4)
@@ -711,7 +750,7 @@ class DuelGameTest {
 
     @Test
     fun theRivalLaunchesItsManualSkillByItself() {
-        val game = DuelGame(harmless(), fighter(damage = 0.0, manual = PetSkillsCatalog.tornado), Random(5))
+        val game = DuelGame(harmless(), fighter(damage = 0.0, manual = PetSkillsCatalog.cyclone), Random(5))
         var launched = false
         repeat(60 * 6) {
             game.update(1.0 / 60)

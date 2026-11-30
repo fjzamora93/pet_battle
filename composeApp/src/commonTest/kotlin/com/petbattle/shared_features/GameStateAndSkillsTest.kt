@@ -110,21 +110,29 @@ class GameStateAndSkillsTest {
         assertEquals(90.0, GameRules.restInBattle(full, "Una-id", 10.0, cap = 80.0).byId("Una-id")!!.needs.energy)
     }
 
-    @Test fun combatSkillGridIsSixElementsBySixColumns() {
+    @Test fun combatSkillGridIsOneRowPerElementBySixColumns() {
         val grid = PetSkillsCatalog.combatGrid
         assertEquals(PetElement.entries.toList(), grid.map { it.first().element })
         for (row in grid) {
-            assertEquals(SkillRange.entries.toList(), row.map { it.range })
+            // En orden de columna y sin repetir; puede faltar alguna (la electricidad no tiene la 1).
+            val ranges = row.map { it.range!! }
+            assertEquals(ranges.sortedBy { it.slot }, ranges)
+            assertEquals(ranges.toSet().size, ranges.size)
             assertTrue(row.all { it.element == row.first().element })
             // La columna 0 es la básica; la 5 siempre tiene lógica propia; la básica y las de
             // corto y largo alcance, nunca.
             assertEquals(PetSkillsCatalog.byElement.getValue(row.first().element!!).first(), row.first())
+            assertEquals(SkillRange.basic, row.first().range)
+            assertEquals(SkillRange.special, row.last().range)
             assertTrue(row.last().special != null)
-            assertTrue(row.take(3).all { it.special == null })
+            assertTrue(row.filter { it.range!!.slot <= 2 }.all { it.special == null })
         }
+        // Solo la electricidad tiene la columna 1 vacía.
+        val electric = grid.first { it.first().element == PetElement.electric }
+        assertEquals(null, PetSkillsCatalog.skillAt(electric, SkillRange.short))
         // Cada especial es distinta.
         assertEquals(grid.size, grid.map { it.last().special!!::class }.toSet().size)
-        assertEquals(36, PetSkillsCatalog.combatSkills.map { it.id }.toSet().size)
+        assertEquals(41, PetSkillsCatalog.combatSkills.map { it.id }.toSet().size)
         // Todo elemento tiene su ataque básico.
         assertTrue(PetElement.entries.all { PetSkillsCatalog.byElement[it]?.isNotEmpty() == true })
     }

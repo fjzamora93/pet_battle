@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
@@ -33,6 +34,7 @@ import com.petbattle.shared_features.pet_skills.domain.PetType
 val PetElement.label get() = when (this) {
     PetElement.fire -> "Fuego"
     PetElement.air -> "Aire"
+    PetElement.electric -> "Electricidad"
     PetElement.water -> "Agua"
     PetElement.earth -> "Tierra"
     PetElement.darkness -> "Oscuridad"
@@ -42,6 +44,7 @@ val PetElement.label get() = when (this) {
 val PetElement.icon: ImageVector get() = when (this) {
     PetElement.fire -> Icons.Filled.LocalFireDepartment
     PetElement.air -> Icons.Filled.Air
+    PetElement.electric -> Icons.Filled.Bolt
     PetElement.water -> Icons.Filled.WaterDrop
     PetElement.earth -> Icons.Filled.Terrain
     PetElement.darkness -> Icons.Filled.DarkMode
@@ -51,6 +54,7 @@ val PetElement.icon: ImageVector get() = when (this) {
 val PetElement.color get() = when (this) {
     PetElement.fire -> Color(0xFFE65100)
     PetElement.air -> Color(0xFF0288D1)
+    PetElement.electric -> Color(0xFFFBC02D)
     PetElement.water -> Color(0xFF1565C0)
     PetElement.earth -> Color(0xFF6D4C41)
     PetElement.darkness -> Color(0xFF4A148C)

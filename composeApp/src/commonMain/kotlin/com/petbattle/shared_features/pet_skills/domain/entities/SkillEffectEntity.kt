@@ -14,7 +14,7 @@ data class BurnEffect(val damageMultiplier: Double, val seconds: Double) : Skill
 
 /**
  * Ralentización (agua): se mueve a [speedFactor] de su velocidad durante [seconds] y, en el
- * duelo, pierde además [permanentFraction] de su velocidad de vuelo para siempre (se acumula).
+ * duelo, pierde además [permanentFraction] de su velocidad de vuelo durante el resto del combate (se acumula).
  * En defensa solo cuenta la parte temporal.
  */
 data class SlowEffect(val speedFactor: Double, val seconds: Double, val permanentFraction: Double = 0.0) : SkillEffectEntity
@@ -23,7 +23,13 @@ data class SlowEffect(val speedFactor: Double, val seconds: Double, val permanen
 data class KnockbackEffect(val distance: Double) : SkillEffectEntity
 
 /**
- * Oscuridad: el daño y le baja la confianza [points] puntos (de 0 a 100) para siempre; se
+ * Electricidad: el daño y lo paraliza [seconds] (no se mueve ni ataca). En defensa es un golpe
+ * normal.
+ */
+data class ParalyzeEffect(val seconds: Double) : SkillEffectEntity
+
+/**
+ * Oscuridad: el daño y le baja la confianza [points] puntos (de 0 a 100) durante el resto del combate; se
  * acumula. Los enemigos de defensa no tienen confianza: allí es un golpe normal.
  */
 data class ConfidenceLossEffect(val points: Double) : SkillEffectEntity

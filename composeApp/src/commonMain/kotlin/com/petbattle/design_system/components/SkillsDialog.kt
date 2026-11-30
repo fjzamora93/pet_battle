@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -77,6 +78,11 @@ fun SkillsDialog(
     onDismiss: () -> Unit,
     /** Habilidad tocada al abrir (para tests visuales). */
     initialSelected: PetSkillEntity? = null,
+    /**
+     * Lo que hace cada habilidad con los números reales de esta mascota (los que dependen de sus
+     * stats, resaltados). Null: se muestra la descripción fija de la habilidad.
+     */
+    details: ((PetSkillEntity) -> AnnotatedString)? = null,
 ) {
     var selected by remember { mutableStateOf(initialSelected) }
     var showInfo by remember { mutableStateOf(false) }
@@ -128,7 +134,7 @@ fun SkillsDialog(
                         )
                     }
                     val side = @Composable { mod: Modifier ->
-                        DetailPanel(pet, equipped, selected, showInfo, ::tryEquip, mod)
+                        DetailPanel(pet, equipped, selected, showInfo, ::tryEquip, mod, details)
                     }
                     if (wide) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -191,6 +197,7 @@ private fun DetailPanel(
     showInfo: Boolean,
     onEquip: (PetSkillEntity) -> Unit,
     modifier: Modifier,
+    details: ((PetSkillEntity) -> AnnotatedString)?,
 ) {
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -240,7 +247,16 @@ private fun DetailPanel(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(selected.description, style = GameUi.text(13.sp))
+                if (details != null) {
+                    Text(details(selected), style = GameUi.text(13.sp))
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Los valores resaltados son los de ${pet.name} ahora: cambian con sus stats.",
+                        style = GameUi.text(11.sp, Color(0xB3FFFFFF)),
+                    )
+                } else {
+                    Text(selected.description, style = GameUi.text(13.sp))
+                }
                 Spacer(Modifier.height(10.dp))
                 when {
                     selected in equipped -> Text(

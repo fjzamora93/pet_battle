@@ -199,6 +199,7 @@ private fun SheetLine(icon: GameIcon?, title: String, value: String) {
 val PetElement.gameIcon get() = when (this) {
     PetElement.fire -> GameIcon.Fire
     PetElement.air -> GameIcon.Air
+    PetElement.electric -> GameIcon.Electric
     PetElement.water -> GameIcon.Water
     PetElement.earth -> GameIcon.Earth
     // Usan los iconos de los tipos luz y oscuridad.

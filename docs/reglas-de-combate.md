@@ -41,14 +41,27 @@ Al salir del duelo se vuelve al bioma. En el reloj no hay combate.
 | Stats de combate | Los de **ahora**, con lo que le resten sus necesidades (sección 3) | Al **máximo**: todas sus necesidades a 100 (social incluida) |
 | Vida inicial | Su **satisfacción global** (0..100) | **100** |
 
-**Modo de prueba:** al entrar al combate se pregunta *"¿Entrar en modo de prueba?"*. Si se
-acepta, tu mascota lucha como si tuviera todas sus necesidades al máximo: vida **100** y stats
-de combate completos (los de su nivel), igual que el rival. Sus habilidades son las mismas y la
-partida guardada no cambia (`DuelSetup.player`, parámetro `testMode`). Después se eligen las
-**habilidades del rival** en la cuadrícula, de cualquier elemento (una de las columnas 0 a 3
-como automática y, si se quiere, una de la 4 o la 5 como manual); sale una pareja al azar que
-se puede cambiar o volver a sortear con "Al azar" (`RivalSkillsDialog`, `DuelSetup.opponent`
-con `skills`).
+**Modos de combate:** al entrar se elige el modo en un modal que se pinta encima del fondo de la
+arena (`DuelModeDialog`, `DuelMode`); su **X** de arriba (o atrás) sale al bioma sin luchar.
+
+| Modo | Tu mascota | Habilidades | Rival |
+|---|---|---|---|
+| **Combate normal** | Sus stats de ahora | Sus dos huecos | Al azar |
+| **Entrenamiento básico** | Vida 100 y stats al máximo | Solo las automáticas (columnas 0 a 3): **nadie** tiene habilidad al tocar | Eliges su automática |
+| **Entrenamiento completo** | Vida 100 y stats al máximo | Sus dos huecos | Eliges sus dos habilidades |
+
+"Stats al máximo" es como si tuviera todas sus necesidades a 100 (los de su nivel), igual que el
+rival; la partida guardada no cambia (`DuelSetup.player`, parámetro `testMode`). Al elegir las
+habilidades del rival (`RivalSkillsDialog`, `DuelSetup.opponent` con `skills`) vale cualquier
+elemento: una de las columnas 0 a 3 como automática y, si el modo lo permite, una de la 4 o la 5
+como manual; sale una elección al azar que se puede cambiar o volver a sortear con "Al azar", y
+su X regresa a elegir el modo. En los **dos entrenamientos**, el **rival** se dibuja con el
+**modelo de referencia** (`BirdSheet.sheet`, en la arena y en la barra lateral); tu mascota
+sigue con el de su especie. El oro y la XP se ganan igual en los tres modos.
+
+**Efectos que duran el resto del combate** (confianza perdida, ralentización permanente del
+agua, velocidad ganada, resistencia…): duran solo **hasta que acaba ese duelo**. Al salir, la mascota está
+como entró; no se guarda nada de eso en la partida.
 
 **Desarrollo:**
 - La arena es la pantalla entera, con el fondo del bioma de tu mascota. Mide **900** unidades de
@@ -76,14 +89,15 @@ con `skills`).
   velocidad de ataque (agotado) no atacaría (hoy no ocurre: la velocidad nunca baja de 0).
 - **Puntería:** la confianza desvía el disparo al azar hasta **±0,35 rad × (1 − confianza/100)**:
   con 100 de confianza apunta perfecto.
-- **Daño de un golpe:** **8 × daño / daño máximo**, menos la **resistencia** de quien lo recibe.
+- **Daño de un golpe:** **5 × daño / daño máximo**, menos la **resistencia** de quien lo recibe.
   Como los dos tienen el mismo nivel, lo único que cuenta es cuánto le restan las necesidades (el
   rival, nada) y la resistencia ganada en el duelo.
 - **Efecto de la habilidad** (el de su elemento, como en defensa): **tierra**, el daño de una
-  vez, y +5 % de **resistencia** para siempre a quien golpea (hasta 80 %: un nuevo stat de
-  combate que empieza en 0 y reduce todo el daño que recibe); **agua**, el daño, −25 % de velocidad de vuelo 2 s y −2,5 % para siempre (se acumula);
+  vez, y +5 % de **resistencia** durante el resto del combate a quien golpea (hasta 80 %: un nuevo stat de
+  combate que empieza en 0 y reduce todo el daño que recibe); **agua**, el daño, −25 % de velocidad de vuelo 2 s y −2,5 % durante el resto del combate (se acumula);
   **aire**, el daño, un empujón de **90** unidades (30 × 3) en la dirección del proyectil y +5 %
-  para siempre a la velocidad de ataque y de vuelo de quien golpea (tope +80 %); **fuego**, sin
+  de velocidad de **vuelo** para quien golpea (tope +80 %); **electricidad**, el daño, parálisis
+  de 0,2 s y +5 % de velocidad de **ataque** para quien golpea (tope +80 %); **fuego**, sin
   daño instantáneo:
   **1,2 × el daño** repartido en 3 s, y las quemaduras **se suman**; **oscuridad**, el daño y
   −5 de confianza, sin límite; **luz**, el daño, y sus proyectiles rompen un ataque enemigo y siguen (al
@@ -97,9 +111,17 @@ con `skills`).
   pierde nada más empezar.
 - **Se puede salir en cualquier momento** (botón de cerrar o atrás).
 - **Recompensa:** cada duelo da **oro**: **10** si gana tu mascota y **5** si pierde, también en
-  el modo de prueba (`GameRules.duelGold`). Se suma al acabar y sale en el cartel del final.
-  Aparte del oro, el duelo no cambia la partida: no da XP y no desgasta necesidades.
-- **Tu pájaro** lleva encima la **flecha amarilla** de la mascota seleccionada, como en el bioma.
+  los entrenamientos (`GameRules.duelGold`). Se suma al acabar y sale en el cartel del final.
+  Cada golpe que da tu mascota le da además **1 XP** (sección 5). Aparte del oro y la XP, el
+  duelo no cambia la partida: no desgasta necesidades.
+- **Pantalla:** la arena ocupa casi todo; a la derecha, fuera de ella, una **barra lateral**
+  estrecha con la ficha del rival (arriba) y la tuya (abajo). Cada ficha, de arriba abajo: nombre
+  y nivel; **vida** (barra grande y "actual / 100", que baja con cada golpe); **stats** del
+  momento con su icono (ataque = daño por golpe, velocidad = ataques por segundo con la electricidad,
+  confianza, resistencia y velocidad de vuelo ganada, estas dos siempre visibles aunque estén a 0); y sus dos
+  **habilidades**. En la arena, cada pájaro lleva su **barra de vida** justo debajo
+  (verde la tuya, roja la del rival) y **tu pájaro** lleva encima la **flecha amarilla** de la
+  mascota seleccionada, como en el bioma.
 
 Con los mismos stats (medido con el golpe de 12; con el de 8 dura más) un duelo dura de media **~35 s** y cada uno gana la mitad de las veces;
 con tu mascota algo desmejorada (vida 70, daño y confianza al 70–75 %) pierde casi siempre.
@@ -221,17 +243,18 @@ su especie y se les desequipa la habilidad si ya no es de su elemento.
 | Elemento | Habilidad | Efecto |
 |---|---|---|
 | Fuego | Llamarada | Quema: 120% del daño repartido en 3 s (las quemaduras se acumulan). |
-| Agua | Marea | Golpe normal y ralentiza un 25 % durante 2 s (no se acumula: gana el más fuerte). En el duelo, además, −2,5 % de vuelo para siempre. |
-| Aire | Ráfaga | Golpe normal y empuja 30 px hacia atrás por su camino. En el duelo, además, cada golpe de aire da prisa a quien lo da (ver [habilidades.md](habilidades.md)). |
+| Agua | Marea | Golpe normal y ralentiza un 25 % durante 2 s (no se acumula: gana el más fuerte). En el duelo, además, −2,5 % de vuelo durante el resto del combate. |
+| Aire | Ráfaga | Golpe normal y empuja 30 px hacia atrás por su camino. En el duelo, además, cada golpe de aire da velocidad de vuelo a quien lo da (ver [habilidades.md](habilidades.md)). |
+| Electricidad | Rayo | Golpe normal (en defensa). En el duelo paraliza 0,2 s y cada golpe da velocidad de ataque a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Tierra | Roca | Golpe normal, sin efectos. En el duelo, cada golpe de tierra da resistencia a quien lo da (ver [habilidades.md](habilidades.md)). |
-| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** para siempre (se acumula). En defensa, golpe normal. |
+| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** durante el resto del combate (se acumula). En defensa, golpe normal. |
 | Luz | Resplandor | Golpe normal. En el duelo sus proyectiles rompen ataques enemigos (ver [habilidades.md](habilidades.md)). |
 
 Las tablas de habilidades por tipo y por especie+tipo existen pero están vacías.
 
 ### Habilidades equipables
-Cada mascota tiene **2 huecos** para las 36 habilidades de combate de la cuadrícula (6
-elementos × 6 columnas: la básica y los 5 alcances; catálogo y diseño en
+Cada mascota tiene **2 huecos** para las 41 habilidades de combate de la cuadrícula (7
+elementos × 6 columnas, con la columna 1 de la electricidad vacía: la básica y los 5 alcances; catálogo y diseño en
 [habilidades.md](habilidades.md)), que se equipan desde el botón de las dos espadas del modo
 cuidado (doble toque o el botón Equipar):
 - **Hueco 1, automático:** una de las columnas **0 a 3**. En el duelo se lanza sola. Vacío, se
@@ -281,6 +304,9 @@ Cómo sube y baja cada necesidad fuera del combate está en
 - Cada enemigo derrotado da **1 XP** a la mascota que la remata (también por quemadura) y
   **1 moneda de oro** al jugador (en qué se gasta: ver la tienda en
   [reglas-de-cuidado.md](reglas-de-cuidado.md)).
+- En el **duelo**, cada golpe que da tu mascota le da **1 XP** al momento (también en el modo de
+  prueba, y aunque salga antes de acabar). Subir de nivel en mitad del duelo no cambia sus
+  stats en ese duelo: se fijan al empezar (`PetProgression.XP_PER_DUEL_HIT`).
 - Subir del nivel n al n+1 cuesta **10 × (n + 1)** XP (10, 20, 30…). La XP vuelve a 0 al
   subir. Nivel máximo: **10**. El nuevo daño se aplica al instante, en mitad del combate.
 

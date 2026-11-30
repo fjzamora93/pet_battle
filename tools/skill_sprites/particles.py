@@ -670,6 +670,46 @@ def air_status(L, t, rnd):
         L.over.line(pts[3:], SKY[3], 0.035, fade)
 
 
+def static_aura_proj(L, t, rnd):
+    """Electricidad estática: anillo eléctrico alrededor del pájaro (centro libre) con arcos que chisporrotean."""
+    r = 0.8
+    ring = ellipse_pts(0, 0, r, r, n=48) + [(r, 0)]
+    L.under.line(ring, ELECTRIC[1], 0.24, 0.35, blur=0.07)
+    L.body.line(ring, ELECTRIC[0], 0.06)
+    L.over.line(ring, ELECTRIC[2], 0.025)
+    # Arcos quebrados que saltan por el anillo; cambian en cada frame.
+    arcs = random.Random(int(t * 60) + 3)
+    for k in range(6):
+        a0 = TAU * (k / 6 + t / 6)
+        a1 = a0 + 0.55
+        pts = []
+        for i in range(7):
+            u = i / 6
+            a = a0 + (a1 - a0) * u
+            rr = r + (arcs.uniform(-0.09, 0.09) if 0 < i < 6 else 0)
+            pts.append((rr * math.cos(a), rr * math.sin(a)))
+        L.body.line(pts, ELECTRIC[1], 0.07)
+        L.over.line(pts, ELECTRIC[3], 0.025)
+    for k in range(3):
+        a = -TAU * (t / 3 + k / 3)
+        L.over.circle(r * math.cos(a), r * math.sin(a), 0.045, ELECTRIC[3])
+
+
+def electric_status(L, t, rnd):
+    """Capa de electrocutado: chispas quebradas que saltan sobre el cuerpo del enemigo."""
+    sparks = random.Random(int(t * 60) + 11)
+    for k, (cx, cy) in enumerate([(-0.3, -0.1), (0.25, -0.25), (0.05, 0.25), (0.35, 0.2)]):
+        if (k + int(t * 6)) % 2:
+            continue
+        a = sparks.uniform(0, TAU)
+        x0, y0 = cx - 0.16 * math.cos(a), cy - 0.16 * math.sin(a)
+        x1, y1 = cx + 0.16 * math.cos(a), cy + 0.16 * math.sin(a)
+        pts = bolt(x0, y0, x1, y1, 4, 0.06, sparks)
+        L.body.line(pts, ELECTRIC[1], 0.06)
+        L.over.line(pts, ELECTRIC[3], 0.022)
+    L.over.circle(0.0, -0.05, 0.03, ELECTRIC[3], 0.8)
+
+
 def static_proj(L, t, rnd):
     """Electricidad estática: bola chisporroteante con arcos cortos que cambian en cada frame."""
     L.under.glow(0, 0, 0.75, ELECTRIC[1], 0.55)
@@ -1559,6 +1599,8 @@ ELEMENT_SHEETS = {
     "earth": [(earth_proj, True), (earth_hit, False), (earth_status, True)],
     "darkness": [(darkness_proj, True), (darkness_hit, False), (darkness_status, True)],
     "light": [(light_proj, True), (light_hit, False), (light_status, True)],
+    # Electricidad: el proyectil y el impacto de la electricidad estática y su capa de electrocutado.
+    "electric": [(static_proj, True), (static_hit, False), (electric_status, True)],
 }
 
 SKILL_SHEETS = {
@@ -1570,7 +1612,8 @@ SKILL_SHEETS = {
     "water_ice_needle": [(ice_needle_proj, True), (ice_needle_hit, False)],
     "water_healing": [(healing_proj, True), (healing_hit, False)],
     "water_glaciation": [(glaciation_proj, True), (glaciation_hit, False)],
-    "air_static": [(static_proj, True), (static_hit, False)],
+    # Electricidad estática es un halo (columna 3): su fila 0 es un anillo alrededor del pájaro.
+    "air_static": [(static_aura_proj, True), (static_hit, False)],
     "air_megaspark": [(megaspark_proj, True), (megaspark_hit, False)],
     "air_zephyr": [(zephyr_proj, True), (zephyr_hit, False)],
     "air_tornado": [(tornado_proj, True), (tornado_hit, False)],
@@ -1602,7 +1645,7 @@ SKILL_SHEETS = {
 # alrededor del pájaro), las de la columna 4 (su impacto cubre todo el círculo) y las especiales
 # que ocupan sitio (purgatorio, prisma). Van a LARGE_FRAME para que no se vean pixeladas.
 LARGE_SHEETS = {
-    "fire_torch", "water_healing", "air_zephyr", "earth_petrify", "darkness_drain", "light_sacred_aura",
+    "fire_torch", "water_healing", "air_zephyr", "earth_petrify", "darkness_drain", "light_sacred_aura", "air_static",
     "fire_tower", "water_glaciation", "air_tornado", "earth_bugs", "darkness_shadows", "light_judgment",
     "fire_purgatory", "light_prism",
 }

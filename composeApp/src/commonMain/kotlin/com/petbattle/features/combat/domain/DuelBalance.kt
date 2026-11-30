@@ -52,7 +52,7 @@ object DuelBalance {
     const val MAX_HEALTH = 100.0
 
     /** Daño de un golpe con el daño de combate al máximo (se escala por daño / daño máximo). */
-    const val HIT_DAMAGE = 8.0
+    const val HIT_DAMAGE = 5.0
 
     /**
      * Recarga de cada habilidad según su columna de la cuadrícula (índice = SkillRange.slot), en
@@ -77,11 +77,17 @@ object DuelBalance {
     /** Lo que rompe un proyectil de luz: rompe y sigue hasta romper este número, y entonces se rompe él. */
     const val LIGHT_BREAKS = 2
 
-    /** Prisa que gana un pájaro por cada golpe de aire que da: +velocidad de ataque y de vuelo. */
-    const val AIR_HASTE_PER_HIT = 0.05
+    /** Velocidad de vuelo que gana un pájaro por cada golpe de aire que da. */
+    const val AIR_FLIGHT_PER_HIT = 0.05
 
-    /** Tope de la prisa del aire (+80 %). */
-    const val AIR_HASTE_MAX = 0.8
+    /** Tope de la velocidad de vuelo ganada con el aire (+80 %). */
+    const val AIR_FLIGHT_MAX = 0.8
+
+    /** Velocidad de ataque que gana un pájaro por cada golpe de electricidad que da. */
+    const val ELECTRIC_ATTACK_PER_HIT = 0.05
+
+    /** Tope de la velocidad de ataque ganada con la electricidad (+80 %). */
+    const val ELECTRIC_ATTACK_MAX = 0.8
 
     /** Resistencia que gana un pájaro por cada golpe de tierra que da (fracción del daño recibido). */
     const val RESISTANCE_PER_EARTH_HIT = 0.05

@@ -11,6 +11,8 @@ import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSk
 import com.petbattle.shared_features.pet_skills.domain.entities.FrostTouchSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.KnockbackEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.MeteorShowerSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ParalyzeEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PurgatorySkill
@@ -43,7 +45,7 @@ object PetSkillsCatalog {
     val waterSlow = PetSkillEntity(
         id = "water_slow",
         name = "Marea",
-        description = "Empapa al enemigo: vuela un 25% más lento 2 s y pierde un 2,5% de velocidad para siempre (se acumula).",
+        description = "Empapa al enemigo: vuela un 25% más lento 2 s y pierde un 2,5% de velocidad durante el resto del combate (se acumula).",
         unlockLevel = 0,
         element = PetElement.water,
         range = SkillRange.basic,
@@ -54,18 +56,29 @@ object PetSkillsCatalog {
     val airGust = PetSkillEntity(
         id = "air_gust",
         name = "Ráfaga",
-        description = "Empuja al enemigo un poco hacia atrás. Cada golpe sube para siempre la velocidad de ataque y de vuelo del pájaro.",
+        description = "Empuja al enemigo un poco hacia atrás. Cada golpe sube tu velocidad de vuelo durante el resto del combate.",
         unlockLevel = 0,
         element = PetElement.air,
         range = SkillRange.basic,
         effect = KnockbackEffect(distance = 30.0),
     )
 
-    /** Oscuridad: le baja un poco la confianza (la probabilidad de acertar) para siempre. */
+    /** Electricidad: el daño y una parálisis muy breve. */
+    val electricBolt = PetSkillEntity(
+        id = "electric_bolt",
+        name = "Rayo",
+        description = "Descarga que paraliza al enemigo 0,2 s. Cada golpe sube tu velocidad de ataque.",
+        unlockLevel = 0,
+        element = PetElement.electric,
+        range = SkillRange.basic,
+        effect = ParalyzeEffect(seconds = 0.2),
+    )
+
+    /** Oscuridad: le baja un poco la confianza (la probabilidad de acertar) durante el resto del combate. */
     val darkShade = PetSkillEntity(
         id = "darkness_shade",
         name = "Sombra",
-        description = "Golpe que le quita al enemigo 5 puntos de confianza para siempre (se acumula).",
+        description = "Golpe que le quita al enemigo 5 puntos de confianza durante el resto del combate (se acumula).",
         unlockLevel = 0,
         element = PetElement.darkness,
         range = SkillRange.basic,
@@ -114,6 +127,7 @@ object PetSkillsCatalog {
         PetElement.fire -> fireBurn.effect
         PetElement.water -> waterSlow.effect
         PetElement.air -> airGust.effect
+        PetElement.electric -> electricBolt.effect
         PetElement.earth -> earthRock.effect
         PetElement.darkness -> darkShade.effect
         PetElement.light -> lightGlare.effect
@@ -161,23 +175,43 @@ object PetSkillsCatalog {
     )
     val staticShock = combat(
         "air_static", "Electricidad estática",
-        "Una descarga eléctrica de corto alcance contra el enemigo más cercano.",
-        PetElement.air, SkillRange.short,
+        "Un aura eléctrica rodea al pájaro: paraliza al enemigo que la toca.",
+        PetElement.electric, SkillRange.defensive,
     )
     val megaspark = combat(
         "air_megaspark", "Megalochispa",
         "Lanza un rayo como proyectil, que recorre un largo trecho hasta el enemigo.",
-        PetElement.air, SkillRange.long,
+        PetElement.electric, SkillRange.long,
     )
     val zephyr = combat(
         "air_zephyr", "Céfiro",
-        "Un viento a su alrededor que aumenta la velocidad de ataque del pájaro y de los que tiene cerca, y empuja hacia atrás a los enemigos cercanos.",
+        "Un viento a tu alrededor: al tocarlo, el enemigo recibe daño y un empujón, y tú ganas velocidad de vuelo.",
         PetElement.air, SkillRange.defensive,
+    )
+    val blizzard = combat(
+        "air_blizzard", "Ventisca",
+        "Ráfaga de corto alcance que recarga más rápido.",
+        PetElement.air, SkillRange.short,
+    )
+    val gale = combat(
+        "air_gale", "Vendaval",
+        "Ráfaga de largo alcance que cruza la pantalla.",
+        PetElement.air, SkillRange.long,
+    )
+    val cyclone = combat(
+        "air_cyclone", "Ciclón",
+        "Golpe en área donde se toca que empuja hacia fuera a los enemigos del círculo.",
+        PetElement.air, SkillRange.area,
+    )
+    val electricStorm = combat(
+        "electric_storm", "Tormenta eléctrica",
+        "Desata una tormenta eléctrica donde se toca: los enemigos del círculo reciben un golpe y quedan paralizados.",
+        PetElement.electric, SkillRange.area,
     )
     val tornado = combat(
         "air_tornado", "Tornado",
-        "Genera un tornado en una zona que arrastra a los enemigos que pasan por ella.",
-        PetElement.air, SkillRange.area,
+        "Desata un tornado donde se toca que, durante unos segundos, atrae a su centro al enemigo cercano.",
+        PetElement.air, SkillRange.special, TornadoSkill(),
     )
     val stone = combat(
         "earth_stone", "Roca",
@@ -210,7 +244,7 @@ object PetSkillsCatalog {
     val chainLightning = combat(
         "air_chain_lightning", "Relámpago en cadena",
         "Lanza un orbe que rebota hasta 3 veces en los bordes. En cada rebote se enciende la cadena entera de relámpagos: del pájaro al primer rebote y de cada rebote al siguiente. El orbe y cada relámpago hacen un golpe y paralizan un instante al enemigo.",
-        PetElement.air, SkillRange.special, ChainLightningSkill(),
+        PetElement.electric, SkillRange.special, ChainLightningSkill(),
     )
     val frostTouch = combat(
         "water_frost_touch", "Toque helado",
@@ -223,18 +257,18 @@ object PetSkillsCatalog {
         PetElement.earth, SkillRange.special, MeteorShowerSkill(),
     )
 
-    // --- Oscuridad: van bajando la confianza del enemigo (acumulable y para siempre) -------
+    // --- Oscuridad: van bajando la confianza del enemigo (acumulable y durante el resto del combate) -------
     // Sombra, Orbe oscuro, Pesadilla y Tinieblas llevan el efecto básico de la oscuridad; Drenar
     // y Espectro tienen además su propia lógica en el duelo.
 
     val darkOrb = combat(
         "darkness_orb", "Orbe oscuro",
-        "Lanza un orbe oscuro de corto alcance que le quita al enemigo un poco de confianza para siempre.",
+        "Lanza un orbe oscuro de corto alcance que le quita al enemigo un poco de confianza durante el resto del combate.",
         PetElement.darkness, SkillRange.short,
     )
     val nightmare = combat(
         "darkness_nightmare", "Pesadilla",
-        "Lanza un murciélago de largo alcance que le quita al enemigo un poco de confianza para siempre.",
+        "Lanza un murciélago de largo alcance que le quita al enemigo un poco de confianza durante el resto del combate.",
         PetElement.darkness, SkillRange.long,
     )
     val drain = combat(
@@ -282,12 +316,16 @@ object PetSkillsCatalog {
     )
 
     /**
-     * La cuadrícula de habilidades: filas fuego, aire, agua, tierra, oscuridad y luz; columnas
-     * de alcance 0 (la básica del elemento) a 5.
+     * La cuadrícula de habilidades: filas fuego, aire, electricidad, agua, tierra, oscuridad y luz;
+     * columnas de alcance 0 (la básica del elemento) a 5. Una fila puede tener columnas vacías
+     * (la electricidad no tiene de corto alcance): la columna de cada una es su [PetSkillEntity.range];
+     * para buscar por columna, [skillAt].
      */
     val combatGrid: List<List<PetSkillEntity>> = listOf(
         listOf(fireBurn, fireball, heatLaser, torch, fireTower, purgatory),
-        listOf(airGust, staticShock, megaspark, zephyr, tornado, chainLightning),
+        listOf(airGust, blizzard, gale, zephyr, cyclone, tornado),
+        // Electricidad: la columna 1 (corto alcance) está vacía.
+        listOf(electricBolt, megaspark, staticShock, electricStorm, chainLightning),
         listOf(waterSlow, waterShot, iceNeedle, healing, glaciation, frostTouch),
         listOf(earthRock, stone, roots, petrify, bugs, meteorShower),
         listOf(darkShade, darkOrb, nightmare, drain, shadows, darkClone),
@@ -307,6 +345,9 @@ object PetSkillsCatalog {
 
     val combatSkills: List<PetSkillEntity> = combatGrid.flatten()
 
+    /** La habilidad de la fila [row] en la columna [range], o null si esa casilla está vacía. */
+    fun skillAt(row: List<PetSkillEntity>, range: SkillRange): PetSkillEntity? = row.firstOrNull { it.range == range }
+
     /** Habilidad de combate por id (null si no existe). */
     fun combatSkill(id: String?): PetSkillEntity? = combatSkills.firstOrNull { it.id == id }
 
@@ -323,6 +364,7 @@ object PetSkillsCatalog {
         PetElement.fire to listOf(fireBurn),
         PetElement.water to listOf(waterSlow),
         PetElement.air to listOf(airGust),
+        PetElement.electric to listOf(electricBolt),
         PetElement.earth to listOf(earthRock),
         PetElement.darkness to listOf(darkShade),
         PetElement.light to listOf(lightGlare),

@@ -11,6 +11,9 @@ object PetProgression {
     const val MAX_LEVEL = 10
     const val XP_PER_ENEMY = 1
 
+    /** Experiencia por cada golpe que da tu mascota en un duelo. */
+    const val XP_PER_DUEL_HIT = 1
+
     /** XP necesarios para pasar de [level] al siguiente; 0 en el máximo. */
     fun xpToNextLevel(level: Int) = if (level >= MAX_LEVEL) 0 else 10 * (level + 1)
 

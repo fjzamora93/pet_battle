@@ -58,7 +58,7 @@ class DefenseVisualTest {
         // La hoja de cada especie (el fichero se llama como la especie, en snake_case).
         pets = PetSpecies.adults.associateWith { img("pet_" + it.name.replace(Regex("([A-Z])"), "_$1").lowercase()) },
         // Las básicas (columna 0) no tienen hoja propia: usan la de su elemento.
-        skillSheets = PetSkillsCatalog.combatSkills.filter { it.range != SkillRange.basic }.associate { it.id to img("skill_${it.id}") },
+        skillSheets = PetSkillsCatalog.combatSkills.filter { File(res, "skill_${it.id}.png").exists() }.associate { it.id to img("skill_${it.id}") },
     )
 
     @Test

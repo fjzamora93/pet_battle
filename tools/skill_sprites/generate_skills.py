@@ -262,6 +262,60 @@ def tornado(pen, t, icon):
     pen.line([(-0.5, -0.75), (0.5, -0.78)], STONE[3], 0.06, edge=False)
 
 
+def blizzard(pen, t, icon):
+    """Ventisca: ráfagas cortas con copos de nieve."""
+    for i, y in enumerate([-0.45, 0.0, 0.45]):
+        x0 = -0.85 + 0.15 * i
+        pts = [(x0 + 1.3 * u, y + 0.08 * math.sin(u * 6 + i)) for u in [k / 10 for k in range(11)]]
+        pen.line(pts, WIND[1], 0.14)
+        pen.line(pts[3:], WIND[3], 0.05, edge=False)
+    for x, y in [(0.62, -0.7), (0.75, 0.2), (-0.55, 0.72), (0.2, 0.75)]:
+        pen.poly(star(x, y, 0.13, 0.05, 6), (235, 248, 255))
+
+
+def gale(pen, t, icon):
+    """Vendaval: corrientes largas que cruzan de lado a lado, con una hoja."""
+    for i, y in enumerate([-0.55, -0.1, 0.35]):
+        pts = [(-0.95 + 1.9 * u, y + 0.12 * math.sin(u * 5 + i * 1.3)) for u in [k / 14 for k in range(15)]]
+        pen.line(pts, WIND[0 if i == 1 else 1], 0.15)
+        pen.line(pts[2:], WIND[3], 0.05, edge=False)
+    pen.ellipse(0.45, 0.68, 0.16, 0.08, LEAF[2])
+
+
+def cyclone(pen, t, icon):
+    """Ciclón: remolino con flechas que salen hacia fuera."""
+    spiral(pen, 0, 0, 0.6, 2.2, 0.0, WIND[1], 0.15)
+    spiral(pen, 0, 0, 0.6, 2.2, 0.0, WIND[3], 0.05, edge=False)
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        x0, y0 = 0.62 * math.cos(a), 0.62 * math.sin(a)
+        x1, y1 = 0.92 * math.cos(a), 0.92 * math.sin(a)
+        pen.line([(x0, y0), (x1, y1)], WIND[2], 0.1)
+        pen.poly([(x1 + 0.1 * math.cos(a), y1 + 0.1 * math.sin(a)),
+                  (x1 + 0.1 * math.cos(a + 2.2), y1 + 0.1 * math.sin(a + 2.2)),
+                  (x1 + 0.1 * math.cos(a - 2.2), y1 + 0.1 * math.sin(a - 2.2))], WIND[2])
+
+
+def storm(pen, t, icon):
+    """Tormenta eléctrica: nube oscura con un rayo que cae."""
+    cloud = (95, 100, 125)
+    for x, y, r in [(-0.4, -0.25, 0.32), (0.05, -0.42, 0.4), (0.45, -0.22, 0.3), (0.0, -0.1, 0.38)]:
+        pen.ellipse(x, y, r, r * 0.85, cloud)
+    pen.ellipse(0.05, -0.5, 0.18, 0.1, (150, 155, 180), edge=False)
+    pts = [(0.05, -0.05), (-0.25, 0.4), (0.0, 0.4), (-0.2, 0.92), (0.3, 0.25), (0.05, 0.25), (0.25, -0.05)]
+    pen.poly(pts, ELECTRIC[1])
+    pen.poly([(0.07, 0.05), (-0.12, 0.35), (0.03, 0.35), (-0.05, 0.62), (0.18, 0.3), (0.03, 0.3), (0.16, 0.05)], ELECTRIC[3], edge=False)
+
+
+def electric_element(pen, t, icon):
+    """Icono del elemento electricidad (y de su básica, Rayo): un rayo dentro de un círculo."""
+    pen.ellipse(0, 0, 0.82, 0.82, (70, 60, 120))
+    pen.ellipse(0, 0, 0.7, 0.7, (95, 85, 160), edge=False)
+    pts = [(0.12, -0.72), (-0.38, 0.08), (-0.02, 0.08), (-0.2, 0.72), (0.4, -0.12), (0.05, -0.12), (0.3, -0.72)]
+    pen.poly(pts, ELECTRIC[1])
+    pen.poly([(0.13, -0.55), (-0.2, 0.02), (0.03, 0.02), (-0.06, 0.45), (0.25, -0.06), (0.0, -0.06), (0.22, -0.55)], ELECTRIC[3], edge=False)
+
+
 def rock_points(cx, cy, r, rot):
     pts = []
     for i in range(8):
@@ -514,6 +568,10 @@ SKILLS = [
     ("water_frost_touch", frost_touch),
     ("earth_meteor_shower", meteor_shower),
     ("air_chain_lightning", chain_lightning),
+    ("air_blizzard", blizzard),
+    ("air_gale", gale),
+    ("air_cyclone", cyclone),
+    ("electric_storm", storm),
     ("darkness_orb", dark_orb),
     ("darkness_nightmare", nightmare),
     ("darkness_drain", drain),
@@ -566,6 +624,8 @@ def main():
     for element, rows in particles.ELEMENT_SHEETS.items():
         particles.sheet(rows, particles.frame_for(element)).save(os.path.join(OUT, f"skill_{element}.png"), optimize=True)
     crossed_swords().save(os.path.join(OUT, "ui_skills.png"), optimize=True)
+    # Icono del elemento electricidad (lo usa también su básica, Rayo).
+    render(electric_element, ICON, 0.1, True, 0.035).save(os.path.join(OUT, "ui_element_electric.png"), optimize=True)
     print(f"{len(SKILLS)} habilidades, {len(particles.ELEMENT_SHEETS)} elementos y ui_skills.png en {os.path.relpath(OUT, ROOT)}")
 
 
