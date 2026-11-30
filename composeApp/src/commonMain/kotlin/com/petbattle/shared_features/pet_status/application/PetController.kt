@@ -153,6 +153,12 @@ class PetController(
         set(GameRules.switchTo(advanceAll(gameState, now), petId), saveNow = true)
     }
 
+    /** Oro de un duelo terminado: más si se ha ganado ([won]); se guarda al momento. */
+    fun rewardDuel(won: Boolean) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.awardGold(gameState, GameRules.duelGold(won)), saveNow = true)
+    }
+
     /** Oro ganado (p. ej. enemigos derrotados). */
     fun awardGold(amount: Int) {
         val gameState = _gameState.value ?: return
@@ -184,15 +190,6 @@ class PetController(
     fun equipSkill(petId: String, skillId: String) {
         val gameState = _gameState.value ?: return
         set(GameRules.equipSkill(gameState, petId, skillId), saveNow = true)
-    }
-
-    /**
-     * Vacía los huecos de habilidad de [petId] y equipa [skillId] en el primero (lo que se hace
-     * al intentar equipar con los huecos llenos y aceptar resetearlos).
-     */
-    fun resetAndEquipSkill(petId: String, skillId: String) {
-        val gameState = _gameState.value ?: return
-        set(GameRules.equipSkill(GameRules.resetSkills(gameState, petId), petId, skillId), saveNow = true)
     }
 
     /** La mascota [petId] descansa en la reserva del combate (ver GameRules.restInBattle). */

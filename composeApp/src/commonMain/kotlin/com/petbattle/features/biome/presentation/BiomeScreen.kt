@@ -43,6 +43,7 @@ import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.design_system.components.LevelBadge
 import com.petbattle.design_system.components.OptionsButton
 import com.petbattle.design_system.components.PetNameDialog
+import com.petbattle.design_system.components.SkillsDialog
 import com.petbattle.design_system.components.StatsPanel
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
@@ -68,9 +69,9 @@ import kotlinx.coroutines.delay
 /** Lo que ocupa el botón del menú de juego (la escena deja ese hueco libre a la derecha). */
 private val MenuButtonSize = 68.dp
 
-/** Botón "Cuidar", encima del menú de juego (y separación entre ambos). */
-private val CareButtonSize = 56.dp
-private val CareButtonGap = 8.dp
+/** Botón de habilidades (el libro), encima del menú de juego y del mismo tamaño (y separación entre ambos). */
+private val SkillsButtonSize = MenuButtonSize
+private val SkillsButtonGap = 8.dp
 
 /**
  * Pantalla principal. El jugador empieza en la pradera y compra huevos y biomas con el oro de
@@ -84,12 +85,12 @@ private val CareButtonGap = 8.dp
  *   sobre la escena: manteniendo pulsado con el agua se ducha a la mascota y la comida se
  *   deja en el suelo tocándolo);
  * - abajo a la derecha, el botón del menú de juego (cajón con "Huevos" y "Biomas") y, encima,
- *   "Cuidar", que abre el modo cuidado con la mascota seleccionada.
+ *   el libro de habilidades de la mascota seleccionada (SkillsDialog).
  *
  * El único lugar donde se encuentran el controlador y la escena.
  */
 @Composable
-fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onCare: () -> Unit, onOptions: () -> Unit) {
+fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -> Unit) {
     val gameState by controller.gameState.collectAsState()
     val dayPhase by controller.dayPhase.collectAsState()
     var menuOpen by remember { mutableStateOf(false) }
@@ -97,6 +98,7 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onCare: () -> U
     var naming by remember { mutableStateOf(false) }
     var choosingFood by remember { mutableStateOf(false) }
     var confirmRelease by remember { mutableStateOf<PetEntity?>(null) }
+    var showingSkills by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) } // aviso breve (comida, compras...)
     var handTool by remember { mutableStateOf<HandTool?>(null) }
     val groundFood = remember { mutableStateListOf<GroundFood>() }
@@ -207,9 +209,9 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onCare: () -> U
                     satisfaction = PetDerivedNeeds.satisfaction(pet, current),
                     combat = PetCombatStatsRules.statsFor(pet, social),
                     onRelease = { confirmRelease = pet },
-                    // Acaba por encima de los botones de cuidar y del menú; si no cabe, hace scroll.
+                    // Acaba por encima de los botones de habilidades y del menú; si no cabe, hace scroll.
                     modifier = Modifier.align(Alignment.TopEnd)
-                        .heightIn(max = screenHeight - MenuButtonSize - CareButtonSize - CareButtonGap - 40.dp),
+                        .heightIn(max = screenHeight - MenuButtonSize - SkillsButtonSize - SkillsButtonGap - 40.dp),
                 )
                 ActionBar(
                     pet = pet,
@@ -254,16 +256,16 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onCare: () -> U
                 )
             }
             Column(Modifier.align(Alignment.BottomEnd), horizontalAlignment = Alignment.CenterHorizontally) {
-                // Modo cuidado: la mascota seleccionada, sola y de cerca.
-                if (pet != null) {
+                // El libro: las habilidades de la mascota seleccionada (los huevos no tienen).
+                if (pet != null && !pet.isEgg) {
                     WoodIconButton(
-                        GameIcon.Fun, "Cuidar", {
+                        GameIcon.Skills, "Habilidades", {
                             handTool = null
-                            onCare()
+                            showingSkills = true
                         },
-                        size = CareButtonSize,
+                        size = SkillsButtonSize,
                     )
-                    Spacer(Modifier.height(CareButtonGap))
+                    Spacer(Modifier.height(SkillsButtonGap))
                 }
                 WoodIconButton(GameIcon.Menu, "Menú de juego", { openMenu(menuTab) }, size = MenuButtonSize)
             }
@@ -296,6 +298,14 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onCare: () -> U
                     handTool = HandTool.FoodItem(food)
                 },
                 onDismiss = { choosingFood = false },
+            )
+        }
+        val skillsPet = pet?.takeIf { !it.isEgg }
+        if (showingSkills && skillsPet != null) {
+            SkillsDialog(
+                pet = skillsPet,
+                onEquip = { skillId -> controller.equipSkill(skillsPet.id, skillId) },
+                onDismiss = { showingSkills = false },
             )
         }
         if (naming) {

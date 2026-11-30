@@ -31,6 +31,13 @@ object GameRules {
     const val EGG_PRICE = 10
     const val BIOME_PRICE = 20
 
+    /** Oro de cada duelo (combate 1 contra 1), sea de prueba o no: al ganarlo y al perderlo. */
+    const val DUEL_WIN_GOLD = 10
+    const val DUEL_LOSS_GOLD = 5
+
+    /** El oro que da un duelo según se haya ganado ([won]) o perdido. */
+    fun duelGold(won: Boolean) = if (won) DUEL_WIN_GOLD else DUEL_LOSS_GOLD
+
     /** Lo que dura la comida dejada en el suelo si nadie se la come. */
     const val GROUND_FOOD_LIFETIME_MS = 10_000L
 
@@ -187,8 +194,8 @@ object GameRules {
 
     /**
      * [pet] con sus habilidades equipadas en la lista de huecos (las partidas antiguas tenían
-     * una sola, en el campo obsoleto) y solo las que puede llevar: de su elemento, sin repetir,
-     * hasta PetSkillsCatalog.MAX_EQUIPPED.
+     * una sola, en el campo obsoleto) y solo las que puede llevar: de su elemento y como mucho
+     * una por hueco (la automática y la manual; ver PetSkillsCatalog.equippedFor).
      */
     private fun withValidEquipped(pet: PetEntity): PetEntity {
         val old = pet.progression
@@ -245,23 +252,21 @@ object GameRules {
     }
 
     /**
-     * Equipa la habilidad de combate [skillId] a la mascota [petId] en su primer hueco libre.
-     * No hace nada si no existe, no es de su elemento (PetSkillsCatalog.canEquip), ya la lleva
-     * o tiene los PetSkillsCatalog.MAX_EQUIPPED huecos llenos (para eso, [resetSkills]).
+     * Equipa la habilidad de combate [skillId] a la mascota [petId] en su hueco
+     * (PetSkillsCatalog.slotOf: el automático para las columnas 0 a 3, el manual para la 4 y la
+     * 5), sustituyendo a la que hubiera en él. No hace nada si no existe, no es de su elemento
+     * (PetSkillsCatalog.canEquip) o ya la lleva.
      */
     fun equipSkill(gameState: GameStateEntity, petId: String, skillId: String): GameStateEntity {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
         val skill = PetSkillsCatalog.combatSkill(skillId) ?: return gameState
         if (!PetSkillsCatalog.canEquip(pet.progression, skill)) return gameState
-        val ids = pet.progression.equippedSkillIds
-        if (skill.id in ids || ids.size >= PetSkillsCatalog.MAX_EQUIPPED) return gameState
-        return gameState.replace(pet.copy(progression = pet.progression.copy(equippedSkillIds = ids + skill.id)))
-    }
-
-    /** Vacía todos los huecos de habilidad de la mascota [petId] (vuelve a atacar con la básica). */
-    fun resetSkills(gameState: GameStateEntity, petId: String): GameStateEntity {
-        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
-        return gameState.replace(pet.copy(progression = pet.progression.copy(equippedSkillIds = emptyList())))
+        val equipped = PetSkillsCatalog.equippedFor(pet.progression)
+        if (skill in equipped) return gameState
+        val slot = PetSkillsCatalog.slotOf(skill)
+        val ids = (equipped.filter { PetSkillsCatalog.slotOf(it) != slot } + skill)
+            .sortedBy(PetSkillsCatalog::slotOf).map { it.id }
+        return gameState.replace(pet.copy(progression = pet.progression.copy(equippedSkillIds = ids)))
     }
 
     /** La mascota [petId] se cansa por luchar (cualquiera, activa o en reposo). */

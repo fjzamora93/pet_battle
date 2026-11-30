@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Animaciones de las hojas de partícula: las 30 habilidades y las 6 básicas de elemento.
 
-Cada hoja tiene COLUMNS frames de FRAME px por fila:
+Cada hoja tiene COLUMNS frames de FRAME px por fila (LARGE_FRAME px las que se dibujan grandes
+en el duelo, ver frame_for; el juego deduce el lado del frame del ancho de la hoja):
 - fila 0: el proyectil volando hacia la derecha, en bucle (t = i / COLUMNS);
 - fila 1: el impacto, de principio a fin (t = (i + 0.5) / COLUMNS: ningún frame queda vacío);
 - fila 2 (solo las de elemento): la capa de estado que se pinta encima del enemigo, en bucle.
@@ -18,11 +19,12 @@ import random
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-FRAME = 64     # px de cada frame en la hoja
+FRAME = 128          # px de cada frame en la hoja
+LARGE_FRAME = 192    # px de cada frame en las hojas que se dibujan grandes (halos, zonas...)
 COLUMNS = 6    # frames por fila (el juego lo lee de SkillSheet.COLUMNS / ParticleSheet.COLUMNS)
 SS = 6         # sobremuestreo
 OUTLINE = (58, 36, 22)
-OUTLINE_PX = 2  # grosor del contorno en la hoja final
+OUTLINE_PX = 2  # grosor del contorno en una hoja de 64 px (se escala con el lado del frame)
 
 FIRE = [(200, 40, 20), (255, 110, 30), (255, 190, 50), (255, 245, 170)]
 MAGMA = [(60, 25, 20), (100, 40, 30), (150, 60, 35), (190, 90, 50)]
@@ -231,7 +233,8 @@ def render(fn, t, seed=0, size=FRAME):
     # El contorno solo va por fuera: dentro de la forma se resta, para que las formas que se
     # desvanecen no se oscurezcan con el contorno que quedaría debajo.
     inside = alpha.point(lambda v: min(255, v * 4))
-    ring = ImageChops.subtract(alpha.filter(ImageFilter.MaxFilter(2 * OUTLINE_PX + 1)), inside)
+    outline = max(1, round(OUTLINE_PX * size / 64))
+    ring = ImageChops.subtract(alpha.filter(ImageFilter.MaxFilter(2 * outline + 1)), inside)
     edge = Image.new("RGBA", (size, size), OUTLINE + (0,))
     edge.putalpha(ring)
     out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -242,13 +245,13 @@ def render(fn, t, seed=0, size=FRAME):
     return out
 
 
-def sheet(rows):
-    """Monta la hoja: [rows] es una lista de (función, en_bucle)."""
-    img = Image.new("RGBA", (FRAME * COLUMNS, FRAME * len(rows)), (0, 0, 0, 0))
+def sheet(rows, frame=FRAME):
+    """Monta la hoja: [rows] es una lista de (función, en_bucle); cada frame mide [frame] px."""
+    img = Image.new("RGBA", (frame * COLUMNS, frame * len(rows)), (0, 0, 0, 0))
     for r, (fn, loop) in enumerate(rows):
         for i in range(COLUMNS):
             t = i / COLUMNS if loop else (i + 0.5) / COLUMNS
-            img.alpha_composite(render(fn, t, seed=i * 7 + r), (i * FRAME, r * FRAME))
+            img.alpha_composite(render(fn, t, seed=i * 7 + r, size=frame), (i * frame, r * frame))
     return img
 
 
@@ -284,12 +287,21 @@ def fire_hit(L, t, rnd):
 
 
 def fire_status(L, t, rnd):
-    """Capa de quemado: tres llamas que tiemblan sobre el enemigo (arriba, como la original)."""
-    for k, (x, h) in enumerate([(-0.38, 0.45), (0.0, 0.62), (0.38, 0.45)]):
-        hh = h * (0.88 + 0.12 * math.sin(TAU * (t + k * 0.33)))
-        for sc, col, layer in [(1.0, FIRE[0], L.body), (0.65, FIRE[2], L.over), (0.32, FIRE[3], L.over)]:
-            layer.poly(flame_pts(x, -0.38, 0.2 * sc, hh * sc + 0.02, t + k * 0.3), col)
-
+    """Capa de quemado: llamitas sueltas por el cuerpo que prenden y se apagan a destiempo, con chispas que suben."""
+    # (x, base y, alto máximo, desfase): repartidas por el cuerpo, no un fuego encima.
+    flames = [(-0.32, 0.05, 0.26, 0.0), (0.28, -0.12, 0.22, 0.5), (0.05, 0.32, 0.24, 0.25),
+              (-0.12, -0.28, 0.2, 0.75), (0.38, 0.28, 0.2, 0.15), (-0.42, 0.34, 0.18, 0.6)]
+    for k, (x, by, h, ph) in enumerate(flames):
+        life = bump((t + ph) % 1.0)  # crece y se apaga una vez por vuelta del bucle
+        if life < 0.08:
+            continue
+        hh = h * life
+        for sc, col, layer in [(1.0, FIRE[1], L.body), (0.6, FIRE[2], L.over), (0.3, FIRE[3], L.over)]:
+            layer.poly(flame_pts(x, by, 0.075 * sc * (0.6 + 0.4 * life), hh * sc + 0.01, t * 2 + k * 0.3), col)
+    # Chispas que suben y se apagan.
+    for k, (x, ph) in enumerate([(-0.2, 0.1), (0.2, 0.45), (0.0, 0.8), (0.35, 0.65)]):
+        u = (t + ph) % 1.0
+        L.over.circle(x + 0.05 * math.sin(TAU * (u + k * 0.3)), 0.1 - 0.7 * u, 0.025 * (1 - u) + 0.008, FIRE[3], 1 - u)
 
 def fireball_hit(L, t, rnd):
     """Bola de fuego: explosión redonda con onda expansiva, ascuas y humo negro al final."""
@@ -349,25 +361,25 @@ def heat_laser_hit(L, t, rnd):
 
 
 def torch_proj(L, t, rnd):
-    """Antorcha: aro de fuego (el que envuelve al pájaro) con lenguas finas que suben y giran."""
-    rot = TAU * t / 8
-    r = 0.5
-    L.under.line(ellipse_pts(0, 0, r, r, n=40) + [(r, 0)], FIRE[1], 0.4, 0.55, blur=0.1)
-    # Lenguas de fuego que salen del aro; las de arriba más altas, como si el calor subiera.
-    for k in range(8):
-        a = rot + TAU * k / 8
+    """Antorcha: aro de fuego alrededor del pájaro (centro libre) con lenguas que salen hacia fuera y giran."""
+    r = 0.78
+    rot = TAU * t / 10
+    ring = ellipse_pts(0, 0, r, r, n=48) + [(r, 0)]
+    L.under.line(ring, FIRE[1], 0.3, 0.5, blur=0.08)
+    # Lenguas de fuego hacia fuera; las de arriba más altas, como si el calor subiera.
+    for k in range(10):
+        a = rot + TAU * k / 10
         up = 0.5 + 0.5 * max(0.0, -math.sin(a))
-        h = (0.22 + 0.22 * up) * (0.85 + 0.15 * math.sin(TAU * (t * 2 + k * 0.37)))
-        f = flame_pts(0, -r + 0.02, 0.09, h, t * 2 + k * 0.3, lean=-0.25 * math.cos(a))
+        h = (0.1 + 0.12 * up) * (0.85 + 0.15 * math.sin(TAU * (t * 2 + k * 0.37)))
+        f = flame_pts(0, -r + 0.02, 0.07, h, t * 2 + k * 0.3, lean=-0.2 * math.cos(a))
         L.body.poly(rot_pts(f, a + math.pi / 2), FIRE[1])
-        L.over.poly(rot_pts(flame_pts(0, -r, 0.045, h * 0.6, t * 2 + k * 0.3), a + math.pi / 2), FIRE[2])
-    ring = ellipse_pts(0, 0, r, r, n=40) + [(r, 0)]
-    L.body.line(ring, FIRE[0], 0.17)
-    L.over.line(ring, FIRE[2], 0.07)
+        L.over.poly(rot_pts(flame_pts(0, -r, 0.035, h * 0.6, t * 2 + k * 0.3), a + math.pi / 2), FIRE[2])
+    L.body.line(ring, FIRE[0], 0.12)
+    L.over.line(ring, FIRE[2], 0.05)
     # Chispas que recorren el aro en sentido contrario.
     for k in range(3):
         a = -TAU * (t / 3 + k / 3)
-        L.over.circle(r * math.cos(a), r * math.sin(a), 0.045, FIRE[3])
+        L.over.circle(r * math.cos(a), r * math.sin(a), 0.04, FIRE[3])
 
 
 def torch_hit(L, t, rnd):
@@ -539,18 +551,22 @@ def ice_needle_hit(L, t, rnd):
 
 
 def healing_proj(L, t, rnd):
-    """Curación: burbuja con una cruz dentro y tres burbujitas que la orbitan."""
-    pulse = 1 + 0.06 * math.sin(TAU * t)
-    L.under.glow(0, 0, 0.85, HEAL[1], 0.5)
-    L.body.circle(0, 0, 0.5 * pulse, HEAL[1], 0.92)
-    L.over.circle(0, 0, 0.4 * pulse, HEAL[2], 0.45)
-    L.over.poly(plus_pts(0, 0, 0.27 * pulse, 0.09), HEAL[3])
-    L.over.ellipse(-0.2, -0.26, 0.12, 0.06, HEAL[3], 0.9)
+    """Curación: anillo de agua sanadora alrededor del pájaro (centro libre), con burbujas y cruces que lo recorren."""
+    r = 0.8
+    wavy = [((r + 0.03 * math.sin(6 * a + TAU * t)) * math.cos(a), (r + 0.03 * math.sin(6 * a + TAU * t)) * math.sin(a))
+            for a in [TAU * i / 60 for i in range(61)]]
+    L.under.line(wavy, HEAL[1], 0.26, 0.35, blur=0.07)
+    L.body.line(wavy, HEAL[1], 0.09, 0.9)
+    L.over.line(wavy, HEAL[3], 0.025, 0.7)
+    for k in range(6):
+        a = TAU * (k / 6 + t / 6)
+        x, y = (r + 0.02) * math.cos(a), (r + 0.02) * math.sin(a)
+        L.body.circle(x, y, 0.07, HEAL[2])
+        L.over.circle(x - 0.025, y - 0.025, 0.022, HEAL[3])
     for k in range(3):
-        a = TAU * (t / 3 + k / 3)
-        x, y = 0.72 * math.cos(a), 0.55 * math.sin(a)
-        L.body.circle(x, y, 0.09, HEAL[2])
-        L.over.circle(x - 0.03, y - 0.03, 0.03, HEAL[3])
+        a = -TAU * (k / 3 + t / 3) + 0.5
+        L.body.poly(plus_pts(r * math.cos(a), r * math.sin(a), 0.1, 0.035), HEAL[2])
+        L.over.poly(plus_pts(r * math.cos(a), r * math.sin(a), 0.06, 0.016), HEAL[3])
 
 
 def healing_hit(L, t, rnd):
@@ -724,20 +740,23 @@ def megaspark_hit(L, t, rnd):
 
 
 def zephyr_proj(L, t, rnd):
-    """Céfiro: tres corrientes de viento que acaban en rizo, con hojas dando vueltas."""
-    for k, y in enumerate([-0.38, 0.0, 0.38]):
-        ph = t + k * 0.33
-        path = [(-0.95 + 1.2 * u, y + 0.08 * math.sin(TAU * (ph + u))) for u in [i / 14 for i in range(15)]]
-        ex, ey = path[-1]
-        curl = [(ex + 0.16 * math.sin(a), ey - 0.16 + 0.16 * math.cos(a)) for a in [math.pi * i / 10 for i in range(11)]]
-        L.body.line(path + curl, WIND[1], 0.09)
-        L.over.line(path[5:] + curl[:5], WIND[3], 0.03)
+    """Céfiro: corrientes de viento girando alrededor del pájaro (centro libre), con hojas en órbita."""
+    r = 0.78
+    L.under.line(ellipse_pts(0, 0, r, r, n=48) + [(r, 0)], WIND[2], 0.2, 0.3, blur=0.06)
+    rot = TAU * t / 3
+    for k in range(3):
+        a0 = rot + TAU * k / 3
+        # Cada corriente se abre un poco hacia fuera y engorda hacia la cabeza (sentido del giro).
+        path = [((r - 0.08 + 0.14 * u) * math.cos(a0 + 1.8 * u), (r - 0.08 + 0.14 * u) * math.sin(a0 + 1.8 * u))
+                for u in [i / 18 for i in range(19)]]
+        L.body.taper(path, WIND[1], 0.03, 0.1)
+        L.over.taper(path[6:], WIND[3], 0.01, 0.035)
     for k in range(2):
-        u = (t + k * 0.5) % 1
-        x, y = 0.6 - 1.3 * u, (-0.2 if k else 0.22) + 0.15 * math.sin(TAU * u)
-        leaf = ellipse_pts(x, y, 0.13, 0.06, TAU * u * (1 if k else -1), n=16)
-        L.body.poly(leaf, LEAF[2])
-        L.over.line([(x - 0.08 * math.cos(TAU * u), y - 0.08 * math.sin(TAU * u)), (x + 0.08 * math.cos(TAU * u), y + 0.08 * math.sin(TAU * u))], LEAF[0], 0.02)
+        a = TAU * (t / 2 + k / 2) + 0.9
+        x, y = 0.9 * math.cos(a), 0.9 * math.sin(a)
+        spin = TAU * t * (1 if k else -1)
+        L.body.poly(ellipse_pts(x, y, 0.11, 0.05, spin, n=16), LEAF[2])
+        L.over.line([(x - 0.07 * math.cos(spin), y - 0.07 * math.sin(spin)), (x + 0.07 * math.cos(spin), y + 0.07 * math.sin(spin))], LEAF[0], 0.018)
 
 
 def zephyr_hit(L, t, rnd):
@@ -919,23 +938,22 @@ def roots_hit(L, t, rnd):
 
 
 def petrify_proj(L, t, rnd):
-    """Petrificación: orbe de granito con un aura grisácea y tres esquirlas en órbita."""
-    L.under.glow(0, 0, 0.85, (190, 170, 230), 0.45 + 0.15 * math.sin(TAU * t))
-    orbit = []
-    for k in range(3):
-        a = TAU * (t / 3 + k / 3)
-        orbit.append((0.7 * math.cos(a), 0.3 * math.sin(a), math.sin(a) > 0, a))
-    for x, y, front, a in orbit:
-        if not front:
-            L.body.poly(rot_pts([(x - 0.12, y), (x, y - 0.08), (x + 0.12, y), (x, y + 0.08)], a, x, y), GRANITE[1])
-    L.body.circle(0, 0, 0.42, GRANITE[1])
-    L.over.circle(-0.08, -0.1, 0.28, GRANITE[2])
-    L.over.line([(0.05, -0.4), (0.0, -0.15), (0.12, 0.05), (0.02, 0.3)], GRANITE[0], 0.04)
-    L.over.line([(0.0, -0.15), (-0.2, -0.05)], GRANITE[0], 0.03)
-    L.over.poly(star(-0.2, -0.22, 0.12 * (0.6 + 0.4 * math.sin(TAU * t)), 0.03, 4), GRANITE[3])
-    for x, y, front, a in orbit:
-        if front:
-            L.body.poly(rot_pts([(x - 0.14, y), (x, y - 0.09), (x + 0.14, y), (x, y + 0.09)], a, x, y), GRANITE[2])
+    """Petrificación: anillo de polvo de piedra alrededor del pájaro (centro libre) con esquirlas de granito en órbita."""
+    r = 0.8
+    ring = ellipse_pts(0, 0, r, r, n=48) + [(r, 0)]
+    L.under.line(ring, (190, 170, 230), 0.26, 0.35 + 0.1 * math.sin(TAU * t), blur=0.07)
+    L.under.line(ring, GRANITE[1], 0.08, 0.5)
+    for k in range(6):
+        a = TAU * (k / 6 + t / 6)
+        x, y = r * math.cos(a), r * math.sin(a)
+        L.body.poly(rock_pts(x, y, 0.13, a, seed=k, n=7), GRANITE[1])
+        L.over.poly(rock_pts(x - 0.025, y - 0.03, 0.065, a, seed=k + 10, n=6), GRANITE[2])
+        # Guijarros entre esquirla y esquirla.
+        b = a + TAU / 12
+        L.body.circle(r * math.cos(b), r * math.sin(b), 0.035, GRANITE[2])
+    for k in range(2):
+        a = -TAU * (t / 2 + k / 2)
+        L.over.poly(star(0.93 * math.cos(a), 0.93 * math.sin(a), 0.07, 0.02, 4), GRANITE[3])
 
 
 def petrify_hit(L, t, rnd):
@@ -1579,3 +1597,17 @@ SKILL_SHEETS = {
     "light_judgment": [(judgment_proj, True), (judgment_hit, False)],
     "light_prism": [(prism_proj, True), (prism_hit, False)],
 }
+
+# Hojas que en el duelo se dibujan mucho más grandes que un proyectil: los halos (columna 3,
+# alrededor del pájaro), las de la columna 4 (su impacto cubre todo el círculo) y las especiales
+# que ocupan sitio (purgatorio, prisma). Van a LARGE_FRAME para que no se vean pixeladas.
+LARGE_SHEETS = {
+    "fire_torch", "water_healing", "air_zephyr", "earth_petrify", "darkness_drain", "light_sacred_aura",
+    "fire_tower", "water_glaciation", "air_tornado", "earth_bugs", "darkness_shadows", "light_judgment",
+    "fire_purgatory", "light_prism",
+}
+
+
+def frame_for(sheet_id):
+    """Lado del frame (px) de la hoja [sheet_id] (id de habilidad o de elemento)."""
+    return LARGE_FRAME if sheet_id in LARGE_SHEETS else FRAME

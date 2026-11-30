@@ -4,7 +4,7 @@
 
 ## Una hoja por especie
 
-Cada especie se dibuja con su hoja (en el bioma, el modo cuidado, la exploración, la defensa y
+Cada especie se dibuja con su hoja (en el bioma, el reloj, la exploración, la defensa y
 las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 
 | Especie | Hoja | Fuente (`tools/bird_sprites/`) |

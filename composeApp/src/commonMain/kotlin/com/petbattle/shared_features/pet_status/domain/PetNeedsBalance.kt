@@ -58,7 +58,7 @@ object PetNeedsBalance {
     const val CLEAN_BEAK = 15.0
 
     /** Segundos de ducha que equivalen a un lavado completo. */
-    const val SHOWER_SECONDS = 2.0
+    const val SHOWER_SECONDS = 0.5
 
     // --- Combate (por cada disparo) ------------------------------------------------------
     const val ENERGY_PER_SHOT = 1.0

@@ -110,7 +110,8 @@ private const val DEPTH_GAP = 0.35
  * deja la comida (el modo cuidado la mantiene cerca para verla grande). Si [flightCeiling] es
  * mayor que 0, al volar ninguna sube (con su nombre) por encima de esa distancia desde arriba
  * del lienzo: el modo cuidado lo usa para que no se salga de lo visible ni pase bajo el HUD.
- * Con [showNames] a false no se dibuja el nombre sobre cada mascota. Cada una se dibuja con la
+ * Con [showNames] a false no se dibuja el nombre sobre cada mascota. [maxFps] limita cuántas
+ * veces por segundo se actualiza y se redibuja (el reloj va a 30 para ahorrar batería). Cada una se dibuja con la
  * hoja de su especie ([sheet], con la disposición de [BirdSheet]): de frente posadas y de perfil
  * al volar.
  *
@@ -134,6 +135,8 @@ fun BiomeScene(
     depthRange: ClosedFloatingPointRange<Double> = 0.0..1.0,
     flightCeiling: Dp = 0.dp,
     showNames: Boolean = true,
+    /** Tope de fotogramas por segundo (null: los de la pantalla). El reloj usa 30. */
+    maxFps: Int? = null,
     handTool: HandTool? = null,
     groundFood: List<GroundFood> = emptyList(),
     wantsFood: (PetEntity, Food) -> Boolean = { _, _ -> false },
@@ -172,10 +175,13 @@ fun BiomeScene(
     val textMeasurer = rememberTextMeasurer()
     var frame by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(state) {
+    LaunchedEffect(state, maxFps) {
         var last = 0L
+        // Con tope de fps, los fotogramas que llegan antes de tiempo se saltan.
+        val minStep = maxFps?.let { 1_000_000_000L / it - 2_000_000L } ?: 0L
         while (true) {
             withFrameNanos { now ->
+                if (last != 0L && now - last < minStep) return@withFrameNanos
                 val dt = if (last == 0L) 0.0 else (now - last) / 1e9
                 last = now
                 val eaten = state.update(min(dt, 0.1), currentPets, currentPhase, currentFood, currentWants)

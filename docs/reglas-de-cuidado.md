@@ -1,7 +1,7 @@
 # Reglas de cuidado de la mascota
 
 Este documento recoge las reglas de **cuidado** de la mascota (necesidades, cría, rareza,
-tienda, modo cuidado y ciclo del día) **tal y como están implementadas** en el código. Cada vez que cambie
+tienda, pantalla del reloj y ciclo del día) **tal y como están implementadas** en el código. Cada vez que cambie
 una regla o un valor de balance, hay que actualizarlo aquí (ver CLAUDE.md). Las reglas del
 combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten los dos
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
@@ -32,9 +32,9 @@ también mientras la app está cerrada).
 | Descanso (energía) | — | −4/h despierta | Dormir o la noche: de 0 a 100 en ~10 s | Combate: −1 por disparo | Velocidad: −0,5 % (a 0: la mitad) |
 | Diversión | — | −12/h (+50% por cada necesidad básica descuidada) | Interacción directa (mimos): +10 por toque | El tiempo | Confianza: −0,33 puntos |
 | Digestión | — | −5/h | Su comida con hambre: +8 | Comida ajena: −15 · comer sin hambre: −10 | Velocidad: −0,33 % |
-| Higiene | **Salud** | −8/h | Ducha: +45 cada 2 s | Combate: −0,5 por disparo | Confianza: −0,33 puntos |
-| Plumaje | **Salud** | −3/h | Ducha: +20 cada 2 s | Combate: −0,5 por disparo | Daño: −0,33 % |
-| Pico y garras | **Salud** | −6/h | Ducha: +15 cada 2 s · combate: +0,5 por disparo | El tiempo | Daño: −0,33 % |
+| Higiene | **Salud** | −8/h | Ducha: +45 cada 0,5 s | Combate: −0,5 por disparo | Confianza: −0,33 puntos |
+| Plumaje | **Salud** | −3/h | Ducha: +20 cada 0,5 s | Combate: −0,5 por disparo | Daño: −0,33 % |
+| Pico y garras | **Salud** | −6/h | Ducha: +15 cada 0,5 s · combate: +0,5 por disparo | El tiempo | Daño: −0,33 % |
 | Social | **Ambientales** | No (se calcula) | Otra de su especie en el bioma: 100 · solo otras especies: 50 | Estar sola: 0 | Confianza: −0,33 puntos (sola: −33,3) |
 | Clima | **Ambientales** | No (se calcula) | — | — (siempre 100, pendiente de reglas) | Velocidad: −0,33 % |
 
@@ -64,13 +64,13 @@ Las **ambientales** no dependen de la interacción del jugador y no se guardan.
     llegue antes.
 - **Limpiar (ducha)**: con el agua en la mano se **mantiene pulsada** la mascota que se quiere
   duchar (cualquiera del bioma, no solo la seleccionada). Mientras dura le caen gotas, se queda
-  quieta y se va limpiando: cada **2 s** de ducha equivalen a un lavado completo (higiene +45,
+  quieta y se va limpiando: cada **0,5 s** de ducha equivalen a un lavado completo (higiene +45,
   plumaje +20, pico y garras +15), repartido de forma continua. Al soltar se para. Mejora a la
   vez las tres; se puede si a cualquiera de ellas le falta algo.
 - **Dormida** no come, no se limpia ni se deja mimar. **No se despierta sola**: sigue dormida
   aunque ya tenga el descanso lleno, hasta que se la despierta con el botón o se elige otra
   acción con ella (alimentar, limpiar o, en el bioma, defender), que la despierta
-  automáticamente. Es igual en el bioma y en el modo cuidado. De noche descansa pero sigue
+  automáticamente. Es igual en el bioma y en el reloj. De noche descansa pero sigue
   despierta (se puede interactuar).
 
 ### En el panel de la mascota
@@ -207,33 +207,29 @@ ve (con sus estrellas) en su ficha. **De momento no tiene efecto en el juego.**
   los que tienen fondo por capas. Los demás salen como "Próximamente": no se pueden comprar ni
   visitar. Las mascotas de partidas antiguas que vivían en otro bioma se mudan a la pradera.
 
-## 6. Modo cuidado (una sola mascota, de cerca)
+## 6. Pantalla del reloj (una sola mascota)
 
-Además del **bioma** (todas las mascotas del bioma a la vez) hay un **modo cuidado**, al
-estilo tamagotchi: la mascota seleccionada sola, más grande, sobre una ampliación del fondo
-de su bioma (×1,8; ×2,2 en el reloj). Como en el resto del juego, se dibuja con la hoja de su
-especie (el polluelo, con el pájaro de referencia; ver `docs/sprites-de-pajaros.md`); sus
-necesidades y stats siguen siendo los de la mascota.
+Ya **no hay modo cuidado** (la pantalla de detalle de una mascota): en el móvil y el escritorio
+todo se hace desde el **bioma**. Las habilidades de la mascota seleccionada se abren con el
+**libro**, abajo a la derecha, encima del menú de juego y del mismo tamaño.
 
-- **Cómo se entra**: desde el bioma, con el botón "Cuidar" (encima del menú de juego, solo si
-  hay una mascota seleccionada). En la app de **reloj** es la pantalla de entrada y la única.
-- **Movimiento restringido**: la mascota solo se posa y vuela por la parte del suelo que se ve
-  y cerca del frente (profundidad 0–0,45; en el reloj 0,45–0,85, para que la fila de botones
-  no le tape las patas). La comida se deja dentro de ese mismo margen. Al volar tiene un
-  **techo**: nunca sube por encima de la fila de arriba (engranaje y estados), pensado sobre
-  todo para la pantalla cuadrada del reloj. No se dibuja su nombre encima: ya sale en el panel.
-- **Acciones**: alimentar, limpiar y dormir/despertar funcionan igual que en el bioma (la
-  comida y el agua se llevan en la mano; tocar a la mascota la mima). El cuarto botón,
-  **"Bioma"**, vuelve al bioma; en el reloj no aparece.
-- **Lo que no hay**: ni huevos, ni cambio de bioma, ni defensa, ni el botón de liberar del
-  panel. Sí está el **panel desplegable de estados** (plegado es solo un botón con una flecha,
-  del tamaño del engranaje) y el **engranaje** de opciones (sonido). Los botones son más grandes
-  que en el bioma.
-- **Sin mascota** (partida nueva o tras liberarla): en el móvil se invita a volver al bioma; en
-  el reloj, como no hay bioma al que ir, se puede comprar un huevo desde ahí mismo (el primero
-  es gratis).
+En el flavor de **reloj** hay una sola pantalla (`WatchScreen`): el **bioma con una sola
+mascota visible**, la seleccionada, sin ampliar el fondo (a la resolución de su hoja, para que no
+se pixele) y a **30 fotogramas por segundo**. Sus necesidades y stats son los de la mascota.
 
-Las reglas de necesidades, cría, rareza y economía son las mismas en los dos modos.
+- **Arriba, en el centro:** el engranaje de opciones, un **desplegable para cambiar de mascota**
+  (muestra la seleccionada; al tocarlo lista las del bioma con su nombre y tocar una la
+  selecciona) y el panel desplegable de estados (plegado es solo una flecha).
+- **Abajo, en fila:** alimentar, limpiar, dormir/despertar y el libro de habilidades. La comida y
+  el agua se llevan en la mano como en el bioma; tocar a la mascota la mima.
+- **Movimiento:** se posa y vuela algo al fondo (profundidad 0,45–0,85), para que la fila de
+  botones no le tape las patas, y al volar no sube por encima de la fila de arriba. En el reloj
+  redondo no se acerca a las esquinas (se quedarían fuera de la esfera). No se dibuja su nombre
+  encima: ya sale en el panel.
+- **Lo que no hay:** combate, defensa, exploración, cambio de bioma ni el botón de liberar.
+- **Sin mascotas en el bioma:** se puede comprar un huevo desde ahí mismo (el primero es gratis).
+
+Las reglas de necesidades, cría, rareza y economía son las mismas en el reloj y en el bioma.
 
 ## 7. Ciclo del día (hora local)
 
@@ -270,4 +266,4 @@ fueron de noche), con un máximo de 7 días.
 7. *(Compartida)* La digestión solo sube comiendo bien (+8 por comida con hambre) y baja
    −5/h: sin comidas bien medidas tiende a bajar, y con ella la velocidad.
 8. *(Compartida)* Limpiar a menudo compensa de sobra lo que el combate ensucia y despeina
-   (0,5 por disparo frente a +45 / +20 por cada 2 s de ducha).
+   (0,5 por disparo frente a +45 / +20 por cada 0,5 s de ducha).

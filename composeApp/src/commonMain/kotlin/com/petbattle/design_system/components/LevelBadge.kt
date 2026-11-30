@@ -195,8 +195,8 @@ private fun SheetLine(icon: GameIcon?, title: String, value: String) {
     }
 }
 
-/** Icono del juego de cada elemento. */
-private val PetElement.gameIcon get() = when (this) {
+/** Icono del juego de cada elemento (lo usan también la cuadrícula de habilidades y su diálogo). */
+val PetElement.gameIcon get() = when (this) {
     PetElement.fire -> GameIcon.Fire
     PetElement.air -> GameIcon.Air
     PetElement.water -> GameIcon.Water

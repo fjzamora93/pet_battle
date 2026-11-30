@@ -16,13 +16,13 @@ import com.petbattle.core.audio.MusicTrack
 import com.petbattle.core.config.AppVariant
 import com.petbattle.design_system.components.OptionsDialog
 import com.petbattle.features.biome.presentation.BiomeScreen
-import com.petbattle.features.care.presentation.CareScreen
 import com.petbattle.features.combat.presentation.CombatScreen
 import com.petbattle.features.defense.presentation.DefenseScreen
 import com.petbattle.features.exploration.presentation.ExplorationScreen
+import com.petbattle.features.watch.presentation.WatchScreen
 import com.petbattle.shared_features.pet_status.application.PetController
 
-private enum class Screen { Biome, Care, Combat, Defense, Exploration }
+private enum class Screen { Biome, Combat, Defense, Exploration }
 
 private val AppColors = lightColorScheme(
     primary = Color(0xFF1F6B4F),
@@ -33,18 +33,16 @@ private val AppColors = lightColorScheme(
 )
 
 /**
- * Raíz: decide qué pantalla se ve (bioma, cuidado, combate, defensa o exploración), cada una con
- * su música en bucle. De momento el botón de defender del bioma lleva al combate 1 contra 1; el
- * modo defensa sigue aquí, pero sin botón que lleve a él.
- * En la variante [AppVariant.watch] solo existe el modo cuidado: es la pantalla de entrada y
- * no se puede salir de él.
+ * Raíz: decide qué pantalla se ve (bioma, combate, defensa o exploración), cada una con su
+ * música en bucle. El botón de combatir del bioma lleva al combate 1 contra 1; el modo defensa y
+ * la exploración siguen aquí, pero sin botón que lleve a ellos.
+ * En la variante [AppVariant.watch] hay una sola pantalla, WatchScreen (el bioma con una sola
+ * mascota visible), y no se sale de ella.
  */
 @Composable
 fun App(controller: PetController, music: MusicController, variant: AppVariant = AppVariant.normal) {
-    var screen by remember { mutableStateOf(if (variant == AppVariant.watch) Screen.Care else Screen.Biome) }
+    var screen by remember { mutableStateOf(Screen.Biome) }
     var optionsOpen by remember { mutableStateOf(false) }
-    // A dónde vuelve el duelo al salir: a la pantalla desde la que se entró (bioma o cuidado).
-    var combatReturn by remember { mutableStateOf(Screen.Biome) }
     val soundEnabled by music.soundEnabled.collectAsState()
 
     LaunchedEffect(screen) {
@@ -53,29 +51,19 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
 
     MaterialTheme(colorScheme = AppColors) {
         Surface {
-            when (screen) {
-                Screen.Biome -> BiomeScreen(
-                    controller,
-                    onDefend = {
-                        combatReturn = Screen.Biome
-                        screen = Screen.Combat
-                    },
-                    onCare = { screen = Screen.Care },
-                    onOptions = { optionsOpen = true },
-                )
-                Screen.Care -> CareScreen(
-                    controller,
-                    onBiome = if (variant.canLeaveCare) ({ screen = Screen.Biome }) else null,
-                    onOptions = { optionsOpen = true },
-                    onExplore = if (variant.canLeaveCare) ({ screen = Screen.Exploration }) else null,
-                    onCombat = if (variant.canLeaveCare) ({
-                        combatReturn = Screen.Care
-                        screen = Screen.Combat
-                    }) else null,
-                )
-                Screen.Exploration -> ExplorationScreen(controller, onExit = { screen = Screen.Care })
-                Screen.Combat -> CombatScreen(controller, onExit = { screen = combatReturn })
-                Screen.Defense -> DefenseScreen(controller, onExit = { screen = Screen.Biome })
+            if (variant == AppVariant.watch) {
+                WatchScreen(controller, onOptions = { optionsOpen = true })
+            } else {
+                when (screen) {
+                    Screen.Biome -> BiomeScreen(
+                        controller,
+                        onDefend = { screen = Screen.Combat },
+                        onOptions = { optionsOpen = true },
+                    )
+                    Screen.Exploration -> ExplorationScreen(controller, onExit = { screen = Screen.Biome })
+                    Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome })
+                    Screen.Defense -> DefenseScreen(controller, onExit = { screen = Screen.Biome })
+                }
             }
             if (optionsOpen) {
                 OptionsDialog(soundEnabled, music::setSoundEnabled, onDismiss = { optionsOpen = false })

@@ -5,14 +5,11 @@ package com.petbattle.core.config
  * (`normal` o `watch`); en escritorio es [normal] salvo que se arranque con `-Pwatch`.
  */
 enum class AppVariant {
-    /** Móvil, tableta o escritorio: todas las pantallas (bioma, cuidado y defensa). */
+    /** Móvil, tableta o escritorio: todas las pantallas (bioma, combate, defensa y exploración). */
     normal,
 
-    /** Reloj: solo el modo cuidado, que es además la pantalla de entrada. */
+    /** Reloj: una sola pantalla, el bioma con una sola mascota visible (WatchScreen). */
     watch;
-
-    /** Si desde esta variante se puede salir del modo cuidado al bioma (y de ahí a defensa). */
-    val canLeaveCare: Boolean get() = this != watch
 
     companion object {
         /** Lee el nombre de la variante ("normal" o "watch"); cualquier otra cosa es [normal]. */

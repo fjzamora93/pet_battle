@@ -169,10 +169,10 @@ val SkillRange.label: String
 /** Explicación de cada alcance (el botón "i" de la cuadrícula). */
 val SkillRange.explanation: String
     get() = when (this) {
-        SkillRange.basic -> "La de su elemento, con la que nace: ataca con ella si no tiene nada equipado."
-        SkillRange.short -> "Pensada para que no se aleje mucho del pájaro."
-        SkillRange.long -> "Pensada para un largo recorrido por la pantalla."
-        SkillRange.defensive -> "Pensada para envolver al propio pájaro."
-        SkillRange.area -> "Pensada para afectar a una zona, como un círculo donde se lanza."
-        SkillRange.special -> "Una habilidad única de cada elemento, con su propia forma de funcionar."
+        SkillRange.basic -> "La de su elemento, con la que nace: se lanza sola si no tiene otra automática equipada."
+        SkillRange.short -> "Automática. Pensada para que no se aleje mucho del pájaro."
+        SkillRange.long -> "Automática. Pensada para un largo recorrido por la pantalla."
+        SkillRange.defensive -> "Automática. Un halo que rodea al pájaro y golpea a quien lo toca."
+        SkillRange.area -> "Al tocar. Golpea una zona (un círculo) donde se toca la pantalla."
+        SkillRange.special -> "Al tocar. Una habilidad única de cada elemento, con su propia forma de funcionar."
     }

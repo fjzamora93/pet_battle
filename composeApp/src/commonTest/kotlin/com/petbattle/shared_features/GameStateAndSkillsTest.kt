@@ -143,9 +143,10 @@ class GameStateAndSkillsTest {
         }
         val migrated = GameRules.migrate(inWoodland.copy(pets = listOf(crow, dove, magpie)))
         assertEquals(PetElement.darkness, migrated.byId("c")!!.progression.element)
-        assertEquals(emptyList(), migrated.byId("c")!!.progression.equippedSkillIds)
+        // Con la restricción de elemento quitada (temporal), las de otro elemento se conservan.
+        if (!PetSkillsCatalog.ELEMENT_RESTRICTION_DISABLED) assertEquals(emptyList(), migrated.byId("c")!!.progression.equippedSkillIds)
         assertEquals(PetElement.light, migrated.byId("d")!!.progression.element)
-        assertEquals(emptyList(), migrated.byId("d")!!.progression.equippedSkillIds)
+        if (!PetSkillsCatalog.ELEMENT_RESTRICTION_DISABLED) assertEquals(emptyList(), migrated.byId("d")!!.progression.equippedSkillIds)
         // La urraca sigue de tierra y con su habilidad.
         assertEquals(PetElement.earth, migrated.byId("m")!!.progression.element)
         assertEquals(listOf(stone.id), migrated.byId("m")!!.progression.equippedSkillIds)
@@ -163,25 +164,49 @@ class GameStateAndSkillsTest {
         assertEquals(listOf(own.id), equipped.byId(pet.id)!!.progression.equippedSkillIds)
         assertEquals(listOf(own), PetSkillsCatalog.attacksFor(equipped.byId(pet.id)!!.progression))
         // Las de otro elemento no se equipan; la misma dos veces, tampoco.
-        assertEquals(equipped, GameRules.equipSkill(equipped, pet.id, other.id))
+        // La misma dos veces, no.
         assertEquals(equipped, GameRules.equipSkill(equipped, pet.id, own.id))
+        if (PetSkillsCatalog.ELEMENT_RESTRICTION_DISABLED) {
+            // De momento, cualquier mascota equipa cualquier habilidad (de otro elemento también).
+            val any = GameRules.equipSkill(equipped, pet.id, other.id)
+            assertTrue(other.id in any.byId(pet.id)!!.progression.equippedSkillIds)
+        } else {
+            assertEquals(equipped, GameRules.equipSkill(equipped, pet.id, other.id))
+        }
     }
 
-    @Test fun upToThreeSkillsAreEquippedInSlotOrderAndResetEmptiesThem() {
+    @Test fun oneAutomaticAndOneManualSkillAreEquippedEachInItsSlot() {
         val r = withAdult(inWoodland, PetSpecies.kestrel, "Fuego")
         val id = r.active!!.id
         val row = PetSkillsCatalog.combatGrid.first { it.first().element == r.active!!.progression.element }
-        // La básica (columna 0) también se puede equipar.
+        fun equipped(state: GameStateEntity) = state.byId(id)!!.progression
+        // Sin nada: se lanza sola la básica y no tiene manual.
+        assertEquals(row[0], PetSkillsCatalog.autoSkillFor(equipped(r)))
+        assertNull(PetSkillsCatalog.manualSkillFor(equipped(r)))
+        // Las columnas 0 a 3 van al hueco automático: cada una sustituye a la anterior.
         var state = r
-        for (skill in row.take(3)) state = GameRules.equipSkill(state, id, skill.id)
-        assertEquals(row.take(3).map { it.id }, state.byId(id)!!.progression.equippedSkillIds)
-        assertEquals(row.take(3), PetSkillsCatalog.attacksFor(state.byId(id)!!.progression))
-        // Con los tres huecos llenos no entra otra.
-        assertEquals(state, GameRules.equipSkill(state, id, row[3].id))
-        // Resetear los vacía (vuelve a la básica) y deja equipar de nuevo desde el primero.
-        val reset = GameRules.resetSkills(state, id)
-        assertEquals(emptyList(), reset.byId(id)!!.progression.equippedSkillIds)
-        assertEquals(listOf(row[3].id), GameRules.equipSkill(reset, id, row[3].id).byId(id)!!.progression.equippedSkillIds)
+        for (skill in row.take(4)) {
+            state = GameRules.equipSkill(state, id, skill.id)
+            assertEquals(listOf(skill.id), equipped(state).equippedSkillIds)
+            assertEquals(skill, PetSkillsCatalog.autoSkillFor(equipped(state)))
+        }
+        // La 4 y la 5, al manual, sin tocar la automática; y siempre en orden de hueco.
+        state = GameRules.equipSkill(state, id, row[5].id)
+        assertEquals(listOf(row[3].id, row[5].id), equipped(state).equippedSkillIds)
+        state = GameRules.equipSkill(state, id, row[4].id)
+        assertEquals(listOf(row[3].id, row[4].id), equipped(state).equippedSkillIds)
+        assertEquals(row[4], PetSkillsCatalog.manualSkillFor(equipped(state)))
+        state = GameRules.equipSkill(state, id, row[1].id)
+        assertEquals(listOf(row[1].id, row[4].id), equipped(state).equippedSkillIds)
+    }
+
+    @Test fun oldSavesWithMoreSkillsKeepTheFirstOfEachSlot() {
+        val row = PetSkillsCatalog.combatGrid.first { it.first().element == PetSpecies.magpie.element }
+        val magpie = PetEntity.newborn("Urraca", PetSpecies.magpie, now, id = "m").let {
+            it.copy(progression = it.progression.copy(equippedSkillIds = listOf(row[5].id, row[1].id, row[2].id)))
+        }
+        val migrated = GameRules.migrate(inWoodland.copy(pets = listOf(magpie))).byId("m")!!.progression
+        assertEquals(listOf(row[1].id, row[5].id), migrated.equippedSkillIds)
     }
 
     @Test fun oldSavesWithASingleEquippedSkillKeepItInTheFirstSlot() {
@@ -192,6 +217,13 @@ class GameStateAndSkillsTest {
         val migrated = GameRules.migrate(inWoodland.copy(pets = listOf(magpie))).byId("m")!!.progression
         assertEquals(listOf(stone.id), migrated.equippedSkillIds)
         assertEquals(null, migrated.equippedSkillId)
+    }
+
+    @Test fun everyDuelGivesGoldMoreForAWin() {
+        assertEquals(10, GameRules.duelGold(won = true))
+        assertEquals(5, GameRules.duelGold(won = false))
+        val r = inWoodland
+        assertEquals(r.gold + 10, GameRules.awardGold(r, GameRules.duelGold(won = true)).gold)
     }
 
     @Test fun everySpeciesHasDietAndEveryFoodHasSpecies() {

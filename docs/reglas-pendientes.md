@@ -79,13 +79,11 @@ Por definir:
 
 ## 4. Lógica de las habilidades de combate
 
-Las habilidades de las columnas 1 a 4 de fuego, aire, agua y tierra (ver [habilidades.md](habilidades.md)) ya
-se pueden equipar y tienen su partícula, pero todavía no hacen lo que describen: corto y largo
-alcance reales,
-auras alrededor del pájaro (antorcha, curación, céfiro, petrificación), efectos en área (torre
-de fuego, glaciación, tornado, bichos), parálisis, atrapar, curar necesidades y subir la
-velocidad de ataque de los cercanos. Falta decidir sus números (daño, radios, duraciones,
-recarga) y si se desbloquean por nivel.
+En el duelo, las de las columnas 1 y 2 (corto y largo alcance), los halos (columna 3) y los
+golpes en área (columna 4) ya funcionan con el efecto de su elemento (ver
+[habilidades.md](habilidades.md)). Falta la lógica propia que describen las de las columnas 3
+y 4 de fuego y aire (arrastrar, subir la velocidad de ataque de los cercanos…) y que Enraizar sujete al enemigo, además de decidir si se
+desbloquean por nivel.
 
 Las **especiales** (columna 5: purgatorio, relámpago en cadena, toque helado y lluvia de
 meteoros) ya funcionan en el **duelo**, pero en **defensa** todavía se comportan como las demás

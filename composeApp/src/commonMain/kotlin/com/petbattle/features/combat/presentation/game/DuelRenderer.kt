@@ -1,5 +1,6 @@
 package com.petbattle.features.combat.presentation.game
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -13,6 +14,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -24,10 +26,8 @@ import androidx.compose.ui.unit.sp
 import com.petbattle.core.ui.drawSpriteFrame
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.shared_features.pet_skills.domain.PetElement
-import com.petbattle.shared_features.pet_skills.domain.entities.DrainAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
-import com.petbattle.shared_features.pet_skills.domain.entities.SacredAuraSkill
 import com.petbattle.shared_features.pet_species.presentation.BirdAnimation
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
 import com.petbattle.shared_features.pet_species.presentation.spriteScale
@@ -81,8 +81,13 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
     drawRect(Color.Black.copy(alpha = 0.18f))
 
     drawZonesAndAuras(game, sprites, scale)
+    drawBlasts(game, sprites, scale)
     for (c in game.clones) drawClone(game, c, sprites, scale)
-    for (f in game.flyers) drawFlyer(game, f, sprites, scale)
+    for (f in game.flyers) {
+        drawFlyer(game, f, sprites, scale)
+        // La mitad de delante del halo, por encima del pájaro: así lo rodea.
+        drawAura(game, f, sprites, scale, front = true)
+    }
     drawPrisms(game, sprites, scale)
 
     for (s in game.shots) {
@@ -106,20 +111,22 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
             DuelEffect.Kind.Impact -> {
                 // El impacto usa la hoja de partícula del que disparó.
                 val image = sprites.sheetOf(fx.skill) ?: continue
-                val size = ParticleSheet.SIZE * 1.3f * scale
+                val size = (fx.size?.toFloat() ?: (ParticleSheet.SIZE * 1.3f)) * scale
                 val frame = (fx.age / fx.life * ParticleSheet.COLUMNS).toInt().coerceIn(0, ParticleSheet.COLUMNS - 1)
                 drawSpriteFrame(
                     image, ParticleSheet.frameOf(image), frame, ParticleSheet.IMPACT_ROW,
                     at - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,
                 )
             }
-            DuelEffect.Kind.DamageText -> {
+            DuelEffect.Kind.DamageText, DuelEffect.Kind.HealText -> {
                 val rise = (fx.age * 60).toFloat() * scale
                 val alpha = (1 - fx.age / fx.life).toFloat().coerceIn(0f, 1f)
+                // Daño en rojo; curación en verde.
+                val color = if (fx.kind == DuelEffect.Kind.HealText) Color(0xFF6BE36B) else Color(0xFFFF5A4E)
                 val layout = text.measure(
                     fx.text,
                     TextStyle(
-                        color = Color(0xFFFF5A4E), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
+                        color = color, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
                         shadow = Shadow(Color.Black, Offset(1.5f, 1.5f), 0f),
                     ),
                 )
@@ -153,7 +160,7 @@ private fun DrawScope.drawCover(image: ImageBitmap) {
  */
 private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprites, scale: Float) {
     val side = (game.birdSize * f.fighter.species.spriteScale).toFloat() * scale
-    val bob = sin(game.time * 3.0 + f.side.ordinal * 1.7).toFloat() * 6f * scale
+    val bob = birdBob(game, f) * scale
     val center = Offset(f.x.toFloat() * scale, f.y.toFloat() * scale + bob)
     val topLeft = center - Offset(side / 2, side / 2)
 
@@ -170,15 +177,42 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         flicker -> 0.4f
         else -> 1f
     }
-    // Congelado: teñido de azul hielo; electrocutado: parpadeo violeta.
+    // Electrocutado: parpadeo violeta.
     val tint = when (f.paralysis) {
-        DuelParalysis.Frozen -> ColorFilter.tint(FrozenTint, BlendMode.SrcAtop)
         DuelParalysis.Shocked -> if (floor(game.time / 0.06).toInt() % 2 == 0) ColorFilter.tint(ShockTint, BlendMode.SrcAtop) else null
         null -> null
     }
     drawSpriteFrame(
         sprites.birds.getValue(f.side), BirdSheet.FRAME_SIZE, col, row, topLeft, side,
         flipX = animation.flipFor(f.facingRight), alpha = alpha, colorFilter = tint, filterQuality = BirdSheet.FILTER,
+    )
+
+    // Tu pájaro lleva encima la flecha amarilla de la mascota seleccionada (como en el bioma).
+    if (f.side == DuelSide.Player && !lost) {
+        val s = side * 0.07f
+        val cx = center.x
+        // Justo encima del frame del pájaro.
+        val ty = topLeft.y - s
+        drawPath(
+            Path().apply {
+                moveTo(cx - s, ty)
+                lineTo(cx + s, ty)
+                lineTo(cx, ty + s)
+                close()
+            },
+            SelectedArrow,
+        )
+    }
+
+    // Su barra de vida, justo debajo del pájaro (verde la tuya, roja la del rival).
+    val barWidth = side * 0.6f
+    val barHeight = max(4f, side * 0.05f)
+    val barTop = topLeft.y + side + barHeight * 0.5f
+    val barLeft = center.x - barWidth / 2
+    drawRoundRect(HealthBack, Offset(barLeft - 1.5f, barTop - 1.5f), Size(barWidth + 3f, barHeight + 3f), CornerRadius(barHeight))
+    drawRoundRect(
+        if (f.side == DuelSide.Player) PlayerHealth else RivalHealth,
+        Offset(barLeft, barTop), Size(barWidth * f.healthFraction.toFloat(), barHeight), CornerRadius(barHeight),
     )
 
     fun overlay(element: PetElement, step: Double) {
@@ -191,11 +225,17 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
     if (f.isSlowed) overlay(PetElement.water, 0.15)
     if (f.isBurning) overlay(PetElement.fire, 0.1)
     if (f.isDarkened) overlay(PetElement.darkness, 0.1)
-    if (f.isDazzled) overlay(PetElement.light, 0.1)
 }
 
-private val FrozenTint = Color(0x8C9FE4FF)
 private val ShockTint = Color(0x99E2C8FF)
+
+/** Barras de vida bajo cada pájaro: fondo, la tuya y la del rival. */
+private val HealthBack = Color(0xCC1A120C)
+private val PlayerHealth = Color(0xFF5DBB46)
+private val RivalHealth = Color(0xFFE0533F)
+
+/** La flecha de la mascota seleccionada (el mismo amarillo que en el bioma). */
+private val SelectedArrow = Color(0xFFFFE066)
 private val ChainGlow = Color(0x66A569F5)
 private val ChainBody = Color(0xFFA569F5)
 private val ChainCore = Color(0xFFF4EBFF)
@@ -225,14 +265,14 @@ private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: 
         val sr = r * (0.3f + 0.6f * u)
         drawOval(Color.Black.copy(alpha = 0.12f + 0.25f * u), at - Offset(sr, sr * 0.4f), Size(sr * 2, sr * 0.8f))
         drawOval(Color(0xFFFF7043).copy(alpha = 0.25f + 0.35f * u), at - Offset(r, r * 0.4f), Size(r * 2, r * 0.8f), style = Stroke(2.5f * scale))
-        // Cae en diagonal desde arriba a la izquierda.
-        val fall = (1 - u) * METEOR_FALL_DISTANCE * scale
-        val pos = at + Offset(-fall * 0.45f, -fall * 0.9f)
-        sprite(m.skill, pos, ParticleSheet.SIZE * 1.4f * scale, m.age, 0.07, degrees = METEOR_FALL_DEGREES)
+        // Cae en diagonal desde arriba a la izquierda (DuelGame.meteorPosition).
+        val (mx, my) = game.meteorPosition(m)
+        val pos = Offset(mx.toFloat() * scale, my.toFloat() * scale)
+        sprite(m.skill, pos, ParticleSheet.SIZE * 1.0f * scale, m.age, 0.07, degrees = METEOR_FALL_DEGREES)
     }
 
     for (p in game.purgatories) {
-        val fade = min(min(1.0, p.age / 0.3), min(1.0, (p.life - p.age) / 1.0)).toFloat().coerceIn(0f, 1f)
+        val fade = min(1.0, p.age / 0.3).toFloat()
         val center = Offset(p.x.toFloat() * scale, p.y.toFloat() * scale)
         // Algo más grande que su radio de contacto: las puntas de las llamas no queman.
         sprite(p.skill, center, (game.birdSize * DuelBalance.PURGATORY_RADIUS_FRACTION * 2.4).toFloat() * scale, p.age, 0.08, alpha = fade)
@@ -252,7 +292,7 @@ private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: 
         // El virote apunta hacia donde gira (tangente a su órbita).
         val center = Offset(b.x.toFloat() * scale, b.y.toFloat() * scale)
         val degrees = ((b.angle + PI / 2) * 180 / PI).toFloat()
-        sprite(b.skill, center, ParticleSheet.SIZE * 0.9f * scale, game.time, 0.07, degrees = degrees)
+        sprite(b.skill, center, ParticleSheet.SIZE * 0.7f * scale, game.time, 0.07, degrees = degrees)
     }
 }
 
@@ -277,8 +317,7 @@ private fun DrawScope.drawLightning(x1: Double, y1: Double, x2: Double, y2: Doub
     }
 }
 
-/** Distancia (unidades de arena) desde la que cae un meteorito y su ángulo de caída. */
-private const val METEOR_FALL_DISTANCE = 420f
+/** Ángulo de caída de un meteorito (la distancia está en DuelBalance.METEOR_FALL_DISTANCE). */
 private val METEOR_FALL_DEGREES = (atan2(0.9, 0.45) * 180 / PI).toFloat()
 
 private val CloneTint = Color(0xE6180C24)
@@ -292,26 +331,50 @@ private fun DrawScope.drawOwnSheet(sprites: DuelSprites, skill: PetSkillEntity, 
     )
 }
 
-/**
- * Lo que va por debajo de los pájaros: las zonas de Tinieblas y Juicio y los halos de Drenar y
- * del Aura sagrada (fila 0 de la hoja de su dueño, al tamaño de su radio).
- */
+/** Lo que va por debajo de los pájaros: la mitad de detrás de los halos. */
 private fun DrawScope.drawZonesAndAuras(game: DuelGame, sprites: DuelSprites, scale: Float) {
-    val zoneSize = (game.birdSize * DuelBalance.ZONE_RADIUS_FRACTION * 2).toFloat() * scale
-    for (z in game.zones) {
-        val fade = min(min(1.0, z.age / 0.25), min(1.0, (z.life - z.age) / 0.5)).toFloat().coerceIn(0f, 1f)
-        drawOwnSheet(sprites, z.skill, Offset(z.x.toFloat() * scale, z.y.toFloat() * scale), zoneSize * 1.15f, z.age, 0.1, 0.9f * fade)
-    }
-    val auraSize = (game.birdSize * DuelBalance.AURA_RADIUS_FRACTION * 2).toFloat() * scale
-    for (f in game.flyers) {
-        val aura = f.fighter.skills.firstOrNull { it.special is DrainAuraSkill || it.special is SacredAuraSkill } ?: continue
-        // Recién usado se ve más tenue, hasta que puede volver a golpear.
-        val alpha = if (f.auraCooldown > 0.0) 0.5f else 0.9f
-        drawOwnSheet(sprites, aura, Offset(f.x.toFloat() * scale, f.y.toFloat() * scale), auraSize * 1.15f, game.time, 0.09, alpha)
+    for (f in game.flyers) drawAura(game, f, sprites, scale, front = false)
+}
+
+/**
+ * El halo de la columna 3 que rodea a [f] (si lo lleva), centrado en el pájaro con el mismo
+ * vaivén. Se pinta en dos pasadas para que parezca rodearlo: la mitad de arriba ([front] =
+ * false) por debajo del pájaro y la de abajo ([front] = true) por encima.
+ */
+private fun DrawScope.drawAura(game: DuelGame, f: DuelFlyer, sprites: DuelSprites, scale: Float, front: Boolean) {
+    val aura = game.auraOf(f) ?: return
+    // Tras golpear está apagado: no se ve hasta que se recarga.
+    if (f.auraCooldown > 0.0) return
+    val size = (game.birdSize * DuelBalance.AURA_RADIUS_FRACTION * 2).toFloat() * scale * 1.15f
+    val center = Offset(f.x.toFloat() * scale, f.y.toFloat() * scale + birdBob(game, f) * scale)
+    val alpha = 0.9f
+    val top = if (front) center.y else center.y - size
+    val bottom = if (front) center.y + size else center.y
+    clipRect(left = center.x - size, top = top, right = center.x + size, bottom = bottom) {
+        drawOwnSheet(sprites, aura, center, size, game.time, 0.09, alpha)
     }
 }
 
-/** Clonación oscura: el propio pájaro, teñido de negro, volando hacia donde va. */
+/** Vaivén vertical del pájaro (unidades de arena) para que lo que lo rodea vaya con él. */
+private fun birdBob(game: DuelGame, f: DuelFlyer): Float = sin(game.time * 3.0 + f.side.ordinal * 1.7).toFloat() * 6f
+
+/**
+ * Golpes en área que aún no han caído: el aro de lo que alcanzarán, cerrándose, y su partícula
+ * (fila 0) creciendo en el centro.
+ */
+private fun DrawScope.drawBlasts(game: DuelGame, sprites: DuelSprites, scale: Float) {
+    val r = (game.birdSize * DuelBalance.AREA_RADIUS_FRACTION).toFloat() * scale
+    for (b in game.blasts) {
+        val u = (b.age / DuelBalance.AREA_DELAY_SECONDS).toFloat().coerceIn(0f, 1f)
+        val at = Offset(b.x.toFloat() * scale, b.y.toFloat() * scale)
+        val ring = r * (1.25f - 0.25f * u)
+        drawCircle(Color.Black.copy(alpha = 0.1f + 0.15f * u), r, at)
+        drawCircle(Color.White.copy(alpha = 0.35f + 0.45f * u), ring, at, style = Stroke(3f * scale))
+        drawOwnSheet(sprites, b.skill, at, ParticleSheet.SIZE * (0.6f + 0.8f * u) * scale, b.age, 0.07, 0.6f + 0.4f * u)
+    }
+}
+
+/** Espectro: el propio pájaro, teñido de negro, volando hacia donde va. */
 private fun DrawScope.drawClone(game: DuelGame, c: DuelClone, sprites: DuelSprites, scale: Float) {
     val owner = game.flyer(c.owner)
     val side = (game.birdSize * owner.fighter.species.spriteScale).toFloat() * scale
@@ -322,7 +385,7 @@ private fun DrawScope.drawClone(game: DuelGame, c: DuelClone, sprites: DuelSprit
         else -> BirdAnimation.flySideways(right)
     }
     val (col, row) = animation.cell(animation.loopFrame(game.time + 0.3))
-    val fade = min(min(1.0, c.age / 0.3), min(1.0, (c.life - c.age) / 1.0)).toFloat().coerceIn(0f, 1f)
+    val fade = min(1.0, c.age / 0.3).toFloat()
     drawSpriteFrame(
         sprites.birds.getValue(c.owner), BirdSheet.FRAME_SIZE, col, row, center - Offset(side / 2, side / 2), side,
         flipX = animation.flipFor(right), alpha = 0.9f * fade,
@@ -336,7 +399,6 @@ private fun DrawScope.drawPrisms(game: DuelGame, sprites: DuelSprites, scale: Fl
     for (f in game.flyers) {
         if (!f.hasPrism) continue
         val prism = f.fighter.skills.firstOrNull { it.special is PrismSkill } ?: continue
-        val fade = min(1.0, f.prismLeft / 1.0).toFloat()
-        drawOwnSheet(sprites, prism, Offset(f.x.toFloat() * scale, f.y.toFloat() * scale), size, game.time, 0.08, 0.75f * fade)
+        drawOwnSheet(sprites, prism, Offset(f.x.toFloat() * scale, f.y.toFloat() * scale), size, game.time, 0.08, 0.75f)
     }
 }

@@ -12,8 +12,12 @@ data object DirectDamageEffect : SkillEffectEntity
 /** Quemadura (fuego): sin daño instantáneo; daño × [damageMultiplier] durante [seconds]. */
 data class BurnEffect(val damageMultiplier: Double, val seconds: Double) : SkillEffectEntity
 
-/** Ralentización (agua): se mueve a [speedFactor] de su velocidad durante [seconds]. */
-data class SlowEffect(val speedFactor: Double, val seconds: Double) : SkillEffectEntity
+/**
+ * Ralentización (agua): se mueve a [speedFactor] de su velocidad durante [seconds] y, en el
+ * duelo, pierde además [permanentFraction] de su velocidad de vuelo para siempre (se acumula).
+ * En defensa solo cuenta la parte temporal.
+ */
+data class SlowEffect(val speedFactor: Double, val seconds: Double, val permanentFraction: Double = 0.0) : SkillEffectEntity
 
 /** Empujón (aire): lo empuja [distance] px de mapa hacia atrás por su camino. */
 data class KnockbackEffect(val distance: Double) : SkillEffectEntity
@@ -23,9 +27,3 @@ data class KnockbackEffect(val distance: Double) : SkillEffectEntity
  * acumula. Los enemigos de defensa no tienen confianza: allí es un golpe normal.
  */
 data class ConfidenceLossEffect(val points: Double) : SkillEffectEntity
-
-/**
- * Luz: el daño y le baja la velocidad de ataque un [fraction] (de la que tenía al empezar) para
- * siempre; se acumula. Los enemigos de defensa no atacan: allí es un golpe normal.
- */
-data class AttackSpeedLossEffect(val fraction: Double) : SkillEffectEntity

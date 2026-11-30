@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.petbattle.core.persistence.InMemoryKeyValueStore
 import com.petbattle.core.time.DayPhase
-import com.petbattle.features.care.presentation.CareScreen
-import com.petbattle.features.care.presentation.widgets.SkillsDialog
+import com.petbattle.design_system.components.SkillsDialog
+import com.petbattle.features.watch.presentation.WatchScreen
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
@@ -31,13 +31,13 @@ import kotlin.test.Test
 import kotlin.test.assertNotNull
 
 /**
- * Prueba de humo del modo cuidado: renderiza la pantalla fuera de pantalla con un polluelo,
- * en tamaño de móvil, en cuadrado (con botón de volver al bioma) y de reloj redondo y rectangular (sin él), y la guarda en
- * build/visual/care-*.png para revisarla a ojo (en el reloj, con la esfera redonda marcada).
+ * Prueba de humo de la pantalla del reloj (WatchScreen): la renderiza fuera de pantalla con un
+ * polluelo, en reloj redondo y rectangular, y la guarda en build/visual/watch-*.png para revisarla
+ * a ojo (en el redondo, con la esfera marcada).
  */
-class CareVisualTest {
+class WatchVisualTest {
     @Test
-    fun rendersOnPhoneAndWatch() {
+    fun rendersOnRoundAndRectangularWatches() {
         val controller = PetController(
             LocalPetRepository(InMemoryKeyValueStore()),
             { System.currentTimeMillis() },
@@ -50,19 +50,17 @@ class CareVisualTest {
         assertNotNull(controller.gameState.value?.active)
 
         val out = File("build/visual").apply { mkdirs() }
-        // (nombre, ancho x alto en dp, con botón de bioma, pantalla redonda)
-        data class Case(val name: String, val w: Int, val h: Int, val onBiome: (() -> Unit)?, val round: Boolean)
-        for ((name, w, h, onBiome, round) in listOf(
-            Case("phone", 800, 400, {}, false),
-            Case("square", 420, 420, {}, false),
-            Case("watch", 220, 220, null, true),
+        // (nombre, ancho x alto en dp, pantalla redonda)
+        data class Case(val name: String, val w: Int, val h: Int, val round: Boolean)
+        for ((name, w, h, round) in listOf(
+            Case("round", 220, 220, true),
             // Reloj rectangular y vertical, como el SaveWatch 2 (410 x 502 px a densidad 1,25).
-            Case("watch-rect", 328, 402, null, false),
+            Case("rect", 328, 402, false),
         )) {
             // Densidad 2: la escena se pinta a doble resolución, como en un dispositivo real.
             ImageComposeScene(w * 2, h * 2, Density(2f)).use { scene ->
                 scene.setContent {
-                    CareScreen(controller, onBiome = onBiome, onOptions = {}, roundScreen = round)
+                    WatchScreen(controller, onOptions = {}, roundScreen = round)
                     // En el reloj redondo, lo que queda fuera de la esfera se oscurece.
                     if (round) {
                         Canvas(Modifier.fillMaxSize()) {
@@ -79,7 +77,7 @@ class CareVisualTest {
                     Thread.sleep(25)
                 }
                 val image = scene.render(t)
-                File(out, "care-$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                File(out, "watch-$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
             }
         }
     }
@@ -105,15 +103,15 @@ class CareVisualTest {
         runBlocking { controller.load() }
         assertNotNull(controller.gameState.value?.active)
         val out = File("build/visual").apply { mkdirs() }
-        ImageComposeScene(1600, 800, Density(2f)).use { scene ->
-            scene.setContent { CareScreen(controller, onBiome = {}, onOptions = {}, onExplore = {}, roundScreen = false) }
+        ImageComposeScene(656, 804, Density(2f)).use { scene ->
+            scene.setContent { WatchScreen(controller, onOptions = {}, roundScreen = false) }
             var t = 0L
             repeat(40) {
                 scene.render(t)
                 t += 50_000_000L
                 Thread.sleep(25)
             }
-            File(out, "care-magpie.png").writeBytes(scene.render(t).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            File(out, "watch-magpie.png").writeBytes(scene.render(t).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         }
     }
 
@@ -127,7 +125,7 @@ class CareVisualTest {
         val touched = PetSkillsCatalog.combatSkills.last { it.element == pet.progression.element }
         val out = File("build/visual").apply { mkdirs() }
         ImageComposeScene(1600, 800, Density(2f)).use { scene ->
-            scene.setContent { SkillsDialog(pet, onEquip = {}, onResetAndEquip = {}, onDismiss = {}, initialSelected = touched) }
+            scene.setContent { SkillsDialog(pet, onEquip = {}, onDismiss = {}, initialSelected = touched) }
             var t = 0L
             repeat(20) {
                 scene.render(t)

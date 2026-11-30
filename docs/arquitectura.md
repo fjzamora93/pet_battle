@@ -1,6 +1,6 @@
 # Arquitectura del proyecto
 
-Última actualización: 2026-11-29.
+Última actualización: 2026-11-30.
 
 ## En resumen
 
@@ -16,9 +16,9 @@
   controlador (`PetController`) como `StateFlow`. La interfaz lo observa y le manda las
   acciones del jugador. Cada cambio se guarda solo, como un documento JSON.
 - **Dos compilaciones de Android.** El *flavor* `normal` (móvil y tableta, con bioma,
-  cuidado y defensa) y el `watch` (reloj Wear OS, solo el modo cuidado). El código es el
+  combate y defensa) y el `watch` (reloj Wear OS, una sola pantalla: el bioma con una mascota). El código es el
   mismo: la variante llega a `App()` como `AppVariant`.
-- **Sin motor de juego.** Las escenas (el bioma, el modo cuidado y el modo defensa) se dibujan en un `Canvas`
+- **Sin motor de juego.** Las escenas (el bioma, el reloj, el duelo y el modo defensa) se dibujan en un `Canvas`
   de Compose con un bucle propio por frame (`withFrameNanos`).
 - **Pocas dependencias.** Compose, corrutinas y kotlinx.serialization. No hay inyección de
   dependencias, librería de navegación ni base de datos.
@@ -103,8 +103,8 @@ composeApp/src/
                                 repositorio y PetController
       features/                 las pantallas
         biome/                  pantalla del bioma (escena con todas sus mascotas + paneles)
-        care/                   modo cuidado: una mascota de cerca (reutiliza la escena
-                                del bioma, ampliada); en el reloj es la única pantalla
+        watch/                  pantalla única del reloj: la escena del bioma con una sola
+                                mascota (desplegable para cambiarla), a 30 fps
         combat/                 combate 1 contra 1 (duelo): reglas, bucle y renderizado; se
                                 entra desde el botón de combatir del bioma
         defense/                modo defensa (reglas, mapa, bucle, renderizado); sin botón que
@@ -253,7 +253,7 @@ No se usa un motor de juego. Las dos escenas siguen el mismo patrón:
 | Escena | Simulación | Dibujo |
 |---|---|---|
 | Bioma (`features/biome/presentation/game/BiomeScene.kt`) | Estado interno de la escena: las mascotas andan, vuelan, comen y duermen; comida en el suelo | Fondo por capas (cielo que se desplaza + paisaje), mascotas, filtro de color según el momento del día (`DayLight.kt`) |
-| Cuidado (`features/care/presentation/CareScreen.kt`) | La misma `BiomeScene` con una sola mascota, la zona de paseo recortada a lo visible, un rango de profundidad (`depthRange`) cercano, un techo de vuelo (`flightCeiling`) bajo el HUD y sin nombres (`showNames = false`) | La escena ampliada con `graphicsLayer` (escala desde el centro de abajo); los toques se transforman solos a coordenadas de la escena |
+| Reloj (`features/watch/presentation/WatchScreen.kt`) | La misma `BiomeScene` con una sola mascota, un rango de profundidad (`depthRange`) al fondo, un techo de vuelo (`flightCeiling`) bajo el HUD, sin nombres (`showNames = false`) y a 30 fps (`maxFps`) | Sin ampliar: a la resolución de la hoja |
 | Duelo (`features/combat/presentation/game/DuelGame.kt`) | `DuelGame.update(dt)`: vuelo con rebotes, disparos rectos, efectos de elemento, ganador | `DuelRenderer.kt`. Las fichas de vida y el cartel del ganador son Compose, encima del `Canvas` |
 | Defensa (`features/defense/presentation/game/DefenseGame.kt`) | `DefenseGame.update(dt)`: aparición de enemigos, movimiento por rutas (`RoutePath`), disparos, habilidades | `DefenseRenderer.kt`. El HUD es Compose normal, encima del `Canvas`, alimentado con `DefenseHudState` |
 
@@ -357,8 +357,8 @@ Ejecuta `commonTest` y `desktopTest` en la JVM.
   `InMemoryKeyValueStore`, con `kotlinx-coroutines-test`).
 - **`desktopTest`**: comprobaciones de recursos (que las *spritesheets* y las pistas de
   música existen y tienen el formato esperado) y **tests visuales** que renderizan el modo
-  defensa, el viento de la pradera y el modo cuidado (móvil y reloj, con la esfera redonda
-  marcada) fuera de pantalla, en `build/visual/`.
+  defensa, el viento de la pradera y la pantalla del reloj (redondo, con la esfera
+  marcada, y rectangular) fuera de pantalla, en `build/visual/`.
 
 ## 12. Convenciones
 

@@ -1,9 +1,13 @@
 # Modo exploración
 
-Última actualización: 2026-11-29.
+Última actualización: 2026-11-30.
 
-Desde el modo cuidado (botón del viento, "Explorar") la mascota seleccionada sale a volar por
-un mapa grande hecho de **habitaciones**. No está en el reloj.
+**De momento sin acceso:** el modo cuidado, desde donde se entraba (botón "Explorar"), ya no
+existe. La pantalla sigue en el código (`ExplorationScreen`, `Screen.Exploration` en `App`) y
+falta ponerle un botón en el bioma para volver a usarla.
+
+La mascota seleccionada sale a volar por un mapa grande hecho de **habitaciones**. No está en
+el reloj.
 
 ## Cómo se juega
 

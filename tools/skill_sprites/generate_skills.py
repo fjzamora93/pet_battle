@@ -9,7 +9,7 @@ Genera:
   ui_*), dibujado aquí;
 - las hojas de partícula `skill_<id>.png` (fila 0 proyectil, fila 1 impacto) y las de elemento
   `skill_<elemento>.png` (más la fila 2, capa de estado), cuyas animaciones están en
-  particles.py: 6 frames de 64 px por fila;
+  particles.py: 6 frames de 128 px por fila (192 las grandes, particles.frame_for);
 - `ui_skills.png`: el icono de dos espadas cruzadas del botón de habilidades.
 Todo se dibuja a mayor tamaño y se reduce, para que los bordes salgan suaves. Solo necesita Pillow.
 """
@@ -562,9 +562,9 @@ def main():
     for skill_id, rows in particles.SKILL_SHEETS.items():
         if skill_id in FORGE_SHEETS:
             continue  # su hoja la monta forge_sheet.py con frames de Forge
-        particles.sheet(rows).save(os.path.join(OUT, f"skill_{skill_id}.png"), optimize=True)
+        particles.sheet(rows, particles.frame_for(skill_id)).save(os.path.join(OUT, f"skill_{skill_id}.png"), optimize=True)
     for element, rows in particles.ELEMENT_SHEETS.items():
-        particles.sheet(rows).save(os.path.join(OUT, f"skill_{element}.png"), optimize=True)
+        particles.sheet(rows, particles.frame_for(element)).save(os.path.join(OUT, f"skill_{element}.png"), optimize=True)
     crossed_swords().save(os.path.join(OUT, "ui_skills.png"), optimize=True)
     print(f"{len(SKILLS)} habilidades, {len(particles.ELEMENT_SHEETS)} elementos y ui_skills.png en {os.path.relpath(OUT, ROOT)}")
 

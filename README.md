@@ -28,10 +28,10 @@ Requisitos: JDK 17 y, para Android, el Android SDK (`local.properties` con `sdk.
 ./gradlew :composeApp:assembleWatchDebug
 # -> composeApp/build/outputs/apk/watch/debug/composeApp-watch-debug.apk
 
-# Escritorio simulando el reloj (ventana pequeña, solo modo cuidado)
+# Escritorio simulando el reloj (ventana pequeña, una sola pantalla con una mascota)
 ./gradlew :composeApp:run -Pwatch
 
-# Tests (dominio + pruebas visuales que renderizan defensa y cuidado fuera de pantalla)
+# Tests (dominio + pruebas visuales que renderizan defensa, reloj y duelo fuera de pantalla)
 ./gradlew :composeApp:desktopTest
 ```
 
@@ -59,9 +59,11 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   `docs/reglas-de-cuidado.md`).
 - **Cuidados**: aliméntala (eligiendo la comida: los adultos rechazan lo que no es de su
   dieta), límpiala, mándala a dormir y tócala para subir su diversión.
-- **Modo cuidado**: el botón "Cuidar" del bioma muestra a la mascota seleccionada sola y de
-  cerca (fondo ampliado, se mueve poco), con solo alimentar, limpiar, dormir y volver al
-  bioma. En la app de **reloj** es la única pantalla: no hay bioma ni defensa.
+- **Habilidades**: el libro del bioma (abajo a la derecha) abre las habilidades de combate de la
+  mascota seleccionada.
+- **Reloj**: una sola pantalla, el bioma con una sola mascota visible (se cambia con un
+  desplegable), a 30 fps; con alimentar, limpiar, dormir y habilidades. No hay combate ni
+  defensa.
 - **Defender**: coloca en la hierba tus mascotas adultas, de cualquier bioma (los polluelos no luchan). Los enemigos
   avanzan por el camino y aceleran cada 10 s; suben de nivel cada 20 s.
 - **Progresión**: 1 XP por enemigo derrotado; pasar del nivel n al n+1 cuesta
@@ -92,7 +94,7 @@ composeApp/src/
                                repositorio y controlador (StateFlow)
     features/
       biome/                   pantalla del bioma (escena en Canvas + UI)
-      care/                    modo cuidado: una mascota de cerca (única pantalla del reloj)
+      watch/                   pantalla única del reloj: el bioma con una sola mascota
       defense/                 domain/entities (EnemyEntity, DefenseMapEntity),
                                reglas de combate, motor del juego y renderizado
   androidMain/                 MainActivity, SharedPreferences
