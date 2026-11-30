@@ -145,7 +145,7 @@ fun StatsPanel(
                     }
                     StatsTab.combat -> {
                         CombatRow(GameIcon.Damage, "Daño", combat.damage, combat.maxDamage, decimals = 1)
-                        CombatRow(GameIcon.Speed, "Velocidad", combat.attacksPerSecond, combat.maxAttacksPerSecond, decimals = 2, unit = " /s")
+                        CombatRow(GameIcon.Speed, "Velocidad de ataque", combat.attacksPerSecond, combat.maxAttacksPerSecond, decimals = 2, unit = " /s")
                         CombatRow(GameIcon.Confidence, "Confianza", combat.confidence, combat.maxConfidence, decimals = 0, unit = " %")
                         // El rango es fijo por especie: la barra lo compara con la especie de más alcance.
                         StatLine(GameIcon.Range, "Rango", combat.range.format(0), (combat.range / combat.maxRange).toFloat(), "Rango ${combat.range.format(0)}")
@@ -202,7 +202,7 @@ private fun NeedsInfo() {
 private fun CombatInfo() {
     Text("Daño y confianza: actual = total × la media de sus tres necesidades (−0,33 % por punto que falta).", style = GameUi.text(11.sp))
     InfoLine(GameIcon.Damage, "Daño", "total ${PetCombatBalance.DAMAGE_PER_LEVEL.format(1)} × nivel (${PetCombatBalance.LEVEL_ZERO_DAMAGE.format(0)} en nivel 0) · hambre, plumaje, pico y garras")
-    InfoLine(GameIcon.Speed, "Velocidad", "total ${PetCombatStatsRules.maxAttacksPerSecond.format(2)} ataques/s · por punto que falta: descanso −0,5 %, digestión y clima −0,33 %")
+    InfoLine(GameIcon.Speed, "Velocidad de ataque", "total ${PetCombatStatsRules.maxAttacksPerSecond.format(2)} ataques/s · por punto que falta: descanso −0,5 %, digestión y clima −0,33 %")
     InfoLine(GameIcon.Confidence, "Confianza", "total ${PetCombatBalance.MAX_CONFIDENCE.format(0)} % de acierto · diversión, social, higiene")
     InfoLine(GameIcon.Range, "Rango", "alcance fijo de su especie: cuanto más grande el pájaro, más lejos llega")
     Text("Sin descanso ataca a la mitad de velocidad.", style = GameUi.text(11.sp, Color(0xFFE8DCC8)), modifier = Modifier.padding(top = 4.dp))

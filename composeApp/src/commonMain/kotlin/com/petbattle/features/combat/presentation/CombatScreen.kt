@@ -220,8 +220,10 @@ private fun DuelContent(
         }
         // Barra lateral: el rival arriba y tu mascota abajo.
         Column(
-            Modifier.width(DuelSidebarWidth).fillMaxHeight().background(GameUi.WoodDark)
-                .safeDrawingPadding().padding(6.dp).verticalScroll(rememberScrollState()),
+            // El margen del sistema (muesca, barra de navegación) va por fuera del ancho de la barra:
+            // las fichas usan siempre todo su ancho.
+            Modifier.fillMaxHeight().background(GameUi.WoodDark).safeDrawingPadding()
+                .width(DuelSidebarWidth).padding(6.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

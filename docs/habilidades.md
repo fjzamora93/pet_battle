@@ -52,7 +52,7 @@ la **curación** del Aura sagrada, el ritmo de los meteoritos y la **recarga** (
 en el color normal. Si se cambia una regla o un número de una habilidad, hay que cambiarlo
 también ahí.
 
-**Equipar (2 huecos):** cada mascota tiene **2 huecos**, que se ven encima de la cuadrícula:
+**Equipar (2 huecos):** cada mascota tiene **2 huecos**, que se ven a la derecha de la cuadrícula, encima del detalle (la cuadrícula va arriba a la izquierda; la i y la X quedan siempre a la vista aunque se desplace):
 **1. Automática** (columnas 0 a 3) y **2. Al tocar** (columnas 4 y 5).
 - **Un toque** en una casilla muestra su descripción completa y a qué hueco va. **Doble toque**,
   o el botón **Equipar** del detalle, la equipa en el hueco de su columna, **sustituyendo** a la

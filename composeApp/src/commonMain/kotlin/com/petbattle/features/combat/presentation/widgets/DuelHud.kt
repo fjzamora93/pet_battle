@@ -48,7 +48,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** Ancho de la barra lateral del duelo (fuera de la arena): estrecha, para que la arena mande. */
-val DuelSidebarWidth = 160.dp
+val DuelSidebarWidth = 180.dp
 
 /**
  * Ficha de un luchador en la barra lateral del duelo, de arriba abajo:
@@ -75,7 +75,7 @@ fun FighterCard(
 ) {
     frame // se vuelve a pintar en cada fotograma
     val fighter = flyer.fighter
-    WoodPanel(modifier.width(DuelSidebarWidth - 12.dp)) {
+    WoodPanel(modifier.fillMaxWidth()) {
         Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BirdFrame(fighter.species, 32.dp, sheet = if (referenceModel) BirdSheet.sheet else fighter.species.sheet)
@@ -99,11 +99,11 @@ fun FighterCard(
             // Stats de combate.
             SectionTitle("Stats")
             StatLine(GameIcon.Damage, "Ataque", hitDamage.format(1))
-            StatLine(GameIcon.Speed, "Velocidad", "${(fighter.stats.attacksPerSecond * (1 + flyer.attackHaste)).format(2)}/s")
+            StatLine(GameIcon.Speed, "Velocidad de ataque", "${(fighter.stats.attacksPerSecond * (1 + flyer.attackHaste)).format(2)}/s")
             StatLine(GameIcon.Confidence, "Confianza", "${flyer.confidence.roundToInt()}")
             // Siempre a la vista, aunque estén a 0 (empiezan así y suben en el duelo).
             StatLine(GameIcon.Earth, "Resistencia", "${(flyer.resistance * 100).roundToInt()} %", if (flyer.resistance > 0.0) GameUi.Gold else Color.White)
-            StatLine(GameIcon.Air, "Vuelo", "+${(flyer.flightHaste * 100).roundToInt()} %", if (flyer.flightHaste > 0.0) GameUi.Gold else Color.White)
+            StatLine(GameIcon.Air, "Velocidad de vuelo", "+${(flyer.flightHaste * 100).roundToInt()} %", if (flyer.flightHaste > 0.0) GameUi.Gold else Color.White)
             // Habilidades.
             SectionTitle("Habilidades")
             SkillLine(fighter.autoSkill)

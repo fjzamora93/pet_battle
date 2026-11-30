@@ -101,50 +101,54 @@ fun SkillsDialog(
             // En estrecho, 6 casillas de 40 dp (más los iconos de las filas) caben en un móvil de 360 dp.
             val tile = if (wide) 58.dp else 40.dp
             WoodPanel {
-                // Con seis filas no siempre cabe en alto (móvil en horizontal): se desplaza.
-                Column(Modifier.padding(12.dp).verticalScroll(rememberScrollState())) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        GameIconImage(GameIcon.Skills, 32.dp)
-                        Text(
-                            "Habilidades de ${pet.name}", style = GameUi.text(18.sp),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                        )
+                val grid = @Composable {
+                    SkillGrid(
+                        tile = tile,
+                        selected = selected,
+                        enabled = { PetSkillsCatalog.canEquip(pet.progression, it) },
+                        slotOf = { skill -> PetSkillsCatalog.slotOf(skill).takeIf { skill in equipped } },
+                        onSelect = { skill ->
+                            selected = skill
+                            showInfo = false
+                        },
+                        onDoubleTap = ::tryEquip,
+                    )
+                }
+                // La i y la X: fijas, siempre a la vista aunque se desplace el contenido.
+                val buttons = @Composable { mod: Modifier ->
+                    Row(mod, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         WoodIconButton(GameIcon.Info, "Información", {
                             showInfo = !showInfo
                             if (showInfo) selected = null
                         }, size = 38.dp, selected = showInfo)
-                        Spacer(Modifier.width(6.dp))
                         WoodIconButton(GameIcon.Close, "Cerrar", onDismiss, size = 38.dp)
                     }
-                    Spacer(Modifier.height(8.dp))
-                    EquippedSlots(pet, equipped, tile)
-                    Spacer(Modifier.height(8.dp))
-                    val grid = @Composable {
-                        SkillGrid(
-                            tile = tile,
-                            selected = selected,
-                            enabled = { PetSkillsCatalog.canEquip(pet.progression, it) },
-                            slotOf = { skill -> PetSkillsCatalog.slotOf(skill).takeIf { skill in equipped } },
-                            onSelect = { skill ->
-                                selected = skill
-                                showInfo = false
-                            },
-                            onDoubleTap = ::tryEquip,
-                        )
-                    }
-                    val side = @Composable { mod: Modifier ->
-                        DetailPanel(pet, equipped, selected, showInfo, ::tryEquip, mod, details)
-                    }
-                    if (wide) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                }
+                if (wide) {
+                    // La cuadrícula arriba a la izquierda; a la derecha, los huecos y debajo el detalle.
+                    Box(Modifier.padding(12.dp)) {
+                        Row(Modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             grid()
-                            side(Modifier.width(250.dp).heightIn(min = tile * 4))
+                            Column(Modifier.width(260.dp)) {
+                                Spacer(Modifier.height(46.dp)) // sitio para la i y la X
+                                EquippedSlots(pet, equipped, tile)
+                                Spacer(Modifier.height(8.dp))
+                                DetailPanel(pet, equipped, selected, showInfo, ::tryEquip, Modifier.fillMaxWidth().heightIn(min = tile * 3), details)
+                            }
                         }
-                    } else {
-                        grid()
-                        Spacer(Modifier.height(8.dp))
-                        side(Modifier.fillMaxWidth())
+                        buttons(Modifier.align(Alignment.TopEnd))
+                    }
+                } else {
+                    Column(Modifier.padding(12.dp)) {
+                        buttons(Modifier.align(Alignment.End))
+                        Spacer(Modifier.height(6.dp))
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            grid()
+                            Spacer(Modifier.height(8.dp))
+                            EquippedSlots(pet, equipped, tile)
+                            Spacer(Modifier.height(8.dp))
+                            DetailPanel(pet, equipped, selected, showInfo, ::tryEquip, Modifier.fillMaxWidth(), details)
+                        }
                     }
                 }
             }
@@ -158,29 +162,34 @@ fun SkillsDialog(
  */
 @Composable
 private fun EquippedSlots(pet: PetEntity, equipped: List<PetSkillEntity>, tile: Dp) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val shape = RoundedCornerShape(8.dp)
         for (slot in 0 until PetSkillsCatalog.MAX_EQUIPPED) {
             val skill = equipped.firstOrNull { PetSkillsCatalog.slotOf(it) == slot }
             // Sin automática equipada, se lanza sola la básica: se ve atenuada.
             val shown = skill ?: PetSkillsCatalog.basicAttackFor(pet.progression).takeIf { slot == PetSkillsCatalog.AUTO_SLOT }
-            Text("${slot + 1}. ${slotLabel(slot)}", style = GameUi.text(13.sp, GameUi.Gold))
-            Box(
-                Modifier
-                    .size(tile * 0.8f)
-                    .clip(shape)
-                    .background(GameUi.Inset)
-                    .border(2.dp, if (skill != null) GameUi.Gold else GameUi.Outline, shape),
-                contentAlignment = Alignment.Center,
-            ) {
-                shown?.icon?.let {
-                    Image(
-                        painterResource(it), shown.name,
-                        Modifier.size(tile * 0.6f).then(if (skill == null) Modifier.alpha(0.5f) else Modifier),
-                    )
-                } ?: Text("—", style = GameUi.text(12.sp, Color(0x80FFFFFF)))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(tile * 0.8f)
+                        .clip(shape)
+                        .background(GameUi.Inset)
+                        .border(2.dp, if (skill != null) GameUi.Gold else GameUi.Outline, shape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    shown?.icon?.let {
+                        Image(
+                            painterResource(it), shown.name,
+                            Modifier.size(tile * 0.6f).then(if (skill == null) Modifier.alpha(0.5f) else Modifier),
+                        )
+                    } ?: Text("—", style = GameUi.text(12.sp, Color(0x80FFFFFF)))
+                }
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text("${slot + 1}. ${slotLabel(slot)}", style = GameUi.text(12.sp, GameUi.Gold))
+                    Text(shown?.name ?: "Vacío", style = GameUi.text(12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
-            Spacer(Modifier.width(6.dp))
         }
     }
 }
@@ -279,7 +288,7 @@ private fun DetailPanel(
                 }
             }
             else -> {
-                Text("Toca una habilidad para ver qué hace; doble toque para equiparla.", style = GameUi.text(13.sp))
+                Text("Doble toque para equiparla.", style = GameUi.text(13.sp))
                 Spacer(Modifier.height(6.dp))
                 Text(
                     (if (PetSkillsCatalog.ELEMENT_RESTRICTION_DISABLED) "${pet.name} puede equipar cualquiera" else

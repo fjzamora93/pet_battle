@@ -54,8 +54,8 @@ arena (`DuelModeDialog`, `DuelMode`); su **X** de arriba (o atrás) sale al biom
 rival; la partida guardada no cambia (`DuelSetup.player`, parámetro `testMode`). Al elegir las
 habilidades del rival (`RivalSkillsDialog`, `DuelSetup.opponent` con `skills`) vale cualquier
 elemento: una de las columnas 0 a 3 como automática y, si el modo lo permite, una de la 4 o la 5
-como manual; sale una elección al azar que se puede cambiar o volver a sortear con "Al azar", y
-su X regresa a elegir el modo. En los **dos entrenamientos**, el **rival** se dibuja con el
+como manual; sale una elección al azar. A la derecha de la cuadrícula están la X (regresa a
+elegir el modo), lo elegido, "Al azar" (sortea otra) y un **play grande** para empezar. En los **dos entrenamientos**, el **rival** se dibuja con el
 **modelo de referencia** (`BirdSheet.sheet`, en la arena y en la barra lateral); tu mascota
 sigue con el de su especie. El oro y la XP se ganan igual en los tres modos.
 
@@ -115,10 +115,10 @@ como entró; no se guarda nada de eso en la partida.
   Cada golpe que da tu mascota le da además **1 XP** (sección 5). Aparte del oro y la XP, el
   duelo no cambia la partida: no desgasta necesidades.
 - **Pantalla:** la arena ocupa casi todo; a la derecha, fuera de ella, una **barra lateral**
-  estrecha con la ficha del rival (arriba) y la tuya (abajo). Cada ficha, de arriba abajo: nombre
+  estrecha (180 dp; las fichas ocupan todo su ancho) con la ficha del rival (arriba) y la tuya (abajo). Cada ficha, de arriba abajo: nombre
   y nivel; **vida** (barra grande y "actual / 100", que baja con cada golpe); **stats** del
-  momento con su icono (ataque = daño por golpe, velocidad = ataques por segundo con la electricidad,
-  confianza, resistencia y velocidad de vuelo ganada, estas dos siempre visibles aunque estén a 0); y sus dos
+  momento con su icono (ataque = daño por golpe, velocidad de ataque = ataques por segundo, con lo ganado con la electricidad,
+  confianza, resistencia y velocidad de vuelo ganada con el aire, estas dos siempre visibles aunque estén a 0); y sus dos
   **habilidades**. En la arena, cada pájaro lleva su **barra de vida** justo debajo
   (verde la tuya, roja la del rival) y **tu pájaro** lleva encima la **flecha amarilla** de la
   mascota seleccionada, como en el bioma.
