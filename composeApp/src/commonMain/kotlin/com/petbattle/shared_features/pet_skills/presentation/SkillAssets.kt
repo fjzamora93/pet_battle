@@ -40,6 +40,17 @@ import com.petbattle.resources.skill_icon_air_chain_lightning
 import com.petbattle.resources.skill_icon_earth_meteor_shower
 import com.petbattle.resources.skill_icon_fire_purgatory
 import com.petbattle.resources.skill_icon_water_frost_touch
+import com.petbattle.resources.skill_blood_fang
+import com.petbattle.resources.skill_icon_blood_fang
+import com.petbattle.resources.skill_blood_dart
+import com.petbattle.resources.skill_icon_blood_dart
+import com.petbattle.resources.skill_blood_bind
+import com.petbattle.resources.skill_icon_blood_bind
+import com.petbattle.resources.skill_blood_hemorrhage
+import com.petbattle.resources.skill_icon_blood_hemorrhage
+import com.petbattle.resources.skill_blood_vampirism
+import com.petbattle.resources.skill_icon_blood_vampirism
+import com.petbattle.resources.ui_element_blood
 import com.petbattle.resources.skill_darkness_orb
 import com.petbattle.resources.skill_icon_darkness_orb
 import com.petbattle.resources.skill_darkness_nightmare
@@ -107,12 +118,18 @@ val PetSkillEntity.icon: DrawableResource?
         "air_gust" -> Res.drawable.ui_element_air
         "electric_bolt" -> Res.drawable.ui_element_electric
         "earth_rock" -> Res.drawable.ui_element_earth
+        "blood_leech" -> Res.drawable.ui_element_blood
         "darkness_shade" -> Res.drawable.ui_type_darkness
         "light_glare" -> Res.drawable.ui_type_light
         "fire_purgatory" -> Res.drawable.skill_icon_fire_purgatory
         "air_chain_lightning" -> Res.drawable.skill_icon_air_chain_lightning
         "water_frost_touch" -> Res.drawable.skill_icon_water_frost_touch
         "earth_meteor_shower" -> Res.drawable.skill_icon_earth_meteor_shower
+        "blood_fang" -> Res.drawable.skill_icon_blood_fang
+        "blood_dart" -> Res.drawable.skill_icon_blood_dart
+        "blood_bind" -> Res.drawable.skill_icon_blood_bind
+        "blood_hemorrhage" -> Res.drawable.skill_icon_blood_hemorrhage
+        "blood_vampirism" -> Res.drawable.skill_icon_blood_vampirism
         "darkness_orb" -> Res.drawable.skill_icon_darkness_orb
         "darkness_nightmare" -> Res.drawable.skill_icon_darkness_nightmare
         "darkness_drain" -> Res.drawable.skill_icon_darkness_drain
@@ -153,6 +170,11 @@ val PetSkillEntity.particleSheet: DrawableResource?
         "air_chain_lightning" -> Res.drawable.skill_air_chain_lightning
         "water_frost_touch" -> Res.drawable.skill_water_frost_touch
         "earth_meteor_shower" -> Res.drawable.skill_earth_meteor_shower
+        "blood_fang" -> Res.drawable.skill_blood_fang
+        "blood_dart" -> Res.drawable.skill_blood_dart
+        "blood_bind" -> Res.drawable.skill_blood_bind
+        "blood_hemorrhage" -> Res.drawable.skill_blood_hemorrhage
+        "blood_vampirism" -> Res.drawable.skill_blood_vampirism
         "darkness_orb" -> Res.drawable.skill_darkness_orb
         "darkness_nightmare" -> Res.drawable.skill_darkness_nightmare
         "darkness_drain" -> Res.drawable.skill_darkness_drain

@@ -202,6 +202,7 @@ val PetElement.gameIcon get() = when (this) {
     PetElement.electric -> GameIcon.Electric
     PetElement.water -> GameIcon.Water
     PetElement.earth -> GameIcon.Earth
+    PetElement.blood -> GameIcon.Blood
     // Usan los iconos de los tipos luz y oscuridad.
     PetElement.darkness -> GameIcon.Darkness
     PetElement.light -> GameIcon.Light

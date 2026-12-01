@@ -22,6 +22,8 @@ import com.petbattle.shared_features.pet_skills.domain.entities.PurgatorySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SacredAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.StoneSkinSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import kotlin.math.round
 
 /** Color de los valores que dependen de los stats de la mascota (cambian con ellos). */
@@ -67,7 +69,12 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                 PetElement.air -> append(". Lo empuja y te da +5 % de velocidad de vuelo (hasta +80 %)")
                 PetElement.electric -> append(". Lo paraliza 0,2 s y te da +5 % de velocidad de ataque (hasta +80 %)")
                 PetElement.earth -> append(". Te da +5 % de resistencia (hasta 80 %)")
-                PetElement.darkness -> append(". Le quita 5 de confianza")
+                PetElement.blood -> {
+                    append(". Te roba ")
+                    v(hit * 0.5)
+                    append(" de vida poco a poco durante 5 s (un golpe nuevo reinicia el robo, no se suma)")
+                }
+                PetElement.darkness -> append(". Le quita 5 de confianza y retrasa 1 s la recarga de todas sus habilidades")
                 else -> Unit
             }
         }
@@ -94,6 +101,23 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                 cooldown?.let { v(it, " s") }
                 append(".")
             }
+            is VampirismSkill -> {
+                append("Pasiva: ${special.bolts} virotes de sangre giran a tu alrededor; el que toca al rival hace ")
+                damage(1.0)
+                elementEffect()
+                append(". Mientras siga a menos de ${special.rangeFraction.fmt()} lados de ti (el círculo rojo), el robo no se agota: los 5 s empiezan a contar cuando sale. Al lanzarla, los virotes salen disparados hacia donde tocas. Cada virote vuelve a los ")
+                cooldown?.let { v(it, " s") }
+                append(".")
+            }
+            is BindAuraSkill -> {
+                append("Halo a tu alrededor: cada ataque del rival que te alcanza te hace todo su daño, pero le devuelve el ${(special.reflectFraction * 100).fmt()} % (sin robo de vida). Recibir ataques no lo apaga. Al tocar al rival le hace ")
+                v(hit * DuelBalance.AURA_DAMAGE_FACTOR)
+                append(" de daño")
+                elementEffect()
+                append(", y se apaga. Vuelve a los ")
+                cooldown?.let { v(it, " s") }
+                append(".")
+            }
             is MeteorShowerSkill -> {
                 append("Durante ${special.seconds.fmt()} s cae un meteorito al azar cada ")
                 if (speed > 0.0) v(special.everySeconds / speed, " s") else append("—")
@@ -111,7 +135,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
             is DrainAuraSkill -> {
                 append("Halo a tu alrededor: al tocarlo, el rival recibe ")
                 v(hit * DuelBalance.AURA_DAMAGE_FACTOR)
-                append(" de daño y te roba ${special.confidenceSteal.fmt()} de confianza.")
+                append(" de daño, te roba ${special.confidenceSteal.fmt()} de confianza y retrasa 1 s la recarga de todas sus habilidades.")
             }
             SacredAuraSkill -> {
                 append("Halo a tu alrededor que para 2 ataques enemigos (al 2.º se apaga). Al tocar al rival no le hace daño: te cura ")
@@ -126,7 +150,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
             is DarkCloneSkill -> {
                 append("Crea una copia negra que rebota hasta tocar al rival (sin límite de copias): le hace ")
                 v(hit * DuelBalance.CLONE_DAMAGE_FACTOR)
-                append(" de daño y le roba ${special.confidenceSteal.fmt()} de confianza.")
+                append(" de daño, le roba ${special.confidenceSteal.fmt()} de confianza y retrasa 1 s la recarga de todas sus habilidades.")
             }
             is PrismSkill -> {
                 append("Levanta un prisma durante ${special.seconds.fmt()} s que devuelve hasta ${special.reflections} proyectiles del rival (no los de las especiales).")

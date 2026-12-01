@@ -165,6 +165,14 @@ object DuelBalance {
     /** Segundos que se ve la capa de oscuridad sobre un pájaro tras perder confianza. */
     const val STATUS_MARK_SECONDS = 1.0
 
+    /**
+     * Silencio de la oscuridad: cada golpe de oscuridad (también Drenar y Espectro) suma estos
+     * segundos a la recarga en curso de todas las habilidades del que lo recibe (automática,
+     * manual, halo que se esté recargando y virotes del Toque helado que falten). No es
+     * permanente: solo retrasa lo que ya estaba recargándose.
+     */
+    const val DARK_SILENCE_SECONDS = 1.0
+
     /** Radio de los halos (columna 3: Drenar, Aura sagrada y los demás), en fracción del lado del pájaro. */
     const val AURA_RADIUS_FRACTION = 0.6
 

@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
  * forge_sheet.py.
  */
 class SkillSheetsTest {
-    private val elements = setOf("skill_fire", "skill_water", "skill_air", "skill_electric", "skill_earth", "skill_darkness", "skill_light")
+    private val elements = setOf("skill_fire", "skill_water", "skill_air", "skill_electric", "skill_earth", "skill_blood", "skill_darkness", "skill_light")
     private val sheets = File("src/commonMain/composeResources/drawable")
         .listFiles { f -> f.name.startsWith("skill_") && !f.name.startsWith("skill_icon_") && f.name.endsWith(".png") }!!
         .associate { it.nameWithoutExtension to Bitmap.makeFromImage(Image.makeFromEncoded(it.readBytes())) }
@@ -30,8 +30,8 @@ class SkillSheetsTest {
 
     @Test
     fun thereIsASheetPerElementAndSkill() {
-        // 7 de elemento y 30 propias de habilidad (Ventisca, Vendaval, Ciclón y Tormenta eléctrica usan la de su elemento).
-        assertEquals(7 + 30, sheets.size, sheets.keys.sorted().toString())
+        // 8 de elemento y 35 propias de habilidad (Ventisca, Vendaval, Ciclón y Tormenta eléctrica usan la de su elemento).
+        assertEquals(8 + 35, sheets.size, sheets.keys.sorted().toString())
     }
 
     @Test

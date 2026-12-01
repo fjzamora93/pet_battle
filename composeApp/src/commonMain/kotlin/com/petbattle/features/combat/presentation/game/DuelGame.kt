@@ -4,7 +4,11 @@ import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
+import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.LifeStealEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.orbitingBolts
 import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.DrainAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.JudgmentSkill
@@ -111,6 +115,17 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
      * resto del combate): ataca y recarga × (1 + attackHaste). Ver DuelBalance.ELECTRIC_ATTACK_PER_HIT.
      */
     var attackHaste = 0.0
+
+    /**
+     * Robo de vida que sufre (sangre): le quita [lifeStealPerSecond] de vida por segundo, que pasan
+     * al rival, durante los [lifeStealLeft] segundos que quedan. Un golpe nuevo lo reinicia (no se
+     * suma). Con [lifeStealAnchored] (Vampirismo), los segundos no corren mientras esté dentro
+     * del círculo del Vampirismo del rival.
+     */
+    var lifeStealPerSecond = 0.0
+    var lifeStealLeft = 0.0
+    var lifeStealAnchored = false
+    val isBleeding get() = lifeStealLeft > 0.0
 
     /** Segundos que aún se ve la capa de oscuridad tras perder confianza. */
     var darkMark = 0.0
@@ -288,11 +303,11 @@ class DuelGame(
     private val hitRadius get() = birdSize * DuelBalance.HIT_RADIUS_FRACTION
 
     init {
-        // El toque helado empieza con todos sus virotes girando. Va aquí, después de [birdSize]:
+        // El toque helado y el vampirismo empiezan con todos sus virotes girando. Va aquí, después de [birdSize]:
         // un bloque init anterior los colocaría con el tamaño aún sin inicializar (0).
         for (f in flyers) for (skill in f.fighter.skills) {
-            val frost = skill.special as? FrostTouchSkill ?: continue
-            repeat(frost.bolts) { addIceBolt(f, frost, skill) }
+            val bolts = skill.special.orbitingBolts ?: continue
+            repeat(bolts) { addIceBolt(f, bolts, skill) }
         }
     }
 
@@ -432,6 +447,7 @@ class DuelGame(
             if (!f.isParalyzed) f.paralysis = null
         }
         if (f.isSlowed) f.slowLeft = max(0.0, f.slowLeft - dt)
+        if (f.isBleeding) drainLife(f, dt)
         // Cada quemadura quema por su cuenta: se suman.
         val burns = f.burns.iterator()
         while (burns.hasNext()) {
@@ -479,7 +495,7 @@ class DuelGame(
                 purgatories += DuelPurgatory(f.side, skill, f.x, f.y, cos(angle), sin(angle))
             }
             // Repone un virote gastado.
-            is FrostTouchSkill -> fireIceBolts(f, skill, aimX, aimY)
+            is FrostTouchSkill, is VampirismSkill -> fireIceBolts(f, skill, aimX, aimY)
             // La activa si no lo está ya; el primer meteorito cae enseguida.
             // La piel de piedra es pasiva: no hace nada al lanzarse.
             StoneSkinSkill -> Unit
@@ -488,7 +504,7 @@ class DuelGame(
                 f.meteorIn = 0.0
             }
             // El halo es su ataque: no dispara.
-            is DrainAuraSkill, SacredAuraSkill -> Unit
+            is DrainAuraSkill, SacredAuraSkill, is BindAuraSkill -> Unit
             // Golpe en área normal (al caer, además, quita los ataques enemigos del círculo).
             JudgmentSkill -> blasts += DuelBlast(f.side, skill, aimX.coerceIn(0.0, width), aimY.coerceIn(0.0, height))
             // Una copia más, sin límite.
@@ -615,6 +631,8 @@ class DuelGame(
         if (skill.element == PetElement.earth) {
             attacker.resistance = min(DuelBalance.MAX_RESISTANCE, attacker.resistance + DuelBalance.RESISTANCE_PER_EARTH_HIT)
         }
+        // Amarre encendido al recibir el golpe (el propio golpe podría apagarlo: silencio de la oscuridad).
+        val bind = (auraOf(target)?.special as? BindAuraSkill)?.takeIf { target.auraCooldown <= 0.0 }
         when (effect) {
             DirectDamageEffect -> target.health -= damage
             is BurnEffect -> {
@@ -647,6 +665,22 @@ class DuelGame(
                 target.health -= damage
                 paralyze(target, effect.seconds, DuelParalysis.Shocked)
             }
+            is LifeStealEffect -> {
+                target.health -= damage
+                // Sin resistencia: se aplica al ir quitando la vida, en [tickStatus].
+                val raw = damage / (1 - target.resistance).coerceAtLeast(1e-9)
+                stealLife(target, raw * effect.fraction, effect.seconds, vampiric = skill.special is VampirismSkill)
+            }
+        }
+        // Amarre: el que le alcanza con un ataque recibe la mitad de su daño (sin robo de vida).
+        if (bind != null) {
+            val reflected = (if (effect is BurnEffect) damage * effect.damageMultiplier else damage) * bind.reflectFraction
+            hurt(attacker, reflected)
+            effects += DuelEffect(DuelEffect.Kind.Impact, attacker.x, attacker.y, skill = auraOf(target), side = target.side)
+            effects += DuelEffect(
+                DuelEffect.Kind.DamageText, attacker.x, attacker.y - birdSize * 0.45,
+                side = attacker.side, text = "-${reflected.toInt().coerceAtLeast(1)}",
+            )
         }
         val shown = if (effect is BurnEffect) damage * effect.damageMultiplier else damage
         effects += DuelEffect(
@@ -717,10 +751,10 @@ class DuelGame(
         }
     }
 
-    /** Añade un virote del toque helado, repartido entre los que ya giran. */
-    private fun addIceBolt(f: DuelFlyer, rules: FrostTouchSkill, skill: PetSkillEntity) {
+    /** Añade un virote (toque helado o vampirismo; [bolts] en total), repartido entre los que ya giran. */
+    private fun addIceBolt(f: DuelFlyer, bolts: Int, skill: PetSkillEntity) {
         val mine = iceBolts.filter { it.owner == f.side && it.skill == skill }
-        val angle = mine.firstOrNull()?.let { it.angle + 2 * PI * mine.size / rules.bolts } ?: random.nextDouble(0.0, 2 * PI)
+        val angle = mine.firstOrNull()?.let { it.angle + 2 * PI * mine.size / bolts } ?: random.nextDouble(0.0, 2 * PI)
         iceBolts += DuelIceBolt(f.side, skill, angle).also { placeIceBolt(it) }
     }
 
@@ -751,17 +785,18 @@ class DuelGame(
     }
 
     /**
-     * Toque helado (pasiva): los virotes giran alrededor de su dueño; el que toca al rival le hace
-     * un golpe con el efecto del agua y se gasta. Los que faltan vuelven al cabo de la recarga.
+     * Toque helado y Vampirismo (pasivas): los virotes giran alrededor de su dueño; el que toca al
+     * rival le hace un golpe con el efecto de su elemento (la ralentización del agua o el robo de
+     * vida de la sangre) y se gasta. Los que faltan vuelven al cabo de la recarga.
      */
     private fun updateIceBolts(dt: Double) {
         for (f in flyers) {
-            val skill = f.fighter.skills.firstOrNull { it.special is FrostTouchSkill } ?: continue
-            val rules = skill.special as FrostTouchSkill
+            val skill = f.fighter.skills.firstOrNull { it.special.orbitingBolts != null } ?: continue
+            val bolts = skill.special.orbitingBolts!!
             for (i in f.frostRegrow.indices) f.frostRegrow[i] -= dt
             while (f.frostRegrow.any { it <= 0.0 }) {
                 f.frostRegrow.remove(f.frostRegrow.first { it <= 0.0 })
-                if (iceBolts.count { it.owner == f.side } < rules.bolts) addIceBolt(f, rules, skill)
+                if (iceBolts.count { it.owner == f.side } < bolts) addIceBolt(f, bolts, skill)
             }
         }
         val reach = hitRadius + birdSize * DuelBalance.ICE_BOLT_RADIUS_FRACTION
@@ -898,12 +933,64 @@ class DuelGame(
 
     // --- Oscuridad y luz ----------------------------------------------------------------------
 
-    /** Le quita a [target] hasta [points] de confianza durante el resto del combate; devuelve lo que perdió. */
+    /**
+     * Golpe de oscuridad sobre [target]: le quita hasta [points] de confianza durante el resto del
+     * combate y lo silencia (ver [silence]); devuelve la confianza que perdió.
+     */
     private fun loseConfidence(target: DuelFlyer, points: Double): Double {
         val lost = min(points, target.confidence)
         target.confidence -= lost
-        if (lost > 0.0) target.darkMark = DuelBalance.STATUS_MARK_SECONDS
+        target.darkMark = DuelBalance.STATUS_MARK_SECONDS
+        silence(target, DuelBalance.DARK_SILENCE_SECONDS)
         return lost
+    }
+
+    /**
+     * Silencio: suma [seconds] a la recarga en curso de todas las habilidades de [target]: la
+     * automática, la manual (aunque ya estuviera lista), el halo (si estaba encendido, se apaga
+     * esos segundos) y los virotes que le falten (Toque helado, Vampirismo).
+     */
+    private fun silence(target: DuelFlyer, seconds: Double) {
+        target.cooldown += seconds
+        target.manualCooldown += seconds
+        target.auraCooldown += seconds
+        for (i in target.frostRegrow.indices) target.frostRegrow[i] += seconds
+    }
+
+    // --- Sangre --------------------------------------------------------------------------------
+
+    /**
+     * Empieza (o reinicia: no se suma) el robo de vida sobre [target]: [amount] de vida repartida
+     * en [seconds] segundos. Con [vampiric] (o si ya lo era el que tenía), no se agota mientras
+     * esté dentro del círculo del Vampirismo del rival.
+     */
+    private fun stealLife(target: DuelFlyer, amount: Double, seconds: Double, vampiric: Boolean) {
+        target.lifeStealAnchored = vampiric || (target.isBleeding && target.lifeStealAnchored)
+        target.lifeStealPerSecond = amount / seconds
+        target.lifeStealLeft = seconds
+    }
+
+    /** Si [target] está dentro del círculo del Vampirismo de su rival. */
+    fun inVampirismRange(target: DuelFlyer): Boolean {
+        val owner = other(target)
+        val rules = owner.fighter.skills.firstNotNullOfOrNull { it.special as? VampirismSkill } ?: return false
+        return hypot(target.x - owner.x, target.y - owner.y) <= birdSize * rules.rangeFraction
+    }
+
+    /**
+     * Un paso del robo de vida de [f]: pierde la vida de [dt] segundos (menos lo que ahorre su
+     * resistencia; nada con la piel de piedra) y el rival se la queda, sin pasar de la que tenía
+     * al empezar el duelo. Los segundos no corren si está anclado dentro del círculo del Vampirismo.
+     */
+    private fun drainLife(f: DuelFlyer, dt: Double) {
+        val anchored = f.lifeStealAnchored && inVampirismRange(f)
+        val step = if (anchored) dt else min(dt, f.lifeStealLeft)
+        val before = f.health
+        hurt(f, f.lifeStealPerSecond * step)
+        val thief = other(f)
+        thief.health = min(max(thief.health, thief.fighter.health), thief.health + (before - f.health))
+        if (!anchored) f.lifeStealLeft -= step
+        if (!f.isBleeding) f.lifeStealAnchored = false
     }
 
     /** [thief] le roba [points] de confianza a [target] y se los suma a la suya, tal cual. */

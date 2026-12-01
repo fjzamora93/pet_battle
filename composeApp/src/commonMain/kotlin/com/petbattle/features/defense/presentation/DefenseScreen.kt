@@ -43,6 +43,7 @@ import com.petbattle.resources.map_defense_1
 import com.petbattle.resources.skill_air
 import com.petbattle.resources.skill_electric
 import com.petbattle.resources.skill_earth
+import com.petbattle.resources.skill_blood
 import com.petbattle.resources.skill_darkness
 import com.petbattle.resources.skill_fire
 import com.petbattle.resources.skill_light
@@ -217,6 +218,7 @@ private fun rememberDefenseSprites(): DefenseSprites {
             PetElement.air to imageResource(Res.drawable.skill_air),
             PetElement.electric to imageResource(Res.drawable.skill_electric),
             PetElement.earth to imageResource(Res.drawable.skill_earth),
+            PetElement.blood to imageResource(Res.drawable.skill_blood),
             PetElement.darkness to imageResource(Res.drawable.skill_darkness),
             PetElement.light to imageResource(Res.drawable.skill_light),
         ),

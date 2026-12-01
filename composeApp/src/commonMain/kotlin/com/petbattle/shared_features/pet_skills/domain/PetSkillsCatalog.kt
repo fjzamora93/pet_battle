@@ -1,6 +1,9 @@
 package com.petbattle.shared_features.pet_skills.domain
 
+import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.LifeStealEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.DrainAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.JudgmentSkill
@@ -74,11 +77,22 @@ object PetSkillsCatalog {
         effect = ParalyzeEffect(seconds = 0.2),
     )
 
-    /** Oscuridad: le baja un poco la confianza (la probabilidad de acertar) durante el resto del combate. */
+    /** Sangre: el daño y le roba vida poco a poco (la mitad del daño, en 5 s). */
+    val bloodLeech = PetSkillEntity(
+        id = "blood_leech",
+        name = "Sangría",
+        description = "Golpe que le roba vida al enemigo: la mitad del daño, que pasa a ti poco a poco durante 5 s. Un golpe nuevo reinicia el robo (no se suma).",
+        unlockLevel = 0,
+        element = PetElement.blood,
+        range = SkillRange.basic,
+        effect = LifeStealEffect(fraction = 0.5, seconds = 5.0),
+    )
+
+    /** Oscuridad: le baja un poco la confianza (la probabilidad de acertar) durante el resto del combate y lo silencia 1 s. */
     val darkShade = PetSkillEntity(
         id = "darkness_shade",
         name = "Sombra",
-        description = "Golpe que le quita al enemigo 5 puntos de confianza durante el resto del combate (se acumula).",
+        description = "Golpe que le quita al enemigo 5 puntos de confianza durante el resto del combate (se acumula) y retrasa 1 s la recarga de todas sus habilidades.",
         unlockLevel = 0,
         element = PetElement.darkness,
         range = SkillRange.basic,
@@ -105,7 +119,7 @@ object PetSkillsCatalog {
         range = SkillRange.basic,
     )
 
-    // --- Habilidades de combate (cuadrícula 6 x 5: elemento x alcance) --------------------
+    // --- Habilidades de combate (cuadrícula 8 x 6: elemento x alcance) --------------------
     // La lógica propia de cada habilidad de las columnas 1 a 4 aún no está implementada (ver
     // docs/habilidades.md): en el duelo, las de las columnas 1 y 2 son disparos, las de la 3 un
     // halo alrededor del pájaro y las de la 4 un golpe en área donde se toca, todas con el
@@ -129,6 +143,7 @@ object PetSkillsCatalog {
         PetElement.air -> airGust.effect
         PetElement.electric -> electricBolt.effect
         PetElement.earth -> earthRock.effect
+        PetElement.blood -> bloodLeech.effect
         PetElement.darkness -> darkShade.effect
         PetElement.light -> lightGlare.effect
     }
@@ -257,33 +272,64 @@ object PetSkillsCatalog {
         PetElement.earth, SkillRange.special, MeteorShowerSkill(),
     )
 
+    // --- Sangre: roban vida poco a poco (robo de vida, ver LifeStealEffect) -------------------
+    // Colmillo, Dardo de sangre y Hemorragia llevan el efecto básico de la sangre; Amarre y
+    // Vampirismo tienen además su propia lógica en el duelo.
+
+    val bloodFang = combat(
+        "blood_fang", "Colmillo",
+        "Lanza un colmillo de sangre de corto alcance que le roba vida al enemigo poco a poco.",
+        PetElement.blood, SkillRange.short,
+    )
+    val bloodDart = combat(
+        "blood_dart", "Dardo de sangre",
+        "Dispara un dardo de sangre de largo alcance que le roba vida al enemigo poco a poco.",
+        PetElement.blood, SkillRange.long,
+    )
+    val bind = combat(
+        "blood_bind", "Amarre",
+        "Un halo de sangre rodea al pájaro: cada ataque enemigo que le alcanza le devuelve al que lo lanzó la mitad del daño. Al tocar al enemigo le hace un golpe que le roba vida y se apaga durante su recarga.",
+        PetElement.blood, SkillRange.defensive, BindAuraSkill(),
+    )
+    val hemorrhage = combat(
+        "blood_hemorrhage", "Hemorragia",
+        "Golpe en área donde se toca: los enemigos del círculo reciben un golpe y les roba vida poco a poco.",
+        PetElement.blood, SkillRange.area,
+    )
+    val vampirism = combat(
+        "blood_vampirism", "Vampirismo",
+        "Dos virotes de sangre giran alrededor del pájaro y golpean al enemigo que tocan, robándole vida; al lanzarla, salen disparados hacia el punto tocado. Mientras el enemigo siga dentro del círculo rojo, el robo no se agota: los 5 s empiezan a contar cuando sale.",
+        PetElement.blood, SkillRange.special, VampirismSkill(),
+    )
+
     // --- Oscuridad: van bajando la confianza del enemigo (acumulable y durante el resto del combate) -------
+    // y cada golpe lo silencia: retrasa 1 s la recarga de todas sus habilidades.
     // Sombra, Orbe oscuro, Pesadilla y Tinieblas llevan el efecto básico de la oscuridad; Drenar
     // y Espectro tienen además su propia lógica en el duelo.
 
     val darkOrb = combat(
         "darkness_orb", "Orbe oscuro",
-        "Lanza un orbe oscuro de corto alcance que le quita al enemigo un poco de confianza durante el resto del combate.",
+        "Lanza un orbe oscuro de corto alcance que le quita al enemigo un poco de confianza durante el resto del combate y retrasa 1 s sus habilidades.",
         PetElement.darkness, SkillRange.short,
     )
     val nightmare = combat(
         "darkness_nightmare", "Pesadilla",
-        "Lanza un murciélago de largo alcance que le quita al enemigo un poco de confianza durante el resto del combate.",
+        "Lanza un murciélago de largo alcance que le quita al enemigo un poco de confianza durante el resto del combate y retrasa 1 s sus habilidades.",
         PetElement.darkness, SkillRange.long,
     )
     val drain = combat(
         "darkness_drain", "Drenar",
-        "Un halo de oscuridad rodea al pájaro: al tocarlo, el enemigo recibe un golpe y le roba 5 de confianza.",
+        "Un halo de oscuridad rodea al pájaro: al tocarlo, el enemigo recibe un golpe, le roba 5 de confianza y retrasa 1 s sus habilidades.",
         PetElement.darkness, SkillRange.defensive, DrainAuraSkill(),
     )
     val shadows = combat(
         "darkness_shadows", "Tinieblas",
-        "Golpe en área donde se toca: los enemigos del círculo reciben un golpe y pierden confianza.",
+        "Golpe en área donde se toca: los enemigos del círculo reciben un golpe, pierden confianza y retrasan 1 s sus habilidades.",
         PetElement.darkness, SkillRange.area,
     )
     val darkClone = combat(
         "darkness_clone", "Espectro",
-        "Crea una copia negra del pájaro que rebota por los bordes hasta que toca al enemigo: le hace un golpe y le roba 5 de confianza. Sin límite de copias.",
+        "Crea una copia negra del pájaro que rebota por los bordes hasta que toca al enemigo: le hace un golpe, le roba 5 de confianza y retrasa 1 s sus habilidades. Sin límite de copias.",
         PetElement.darkness, SkillRange.special, DarkCloneSkill(),
     )
 
@@ -316,7 +362,7 @@ object PetSkillsCatalog {
     )
 
     /**
-     * La cuadrícula de habilidades: filas fuego, aire, electricidad, agua, tierra, oscuridad y luz;
+     * La cuadrícula de habilidades: filas fuego, aire, electricidad, agua, tierra, sangre, oscuridad y luz;
      * columnas de alcance 0 (la básica del elemento) a 5. Una fila puede tener columnas vacías
      * (la electricidad no tiene de corto alcance): la columna de cada una es su [PetSkillEntity.range];
      * para buscar por columna, [skillAt].
@@ -328,6 +374,7 @@ object PetSkillsCatalog {
         listOf(electricBolt, megaspark, staticShock, electricStorm, chainLightning),
         listOf(waterSlow, waterShot, iceNeedle, healing, glaciation, frostTouch),
         listOf(earthRock, stone, roots, petrify, bugs, meteorShower),
+        listOf(bloodLeech, bloodFang, bloodDart, bind, hemorrhage, vampirism),
         listOf(darkShade, darkOrb, nightmare, drain, shadows, darkClone),
         listOf(lightGlare, flash, lightSpear, sacredAura, judgment, prism),
     )
@@ -366,6 +413,7 @@ object PetSkillsCatalog {
         PetElement.air to listOf(airGust),
         PetElement.electric to listOf(electricBolt),
         PetElement.earth to listOf(earthRock),
+        PetElement.blood to listOf(bloodLeech),
         PetElement.darkness to listOf(darkShade),
         PetElement.light to listOf(lightGlare),
     )

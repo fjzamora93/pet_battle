@@ -54,6 +54,7 @@ import com.petbattle.resources.Res
 import com.petbattle.resources.skill_air
 import com.petbattle.resources.skill_electric
 import com.petbattle.resources.skill_earth
+import com.petbattle.resources.skill_blood
 import com.petbattle.resources.skill_darkness
 import com.petbattle.resources.skill_fire
 import com.petbattle.resources.skill_light
@@ -223,7 +224,7 @@ private fun DuelContent(
             // El margen del sistema (muesca, barra de navegación) va por fuera del ancho de la barra:
             // las fichas usan siempre todo su ancho.
             Modifier.fillMaxHeight().background(GameUi.WoodDark).safeDrawingPadding()
-                .width(DuelSidebarWidth).padding(6.dp).verticalScroll(rememberScrollState()),
+                .width(DuelSidebarWidth).padding(horizontal = 4.dp, vertical = 6.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -268,6 +269,7 @@ private val PetElement.particles: DrawableResource
         PetElement.air -> Res.drawable.skill_air
         PetElement.electric -> Res.drawable.skill_electric
         PetElement.earth -> Res.drawable.skill_earth
+        PetElement.blood -> Res.drawable.skill_blood
         PetElement.darkness -> Res.drawable.skill_darkness
         PetElement.light -> Res.drawable.skill_light
     }

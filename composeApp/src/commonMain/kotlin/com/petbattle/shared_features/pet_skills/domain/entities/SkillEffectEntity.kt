@@ -30,6 +30,13 @@ data class ParalyzeEffect(val seconds: Double) : SkillEffectEntity
 
 /**
  * Oscuridad: el daño y le baja la confianza [points] puntos (de 0 a 100) durante el resto del combate; se
- * acumula. Los enemigos de defensa no tienen confianza: allí es un golpe normal.
+ * acumula. En el duelo, además, lo silencia (DuelBalance.DARK_SILENCE_SECONDS). Los enemigos de defensa no tienen confianza: allí es un golpe normal.
  */
 data class ConfidenceLossEffect(val points: Double) : SkillEffectEntity
+
+/**
+ * Sangre (robo de vida): el daño y, además, le va quitando [fraction] × el daño del golpe a lo
+ * largo de [seconds] segundos, que pasan a quien golpea. No se acumula: cada golpe nuevo reinicia
+ * la transferencia con el daño de ese último golpe. En defensa es un golpe normal.
+ */
+data class LifeStealEffect(val fraction: Double, val seconds: Double) : SkillEffectEntity

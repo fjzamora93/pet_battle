@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Bloodtype
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.DarkMode
@@ -37,6 +38,7 @@ val PetElement.label get() = when (this) {
     PetElement.electric -> "Electricidad"
     PetElement.water -> "Agua"
     PetElement.earth -> "Tierra"
+    PetElement.blood -> "Sangre"
     PetElement.darkness -> "Oscuridad"
     PetElement.light -> "Luz"
 }
@@ -47,6 +49,7 @@ val PetElement.icon: ImageVector get() = when (this) {
     PetElement.electric -> Icons.Filled.Bolt
     PetElement.water -> Icons.Filled.WaterDrop
     PetElement.earth -> Icons.Filled.Terrain
+    PetElement.blood -> Icons.Filled.Bloodtype
     PetElement.darkness -> Icons.Filled.DarkMode
     PetElement.light -> Icons.Filled.LightMode
 }
@@ -57,6 +60,7 @@ val PetElement.color get() = when (this) {
     PetElement.electric -> Color(0xFFFBC02D)
     PetElement.water -> Color(0xFF1565C0)
     PetElement.earth -> Color(0xFF6D4C41)
+    PetElement.blood -> Color(0xFFB71C1C)
     PetElement.darkness -> Color(0xFF4A148C)
     PetElement.light -> Color(0xFFF9A825)
 }

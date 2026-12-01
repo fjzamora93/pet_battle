@@ -60,8 +60,8 @@ import org.jetbrains.compose.resources.painterResource
 private val WideLayout = 720.dp
 
 /**
- * Habilidades de combate de [pet] (el "libro de habilidades"): cuadrícula de 6 x 6 (filas fuego,
- * aire, agua, tierra, oscuridad y luz; columnas: la 0, la básica del elemento, y las de alcance
+ * Habilidades de combate de [pet] (el "libro de habilidades"): cuadrícula de 8 x 6 (filas fuego,
+ * aire, electricidad, agua, tierra, sangre, oscuridad y luz; columnas: la 0, la básica del elemento, y las de alcance
  * 1 a 5). Encima, sus dos huecos: el **automático** (columnas 0 a 3: se lanza sola en el duelo)
  * y el **manual** (columnas 4 y 5: se lanza tocando la pantalla).
  *

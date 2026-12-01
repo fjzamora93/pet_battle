@@ -69,6 +69,38 @@ data class ChainLightningSkill(
     val lineSeconds: Double = 0.6,
 ) : SpecialSkillEntity
 
+// --- Sangre: robo de vida ------------------------------------------------------------------
+
+/**
+ * Amarre (sangre, defensiva): un halo de sangre alrededor del pájaro. Mientras está encendido,
+ * cada ataque del rival que le alcanza le hace todo su daño, pero devuelve [reflectFraction] de
+ * ese daño al que lo lanzó (sin robo de vida). Recibir ataques no lo apaga; tocar al rival sí:
+ * entonces le hace un golpe con el robo de vida normal y se apaga durante su recarga.
+ */
+data class BindAuraSkill(
+    val reflectFraction: Double = 0.5,
+) : SpecialSkillEntity
+
+/**
+ * Vampirismo (sangre, especial): como el Toque helado, [bolts] virotes de sangre giran siempre
+ * alrededor del pájaro y, al lanzarla, salen disparados hacia el punto tocado. El virote que
+ * golpea hace daño y aplica el robo de vida; además, mientras el rival siga a menos de
+ * [rangeFraction] lados del pájaro, el robo no se agota (sigue succionando): los segundos del
+ * robo solo empiezan a contar cuando sale de ese círculo.
+ */
+data class VampirismSkill(
+    val bolts: Int = 2,
+    val rangeFraction: Double = 1.0,
+) : SpecialSkillEntity
+
+/** Virotes que giran alrededor del pájaro (Toque helado y Vampirismo); null si no tiene. */
+val SpecialSkillEntity?.orbitingBolts: Int?
+    get() = when (this) {
+        is FrostTouchSkill -> bolts
+        is VampirismSkill -> bolts
+        else -> null
+    }
+
 // --- Oscuridad: roba confianza (la probabilidad de acertar) --------------------------------
 
 /**

@@ -14,7 +14,10 @@ import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.LifeStealEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.DrainAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
@@ -326,6 +329,108 @@ class DuelGameTest {
         assertTrue(game.opponent.hitChance < 1.0)
         game.update(5.0 / 60)
         assertEquals(start - 2 * points, game.opponent.confidence, 1e-9, "no se recupera")
+    }
+
+    @Test
+    fun darknessHitsSilenceTheRivalDelayingEverySkillInProgress() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.darkOrb), harmless(), Random(1))
+        val rival = game.opponent
+        rival.cooldown = 7.0
+        rival.manualCooldown = 0.0
+        game.shootRival(PetSkillsCatalog.darkOrb)
+        val s = DuelBalance.DARK_SILENCE_SECONDS
+        assertEquals(7.0 + s, rival.cooldown, 1e-3, "la automática espera 1 s más")
+        assertEquals(s, rival.manualCooldown, 1e-3, "la manual lista también tiene que esperar")
+        // No es permanente: la siguiente recarga es la normal.
+        rival.cooldown = 1e-6
+        game.update(1e-4)
+        assertEquals(rival.autoInterval!!, rival.cooldown, 1e-3)
+    }
+
+    @Test
+    fun darknessSilenceAlsoTurnsOffALitAuraForASecond() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.darkOrb), fighter(skill = PetSkillsCatalog.healing), Random(1))
+        game.opponent.paralyzedLeft = 100.0
+        assertEquals(0.0, game.opponent.auraCooldown)
+        game.shootRival(PetSkillsCatalog.darkOrb)
+        assertEquals(DuelBalance.DARK_SILENCE_SECONDS, game.opponent.auraCooldown, 1e-3, "apagado 1 s")
+        game.run(DuelBalance.DARK_SILENCE_SECONDS + 0.05)
+        assertEquals(0.0, game.opponent.auraCooldown, "al cabo de 1 s vuelve a estar encendido")
+    }
+
+    // --- Sangre -----------------------------------------------------------------------------
+
+    @Test
+    fun bloodStealsHalfTheHitOverFiveSecondsAndANewHitRestartsItWithoutStacking() {
+        val effect = PetSkillsCatalog.bloodLeech.effect as LifeStealEffect
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.bloodFang), harmless(), Random(1))
+        val (me, rival) = game.player to game.opponent
+        rival.paralyzedLeft = 1e9
+        me.paralyzedLeft = 1e9 // no dispara solo
+        me.health = 50.0
+        val hit = game.hitDamage(me.fighter)
+        game.shootRival(PetSkillsCatalog.bloodFang)
+        assertEquals(100.0 - hit, rival.health, 1e-3, "el golpe hace su daño al momento")
+        assertTrue(rival.isBleeding)
+        game.run(2.0)
+        // A los 2 s, otro golpe: reinicia el robo (5 s más) al mismo ritmo, sin sumarse.
+        val rate = hit * effect.fraction / effect.seconds
+        assertEquals(rate, rival.lifeStealPerSecond, 1e-9)
+        game.shootRival(PetSkillsCatalog.bloodFang)
+        assertEquals(rate, rival.lifeStealPerSecond, 1e-9, "no se acumula")
+        assertEquals(effect.seconds, rival.lifeStealLeft, 1e-3)
+        game.run(effect.seconds + 0.5)
+        assertTrue(!rival.isBleeding)
+        // En total: 2 golpes, 2 s del primer robo y el segundo entero.
+        val stolen = rate * (2.0 + effect.seconds)
+        assertEquals(100.0 - 2 * hit - stolen, rival.health, 0.05)
+        assertEquals(50.0 + stolen, me.health, 0.05, "la vida robada pasa a quien golpea")
+    }
+
+    @Test
+    fun bindReturnsHalfOfEachHitToTheAttackerAndOnlyGoesOutWhenItTouchesTheRival() {
+        val rules = PetSkillsCatalog.bind.special as BindAuraSkill
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.bind), fighter(skill = PetSkillsCatalog.waterShot), Random(1))
+        val (me, rival) = game.player to game.opponent
+        me.paralyzedLeft = 1e9
+        rival.paralyzedLeft = 1e9
+        val hit = game.hitDamage(rival.fighter)
+        repeat(2) {
+            game.shots += DuelShot(DuelSide.Opponent, PetSkillsCatalog.waterShot, me.x, me.y, 1.0, 0.0)
+            game.update(1e-4)
+        }
+        assertEquals(100.0 - 2 * hit, me.health, 1e-6, "recibe todo el daño")
+        assertEquals(100.0 - 2 * hit * rules.reflectFraction, rival.health, 1e-6, "le devuelve la mitad")
+        assertEquals(0.0, me.auraCooldown, "recibir ataques no lo apaga")
+        assertTrue(!rival.isBleeding, "lo devuelto no roba vida")
+        // Al tocar al rival: golpe con robo de vida y se apaga.
+        rival.x = me.x
+        rival.y = me.y
+        game.update(1e-4)
+        assertTrue(me.auraCooldown > 0.0)
+        assertTrue(rival.isBleeding)
+    }
+
+    @Test
+    fun vampirismKeepsDrainingWhileTheRivalIsInsideItsCircleAndCountsOnlyAfterItLeaves() {
+        val rules = PetSkillsCatalog.vampirism.special as VampirismSkill
+        val game = DuelGame(fighter(manual = PetSkillsCatalog.vampirism), harmless(), Random(1))
+        val (me, rival) = game.player to game.opponent
+        me.paralyzedLeft = 1e9
+        rival.paralyzedLeft = 1e9
+        assertEquals(rules.bolts, game.iceBolts.size, "empieza con sus virotes girando")
+        // El rival, dentro del círculo: los virotes le tocan y le roban vida sin que se agote.
+        rival.x = me.x + game.birdSize * rules.rangeFraction * 0.9
+        rival.y = me.y
+        game.run(10.0)
+        assertTrue(rival.isBleeding, "dentro del círculo sigue succionando")
+        assertTrue(game.inVampirismRange(rival))
+        // Fuera del círculo: ahora sí cuentan los 5 s.
+        rival.x = me.x + game.birdSize * 4
+        game.run(4.5)
+        assertTrue(rival.isBleeding)
+        game.run(1.0)
+        assertTrue(!rival.isBleeding)
     }
 
     @Test

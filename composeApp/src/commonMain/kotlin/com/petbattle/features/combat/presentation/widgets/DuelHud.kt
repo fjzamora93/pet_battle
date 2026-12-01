@@ -76,7 +76,8 @@ fun FighterCard(
     frame // se vuelve a pintar en cada fotograma
     val fighter = flyer.fighter
     WoodPanel(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Todo el ancho de la ficha, con un margen mínimo a los lados.
+        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BirdFrame(fighter.species, 32.dp, sheet = if (referenceModel) BirdSheet.sheet else fighter.species.sheet)
                 Spacer(Modifier.width(4.dp))
@@ -121,7 +122,7 @@ private fun SectionTitle(text: String) {
 /** Icono y nombre de una habilidad, en pequeño. */
 @Composable
 private fun SkillLine(skill: PetSkillEntity) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(18.dp)) }
         Spacer(Modifier.width(4.dp))
         Text(skill.name, style = GameUi.text(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -131,7 +132,7 @@ private fun SkillLine(skill: PetSkillEntity) {
 /** Una línea de stat: icono, nombre y valor. */
 @Composable
 private fun StatLine(icon: GameIcon, label: String, value: String, color: Color = Color.White) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         GameIconImage(icon, 16.dp)
         Spacer(Modifier.width(4.dp))
         Text(label, style = GameUi.text(11.sp, Color(0xDDFFFFFF)), modifier = Modifier.weight(1f))

@@ -7,7 +7,7 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-11-30.
+Última actualización: 2026-12-01.
 
 Fuentes en el código:
 - Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
@@ -99,11 +99,14 @@ como entró; no se guarda nada de eso en la partida.
   de velocidad de **vuelo** para quien golpea (tope +80 %); **electricidad**, el daño, parálisis
   de 0,2 s y +5 % de velocidad de **ataque** para quien golpea (tope +80 %); **fuego**, sin
   daño instantáneo:
-  **1,2 × el daño** repartido en 3 s, y las quemaduras **se suman**; **oscuridad**, el daño y
-  −5 de confianza, sin límite; **luz**, el daño, y sus proyectiles rompen un ataque enemigo y siguen (al
+  **1,2 × el daño** repartido en 3 s, y las quemaduras **se suman**; **sangre**, el daño y
+  **robo de vida**: la mitad del daño pasa del enemigo a quien golpea a lo largo de 5 s (no se
+  acumula: cada golpe lo reinicia con el daño del último); **oscuridad**, el daño,
+  −5 de confianza, sin límite, y un **silencio** de 1 s (suma 1 s a la recarga en curso de todas
+  sus habilidades; un halo encendido se apaga ese segundo); **luz**, el daño, y sus proyectiles rompen un ataque enemigo y siguen (al
   segundo se rompen ellos). Detalle en [habilidades.md](habilidades.md).
 - **Qué hace cada habilidad** (halos de la columna 3, golpe en área de la columna 4, especiales,
-  oscuridad y luz), con su daño, recarga, tamaño y efecto: en
+  sangre, oscuridad y luz), con su daño, recarga, tamaño y efecto: en
   [habilidades.md](habilidades.md), sección "Qué hace cada habilidad en el duelo".
 - **Final:** el primero que se queda **sin vida pierde**. Si caen los dos a la vez, gana el
   que menos por debajo de cero ha quedado (con empate, tu mascota). Se anuncia el ganador y se
@@ -247,13 +250,14 @@ su especie y se les desequipa la habilidad si ya no es de su elemento.
 | Aire | Ráfaga | Golpe normal y empuja 30 px hacia atrás por su camino. En el duelo, además, cada golpe de aire da velocidad de vuelo a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Electricidad | Rayo | Golpe normal (en defensa). En el duelo paraliza 0,2 s y cada golpe da velocidad de ataque a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Tierra | Roca | Golpe normal, sin efectos. En el duelo, cada golpe de tierra da resistencia a quien lo da (ver [habilidades.md](habilidades.md)). |
-| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** durante el resto del combate (se acumula). En defensa, golpe normal. |
+| Sangre | Sangría | Golpe normal y **robo de vida**: la mitad del daño pasa del enemigo a quien golpea a lo largo de 5 s (no se acumula: cada golpe lo reinicia). No la lleva de serie ninguna especie. En defensa, golpe normal. |
+| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** durante el resto del combate (se acumula). En el duelo, además, lo **silencia 1 s** (ver [habilidades.md](habilidades.md)). En defensa, golpe normal. |
 | Luz | Resplandor | Golpe normal. En el duelo sus proyectiles rompen ataques enemigos (ver [habilidades.md](habilidades.md)). |
 
 Las tablas de habilidades por tipo y por especie+tipo existen pero están vacías.
 
 ### Habilidades equipables
-Cada mascota tiene **2 huecos** para las 41 habilidades de combate de la cuadrícula (7
+Cada mascota tiene **2 huecos** para las 47 habilidades de combate de la cuadrícula (8
 elementos × 6 columnas, con la columna 1 de la electricidad vacía: la básica y los 5 alcances; catálogo y diseño en
 [habilidades.md](habilidades.md)), que se equipan desde el botón de las dos espadas del modo
 cuidado (doble toque o el botón Equipar):
@@ -269,7 +273,7 @@ cuidado (doble toque o el botón Equipar):
   una por hueco se quedan con la primera de cada uno.
 - **En defensa** ataca con las dos por turnos (sin ninguna, con la básica).
 - **Provisional:** la lógica propia de cada habilidad está pendiente, salvo la de las
-  **especiales** (columna 5) y las de **oscuridad y luz** en el **duelo**. En el duelo, las
+  **especiales** (columna 5) y las de **sangre, oscuridad y luz** en el **duelo**. En el duelo, las
   demás de la columna 3 son un halo y las de la 4 un golpe en área, con el efecto básico de su
   elemento (sección 0). En defensa todas se comportan como un disparo con su partícula y el
   efecto básico de su elemento.

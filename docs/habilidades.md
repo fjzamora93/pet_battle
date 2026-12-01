@@ -1,8 +1,8 @@
 # Habilidades de combate
 
-Última actualización: 2026-11-30.
+Última actualización: 2026-12-01.
 
-Catálogo de las 41 habilidades de combate (34 más las 7 básicas de la columna 0). Cada mascota
+Catálogo de las 47 habilidades de combate (39 más las 8 básicas de la columna 0). Cada mascota
 equipa **dos**: una automática y una al tocar.
 
 **Cómo leer este documento:**
@@ -13,7 +13,7 @@ equipa **dos**: una automática y una al tocar.
   propia.
 
 **Estado:** todas funcionan en el duelo. Las columnas 0, 1 y 2 (disparos de alcance normal,
-corto y largo), las de oscuridad y luz y las especiales (columna 5) están hechas como se
+corto y largo), las de sangre, oscuridad y luz y las especiales (columna 5) están hechas como se
 diseñaron, igual que las de agua y tierra de las columnas 3 y 4. A las de las columnas 3 y 4 de
 fuego y aire les falta su lógica propia: hacen lo de su columna (halo o golpe en área) con el efecto de su
 elemento, y lo que falta está marcado como *pendiente*. A Enraizar le falta sujetar al enemigo.
@@ -21,17 +21,17 @@ elemento, y lo que falta está marcado como *pendiente*. A Enraizar le falta suj
 ## La cuadrícula
 
 Se abre con el **libro** del bioma (abajo a la derecha, encima del menú de juego) y se aplica a la
-mascota seleccionada; en el reloj, con el libro del final de la fila de acciones. Es una cuadrícula de **7 filas × 6 columnas**
+mascota seleccionada; en el reloj, con el libro del final de la fila de acciones. Es una cuadrícula de **8 filas × 6 columnas**
 (se desplaza si no cabe en alto):
 
-- **Filas: elemento** — fuego, aire, electricidad, agua, tierra, oscuridad y luz. La electricidad
+- **Filas: elemento** — fuego, aire, electricidad, agua, tierra, sangre, oscuridad y luz. La electricidad
   no tiene habilidad en la columna 1 (corto alcance): esa casilla sale vacía.
 - **Columnas:** la 0, la **básica** de su elemento; del 1 al 4, el alcance; y la 5, las
   especiales.
 
 | Columna | Nombre | Para qué está pensada |
 |---|---|---|
-| 0 | Básica | La de su elemento, con la que nace (Llamarada, Ráfaga, Marea, Roca, Sombra, Resplandor; lleva el icono del elemento). Con los huecos vacíos ataca con ella. |
+| 0 | Básica | La de su elemento, con la que nace (Llamarada, Ráfaga, Marea, Roca, Sangría, Sombra, Resplandor; lleva el icono del elemento). Con los huecos vacíos ataca con ella. |
 | 1 | Corto alcance | Disparo que se apaga a poca distancia del pájaro (3 lados). |
 | 2 | Largo alcance | Disparo que cruza la pantalla hasta chocar con el borde. |
 | 3 | Defensiva | Un halo que rodea al propio pájaro y golpea a quien lo toca. |
@@ -129,7 +129,8 @@ cosa.
 | Fuego | Sin daño al momento: una quemadura de **1,2 × el daño** repartida en **3 s**. **Se acumulan**: cada golpe añade una quemadura que quema a la vez que las que ya tenía. | `PetSkillsCatalog.fireBurn` |
 | Aire | El daño, un **empujón** de **90** unidades en la dirección del golpe (en un golpe en área, hacia fuera del círculo) y, para quien golpea, **+5 % de velocidad de vuelo** durante el resto del combate, hasta **+80 %** (16 golpes). | `airGust`, `KNOCKBACK_SCALE`, `AIR_FLIGHT_PER_HIT`, `AIR_FLIGHT_MAX` |
 | Electricidad | El daño, **parálisis de 0,2 s** (no se mueve ni ataca) y, para quien golpea, **+5 % de velocidad de ataque** durante el resto del combate, hasta **+80 %**: ataca y recarga antes. | `electricBolt` (`ParalyzeEffect`), `ELECTRIC_ATTACK_PER_HIT`, `ELECTRIC_ATTACK_MAX` |
-| Oscuridad | El daño y **−5 de confianza** durante el resto del combate, sin límite: se acumula hasta dejarla en 0 (la confianza decide la puntería: a 0, el máximo desvío). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade` |
+| Sangre | El daño y **robo de vida**: le quita **la mitad del daño del golpe** a lo largo de **5 s** (sin contar su resistencia, que se aplica al ir quitándola), y esa vida pasa a quien golpea (sin pasar de la que tenía al empezar el duelo). **No se acumula**: cada golpe nuevo **reinicia** el robo (otros 5 s) con el daño de ese último golpe. Mientras dura, se le ven **gotitas de sangre** encima. | `PetSkillsCatalog.bloodLeech` (`LifeStealEffect`) |
+| Oscuridad | El daño y **−5 de confianza** durante el resto del combate, sin límite: se acumula hasta dejarla en 0 (la confianza decide la puntería: a 0, el máximo desvío). Además, **silencio**: suma **1 s** a la recarga en curso de **todas** sus habilidades (la automática, la manual aunque ya estuviera lista, el **halo** —si estaba encendido, se apaga 1 s y luego vuelve— y los virotes del Toque helado o del Vampirismo que falten). No es permanente: solo retrasa lo que ya se estaba recargando (una habilidad que se dispara cada 1 s espera 1 s más; a una de 10 s a la que le faltaban 7 s le faltan 8 s). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade`, `DARK_SILENCE_SECONDS` |
 | Luz | El daño. Además, sus **proyectiles rompen** lo del rival con lo que chocan (a **0,3 lados** + el tamaño de lo que tocan): proyectiles, orbes del relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro, **meteoritos** mientras caen (donde se ven) y **halos** encendidos (el halo se apaga y empieza su recarga). Rompen el primero y siguen; al romper el **segundo** se rompen también ellos. Lo único que no rompen son los **golpes en área** (columna 4), ni los relámpagos entre nodos del relámpago en cadena. | `LIGHT_BREAK_RADIUS_FRACTION`, `LIGHT_BREAKS` |
 
 ## Catálogo
@@ -292,30 +293,78 @@ Efecto del elemento: el daño y **resistencia** para quien golpea.
 | Radio del golpe | 0,6 lados | `METEOR_BLAST_FRACTION` |
 | Daño | 1 golpe | `METEOR_DAMAGE_FACTOR` |
 
-### Oscuridad
+### Sangre
 
-Efecto del elemento: −5 de confianza durante el resto del combate, sin límite. La lleva el **cuervo**.
+Efecto del elemento: robo de vida (la mitad del daño, en 5 s; un golpe nuevo lo reinicia, no se
+suma). No la lleva de serie ninguna especie.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
-| 0 | **Sombra** | 2 s | Disparo: 1 golpe y −5 de confianza | Hecho. |
-| 1 | **Orbe oscuro** | 1 s | Disparo de corto alcance: 1 golpe y −5 de confianza | Hecho. |
-| 2 | **Pesadilla** | 1,5 s | Disparo de largo alcance (un murciélago): 1 golpe y −5 de confianza | Hecho. |
+| 0 | **Sangría** | 2 s | Disparo: 1 golpe y robo de vida | Hecho: la básica de la sangre. |
+| 1 | **Colmillo** | 1 s | Disparo de corto alcance: 1 golpe y robo de vida | Hecho. |
+| 2 | **Dardo de sangre** | 1,5 s | Disparo de largo alcance: 1 golpe y robo de vida | Hecho. |
+| 3 | **Amarre** | 5 s | Halo que devuelve la mitad del daño (ficha abajo) | Hecho. |
+| 4 | **Hemorragia** | 5 s | Golpe en área donde se toca: 1,5 golpes y robo de vida | Hecho. |
+| 5 | **Vampirismo** | 10 s | Pasiva: virotes de sangre y círculo de succión (ficha abajo) | Hecho. |
+
+#### Amarre
+
+- Es un **halo** (columna 3). Mientras está encendido, **cada ataque del rival que alcanza al
+  pájaro** le hace todo su daño, pero le **devuelve el 50 %** de ese daño al que lo lanzó (con su
+  resistencia; sin robo de vida). En la quemadura del fuego, el 50 % de toda la quemadura, al
+  momento.
+- **Recibir ataques no lo apaga.** Lo apagan **tocar al rival** (entonces le hace **1 golpe** con
+  el robo de vida normal y se apaga durante su recarga, 5 s / v), los proyectiles de luz (como a
+  todos los halos) y el silencio de la oscuridad (1 s).
+
+#### Vampirismo
+
+**Habilidad pasiva**, como el Toque helado:
+- **Siempre** tiene **2 virotes de sangre** girando a su alrededor. El que **toca al rival** le
+  hace **1 golpe** con el robo de vida y se gasta; **al lanzarla**, los que giran salen
+  **disparados** hacia el punto tocado. Cada virote que falta vuelve al cabo de la recarga (10 s / v).
+- **Círculo de succión** (un trazo fino rojo alrededor del pájaro, a **1 lado** del centro; algo
+  más ancho que la órbita de los virotes, a 0,8): si el robo de vida de un virote está activo,
+  **mientras el rival siga dentro del círculo el robo no se agota** (sigue succionando al mismo
+  ritmo) y los **5 s** solo empiezan a contar cuando sale. Si vuelve a entrar antes de que acabe,
+  se para otra vez. Un golpe de sangre normal mientras dura reinicia el robo, pero no le quita
+  esto. Mientras succiona, el círculo se marca más.
+
+| Habilidad | Métrica | Valor | Constante |
+|---|---|---|---|
+| **Todas** | Robo de vida | 50 % del daño del golpe en 5 s | `LifeStealEffect` (`bloodLeech`) |
+| **Amarre** | Radio del halo | 0,6 lados + el radio de golpe del rival | `AURA_RADIUS_FRACTION` |
+| | Daño devuelto | 50 % | `BindAuraSkill.reflectFraction` |
+| | Daño al tocar | 1 golpe | `AURA_DAMAGE_FACTOR` |
+| **Vampirismo** | Virotes | 2 | `VampirismSkill.bolts` |
+| | Órbita | 0,8 lados del centro, 3 rad/s | `ICE_BOLT_ORBIT_FRACTION`, `ICE_BOLT_ANGULAR_SPEED` |
+| | Círculo de succión | 1 lado del centro | `VampirismSkill.rangeFraction` |
+| | Vuelta de un virote | La recarga: 10 s / v | `SKILL_COOLDOWN_SECONDS[5]` |
+
+### Oscuridad
+
+Efecto del elemento: −5 de confianza durante el resto del combate, sin límite, y silencio de 1 s (+1 s a la recarga en curso de todas sus habilidades). Lo aplican todas, también Drenar y Espectro. La lleva el **cuervo**.
+
+| Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
+|---|---|---|---|---|
+| 0 | **Sombra** | 2 s | Disparo: 1 golpe, −5 de confianza y silencio 1 s | Hecho. |
+| 1 | **Orbe oscuro** | 1 s | Disparo de corto alcance: 1 golpe, −5 de confianza y silencio 1 s | Hecho. |
+| 2 | **Pesadilla** | 1,5 s | Disparo de largo alcance (un murciélago): 1 golpe, −5 de confianza y silencio 1 s | Hecho. |
 | 3 | **Drenar** | 5 s | Halo que roba confianza (ficha abajo) | Hecho. |
-| 4 | **Tinieblas** | 5 s | Golpe en área donde se toca: 1,5 golpes y −5 de confianza | Hecho. |
+| 4 | **Tinieblas** | 5 s | Golpe en área donde se toca: 1,5 golpes, −5 de confianza y silencio 1 s | Hecho. |
 | 5 | **Espectro** | 10 s | Copias negras que rebotan y roban confianza (ficha abajo) | Hecho. |
 
 #### Drenar
 
 - Es un **halo** (columna 3). Al tocarlo el rival: **1 golpe** y le **roba 5 de confianza**, que
-  pasan tal cual al pájaro. Después se apaga durante su recarga (5 s / v).
+  pasan tal cual al pájaro, y lo **silencia 1 s**. Después se apaga durante su recarga (5 s / v).
 
 #### Espectro
 
 - **Al lanzarlo** crea una copia negra del pájaro que sale hacia el punto tocado y rebota por los
   bordes a su misma velocidad de vuelo. **Sin límite de copias**: cada lanzamiento añade una.
 - **Cada copia dura hasta que toca al rival** (a **0,45 lados**): **1 golpe**, le roba 5 de
-  confianza como Drenar y desaparece.
+  confianza y lo silencia 1 s como Drenar, y desaparece.
 
 | Habilidad | Métrica | Valor | Constante |
 |---|---|---|---|
@@ -326,6 +375,7 @@ Efecto del elemento: −5 de confianza durante el resto del combate, sin límite
 | | Distancia de golpe | 0,45 lados | `CLONE_HIT_FRACTION` |
 | | Daño | 1 golpe | `CLONE_DAMAGE_FACTOR` |
 | | Confianza robada | 5 puntos | `DarkCloneSkill.confidenceSteal` |
+| **Drenar y Espectro** | Silencio | +1 s a las recargas en curso | `DARK_SILENCE_SECONDS` |
 
 ### Luz
 
@@ -384,7 +434,7 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
 
 ## Implementación
 
-- **Datos:** `PetSkillsCatalog.combatGrid` (las 30, con su elemento y su `SkillRange`; las que
+- **Datos:** `PetSkillsCatalog.combatGrid` (las 47, con su elemento y su `SkillRange`; las que
   tienen lógica propia en el duelo llevan además su `SpecialSkillEntity`, con sus tiempos y
   ritmos) y
   `PetProgressionEntity.equippedSkillIds` (las equipadas, en orden de hueco, guardadas en la
@@ -395,7 +445,8 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   y `manualSkillFor`; en defensa, `PetSkillsCatalog.attacksFor`.
 - **Assets:** `skill_<id>.png` (partícula: fila 0 proyectil, fila 1 impacto) y
   `skill_icon_<id>.png` (icono de la cuadrícula), generados con
-  `python3 tools/skill_sprites/generate_skills.py`, que también dibuja `ui_skills.png` (las espadas)
+  `python3 tools/skill_sprites/generate_skills.py` (con un elemento como argumento, p. ej.
+  `blood`, solo regenera lo de ese elemento), que también dibuja `ui_skills.png` (las espadas)
   y las hojas básicas de cada elemento, `skill_<elemento>.png` (con una fila 2 más: la capa de
   estado que se pinta sobre el enemigo quemado, ralentizado, etc.). Solo necesita Pillow (y numpy
   para la bola de fuego).
@@ -431,6 +482,11 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   | Toque helado | Virote de hielo con punta facetada y plumas de escarcha | Se forma un bloque de hielo hexagonal alrededor del punto |
   | Lluvia de meteoros | Roca con cráteres y larga cola de fuego | Fogonazo, cráter, onda expansiva y rocas despedidas |
 
+  | Colmillo | Colmillo curvo de sangre con estela | Salpicadura de gotas |
+  | Dardo de sangre | Dardo largo y fino que gotea | Salpicadura de gotas |
+  | Amarre | Halo de espinas de sangre que gira | El aro se cierra de golpe y salpica |
+  | Hemorragia | Charco de sangre arremolinado | Salpicadura que se extiende |
+  | Vampirismo | Virote de sangre con punta afilada | Gotas absorbidas hacia el centro |
   | Orbe oscuro | Esfera negra con remolino violeta y dos motas en órbita | Salpicadura de tinta oscura |
   | Pesadilla | Murciélago visto desde arriba batiendo las alas | Se deshace en humo y salen murcielaguitos |
   | Drenar | Halo de niebla oscura con tentáculos hacia dentro | Motas claras absorbidas hacia el centro |
@@ -442,13 +498,18 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   | Juicio | Sello: doble círculo con estrella de seis puntas | Columna de luz y anillos |
   | Prisma | Escudo hexagonal de cristal con caras de colores | Esquirlas de colores |
 
+  Las de sangre son sencillas (gotas y salpicaduras). Hoja de elemento `skill_blood.png` (gota
+  que vuela; salpicadura; capa: gotitas de sangre, mientras le roban vida) e icono
+  `ui_element_blood.png` (el de Sangría y el del elemento).
+
   Hojas de elemento nuevas: `skill_darkness.png` (orbe de sombra; implosión; capa: jirones de
   sombra que suben) y `skill_light.png` (orbe radiante; fogonazo de rayos; capa: aureola y
   estrellitas que giran).
 
   En el duelo, las especiales usan la fila 0 de su hoja para lo que dejan en la arena (las
   llamas, los virotes, los meteoritos al caer, el orbe, el halo, la zona, el prisma), y los
-  relámpagos entre nodos se dibujan con código (`DuelRenderer`), en el mismo violeta. La copia
+  relámpagos entre nodos se dibujan con código (`DuelRenderer`), en el mismo violeta, igual que
+  el círculo de succión del Vampirismo (trazo fino rojo). La copia
   del Espectro es la hoja del propio pájaro teñida de negro. Los halos, zonas y prisma
   dejan el centro libre (van alrededor del pájaro o sobre la zona); en defensa, donde aún no
   tienen su lógica, esa misma fila vuela como proyectil.
@@ -463,12 +524,12 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
 - **Duelo (combate 1 contra 1):** la lógica está en `DuelGame` y `DuelSpecials.kt`; los
   valores, en `DuelBalance` y `SpecialSkillEntity.kt`. Lo que hace cada habilidad está en el
   catálogo de arriba.
-- **Halos (columna 3):** la fila 0 de las seis (Antorcha, Enfriar, Céfiro, Piel de piedra,
-  Drenar, Aura sagrada) es un anillo con el centro libre. En el duelo se pinta en dos pasadas:
+- **Halos (columna 3):** la fila 0 de las siete (Antorcha, Enfriar, Céfiro, Piel de piedra,
+  Amarre, Drenar, Aura sagrada) es un anillo con el centro libre. En el duelo se pinta en dos pasadas:
   la mitad de arriba por debajo del pájaro y la de abajo por encima, para que lo rodee.
 - **Defensa:** todas, también las especiales, solo cambian la partícula y aplican el efecto
-  básico de su elemento (oscuridad y luz son allí un golpe normal: los enemigos no tienen
-  confianza ni disparan).
+  básico de su elemento (sangre, oscuridad y luz son allí un golpe normal: las mascotas de
+  defensa no tienen vida que recuperar y los enemigos no tienen confianza ni disparan).
 - **Pendiente:** lo marcado como *pendiente* en el catálogo (columnas 3 y 4 de fuego y aire, y
   que Enraizar sujete) y el de las especiales en defensa (ver
   [reglas-pendientes.md](reglas-pendientes.md)).

@@ -5,7 +5,7 @@ Ideas y sistemas **aún no implementados**. A diferencia de
 que describen lo que hace el código, aquí se apunta lo planeado. Cuando algo se implemente,
 se pasa al documento que corresponda y se quita de aquí.
 
-Última actualización: 2026-11-30.
+Última actualización: 2026-12-01.
 
 ---
 
@@ -89,6 +89,8 @@ Las **especiales** (columna 5: purgatorio, relámpago en cadena, toque helado y 
 meteoros) ya funcionan en el **duelo**, pero en **defensa** todavía se comportan como las demás
 (partícula propia y efecto básico del elemento): falta decidir cómo se traducen a un mapa con
 mascotas quietas (no hay "velocidad del pájaro" ni rebotes en la pantalla). Lo mismo con
-**oscuridad y luz**: en defensa los enemigos no tienen confianza ni atacan, así que sus efectos
-son un golpe normal; falta decidir qué les hacen allí. Y los **tipos** luz y oscuridad siguen sin
+**sangre, oscuridad y luz**: en defensa las mascotas no tienen vida que recuperar y los enemigos
+no tienen confianza ni atacan, así que sus efectos son un golpe normal; falta decidir qué les
+hacen allí. Tampoco hay ninguna especie de **sangre**: de momento solo se equipan sus
+habilidades (con la restricción de elemento desactivada). Y los **tipos** luz y oscuridad siguen sin
 habilidades propias (las tablas por tipo están vacías).

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.petbattle.core.ui.drawSpriteFrame
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.shared_features.pet_skills.domain.PetElement
+import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
@@ -227,9 +228,14 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
     if (f.isSlowed) overlay(PetElement.water, 0.15)
     if (f.isBurning) overlay(PetElement.fire, 0.1)
     if (f.isDarkened) overlay(PetElement.darkness, 0.1)
+    // Le están robando vida: gotitas de sangre.
+    if (f.isBleeding) overlay(PetElement.blood, 0.1)
 }
 
 private val ShockTint = Color(0x99E2C8FF)
+
+/** Círculo del Vampirismo. */
+private val VampirismRing = Color(0xFFD32F2F)
 
 /** Barras de vida bajo cada pájaro: fondo, la tuya y la del rival. */
 private val HealthBack = Color(0xCC1A120C)
@@ -245,7 +251,7 @@ private val ChainCore = Color(0xFFF4EBFF)
 /**
  * Lo que dejan en la arena las habilidades especiales, con la hoja de partícula de su dueño
  * (fila 0): meteoritos cayendo sobre su sombra, llamas del purgatorio, rayos y orbes del
- * relámpago en cadena y virotes del toque helado.
+ * relámpago en cadena, virotes del toque helado y del vampirismo (con su círculo).
  */
 private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: Float) {
     fun sprite(skill: PetSkillEntity, center: Offset, size: Float, age: Double, step: Double, degrees: Float = 0f, alpha: Float = 1f) {
@@ -288,6 +294,18 @@ private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: 
     for (c in game.chainBolts) {
         val center = Offset(c.x.toFloat() * scale, c.y.toFloat() * scale)
         sprite(c.skill, center, ParticleSheet.SIZE * scale, c.age, 0.07, degrees = (c.angle * 180 / PI).toFloat())
+    }
+
+    // Vampirismo: el círculo dentro del cual el robo de vida no se agota (trazo fino rojo, más
+    // marcado mientras el rival está dentro y le está robando).
+    for (f in game.flyers) {
+        val rules = f.fighter.skills.firstNotNullOfOrNull { it.special as? VampirismSkill } ?: continue
+        val rival = game.other(f)
+        val sucking = rival.isBleeding && rival.lifeStealAnchored && game.inVampirismRange(rival)
+        val r = (game.birdSize * rules.rangeFraction).toFloat() * scale
+        val center = Offset(f.x.toFloat() * scale, f.y.toFloat() * scale + birdBob(game, f) * scale)
+        if (sucking) drawCircle(VampirismRing.copy(alpha = 0.12f), r, center)
+        drawCircle(VampirismRing.copy(alpha = if (sucking) 0.95f else 0.55f), r, center, style = Stroke(1.5f * scale))
     }
 
     for (b in game.iceBolts) {

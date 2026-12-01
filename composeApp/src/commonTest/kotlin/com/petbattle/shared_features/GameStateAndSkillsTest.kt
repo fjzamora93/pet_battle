@@ -132,7 +132,7 @@ class GameStateAndSkillsTest {
         assertEquals(null, PetSkillsCatalog.skillAt(electric, SkillRange.short))
         // Cada especial es distinta.
         assertEquals(grid.size, grid.map { it.last().special!!::class }.toSet().size)
-        assertEquals(41, PetSkillsCatalog.combatSkills.map { it.id }.toSet().size)
+        assertEquals(47, PetSkillsCatalog.combatSkills.map { it.id }.toSet().size)
         // Todo elemento tiene su ataque básico.
         assertTrue(PetElement.entries.all { PetSkillsCatalog.byElement[it]?.isNotEmpty() == true })
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Animaciones de las hojas de partícula: las 30 habilidades y las 6 básicas de elemento.
+"""Animaciones de las hojas de partícula: las 35 habilidades y las 8 básicas de elemento.
 
 Cada hoja tiene COLUMNS frames de FRAME px por fila (LARGE_FRAME px las que se dibujan grandes
 en el duelo, ver frame_for; el juego deduce el lado del frame del ancho de la hoja):
@@ -1587,6 +1587,147 @@ def prism_hit(L, t, rnd):
     L.over.poly(star(0, 0, 0.3 * (1 - t) + 0.05, 0.06, 4, 0.4), (255, 255, 255), 1 - t * 0.5)
 
 
+
+# =============================================================================================
+# SANGRE (robo de vida). Partículas sencillas: gotas, salpicaduras y un halo de espinas.
+# =============================================================================================
+
+BLOOD = [(80, 0, 12), (150, 10, 25), (210, 35, 45), (255, 140, 140)]
+
+
+def drop_pts(cx, cy, r, ang=0.0, n=20):
+    """Gota con la punta hacia [ang] (radianes)."""
+    pts = []
+    for i in range(n):
+        a = TAU * i / n
+        # La punta: estira el lado que mira a [ang].
+        k = 1 + 1.1 * max(0.0, math.cos(a)) ** 6
+        pts.append((r * k * math.cos(a), r * math.sin(a) * (1 - 0.25 * max(0.0, math.cos(a)))))
+    return move(rot_pts(pts, ang), cx, cy)
+
+
+def blood_proj(L, t, rnd):
+    """Básica (Sangría): una gota de sangre que vuela, con gotitas detrás."""
+    L.under.glow(0.1, 0, 0.55, BLOOD[2], 0.45)
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.body.circle(-0.35 - 0.5 * u, (0.15 if k % 2 else -0.12) * (1 - u), 0.09 * (1 - u) + 0.03, BLOOD[1])
+    L.body.poly(drop_pts(0.15, 0, 0.3, 0.0), BLOOD[1])
+    L.over.circle(0.12, -0.1, 0.08, BLOOD[3], 0.8)
+
+
+def blood_hit(L, t, rnd):
+    """Básica (Sangría): salpicadura de gotas que salen en todas direcciones y caen."""
+    L.under.glow(0, 0, 0.6, BLOOD[2], 0.5 * (1 - t))
+    L.body.circle(0, 0, 0.28 * (1 - t) + 0.05, BLOOD[1], 1 - t * 0.6)
+    for k in range(8):
+        a = TAU * k / 8 + 0.3
+        d = 0.15 + 0.6 * ease_out(t)
+        L.body.poly(drop_pts(d * math.cos(a), d * math.sin(a) + 0.35 * t * t, 0.08 * (1 - t) + 0.03, a), BLOOD[1 + k % 2])
+
+
+def blood_status(L, t, rnd):
+    """Capa de sangre (le están robando vida): gotitas que caen alrededor del pájaro."""
+    for k, x in enumerate((-0.4, -0.1, 0.2, 0.45)):
+        u = (t + k / 4) % 1
+        y = -0.3 + 0.8 * u
+        L.body.poly(drop_pts(x, y, 0.1, -math.pi / 2), BLOOD[1 + k % 2], bump(u))
+        L.over.circle(x - 0.03, y - 0.03, 0.025, BLOOD[3], bump(u))
+
+
+def fang_proj(L, t, rnd):
+    """Colmillo: un colmillo curvo de sangre con estela."""
+    L.under.glow(0, 0, 0.6, BLOOD[2], 0.45)
+    for k in range(2):
+        u = (t + k / 2) % 1
+        L.under.circle(-0.5 - 0.35 * u, 0.08 * (k - 0.5), 0.1 * (1 - u) + 0.03, BLOOD[2], 0.6 * (1 - u))
+    outer = [(-0.35 + 0.95 * u, -0.25 + 0.3 * math.sin(math.pi * u * 0.9)) for u in [i / 12 for i in range(13)]]
+    inner = [(-0.35 + 0.75 * u, -0.05 + 0.12 * math.sin(math.pi * u)) for u in [i / 12 for i in range(13)]]
+    L.body.poly(outer + inner[::-1], BLOOD[1])
+    L.over.line(outer[2:9], BLOOD[3], 0.04)
+
+
+def dart_proj(L, t, rnd):
+    """Dardo de sangre: dardo largo y fino con una estela que gotea."""
+    L.under.line([(-0.9, 0), (0.6, 0)], BLOOD[2], 0.2, 0.4, blur=0.08)
+    L.body.line([(-0.7, 0), (0.45, 0)], BLOOD[1], 0.07)
+    L.body.poly([(0.35, -0.12), (0.92, 0), (0.35, 0.12)], BLOOD[2])
+    for side in (-1, 1):
+        L.body.poly([(-0.75, 0), (-0.55, side * 0.03), (-0.68, side * 0.2)], BLOOD[0])
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.body.poly(drop_pts(-0.3 - 0.5 * u, 0.08 + 0.3 * u, 0.04, math.pi / 2), BLOOD[1], 1 - u)
+
+
+def bind_proj(L, t, rnd):
+    """Amarre: halo de espinas de sangre (va alrededor del pájaro; el centro queda libre)."""
+    r = 0.8
+    L.under.line(ellipse_pts(0, 0, r, r, n=48) + [(r, 0)], BLOOD[2], 0.12, 0.35, blur=0.05)
+    L.body.line(ellipse_pts(0, 0, r, r, n=48) + [(r, 0)], BLOOD[1], 0.06)
+    for k in range(12):
+        a = TAU * k / 12 + TAU * t / 12
+        base = [((r - 0.03) * math.cos(a - 0.08), (r - 0.03) * math.sin(a - 0.08)), ((r - 0.03) * math.cos(a + 0.08), (r - 0.03) * math.sin(a + 0.08))]
+        tip = ((r + 0.14) * math.cos(a + 0.06), (r + 0.14) * math.sin(a + 0.06))
+        L.body.poly(base + [tip], BLOOD[0])
+    L.over.line(ellipse_pts(0, 0, r, r, n=48)[30:44], BLOOD[3], 0.02)
+
+
+def bind_hit(L, t, rnd):
+    """Amarre: el halo se cierra de golpe en un aro de sangre y salpica."""
+    r = 0.85 * (1 - ease_out(t)) + 0.15
+    L.under.glow(0, 0, 0.6, BLOOD[2], 0.5 * (1 - t))
+    L.body.line(ellipse_pts(0, 0, r, r, n=36) + [(r, 0)], BLOOD[1], 0.08, 1 - max(0, t - 0.7) / 0.3)
+    for k in range(6):
+        a = TAU * k / 6 + 0.5
+        d = r + 0.15 * t
+        L.body.poly(drop_pts(d * math.cos(a), d * math.sin(a), 0.06, a + math.pi), BLOOD[2], 1 - t)
+
+
+def hemorrhage_proj(L, t, rnd):
+    """Hemorragia: charco de sangre (la zona) que se arremolina."""
+    L.under.circle(0, 0, 0.85, BLOOD[0], 0.5, blur=0.08)
+    L.under.circle(0, 0, 0.6, BLOOD[1], 0.45, blur=0.06)
+    for k in range(3):
+        a0 = TAU * (t / 3 + k / 3)
+        arc = [((0.2 + 0.5 * u) * math.cos(a0 + u * 2.2), (0.2 + 0.5 * u) * math.sin(a0 + u * 2.2)) for u in [i / 14 for i in range(15)]]
+        L.over.line(arc, BLOOD[2], 0.05, 0.8)
+    for k in range(3):
+        u = (t + k / 3) % 1
+        a = TAU * k / 3 + 0.7
+        L.over.circle(0.45 * math.cos(a), 0.45 * math.sin(a), 0.05 * bump(u) + 0.01, BLOOD[3], bump(u))
+
+
+def hemorrhage_hit(L, t, rnd):
+    """Hemorragia: la sangre salpica desde el punto y se extiende."""
+    r = 0.25 + 0.6 * ease_out(t)
+    for k in range(10):
+        a = TAU * k / 10 + 0.2
+        L.body.poly(drop_pts(r * math.cos(a), r * math.sin(a), 0.1 * (1 - t) + 0.03, a), BLOOD[1 + k % 2], 1 - max(0, t - 0.6) / 0.4)
+    L.under.circle(0, 0, r * 0.8, BLOOD[0], 0.6 * (1 - t))
+
+
+def vampirism_proj(L, t, rnd):
+    """Vampirismo: virote de sangre con punta afilada y gotas detrás."""
+    L.under.line([(-0.85, 0), (0.85, 0)], BLOOD[2], 0.3, 0.4, blur=0.1)
+    L.body.line([(-0.8, 0), (0.35, 0)], BLOOD[1], 0.1)
+    for side in (-1, 1):
+        L.body.poly([(-0.85, 0), (-0.55, side * 0.05), (-0.75, side * 0.26)], BLOOD[0])
+    L.body.poly([(0.25, 0), (0.48, -0.2), (0.92, 0), (0.48, 0.2)], BLOOD[2])
+    L.over.poly([(0.3, 0), (0.48, -0.16), (0.88, 0)], BLOOD[3])
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.body.circle(-0.85 - 0.12 * u, (0.25 if k % 2 else -0.25) * (0.5 + u), 0.05 * (1 - u) + 0.02, BLOOD[1], 1 - u)
+
+
+def vampirism_hit(L, t, rnd):
+    """Vampirismo: la sangre se va absorbida hacia el centro."""
+    L.under.glow(0, 0, 0.5, BLOOD[2], 0.5 * bump(t))
+    for k in range(8):
+        a = TAU * k / 8 + t * 2
+        d = 0.9 * (1 - ease_out(t)) + 0.05
+        L.body.poly(drop_pts(d * math.cos(a), d * math.sin(a), 0.06, a + math.pi), BLOOD[1 + k % 2], 1 - max(0, t - 0.8) / 0.2)
+    L.body.circle(0, 0, 0.1 + 0.15 * bump(t), BLOOD[0])
+
 # =============================================================================================
 # Catálogo
 # =============================================================================================
@@ -1597,6 +1738,7 @@ ELEMENT_SHEETS = {
     "water": [(water_proj, True), (water_hit, False), (water_status, True)],
     "air": [(air_proj, True), (air_hit, False), (air_status, True)],
     "earth": [(earth_proj, True), (earth_hit, False), (earth_status, True)],
+    "blood": [(blood_proj, True), (blood_hit, False), (blood_status, True)],
     "darkness": [(darkness_proj, True), (darkness_hit, False), (darkness_status, True)],
     "light": [(light_proj, True), (light_hit, False), (light_status, True)],
     # Electricidad: el proyectil y el impacto de la electricidad estática y su capa de electrocutado.
@@ -1629,6 +1771,12 @@ SKILL_SHEETS = {
     # Oscuridad y luz. En el duelo, la fila 0 de los halos (drenar, aura sagrada), las zonas
     # (tinieblas, juicio) y el prisma se dibuja alrededor del pájaro o sobre la zona, así que
     # dejan el centro libre.
+    # Sangre. Amarre (halo) y Hemorragia (zona) dejan el centro libre, como los demás halos y zonas.
+    "blood_fang": [(fang_proj, True), (blood_hit, False)],
+    "blood_dart": [(dart_proj, True), (blood_hit, False)],
+    "blood_bind": [(bind_proj, True), (bind_hit, False)],
+    "blood_hemorrhage": [(hemorrhage_proj, True), (hemorrhage_hit, False)],
+    "blood_vampirism": [(vampirism_proj, True), (vampirism_hit, False)],
     "darkness_orb": [(dark_orb_proj, True), (dark_orb_hit, False)],
     "darkness_nightmare": [(nightmare_proj, True), (nightmare_hit, False)],
     "darkness_drain": [(drain_proj, True), (drain_hit, False)],
@@ -1647,7 +1795,7 @@ SKILL_SHEETS = {
 LARGE_SHEETS = {
     "fire_torch", "water_healing", "air_zephyr", "earth_petrify", "darkness_drain", "light_sacred_aura", "air_static",
     "fire_tower", "water_glaciation", "air_tornado", "earth_bugs", "darkness_shadows", "light_judgment",
-    "fire_purgatory", "light_prism",
+    "fire_purgatory", "light_prism", "blood_bind", "blood_hemorrhage",
 }
 
 

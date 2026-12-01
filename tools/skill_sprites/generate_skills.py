@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Genera los assets de las 30 habilidades de combate (ver docs/habilidades.md).
+"""Genera los assets de las 35 habilidades de combate (ver docs/habilidades.md).
 
 Uso:
-    python3 tools/skill_sprites/generate_skills.py
+    python3 tools/skill_sprites/generate_skills.py          # todo
+    python3 tools/skill_sprites/generate_skills.py blood    # solo lo de un elemento
 
 Genera:
 - el icono `skill_icon_<id>.png` de cada habilidad (192 px, con contorno oscuro como los iconos
@@ -547,6 +548,69 @@ def prism(pen, t, icon):
     pen.poly([(-0.05, -0.45), (0.1, 0.45), (-0.4, 0.45)], (240, 250, 255), edge=False)
 
 
+BLOOD = [(80, 0, 12), (150, 10, 25), (210, 35, 45), (255, 150, 150)]
+
+
+def blood_drop(pen, cx, cy, r, color, edge=True):
+    """Gota de sangre con la punta hacia arriba."""
+    pts = []
+    for i in range(32):
+        a = math.pi * 2 * i / 32
+        k = 1 + 1.2 * max(0.0, -math.sin(a)) ** 5
+        pts.append((cx + r * math.cos(a) * (1 - 0.3 * max(0.0, -math.sin(a))), cy + r * math.sin(a) * k))
+    pen.poly(pts, color, edge)
+
+
+def blood_element(pen, t, icon):
+    """Icono del elemento sangre (y de su básica, Sangría): una gota grande con brillo."""
+    blood_drop(pen, 0, 0.18, 0.62, BLOOD[1])
+    pen.ellipse(-0.2, 0.18, 0.1, 0.16, BLOOD[3], edge=False)
+
+
+def blood_fang(pen, t, icon):
+    """Colmillo curvo con una gota en la punta."""
+    # Media luna gruesa: de la base (arriba a la izquierda) a la punta (abajo a la derecha).
+    outer = [(-0.7 + 1.25 * u, -0.6 + 1.0 * math.sin(math.pi / 2 * u)) for u in [i / 16 for i in range(17)]]
+    inner = [(-0.3 + 0.85 * u, -0.6 + 0.5 * math.sin(math.pi / 2 * u) + 0.5 * u * u) for u in [i / 16 for i in range(17)]]
+    pen.poly(outer + inner[::-1], (245, 238, 225))
+    blood_drop(pen, 0.62, 0.72, 0.17, BLOOD[1])
+
+
+def blood_dart(pen, t, icon):
+    """Dardo de sangre en diagonal."""
+    a, b = (-0.8, 0.8), (0.35, -0.35)
+    pen.line([a, b], BLOOD[1], 0.12)
+    pen.poly([(0.2, -0.38), (0.85, -0.85), (0.38, -0.2)], BLOOD[2])
+    pen.poly([(-0.8, 0.8), (-0.85, 0.45), (-0.6, 0.6)], BLOOD[0])
+    pen.poly([(-0.8, 0.8), (-0.45, 0.85), (-0.6, 0.6)], BLOOD[0])
+
+
+def blood_bind(pen, t, icon):
+    """Aro de espinas de sangre."""
+    pen.line(ring_points(0.62), BLOOD[1], 0.14)
+    for k in range(10):
+        a = math.pi * 2 * k / 10
+        pen.poly([(0.6 * math.cos(a - 0.12), 0.6 * math.sin(a - 0.12)), (0.92 * math.cos(a + 0.05), 0.92 * math.sin(a + 0.05)),
+                  (0.6 * math.cos(a + 0.12), 0.6 * math.sin(a + 0.12))], BLOOD[0])
+    pen.line(ring_points(0.62), BLOOD[2], 0.04, edge=False)
+
+
+def blood_hemorrhage(pen, t, icon):
+    """Charco de sangre con salpicaduras."""
+    pen.ellipse(0, 0.25, 0.8, 0.45, BLOOD[0])
+    pen.ellipse(-0.1, 0.18, 0.5, 0.25, BLOOD[1], edge=False)
+    for x, y, r in [(-0.55, -0.35, 0.13), (0.45, -0.5, 0.16), (0.05, -0.7, 0.1)]:
+        blood_drop(pen, x, y, r, BLOOD[2])
+
+
+def blood_vampirism(pen, t, icon):
+    """Dos colmillos con una gota de sangre debajo."""
+    for side in (-1, 1):
+        pen.poly([(0.42 * side - 0.18, -0.75), (0.42 * side + 0.18, -0.75), (0.42 * side, 0.05)], (245, 238, 225))
+    blood_drop(pen, 0, 0.45, 0.3, BLOOD[1])
+    pen.ellipse(-0.08, 0.45, 0.05, 0.09, BLOOD[3], edge=False)
+
+
 SKILLS = [
     ("fire_fireball", fireball),
     ("fire_heat_laser", heat_laser),
@@ -572,6 +636,11 @@ SKILLS = [
     ("air_gale", gale),
     ("air_cyclone", cyclone),
     ("electric_storm", storm),
+    ("blood_fang", blood_fang),
+    ("blood_dart", blood_dart),
+    ("blood_bind", blood_bind),
+    ("blood_hemorrhage", blood_hemorrhage),
+    ("blood_vampirism", blood_vampirism),
     ("darkness_orb", dark_orb),
     ("darkness_nightmare", nightmare),
     ("darkness_drain", drain),
@@ -614,20 +683,29 @@ def crossed_swords():
     return big.resize((ICON, ICON), Image.LANCZOS)
 
 
-def main():
+def main(only=None):
+    """Genera todo; con [only] (un elemento, p. ej. "blood"), solo lo de ese elemento."""
+    def wanted(name):
+        return only is None or name == only or name.startswith(only + "_")
+
     for skill_id, icon in SKILLS:
-        render(icon, ICON, 0.1, True, 0.035).save(os.path.join(OUT, f"skill_icon_{skill_id}.png"), optimize=True)
+        if wanted(skill_id):
+            render(icon, ICON, 0.1, True, 0.035).save(os.path.join(OUT, f"skill_icon_{skill_id}.png"), optimize=True)
     for skill_id, rows in particles.SKILL_SHEETS.items():
-        if skill_id in FORGE_SHEETS:
+        if skill_id in FORGE_SHEETS or not wanted(skill_id):
             continue  # su hoja la monta forge_sheet.py con frames de Forge
         particles.sheet(rows, particles.frame_for(skill_id)).save(os.path.join(OUT, f"skill_{skill_id}.png"), optimize=True)
     for element, rows in particles.ELEMENT_SHEETS.items():
-        particles.sheet(rows, particles.frame_for(element)).save(os.path.join(OUT, f"skill_{element}.png"), optimize=True)
-    crossed_swords().save(os.path.join(OUT, "ui_skills.png"), optimize=True)
-    # Icono del elemento electricidad (lo usa también su básica, Rayo).
-    render(electric_element, ICON, 0.1, True, 0.035).save(os.path.join(OUT, "ui_element_electric.png"), optimize=True)
-    print(f"{len(SKILLS)} habilidades, {len(particles.ELEMENT_SHEETS)} elementos y ui_skills.png en {os.path.relpath(OUT, ROOT)}")
+        if wanted(element):
+            particles.sheet(rows, particles.frame_for(element)).save(os.path.join(OUT, f"skill_{element}.png"), optimize=True)
+    # Iconos de elemento dibujados aquí (los usan también sus básicas: Rayo y Sangría).
+    for element, fn in (("electric", electric_element), ("blood", blood_element)):
+        if wanted(element):
+            render(fn, ICON, 0.1, True, 0.035).save(os.path.join(OUT, f"ui_element_{element}.png"), optimize=True)
+    if only is None:
+        crossed_swords().save(os.path.join(OUT, "ui_skills.png"), optimize=True)
+    print(f"Generado ({only or 'todo'}) en {os.path.relpath(OUT, ROOT)}")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else None)
