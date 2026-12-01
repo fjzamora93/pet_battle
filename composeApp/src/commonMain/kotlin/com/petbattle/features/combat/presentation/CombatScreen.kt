@@ -210,7 +210,7 @@ private fun DuelContent(
                 WoodIconButton(GameIcon.Close, "Salir del combate", onExit, Modifier.align(Alignment.TopStart))
                 frame // el aro de la manual cambia en cada fotograma
                 game.player.fighter.manualSkill?.takeIf { winner == null }?.let { skill ->
-                    ManualSkillIndicator(skill, game.player.manualReadyFraction, Modifier.align(Alignment.BottomCenter))
+                    ManualSkillIndicator(skill, game.manualReadyFraction(game.player), Modifier.align(Alignment.BottomCenter))
                 }
                 winner?.let { side ->
                     val fighter: DuelFighter = if (side == DuelSide.Player) game.player.fighter else game.opponent.fighter

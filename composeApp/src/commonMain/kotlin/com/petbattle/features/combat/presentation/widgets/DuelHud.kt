@@ -56,7 +56,7 @@ val DuelSidebarWidth = 180.dp
  * - sus **puntos de vida**: barra grande y "actual / 100", que va bajando con cada golpe;
  * - sus **stats de combate** de ahora, con su icono: ataque (daño por golpe, [hitDamage]),
  *   velocidad (ataques por segundo, con lo ganado con la electricidad), confianza, resistencia
- *   (tierra) y velocidad de vuelo ganada (aire), estas dos siempre visibles aunque estén a 0;
+ *   (tierra), velocidad de vuelo ganada (aire) y probabilidad de romper ataques (luz);
  * - sus dos **habilidades** (automática y al tocar).
  */
 @Composable
@@ -105,6 +105,7 @@ fun FighterCard(
             // Siempre a la vista, aunque estén a 0 (empiezan así y suben en el duelo).
             StatLine(GameIcon.Earth, "Resistencia", "${(flyer.resistance * 100).roundToInt()} %", if (flyer.resistance > 0.0) GameUi.Gold else Color.White)
             StatLine(GameIcon.Air, "Velocidad de vuelo", "+${(flyer.flightHaste * 100).roundToInt()} %", if (flyer.flightHaste > 0.0) GameUi.Gold else Color.White)
+            StatLine(GameIcon.Light, "Romper (luz)", "${(flyer.lightBreakChance * 100).roundToInt()} %")
             // Habilidades.
             SectionTitle("Habilidades")
             SkillLine(fighter.autoSkill)

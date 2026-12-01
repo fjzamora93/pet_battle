@@ -1707,16 +1707,32 @@ def hemorrhage_hit(L, t, rnd):
 
 
 def vampirism_proj(L, t, rnd):
-    """Vampirismo: virote de sangre con punta afilada y gotas detrás."""
-    L.under.line([(-0.85, 0), (0.85, 0)], BLOOD[2], 0.3, 0.4, blur=0.1)
-    L.body.line([(-0.8, 0), (0.35, 0)], BLOOD[1], 0.1)
+    """Vampirismo: virote de sangre grande y vistoso: punta de colmillo, dos cintas de sangre en
+    espiral alrededor del asta, núcleo brillante y una estela de gotas (distinto del dardo, que es
+    fino y recto)."""
+    # Aura carmesí que late.
+    L.under.glow(0.05, 0, 0.95, BLOOD[2], 0.45 + 0.15 * math.sin(TAU * t))
+    L.under.line([(-0.95, 0), (0.7, 0)], BLOOD[0], 0.38, 0.35, blur=0.12)
+    # Asta.
+    L.body.line([(-0.7, 0), (0.3, 0)], BLOOD[0], 0.16)
+    L.over.line([(-0.55, -0.03), (0.25, -0.03)], BLOOD[2], 0.04)
+    # Dos cintas de sangre que giran en espiral alrededor del asta.
+    for k in range(2):
+        ph = t + k * 0.5
+        pts = [(-0.85 + 1.1 * u, 0.24 * math.sin(TAU * (ph + 1.4 * u)) * (0.4 + 0.6 * u)) for u in [i / 20 for i in range(21)]]
+        L.body.line(pts, BLOOD[1 + k], 0.07)
+        L.over.line(pts[8:], BLOOD[3], 0.022, 0.8)
+    # Punta de colmillo: dos medias lunas que se cierran en una punta.
     for side in (-1, 1):
-        L.body.poly([(-0.85, 0), (-0.55, side * 0.05), (-0.75, side * 0.26)], BLOOD[0])
-    L.body.poly([(0.25, 0), (0.48, -0.2), (0.92, 0), (0.48, 0.2)], BLOOD[2])
-    L.over.poly([(0.3, 0), (0.48, -0.16), (0.88, 0)], BLOOD[3])
-    for k in range(3):
-        u = (t + k / 3) % 1
-        L.body.circle(-0.85 - 0.12 * u, (0.25 if k % 2 else -0.25) * (0.5 + u), 0.05 * (1 - u) + 0.02, BLOOD[1], 1 - u)
+        L.body.poly([(0.2, 0), (0.42, side * 0.32), (0.98, 0), (0.5, side * 0.12)], BLOOD[2])
+    L.body.poly([(0.25, 0), (0.55, -0.1), (0.95, 0), (0.55, 0.1)], BLOOD[1])
+    L.over.poly([(0.35, -0.02), (0.55, -0.08), (0.88, 0)], BLOOD[3])
+    # Núcleo brillante.
+    L.over.circle(0.32, 0, 0.09 + 0.02 * math.sin(TAU * 2 * t), (255, 220, 220))
+    # Estela de gotas.
+    for k in range(4):
+        u = (t + k / 4) % 1
+        L.body.poly(drop_pts(-0.75 - 0.2 * u, (0.3 if k % 2 else -0.3) * u, 0.06 * (1 - u) + 0.02, math.pi), BLOOD[1], 1 - u)
 
 
 def vampirism_hit(L, t, rnd):
@@ -1795,7 +1811,7 @@ SKILL_SHEETS = {
 LARGE_SHEETS = {
     "fire_torch", "water_healing", "air_zephyr", "earth_petrify", "darkness_drain", "light_sacred_aura", "air_static",
     "fire_tower", "water_glaciation", "air_tornado", "earth_bugs", "darkness_shadows", "light_judgment",
-    "fire_purgatory", "light_prism", "blood_bind", "blood_hemorrhage",
+    "fire_purgatory", "light_prism", "blood_vampirism", "blood_bind", "blood_hemorrhage",
 }
 
 

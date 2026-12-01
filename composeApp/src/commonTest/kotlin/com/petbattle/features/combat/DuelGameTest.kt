@@ -207,11 +207,12 @@ class DuelGameTest {
         assertTrue(game.iceBolts.isEmpty())
         assertEquals(1, game.shots.count { it.skill == PetSkillsCatalog.frostTouch })
 
-        // Cada virote que falta vuelve al cabo de la recarga (10 s con la velocidad a tope).
-        val cooldown = game.player.cooldownOf(PetSkillsCatalog.frostTouch)!!
+        // Los que faltan vuelven de uno en uno: uno a los 5 s y otro a los 5 s siguientes.
         game.opponent.paralyzedLeft = 1000.0
-        game.run(cooldown + 0.05)
-        assertEquals(rules.bolts, game.iceBolts.size)
+        game.run(DuelBalance.BOLT_REGROW_SECONDS + 0.05)
+        assertEquals(1, game.iceBolts.size, "el primero a los 5 s")
+        game.run(DuelBalance.BOLT_REGROW_SECONDS)
+        assertEquals(rules.bolts, game.iceBolts.size, "el segundo a los 10 s")
     }
 
     @Test
@@ -419,8 +420,8 @@ class DuelGameTest {
         me.paralyzedLeft = 1e9
         rival.paralyzedLeft = 1e9
         assertEquals(rules.bolts, game.iceBolts.size, "empieza con sus virotes girando")
-        // El rival, dentro del círculo: los virotes le tocan y le roban vida sin que se agote.
-        rival.x = me.x + game.birdSize * rules.rangeFraction * 0.9
+        // El rival, dentro del círculo y en la órbita de los virotes: le tocan y le roban vida sin que se agote.
+        rival.x = me.x + game.birdSize * DuelBalance.ICE_BOLT_ORBIT_FRACTION
         rival.y = me.y
         game.run(10.0)
         assertTrue(rival.isBleeding, "dentro del círculo sigue succionando")
@@ -431,6 +432,44 @@ class DuelGameTest {
         assertTrue(rival.isBleeding)
         game.run(1.0)
         assertTrue(!rival.isBleeding)
+    }
+
+    @Test
+    fun vampirismFiresWhateverBoltsItHasWithoutCooldownAndTheyAreFaster() {
+        val game = DuelGame(fighter(manual = PetSkillsCatalog.vampirism, damage = 0.0), harmless(), Random(1))
+        game.opponent.x = -10_000.0
+        game.opponent.paralyzedLeft = 1e9
+        game.run(1.1)
+        assertTrue(game.manualReady(game.player))
+        // Lanza los dos, más rápidos que un proyectil normal.
+        assertTrue(game.tapManual(game.width / 2, game.height / 2))
+        val fired = game.shots.filter { it.skill == PetSkillsCatalog.vampirism }
+        assertEquals(2, fired.size)
+        assertEquals(DuelBalance.PROJECTILE_SPEED * DuelBalance.VAMPIRISM_BOLT_SPEED_FACTOR, hypot(fired[0].vx, fired[0].vy), 1e-6)
+        // Sin virotes no se puede; en cuanto vuelve uno, se lanza ese uno (sin esperar recarga).
+        assertTrue(!game.manualReady(game.player))
+        game.run(DuelBalance.BOLT_REGROW_SECONDS + 0.05)
+        assertEquals(1, game.iceBolts.size)
+        assertTrue(game.tapManual(game.width / 2, game.height / 2))
+        assertEquals(0, game.iceBolts.size)
+    }
+
+    @Test
+    fun aFiredVampirismBoltThatHitsGrowsTheSuctionCircle() {
+        val rules = PetSkillsCatalog.vampirism.special as VampirismSkill
+        val game = DuelGame(fighter(manual = PetSkillsCatalog.vampirism, damage = 0.0), harmless(), Random(1))
+        val base = game.vampirismRadius(game.player)!!
+        assertEquals(game.birdSize * rules.rangeFraction, base, 1e-9)
+        // Un virote lanzado que acierta: el círculo crece medio lado.
+        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.vampirism, game.opponent.x, game.opponent.y, 1.0, 0.0)
+        game.update(1e-4)
+        assertEquals(base + game.birdSize * DuelBalance.VAMPIRISM_RANGE_PER_HIT, game.vampirismRadius(game.player)!!, 1e-9)
+        // Un virote que solo toca al girar no lo agranda.
+        val before = game.vampirismRadius(game.player)!!
+        val orbiting = game.iceBolts.first()
+        game.opponent.x = orbiting.x; game.opponent.y = orbiting.y
+        game.update(1e-4)
+        assertEquals(before, game.vampirismRadius(game.player)!!, 1e-9)
     }
 
     @Test
@@ -461,30 +500,48 @@ class DuelGameTest {
     }
 
     @Test
-    fun aLightShotBreaksOneEnemyAttackAndGoesOnButBreaksItselfOnTheSecond() {
+    fun lightShotsBreakEnemyAttacksByChanceOncePerPairAndNeverBreakThemselves() {
         val game = DuelGame(harmless(), harmless(), Random(1))
         // Lejos de los dos pájaros, en el centro de la arena.
         val (x, y) = game.width / 2 to game.height / 2
         game.player.x = 50.0; game.player.y = 50.0
         game.opponent.x = game.width - 50.0; game.opponent.y = game.height - 50.0
         for (f in game.flyers) f.paralyzedLeft = 100.0
-        val air = DuelShot(DuelSide.Player, PetSkillsCatalog.lightGlare, x, y, 1.0, 0.0)
-        val first = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, x, y, -1.0, 0.0)
-        game.shots += listOf(air, first)
+        assertEquals(DuelBalance.LIGHT_BREAK_BASE_CHANCE, game.player.lightBreakChance)
+
+        // Con un 0 % no rompe nada, y ya no vuelve a tirar contra ese ataque.
+        game.player.lightBreakChance = 0.0
+        val light = DuelShot(DuelSide.Player, PetSkillsCatalog.lightGlare, x, y, 0.0, 0.0)
+        val first = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, x, y, 0.0, 0.0)
+        game.shots += listOf(light, first)
         game.update(1e-4)
-        assertTrue(first !in game.shots, "rompe el primero")
-        assertTrue(air in game.shots, "y sigue")
-        val second = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, air.x, air.y, -1.0, 0.0)
-        game.shots += second
+        assertTrue(first in game.shots)
+        game.player.lightBreakChance = 1.0
         game.update(1e-4)
-        assertTrue(second !in game.shots, "rompe el segundo")
-        assertTrue(air !in game.shots, "y se rompe él")
-        // Lo que no es de luz no rompe nada: dos rocas se cruzan sin tocarse.
-        val a = DuelShot(DuelSide.Player, PetSkillsCatalog.stone, x, y, 1.0, 0.0)
-        val b = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, x, y, -1.0, 0.0)
+        assertTrue(first in game.shots, "una sola tirada por cada par")
+
+        // Con un 100 % rompe todo lo que toca y sigue: nunca se rompe a sí mismo.
+        val more = List(3) { DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, x, y, 0.0, 0.0) }
+        game.shots += more
+        game.update(1e-4)
+        assertTrue(more.none { it in game.shots })
+        assertTrue(light in game.shots)
+        // Lo que no es de luz no rompe nada.
+        val a = DuelShot(DuelSide.Player, PetSkillsCatalog.stone, x + 300, y, 0.0, 0.0)
+        val b = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, x + 300, y, 0.0, 0.0)
         game.shots += listOf(a, b)
         game.update(1e-4)
         assertTrue(a in game.shots && b in game.shots)
+    }
+
+    @Test
+    fun lightGainsBreakChanceWithEachHitOrBreakUpToTheCap() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.flash, damage = 0.0), harmless(), Random(1))
+        game.shootRival(PetSkillsCatalog.flash)
+        game.shootRival(PetSkillsCatalog.lightSpear)
+        assertEquals(DuelBalance.LIGHT_BREAK_BASE_CHANCE + 2 * DuelBalance.LIGHT_BREAK_CHANCE_PER_HIT, game.player.lightBreakChance, 1e-9)
+        repeat(40) { game.shootRival(PetSkillsCatalog.flash) }
+        assertEquals(DuelBalance.LIGHT_BREAK_MAX_CHANCE, game.player.lightBreakChance, 1e-9)
     }
 
     @Test
@@ -554,21 +611,22 @@ class DuelGameTest {
     }
 
     @Test
-    fun lightShotsAlsoBreakHalosAndFallingMeteors() {
+    fun lightShotsAlsoBreakFallingMeteorsButNotHalos() {
         val game = DuelGame(harmless(), fighter(damage = 0.0, skill = PetSkillsCatalog.torch), Random(1))
         for (f in game.flyers) f.paralyzedLeft = 100.0
         game.player.x = 50.0; game.player.y = 50.0
         game.opponent.x = game.width / 2; game.opponent.y = game.height / 2
-        // Un proyectil de luz que entra en el halo lo apaga (empieza su recarga).
-        val light = DuelShot(DuelSide.Player, PetSkillsCatalog.flash, game.opponent.x - game.birdSize * 0.55, game.opponent.y, 1.0, 0.0)
-        game.shots += light
+        game.player.lightBreakChance = 1.0
+        // El halo no es un proyectil: no se rompe.
+        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.flash, game.opponent.x - game.birdSize * 0.55, game.opponent.y, 0.0, 0.0)
         game.update(1e-4)
-        assertTrue(game.opponent.auraCooldown > 0.0, "el halo se apaga")
+        assertEquals(0.0, game.opponent.auraCooldown, "el halo sigue encendido")
         // Un meteorito que cae: se rompe donde está en ese momento.
+        game.shots.clear()
         val meteor = DuelMeteor(DuelSide.Opponent, PetSkillsCatalog.meteorShower, 600.0, 600.0)
         game.meteors += meteor
         val (mx, my) = game.meteorPosition(meteor)
-        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.flash, mx, my, 1.0, 0.0)
+        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.flash, mx, my, 0.0, 0.0)
         game.update(1e-4)
         assertTrue(meteor !in game.meteors, "el meteorito se rompe")
     }
@@ -616,35 +674,37 @@ class DuelGameTest {
     }
 
     @Test
-    fun sacredAuraHealsInsteadOfHittingAndStopsTwoAttacksBeforeGoingOut() {
+    fun sacredAuraStopsAttacksByChanceHealingTheirDamageAndDoesNothingOnTouch() {
         val game = DuelGame(fighter(skill = PetSkillsCatalog.sacredAura), fighter(), Random(2))
         val me = game.player
         me.health = 50.0
-        // Al tocar al rival: no le hace daño, cura a su dueño lo de un golpe y se apaga.
+        // Al tocar al rival no hace nada.
         game.opponent.x = me.x
         game.opponent.y = me.y
         game.opponent.paralyzedLeft = 100.0
         val rivalHealth = game.opponent.health
         game.update(1e-4)
         assertEquals(rivalHealth, game.opponent.health)
-        assertEquals(50.0 + DuelBalance.HIT_DAMAGE, me.health, 1e-9)
-        assertTrue(me.auraCooldown > 0.0)
-
-        // Encendida otra vez: para el primer ataque y sigue; al segundo, se apaga.
-        me.auraCooldown = 0.0
+        assertEquals(50.0, me.health, 1e-9)
+        assertEquals(0.0, me.auraCooldown, "sigue encendida")
         game.opponent.x = -10_000.0
+
+        // Con un 0 %, el ataque pasa y le hace daño.
         val r = game.birdSize * DuelBalance.AURA_RADIUS_FRACTION * 0.8
-        val first = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, me.x + r, me.y, -1.0, 0.0)
-        game.shots += first
+        me.lightBreakChance = 0.0
+        game.shots += DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, me.x + r, me.y, 0.0, 0.0)
         game.update(1e-4)
-        assertTrue(first !in game.shots, "para el primero")
-        assertEquals(0.0, me.auraCooldown, "y sigue encendida")
-        val second = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, me.x + r, me.y, -1.0, 0.0)
-        game.shots += second
+        assertEquals(0.0, me.auraCooldown)
+        game.shots.clear()
+
+        // Con un 100 %, lo para, le cura lo que le habría quitado y se apaga.
+        me.lightBreakChance = 1.0
+        val stopped = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, me.x + r, me.y, 0.0, 0.0)
+        game.shots += stopped
         game.update(1e-4)
-        assertTrue(second !in game.shots, "para el segundo")
+        assertTrue(stopped !in game.shots, "lo para")
+        assertEquals(50.0 + DuelBalance.HIT_DAMAGE, me.health, 1e-9)
         assertTrue(me.auraCooldown > 0.0, "y se apaga")
-        assertEquals(50.0 + DuelBalance.HIT_DAMAGE, me.health, 1e-9, "sin recibir daño")
     }
 
     @Test

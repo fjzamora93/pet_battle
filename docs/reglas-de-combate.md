@@ -103,8 +103,9 @@ como entró; no se guarda nada de eso en la partida.
   **robo de vida**: la mitad del daño pasa del enemigo a quien golpea a lo largo de 5 s (no se
   acumula: cada golpe lo reinicia con el daño del último); **oscuridad**, el daño,
   −5 de confianza, sin límite, y un **silencio** de 1 s (suma 1 s a la recarga en curso de todas
-  sus habilidades; un halo encendido se apaga ese segundo); **luz**, el daño, y sus proyectiles rompen un ataque enemigo y siguen (al
-  segundo se rompen ellos). Detalle en [habilidades.md](habilidades.md).
+  sus habilidades; un halo encendido se apaga ese segundo); **luz**, el daño, y sus proyectiles pueden romper los ataques
+  enemigos con los que chocan, con una probabilidad que empieza en 10 % y sube con cada acierto o
+  rotura de luz (nunca se rompen ellos). Detalle en [habilidades.md](habilidades.md).
 - **Qué hace cada habilidad** (halos de la columna 3, golpe en área de la columna 4, especiales,
   sangre, oscuridad y luz), con su daño, recarga, tamaño y efecto: en
   [habilidades.md](habilidades.md), sección "Qué hace cada habilidad en el duelo".

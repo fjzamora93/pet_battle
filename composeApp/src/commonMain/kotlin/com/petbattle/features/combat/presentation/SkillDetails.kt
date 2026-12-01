@@ -97,16 +97,16 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                 append("Pasiva: ${special.bolts} virotes giran a tu alrededor; el que toca al rival hace ")
                 damage(1.0)
                 elementEffect()
-                append(". Al lanzarla, los virotes salen disparados hacia donde tocas. Cada virote vuelve a los ")
-                cooldown?.let { v(it, " s") }
+                append(". Al lanzarla, los virotes salen disparados hacia donde tocas. Los que faltan vuelven de uno en uno, uno cada ")
+                if (speed > 0.0) v(DuelBalance.BOLT_REGROW_SECONDS / speed, " s") else append("—")
                 append(".")
             }
             is VampirismSkill -> {
                 append("Pasiva: ${special.bolts} virotes de sangre giran a tu alrededor; el que toca al rival hace ")
                 damage(1.0)
                 elementEffect()
-                append(". Mientras siga a menos de ${special.rangeFraction.fmt()} lados de ti (el círculo rojo), el robo no se agota: los 5 s empiezan a contar cuando sale. Al lanzarla, los virotes salen disparados hacia donde tocas. Cada virote vuelve a los ")
-                cooldown?.let { v(it, " s") }
+                append(". Mientras siga a menos de ${special.rangeFraction.fmt()} lados de ti (el círculo rojo), el robo no se agota: los 5 s empiezan a contar cuando sale. Al lanzarla, los virotes que haya salen disparados, muy rápidos y más grandes, hacia donde tocas; cada uno que acierta agranda el círculo ${DuelBalance.VAMPIRISM_RANGE_PER_HIT.fmt()} lados durante el resto del combate. Los que faltan vuelven de uno en uno, uno cada ")
+                if (speed > 0.0) v(DuelBalance.BOLT_REGROW_SECONDS / speed, " s") else append("—")
                 append(".")
             }
             is BindAuraSkill -> {
@@ -138,9 +138,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                 append(" de daño, te roba ${special.confidenceSteal.fmt()} de confianza y retrasa 1 s la recarga de todas sus habilidades.")
             }
             SacredAuraSkill -> {
-                append("Halo a tu alrededor que para 2 ataques enemigos (al 2.º se apaga). Al tocar al rival no le hace daño: te cura ")
-                v(hit * DuelBalance.AURA_DAMAGE_FACTOR)
-                append(" de vida.")
+                append("Halo a tu alrededor. Con cada ataque enemigo que le llega tira con tu probabilidad de romper (empieza en 10 %): si sale, lo para, te cura el daño que te habría hecho y se apaga hasta su recarga; si no, el ataque sigue. Al tocar al rival no hace nada.")
             }
             JudgmentSkill -> {
                 append("Golpe en área donde tocas: a los 0,4 s hace ")
@@ -183,9 +181,14 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                     damage(1.0)
                     elementEffect()
                     append(".")
-                    if (element == PetElement.light) append(" Rompe un ataque enemigo y sigue; al segundo se rompe.")
+                    if (element == PetElement.light) append(" Con cada ataque enemigo con el que choca tira con tu probabilidad de romper (empieza en 10 %, +5 % por cada acierto o rotura de luz): si sale, lo rompe. Nunca se rompe a sí mismo.")
                 }
             }
+        }
+        // El Vampirismo no tiene recarga: se lanza cuando hay virotes girando.
+        if (skill.special is VampirismSkill) {
+            append("\nSin recarga: se lanzan los virotes que haya (uno o los dos).")
+            return@buildAnnotatedString
         }
         append("\nRecarga: ")
         if (cooldown != null) v(cooldown, " s") else append("—")

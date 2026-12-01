@@ -74,8 +74,31 @@ object DuelBalance {
      */
     const val LIGHT_BREAK_RADIUS_FRACTION = 0.3
 
-    /** Lo que rompe un proyectil de luz: rompe y sigue hasta romper este número, y entonces se rompe él. */
-    const val LIGHT_BREAKS = 2
+    /**
+     * Probabilidad con la que un proyectil de luz (o el Aura sagrada) rompe un ataque enemigo con
+     * el que choca: empieza en esta, y cada vez que un ataque de luz acierta al rival o rompe algo,
+     * el pájaro gana [LIGHT_BREAK_CHANCE_PER_HIT] durante el resto del combate, hasta
+     * [LIGHT_BREAK_MAX_CHANCE]. Se tira una sola vez por cada par (proyectil de luz, ataque).
+     */
+    const val LIGHT_BREAK_BASE_CHANCE = 0.10
+    const val LIGHT_BREAK_CHANCE_PER_HIT = 0.05
+    const val LIGHT_BREAK_MAX_CHANCE = 1.0
+
+    /**
+     * Toque helado y Vampirismo: cada virote que falta vuelve a aparecer al cabo de estos segundos
+     * (÷ la velocidad de ataque), uno detrás de otro.
+     */
+    const val BOLT_REGROW_SECONDS = 5.0
+
+    /** Virotes de Vampirismo lanzados: velocidad (× la de un proyectil) y tamaño (× el de una partícula). */
+    const val VAMPIRISM_BOLT_SPEED_FACTOR = 1.8
+    const val VAMPIRISM_BOLT_SIZE_FACTOR = 1.8
+
+    /** Lo que ensancha el impacto de un virote de Vampirismo lanzado (fracción del lado del pájaro). */
+    const val VAMPIRISM_BOLT_EXTRA_RADIUS_FRACTION = 0.15
+
+    /** Lo que crece el círculo de succión del Vampirismo (lados) por cada virote lanzado que acierta. */
+    const val VAMPIRISM_RANGE_PER_HIT = 0.5
 
     /** Velocidad de vuelo que gana un pájaro por cada golpe de aire que da. */
     const val AIR_FLIGHT_PER_HIT = 0.05

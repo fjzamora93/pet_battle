@@ -95,7 +95,9 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
 
     for (s in game.shots) {
         val image = sprites.sheetOf(s.skill) ?: continue
-        val size = ParticleSheet.SIZE * scale
+        // Los virotes de Vampirismo lanzados se ven más grandes.
+        val big = if (s.skill.special is VampirismSkill) DuelBalance.VAMPIRISM_BOLT_SIZE_FACTOR.toFloat() else 1f
+        val size = ParticleSheet.SIZE * big * scale
         val center = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
         val col = floor(s.age / 0.07).toInt() % ParticleSheet.COLUMNS
         rotate((s.angle * 180 / PI).toFloat(), pivot = center) {
@@ -299,10 +301,10 @@ private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: 
     // Vampirismo: el círculo dentro del cual el robo de vida no se agota (trazo fino rojo, más
     // marcado mientras el rival está dentro y le está robando).
     for (f in game.flyers) {
-        val rules = f.fighter.skills.firstNotNullOfOrNull { it.special as? VampirismSkill } ?: continue
+        val radius = game.vampirismRadius(f) ?: continue
         val rival = game.other(f)
         val sucking = rival.isBleeding && rival.lifeStealAnchored && game.inVampirismRange(rival)
-        val r = (game.birdSize * rules.rangeFraction).toFloat() * scale
+        val r = radius.toFloat() * scale
         val center = Offset(f.x.toFloat() * scale, f.y.toFloat() * scale + birdBob(game, f) * scale)
         if (sucking) drawCircle(VampirismRing.copy(alpha = 0.12f), r, center)
         drawCircle(VampirismRing.copy(alpha = if (sucking) 0.95f else 0.55f), r, center, style = Stroke(1.5f * scale))
@@ -312,7 +314,9 @@ private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: 
         // El virote apunta hacia donde gira (tangente a su órbita).
         val center = Offset(b.x.toFloat() * scale, b.y.toFloat() * scale)
         val degrees = ((b.angle + PI / 2) * 180 / PI).toFloat()
-        sprite(b.skill, center, ParticleSheet.SIZE * 0.7f * scale, game.time, 0.07, degrees = degrees)
+        // Los de Vampirismo, más grandes también mientras giran.
+        val orbitSize = if (b.skill.special is VampirismSkill) 1.1f else 0.7f
+        sprite(b.skill, center, ParticleSheet.SIZE * orbitSize * scale, game.time, 0.07, degrees = degrees)
     }
 }
 

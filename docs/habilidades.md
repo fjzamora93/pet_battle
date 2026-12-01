@@ -47,7 +47,7 @@ El botón **"i"** de la cuadrícula muestra esta explicación.
 de la mascota** (`duelSkillDetails`, en `features/combat/presentation/SkillDetails.kt`). Los
 valores que dependen de sus stats de ahora se resaltan en azul claro: el **daño** (5 de vida por
 golpe × su daño / daño máximo, por los golpes de la habilidad; el fuego, ×1,2 repartido en 3 s),
-la **curación** del Aura sagrada, el ritmo de los meteoritos y la **recarga** (la de su columna
+el ritmo de los meteoritos y la **recarga** (la de su columna
 ÷ su velocidad de ataque). Los valores fijos de la habilidad (tiempos, radios, porcentajes) van
 en el color normal. Si se cambia una regla o un número de una habilidad, hay que cambiarlo
 también ahí.
@@ -131,7 +131,7 @@ cosa.
 | Electricidad | El daño, **parálisis de 0,2 s** (no se mueve ni ataca) y, para quien golpea, **+5 % de velocidad de ataque** durante el resto del combate, hasta **+80 %**: ataca y recarga antes. | `electricBolt` (`ParalyzeEffect`), `ELECTRIC_ATTACK_PER_HIT`, `ELECTRIC_ATTACK_MAX` |
 | Sangre | El daño y **robo de vida**: le quita **la mitad del daño del golpe** a lo largo de **5 s** (sin contar su resistencia, que se aplica al ir quitándola), y esa vida pasa a quien golpea (sin pasar de la que tenía al empezar el duelo). **No se acumula**: cada golpe nuevo **reinicia** el robo (otros 5 s) con el daño de ese último golpe. Mientras dura, se le ven **gotitas de sangre** encima. | `PetSkillsCatalog.bloodLeech` (`LifeStealEffect`) |
 | Oscuridad | El daño y **−5 de confianza** durante el resto del combate, sin límite: se acumula hasta dejarla en 0 (la confianza decide la puntería: a 0, el máximo desvío). Además, **silencio**: suma **1 s** a la recarga en curso de **todas** sus habilidades (la automática, la manual aunque ya estuviera lista, el **halo** —si estaba encendido, se apaga 1 s y luego vuelve— y los virotes del Toque helado o del Vampirismo que falten). No es permanente: solo retrasa lo que ya se estaba recargando (una habilidad que se dispara cada 1 s espera 1 s más; a una de 10 s a la que le faltaban 7 s le faltan 8 s). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade`, `DARK_SILENCE_SECONDS` |
-| Luz | El daño. Además, sus **proyectiles rompen** lo del rival con lo que chocan (a **0,3 lados** + el tamaño de lo que tocan): proyectiles, orbes del relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro, **meteoritos** mientras caen (donde se ven) y **halos** encendidos (el halo se apaga y empieza su recarga). Rompen el primero y siguen; al romper el **segundo** se rompen también ellos. Lo único que no rompen son los **golpes en área** (columna 4), ni los relámpagos entre nodos del relámpago en cadena. | `LIGHT_BREAK_RADIUS_FRACTION`, `LIGHT_BREAKS` |
+| Luz | El daño. Además, sus **proyectiles** pueden **romper** los ataques del rival con los que chocan (a **0,3 lados** + el tamaño de lo que tocan): proyectiles, orbes del relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro y **meteoritos** mientras caen. Con cada ataque con el que chocan **tiran una vez** con la **probabilidad de romper** del pájaro: empieza en **10 %** y sube **+5 %** cada vez que un ataque de luz acierta al rival o rompe algo, durante el resto del combate, hasta **100 %**. El proyectil de luz **nunca se rompe**: sigue su camino. No rompen halos ni golpes en área. La probabilidad se ve en la ficha del luchador ("Romper (luz)"). | `LIGHT_BREAK_BASE_CHANCE`, `LIGHT_BREAK_CHANCE_PER_HIT`, `LIGHT_BREAK_MAX_CHANCE`, `LIGHT_BREAK_RADIUS_FRACTION` |
 
 ## Catálogo
 
@@ -247,8 +247,8 @@ Efecto del elemento: −25 % de vuelo 2 s y −2,5 % durante el resto del combat
   temporal y la permanente) y se gasta.
 - **Al lanzarla** (tocar la pantalla), los virotes que estén girando salen **disparados** hacia el
   punto tocado, como proyectiles normales: 1 golpe con el efecto del agua al acertar.
-- **Cada virote que falta** (gastado o disparado) vuelve a aparecer girando al cabo de la recarga
-  de la habilidad (**10 s** / v).
+- **Los virotes que faltan** (gastados o disparados) vuelven a aparecer **de uno en uno, uno cada
+  5 s** (÷ la velocidad de ataque): si se lanzan los dos, uno vuelve a los 5 s y el otro a los 10 s.
 
 | Métrica | Valor | Constante |
 |---|---|---|
@@ -256,7 +256,7 @@ Efecto del elemento: −25 % de vuelo 2 s y −2,5 % durante el resto del combat
 | Órbita | 0,8 lados del centro, 3 rad/s | `ICE_BOLT_ORBIT_FRACTION`, `ICE_BOLT_ANGULAR_SPEED` |
 | Radio del virote | 0,12 lados + el radio de golpe del rival | `ICE_BOLT_RADIUS_FRACTION` |
 | Daño | 1 golpe con el efecto del agua | (golpe normal) |
-| Vuelta de un virote | La recarga: 10 s / v | `SKILL_COOLDOWN_SECONDS[5]` |
+| Vuelta de los virotes | De uno en uno, uno cada 5 s / v | `BOLT_REGROW_SECONDS` |
 
 ### Tierra
 
@@ -305,7 +305,7 @@ suma). No la lleva de serie ninguna especie.
 | 2 | **Dardo de sangre** | 1,5 s | Disparo de largo alcance: 1 golpe y robo de vida | Hecho. |
 | 3 | **Amarre** | 5 s | Halo que devuelve la mitad del daño (ficha abajo) | Hecho. |
 | 4 | **Hemorragia** | 5 s | Golpe en área donde se toca: 1,5 golpes y robo de vida | Hecho. |
-| 5 | **Vampirismo** | 10 s | Pasiva: virotes de sangre y círculo de succión (ficha abajo) | Hecho. |
+| 5 | **Vampirismo** | Sin recarga | Pasiva: virotes de sangre y círculo de succión (ficha abajo) | Hecho. |
 
 #### Amarre
 
@@ -321,10 +321,17 @@ suma). No la lleva de serie ninguna especie.
 
 **Habilidad pasiva**, como el Toque helado:
 - **Siempre** tiene **2 virotes de sangre** girando a su alrededor. El que **toca al rival** le
-  hace **1 golpe** con el robo de vida y se gasta; **al lanzarla**, los que giran salen
-  **disparados** hacia el punto tocado. Cada virote que falta vuelve al cabo de la recarga (10 s / v).
-- **Círculo de succión** (un trazo fino rojo alrededor del pájaro, a **1 lado** del centro; algo
-  más ancho que la órbita de los virotes, a 0,8): si el robo de vida de un virote está activo,
+  hace **1 golpe** con el robo de vida y se gasta. Los que faltan vuelven de uno en uno, uno cada
+  5 s / v.
+- **Al lanzarla** salen disparados hacia el punto tocado **los virotes que haya** (uno o los dos).
+  **No tiene recarga**: se puede lanzar en cuanto hay al menos un virote girando. Los virotes
+  lanzados van **1,8 veces más rápidos** que un proyectil normal, se ven **1,8 veces más
+  grandes** y su impacto es algo más ancho (+0,15 lados). Su partícula es propia: punta de
+  colmillo con dos cintas de sangre en espiral y un núcleo brillante (el Dardo de sangre es un
+  dardo fino y recto).
+- **Círculo de succión** (un trazo fino rojo alrededor del pájaro, a **1,6 lados** del centro; más
+  ancho que la órbita de los virotes, a 0,8). **Cada virote lanzado que acierta** lo agranda
+  **0,5 lados** durante el resto del combate: tras varios aciertos ocupa toda la arena. si el robo de vida de un virote está activo,
   **mientras el rival siga dentro del círculo el robo no se agota** (sigue succionando al mismo
   ritmo) y los **5 s** solo empiezan a contar cuando sale. Si vuelve a entrar antes de que acabe,
   se para otra vez. Un golpe de sangre normal mientras dura reinicia el robo, pero no le quita
@@ -338,8 +345,10 @@ suma). No la lleva de serie ninguna especie.
 | | Daño al tocar | 1 golpe | `AURA_DAMAGE_FACTOR` |
 | **Vampirismo** | Virotes | 2 | `VampirismSkill.bolts` |
 | | Órbita | 0,8 lados del centro, 3 rad/s | `ICE_BOLT_ORBIT_FRACTION`, `ICE_BOLT_ANGULAR_SPEED` |
-| | Círculo de succión | 1 lado del centro | `VampirismSkill.rangeFraction` |
-| | Vuelta de un virote | La recarga: 10 s / v | `SKILL_COOLDOWN_SECONDS[5]` |
+| | Círculo de succión | 1,6 lados del centro (al empezar) | `VampirismSkill.rangeFraction` |
+| | Vuelta de los virotes | De uno en uno, uno cada 5 s / v | `BOLT_REGROW_SECONDS` |
+| | Crecimiento del círculo | +0,5 lados por cada virote lanzado que acierta | `VAMPIRISM_RANGE_PER_HIT` |
+| | Virotes lanzados | 1,8 × la velocidad y el tamaño; impacto +0,15 lados | `VAMPIRISM_BOLT_SPEED_FACTOR`, `VAMPIRISM_BOLT_SIZE_FACTOR`, `VAMPIRISM_BOLT_EXTRA_RADIUS_FRACTION` |
 
 ### Oscuridad
 
@@ -379,26 +388,26 @@ Efecto del elemento: −5 de confianza durante el resto del combate, sin límite
 
 ### Luz
 
-Efecto del elemento: solo el daño, y sus proyectiles rompen ataques enemigos. **Ninguna quita
-velocidad de ataque.** La lleva la **paloma blanca**.
+Efecto del elemento: el daño, y sus proyectiles pueden romper ataques enemigos (por
+probabilidad: ver la tabla de efectos). La lleva la **paloma blanca**.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
-| 0 | **Resplandor** | 2 s | Disparo: 1 golpe; rompe ataques enemigos | Hecho. |
-| 1 | **Destello** | 1 s | Disparo de corto alcance: 1 golpe; rompe ataques enemigos | Hecho. |
-| 2 | **Lanza de luz** | 1,5 s | Disparo de largo alcance: 1 golpe; rompe ataques enemigos | Hecho. |
-| 3 | **Aura sagrada** | 5 s | Halo que para ataques y cura al tocar (ficha abajo) | Hecho. |
+| 0 | **Resplandor** | 2 s | Disparo: 1 golpe; puede romper ataques enemigos | Hecho. |
+| 1 | **Destello** | 1 s | Disparo de corto alcance: 1 golpe; puede romper ataques enemigos | Hecho. |
+| 2 | **Lanza de luz** | 1,5 s | Disparo de largo alcance: 1 golpe; puede romper ataques enemigos | Hecho. |
+| 3 | **Aura sagrada** | 5 s | Halo que, por probabilidad, para un ataque y te cura su daño (ficha abajo) | Hecho. |
 | 4 | **Juicio** | 5 s | Golpe en área donde se toca: 1,5 golpes; quita los ataques enemigos del círculo | Hecho. |
 | 5 | **Prisma** | 10 s | Devuelve hasta 3 proyectiles del rival (ficha abajo) | Hecho. |
 
 #### Aura sagrada
 
-- Es un **halo** (columna 3) que rodea al pájaro.
-- **Para los ataques del rival** que le llegan, como los proyectiles de luz: el primero lo para y
-  sigue encendida; el segundo lo para y se apaga.
-- **Al tocar al rival** no le hace daño: **cura** al pájaro lo que habría quitado el golpe (1 golpe,
-  sin pasar de la vida con la que empezó). Después se apaga.
-- Apagada, vuelve al cabo de su recarga (5 s / v).
+- Es un **halo** (columna 3) que rodea al pájaro. **Solo actúa sobre los ataques del rival**: al
+  tocar al rival no hace nada.
+- Con cada ataque del rival que le llega **tira una vez** con la probabilidad de romper del pájaro
+  (la de la luz). Si sale, **lo para**, le **cura el daño que le habría hecho** (sin pasar de la
+  vida con la que empezó), gana probabilidad como cualquier rotura de luz y **se apaga** hasta su
+  recarga (5 s / v). Si no sale, no hace nada: el ataque sigue.
 
 #### Prisma
 
@@ -409,10 +418,9 @@ velocidad de ataque.** La lleva la **paloma blanca**.
 
 | Habilidad | Métrica | Valor | Constante |
 |---|---|---|---|
-| **Resplandor, Destello, Lanza de luz** | Rompe | 1 ataque enemigo y sigue; al 2.º se rompe | `LIGHT_BREAKS`, `LIGHT_BREAK_RADIUS_FRACTION` |
+| **Resplandor, Destello, Lanza de luz** | Probabilidad de romper | 10 % al empezar, +5 % por acierto o rotura de luz, hasta 100 % | `LIGHT_BREAK_*` |
 | **Aura sagrada** | Radio | 0,6 lados | `AURA_RADIUS_FRACTION` |
-| | Curación al tocar | 1 golpe | `AURA_DAMAGE_FACTOR` |
-| | Ataques que para | 2 (al 2.º se apaga) | `LIGHT_BREAKS` |
+| | Ataques que para | 1 por encendido, con la probabilidad de romper | `LIGHT_BREAK_*` |
 | **Prisma** | Duración | 3 s | `PrismSkill.seconds` |
 | | Devoluciones | 3 | `PrismSkill.reflections` |
 | | Radio | 0,55 lados | `PRISM_RADIUS_FRACTION` |
