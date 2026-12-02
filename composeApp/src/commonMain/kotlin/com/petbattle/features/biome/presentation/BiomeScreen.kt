@@ -55,9 +55,6 @@ import com.petbattle.features.biome.presentation.game.HandTool
 import com.petbattle.features.biome.presentation.widgets.ActionBar
 import com.petbattle.features.biome.presentation.widgets.ActionBarWidth
 import com.petbattle.features.biome.presentation.widgets.CoinCounter
-import com.petbattle.features.biome.presentation.widgets.GameMenuDrawer
-import com.petbattle.features.biome.presentation.widgets.MenuTab
-import com.petbattle.shared_features.biomes.domain.isPlayable
 import com.petbattle.shared_features.biomes.presentation.label
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.shared_features.pet_species.domain.isChick
@@ -94,8 +91,6 @@ private val SkillsButtonGap = 8.dp
 fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -> Unit) {
     val gameState by controller.gameState.collectAsState()
     val dayPhase by controller.dayPhase.collectAsState()
-    var menuOpen by remember { mutableStateOf(false) }
-    var menuTab by remember { mutableStateOf(MenuTab.eggs) }
     var naming by remember { mutableStateOf(false) }
     var choosingFood by remember { mutableStateOf(false) }
     var confirmRelease by remember { mutableStateOf<PetEntity?>(null) }
@@ -145,17 +140,15 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
         // Atrás suelta la herramienta antes que nada.
         if (handTool != null) PlatformBackHandler { handTool = null }
 
-        fun openMenu(tab: MenuTab) {
-            handTool = null
-            menuTab = tab
-            menuOpen = true
-        }
-
-        // Compra un huevo si alcanza el oro; si no, avisa de cuánto falta.
+        // Compra un huevo si cabe y alcanza el oro; si no, avisa de por qué no.
         fun requestEgg() {
+            handTool = null
+            if (GameRules.isFull(current)) {
+                feedback = "Has llegado a la capacidad máxima (${GameRules.MAX_PETS} mascotas). Libera a alguna para hacer sitio."
+                return
+            }
             val missing = GameRules.goldMissingForEgg(current)
             if (missing == 0) {
-                menuOpen = false
                 naming = true
             } else {
                 feedback = "Te faltan $missing de oro para un huevo (cuesta ${GameRules.EGG_PRICE})"
@@ -199,7 +192,7 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                     handTool = null
                     onOptions()
                 })
-                CoinCounter(current.gold, onShop = { openMenu(MenuTab.eggs) }, Modifier.padding(start = 6.dp))
+                CoinCounter(current.gold, onShop = ::requestEgg, Modifier.padding(start = 6.dp))
             }
             if (pet != null) {
                 LevelBadge(pet, Modifier.align(Alignment.TopCenter))
@@ -208,7 +201,7 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                     pet = pet,
                     socialization = social,
                     satisfaction = PetDerivedNeeds.satisfaction(pet, current),
-                    combat = PetCombatStatsRules.statsFor(pet, social),
+                    combat = PetCombatStatsRules.statsFor(pet),
                     onRelease = { confirmRelease = pet },
                     // Acaba por encima de los botones de habilidades y del menú; si no cabe, hace scroll.
                     modifier = Modifier.align(Alignment.TopEnd)
@@ -239,9 +232,9 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                     },
                     onDefend = {
                         handTool = null
-                        // Los polluelos aún no saben luchar.
-                        if (pet.species.isChick) {
-                            feedback = "Los polluelos aún no saben luchar"
+                        // Hace falta alguna mascota adulta (la seleccionada no tiene por qué luchar).
+                        if (current.pets.none { !it.isEgg && !it.species.isChick }) {
+                            feedback = "Aún no tienes ninguna mascota que sepa luchar"
                         } else {
                             controller.wake()
                             onDefend()
@@ -268,29 +261,14 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                     )
                     Spacer(Modifier.height(SkillsButtonGap))
                 }
-                WoodIconButton(GameIcon.Menu, "Menú de juego", { openMenu(menuTab) }, size = MenuButtonSize)
+                // El huevo: compra uno nuevo directamente, en la pradera (de momento no se cambia de bioma).
+                WoodIconButton(GameIcon.Egg, "Comprar huevo", ::requestEgg, size = MenuButtonSize)
             }
             feedback?.let { FeedbackBubble(it, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) }
         }
 
-        GameMenuDrawer(
-            open = menuOpen,
-            tab = menuTab,
-            gameState = current,
-            onTab = { menuTab = it },
-            onBuyEgg = ::requestEgg,
-            onPickBiome = { picked ->
-                menuOpen = false
-                when {
-                    !picked.isPlayable -> feedback = "${picked.label} estará disponible próximamente"
-                    current.isUnlocked(picked) -> controller.enterBiome(picked)
-                    controller.buyBiome(picked) -> feedback = "¡Has desbloqueado ${picked.label.lowercase()}!"
-                    else -> feedback = "Te faltan ${GameRules.BIOME_PRICE - current.gold} de oro para " +
-                        "desbloquear ${picked.label.lowercase()} (cuesta ${GameRules.BIOME_PRICE})"
-                }
-            },
-            onClose = { menuOpen = false },
-        )
+        // El menú de huevos y biomas (GameMenuDrawer) está oculto de momento: solo se juega en la
+        // pradera y el botón del huevo compra uno directamente.
 
         if (choosingFood) {
             FoodPickerSheet(
@@ -305,11 +283,15 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
         if (showingSkills && skillsPet != null) {
             SkillsDialog(
                 pet = skillsPet,
-                onEquip = { skillId -> controller.equipSkill(skillsPet.id, skillId) },
+                onEquip = { skillId, slot -> controller.equipSkill(skillsPet.id, skillId, slot) },
+                onUnequip = { slot -> controller.unequipSlot(skillsPet.id, slot) },
+                gameMode = current.gameMode,
+                onUpgrade = { skillId, upgrade -> controller.upgradeSkill(skillsPet.id, skillId, upgrade) },
+                onResetUpgrades = { skillId -> controller.resetSkillUpgrades(skillsPet.id, skillId) },
                 onDismiss = { showingSkills = false },
                 // Con los números reales de la mascota (sus stats de combate de ahora).
                 details = { skill ->
-                    duelSkillDetails(skill, PetCombatStatsRules.statsFor(skillsPet, PetDerivedNeeds.socialization(skillsPet, current)))
+                    duelSkillDetails(skill, PetCombatStatsRules.statsFor(skillsPet))
                 },
             )
         }

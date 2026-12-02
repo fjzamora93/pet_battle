@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Genera los assets de las 35 habilidades de combate (ver docs/habilidades.md).
+"""Genera los assets de las habilidades de combate (ver docs/habilidades.md).
 
 Uso:
     python3 tools/skill_sprites/generate_skills.py          # todo
     python3 tools/skill_sprites/generate_skills.py blood    # solo lo de un elemento
+    python3 tools/skill_sprites/generate_skills.py cone     # solo los iconos de los conos
 
 Genera:
 - el icono `skill_icon_<id>.png` de cada habilidad (192 px, con contorno oscuro como los iconos
@@ -232,6 +233,15 @@ def megaspark(pen, t, icon):
         pen.line(pts, ELECTRIC[3], 0.1, edge=False)
         pen.ellipse(0.8, 0, 0.2, 0.2, ELECTRIC[3], edge=False)
 
+
+
+def spark(pen, t, icon):
+    """Chispazo (electricidad, corto alcance): una chispa pequeña de cuatro puntas con un rayito."""
+    pen.poly(star(-0.1, 0.05, 0.62, 0.2, 4, 0.2), ELECTRIC[1])
+    pen.poly(star(-0.1, 0.05, 0.3, 0.1, 4, 0.2), ELECTRIC[2], edge=False)
+    pen.ellipse(-0.1, 0.05, 0.07, 0.07, ELECTRIC[3], edge=False)
+    pts = bolt_points(0.25, 0.92, 0.16, 4, 2)
+    pen.line([(x, y - 0.45) for x, y in pts], ELECTRIC[2], 0.1)
 
 def spiral(pen, cx, cy, r, turns, rot, color, width, edge=True):
     pts = []
@@ -611,6 +621,63 @@ def blood_vampirism(pen, t, icon):
     pen.ellipse(-0.08, 0.45, 0.05, 0.09, BLOOD[3], edge=False)
 
 
+def cone_icon(pal, sparks=None):
+    """Cono (columna 2): un abanico que sale de abajo a la izquierda, con las capas del color de
+    su elemento y unas motas por dentro. [sparks] dibuja algo propio del elemento en cada mota."""
+    def draw(pen, t, icon):
+        ox, oy = -0.78, 0.62
+        ang = -0.62  # hacia arriba a la derecha
+        for k, (length, half, col) in enumerate([(1.6, 0.5, pal[0]), (1.35, 0.38, pal[1]), (1.0, 0.24, pal[2])]):
+            pts = [(ox, oy)]
+            for i in range(13):
+                a = ang - half + 2 * half * i / 12
+                pts.append((ox + length * math.cos(a), oy + length * math.sin(a)))
+            pen.poly(pts, col, edge=k == 0)
+        for d, da in [(0.55, 0.05), (0.9, -0.2), (1.1, 0.22), (1.3, -0.05)]:
+            x, y = ox + d * math.cos(ang + da), oy + d * math.sin(ang + da)
+            if sparks:
+                sparks(pen, x, y)
+            else:
+                pen.ellipse(x, y, 0.07, 0.07, pal[3], edge=False)
+    return draw
+
+
+def _drop(pen, x, y):
+    pen.poly(teardrop(x, y, 0.07, 0.16, -0.62 + math.pi), WATER[3], edge=False)
+
+
+def _spark(pen, x, y):
+    pen.poly(star(x, y, 0.13, 0.05, 4), (255, 255, 255), edge=False)
+
+
+def _pebble(pen, x, y):
+    pen.poly(star(x, y, 0.1, 0.07, 5, 0.3), STONE[3])
+
+
+def _ember(pen, x, y):
+    pen.ellipse(x, y, 0.07, 0.09, FIRE[3], edge=False)
+
+
+def _eye(pen, x, y):
+    pen.ellipse(x, y, 0.06, 0.04, EYES, edge=False)
+
+
+def _gleam(pen, x, y):
+    pen.poly(star(x, y, 0.14, 0.04, 4), (255, 255, 255), edge=False)
+
+
+CONES = [
+    ("fire_cone", cone_icon(FIRE, _ember)),
+    ("water_cone", cone_icon(WATER, _drop)),
+    ("air_cone", cone_icon(WIND)),
+    ("electric_cone", cone_icon(ELECTRIC, _spark)),
+    ("earth_cone", cone_icon(DIRT, _pebble)),
+    ("blood_cone", cone_icon(BLOOD)),
+    ("darkness_cone", cone_icon(DARK, _eye)),
+    ("light_cone", cone_icon(LIGHT, _gleam)),
+]
+
+
 SKILLS = [
     ("fire_fireball", fireball),
     ("fire_heat_laser", heat_laser),
@@ -636,6 +703,7 @@ SKILLS = [
     ("air_gale", gale),
     ("air_cyclone", cyclone),
     ("electric_storm", storm),
+    ("electric_spark", spark),
     ("blood_fang", blood_fang),
     ("blood_dart", blood_dart),
     ("blood_bind", blood_bind),
@@ -651,7 +719,7 @@ SKILLS = [
     ("light_sacred_aura", sacred_aura),
     ("light_judgment", judgment),
     ("light_prism", prism),
-]
+] + CONES
 
 
 # Habilidades cuya hoja de partícula se genera con Forge (tools/skill_sprites/forge_sheet.py).
@@ -686,6 +754,9 @@ def crossed_swords():
 def main(only=None):
     """Genera todo; con [only] (un elemento, p. ej. "blood"), solo lo de ese elemento."""
     def wanted(name):
+        # "cone": solo los iconos de los conos.
+        if only == "cone":
+            return name.endswith("_cone")
         return only is None or name == only or name.startswith(only + "_")
 
     for skill_id, icon in SKILLS:

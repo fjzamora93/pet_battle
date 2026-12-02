@@ -23,6 +23,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.SlowEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.StoneSkinSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SpecialSkillEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
+import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 
 /**
  * Qué habilidades puede aprender cada mascota. Las habilidades provienen de tres fuentes: su
@@ -119,11 +120,11 @@ object PetSkillsCatalog {
         range = SkillRange.basic,
     )
 
-    // --- Habilidades de combate (cuadrícula 8 x 6: elemento x alcance) --------------------
-    // La lógica propia de cada habilidad de las columnas 1 a 4 aún no está implementada (ver
-    // docs/habilidades.md): en el duelo, las de las columnas 1 y 2 son disparos, las de la 3 un
-    // halo alrededor del pájaro y las de la 4 un golpe en área donde se toca, todas con el
-    // efecto básico de su elemento. Las especiales (columna 5) sí tienen la suya ([special]).
+    // --- Habilidades de combate (cuadrícula 8 x 7: elemento x alcance) --------------------
+    // En el duelo, las de las columnas 1 y 3 son disparos, las de la 2 un cono delante del
+    // pájaro, las de la 4 un halo alrededor del pájaro y las de la 5 un golpe en área donde se
+    // toca, todas con el efecto básico de su elemento (ver docs/habilidades.md). Las especiales
+    // (columna 6) y algunas de la 4 tienen además su propia lógica ([special]).
 
     private fun combat(
         id: String,
@@ -153,6 +154,48 @@ object PetSkillsCatalog {
         "Lanza una bola de fuego a un enemigo cercano. Corto alcance: no se aleja mucho del pájaro.",
         PetElement.fire, SkillRange.short,
     )
+    // --- Conos (columna 2): el pájaro se para y lanza un cono delante de sí, con el efecto de su elemento.
+    val fireCone = combat(
+        "fire_cone", "Aliento de fuego",
+        "Se para y escupe un cono de fuego delante de sí: quema al enemigo que esté dentro.",
+        PetElement.fire, SkillRange.cone,
+    )
+    val waterCone = combat(
+        "water_cone", "Rociada",
+        "Se para y lanza un abanico de agua delante de sí: empapa y frena al enemigo que esté dentro.",
+        PetElement.water, SkillRange.cone,
+    )
+    val airCone = combat(
+        "air_cone", "Soplido",
+        "Se para y sopla un cono de viento delante de sí: empuja al enemigo que esté dentro.",
+        PetElement.air, SkillRange.cone,
+    )
+    val electricCone = combat(
+        "electric_cone", "Abanico eléctrico",
+        "Se para y suelta un cono de chispas delante de sí: paraliza al enemigo que esté dentro.",
+        PetElement.electric, SkillRange.cone,
+    )
+    val earthCone = combat(
+        "earth_cone", "Esquirlas",
+        "Se para y lanza un cono de esquirlas de piedra delante de sí: golpea al enemigo que esté dentro.",
+        PetElement.earth, SkillRange.cone,
+    )
+    val bloodCone = combat(
+        "blood_cone", "Salpicadura",
+        "Se para y lanza un cono de sangre delante de sí: le roba vida al enemigo que esté dentro.",
+        PetElement.blood, SkillRange.cone,
+    )
+    val darkCone = combat(
+        "darkness_cone", "Aliento sombrío",
+        "Se para y lanza un cono de sombras delante de sí: le quita confianza al enemigo que esté dentro.",
+        PetElement.darkness, SkillRange.cone,
+    )
+    val lightCone = combat(
+        "light_cone", "Abanico de luz",
+        "Se para y lanza un cono de luz delante de sí: golpea al enemigo que esté dentro.",
+        PetElement.light, SkillRange.cone,
+    )
+
     val heatLaser = combat(
         "fire_heat_laser", "Láser de calor",
         "Dispara un rayo de calor concentrado que cruza un buen trozo de la pantalla hasta el enemigo.",
@@ -192,6 +235,11 @@ object PetSkillsCatalog {
         "air_static", "Electricidad estática",
         "Un aura eléctrica rodea al pájaro: paraliza al enemigo que la toca.",
         PetElement.electric, SkillRange.defensive,
+    )
+    val electricSpark = combat(
+        "electric_spark", "Chispazo",
+        "Suelta una chispa a un enemigo cercano. Corto alcance: no se aleja mucho del pájaro.",
+        PetElement.electric, SkillRange.short,
     )
     val megaspark = combat(
         "air_megaspark", "Megalochispa",
@@ -249,7 +297,7 @@ object PetSkillsCatalog {
         PetElement.earth, SkillRange.area,
     )
 
-    // --- Especiales (columna 5): una por elemento, cada una con su propia lógica ------------
+    // --- Especiales (columna 6): una por elemento, cada una con su propia lógica ------------
 
     val purgatory = combat(
         "fire_purgatory", "Purgatorio",
@@ -363,32 +411,59 @@ object PetSkillsCatalog {
 
     /**
      * La cuadrícula de habilidades: filas fuego, aire, electricidad, agua, tierra, sangre, oscuridad y luz;
-     * columnas de alcance 0 (la básica del elemento) a 5. Una fila puede tener columnas vacías
-     * (la electricidad no tiene de corto alcance): la columna de cada una es su [PetSkillEntity.range];
-     * para buscar por columna, [skillAt].
+     * columnas de alcance 0 (la básica del elemento) a 6, todas llenas. La columna de cada una es
+     * su [PetSkillEntity.range]; para buscar por columna, [skillAt].
      */
     val combatGrid: List<List<PetSkillEntity>> = listOf(
-        listOf(fireBurn, fireball, heatLaser, torch, fireTower, purgatory),
-        listOf(airGust, blizzard, gale, zephyr, cyclone, tornado),
-        // Electricidad: la columna 1 (corto alcance) está vacía.
-        listOf(electricBolt, megaspark, staticShock, electricStorm, chainLightning),
-        listOf(waterSlow, waterShot, iceNeedle, healing, glaciation, frostTouch),
-        listOf(earthRock, stone, roots, petrify, bugs, meteorShower),
-        listOf(bloodLeech, bloodFang, bloodDart, bind, hemorrhage, vampirism),
-        listOf(darkShade, darkOrb, nightmare, drain, shadows, darkClone),
-        listOf(lightGlare, flash, lightSpear, sacredAura, judgment, prism),
+        listOf(fireBurn, fireball, fireCone, heatLaser, torch, fireTower, purgatory),
+        listOf(airGust, blizzard, airCone, gale, zephyr, cyclone, tornado),
+        listOf(electricBolt, electricSpark, electricCone, megaspark, staticShock, electricStorm, chainLightning),
+        listOf(waterSlow, waterShot, waterCone, iceNeedle, healing, glaciation, frostTouch),
+        listOf(earthRock, stone, earthCone, roots, petrify, bugs, meteorShower),
+        listOf(bloodLeech, bloodFang, bloodCone, bloodDart, bind, hemorrhage, vampirism),
+        listOf(darkShade, darkOrb, darkCone, nightmare, drain, shadows, darkClone),
+        listOf(lightGlare, flash, lightCone, lightSpear, sacredAura, judgment, prism),
     )
 
     /**
-     * Huecos de habilidad de cada mascota: el automático ([AUTO_SLOT], columnas 0 a 3) y el
-     * manual ([MANUAL_SLOT], columnas 4 y 5). Ver SkillRange.isManual.
+     * Huecos de habilidad de cada mascota: el **automático** ([AUTO_SLOT], el 1: se lanza sola) y el
+     * **manual** ([MANUAL_SLOT], el 2: se lanza tocando). Cualquier habilidad puede ir en cualquiera.
      */
     const val MAX_EQUIPPED = 2
     const val AUTO_SLOT = 0
     const val MANUAL_SLOT = 1
 
-    /** Hueco en el que va [skill]: el manual si es de la columna 4 o 5; si no, el automático. */
+    /**
+     * Hueco **por defecto** de [skill], según su columna (SkillRange.isManual): el manual para las
+     * activas (2, 5 y 6) y el automático para las demás. Lo usan los rivales y el doble toque; el
+     * jugador puede ponerla en el otro.
+     */
     fun slotOf(skill: PetSkillEntity): Int = if (skill.range?.isManual == true) MANUAL_SLOT else AUTO_SLOT
+
+    /**
+     * Si [skill] puede ir en el hueco [slot] sin romper la regla de **una habilidad por nivel**
+     * (columna): no puede haber dos equipadas del mismo nivel. La del otro hueco, si es del mismo
+     * nivel, se quita al equiparla (GameRules.equipSkill); pero una de nivel 0 en el hueco manual
+     * solo cabe si el automático lleva una de otro nivel (vacío, lanza la básica, que es de nivel 0).
+     */
+    fun fitsInSlot(skills: PetProgressionEntity, skill: PetSkillEntity, slot: Int): Boolean {
+        if (slot == AUTO_SLOT || (skill.range?.slot ?: 0) != 0) return true
+        val auto = combatSkill(skills.autoSkillId)
+        return auto != null && auto != skill && (auto.range?.slot ?: 0) != 0
+    }
+
+    /** La equipada en el otro hueco que se quitaría al poner [skill] en [slot] (la del mismo nivel), o null. */
+    fun replacedBy(skills: PetProgressionEntity, skill: PetSkillEntity, slot: Int): PetSkillEntity? {
+        val other = combatSkill(if (slot == AUTO_SLOT) skills.manualSkillId else skills.autoSkillId) ?: return null
+        return other.takeIf { it != skill && it.range == skill.range }
+    }
+
+    /** En qué hueco lleva [skill] la mascota (null si no la lleva). */
+    fun equippedSlot(skills: PetProgressionEntity, skill: PetSkillEntity): Int? = when (skill.id) {
+        skills.autoSkillId -> AUTO_SLOT
+        skills.manualSkillId -> MANUAL_SLOT
+        else -> null
+    }
 
     val combatSkills: List<PetSkillEntity> = combatGrid.flatten()
 
@@ -398,14 +473,22 @@ object PetSkillsCatalog {
     /** Habilidad de combate por id (null si no existe). */
     fun combatSkill(id: String?): PetSkillEntity? = combatSkills.firstOrNull { it.id == id }
 
-    /** Qué habilidades puede equipar: las de su elemento (de momento, todas: ver [ELEMENT_RESTRICTION_DISABLED]). */
-    fun canEquip(skills: PetProgressionEntity, skill: PetSkillEntity) = ELEMENT_RESTRICTION_DISABLED || skill.element == skills.element
-
     /**
-     * Temporal: mientras sea true, cualquier mascota puede equipar cualquier habilidad, sea del
-     * elemento que sea. Para volver a la regla de "solo las de su elemento", ponerlo a false.
+     * Qué habilidades puede equipar y usar según el modo de la partida: en el de pruebas (o sin
+     * elegir), todas; en la partida normal, solo las que conoce ([knows]).
      */
-    const val ELEMENT_RESTRICTION_DISABLED = true
+    fun canEquip(skills: PetProgressionEntity, skill: PetSkillEntity, mode: GameMode? = GameMode.test): Boolean =
+        mode != GameMode.normal || knows(skills, skill)
+
+    /** Sus tipos: el primario (su elemento) y los secundarios. */
+    fun typesOf(skills: PetProgressionEntity): List<PetElement> = listOf(skills.element) + skills.secondaryElements
+
+    /** Si [skill] es de uno de sus tipos (la puede aprender en la partida normal). */
+    fun isOfItsTypes(skills: PetProgressionEntity, skill: PetSkillEntity): Boolean = skill.element in typesOf(skills)
+
+    /** Partida normal: si la conoce. La básica de su tipo primario, siempre; las demás, si las ha aprendido. */
+    fun knows(skills: PetProgressionEntity, skill: PetSkillEntity): Boolean =
+        skill == basicAttackFor(skills) || (skill.id in skills.learnedSkillIds && isOfItsTypes(skills, skill))
 
     val byElement: Map<PetElement, List<PetSkillEntity>> = mapOf(
         PetElement.fire to listOf(fireBurn),
@@ -418,57 +501,33 @@ object PetSkillsCatalog {
         PetElement.light to listOf(lightGlare),
     )
 
-    val byType: Map<PetType, List<PetSkillEntity>> = emptyMap()
-
-    /** Habilidades que un tipo solo desarrolla en una especie dada. */
-    val bySpeciesType: Map<Pair<PetSpecies, PetType>, List<PetSkillEntity>> = emptyMap()
-
-    /** Todo lo que una mascota podría llegar a aprender, desbloqueado o no. */
+    /** Todo lo que una mascota podría llegar a aprender, desbloqueado o no (las de su elemento). */
     fun allFor(
         species: PetSpecies,
         skills: PetProgressionEntity,
         elementTable: Map<PetElement, List<PetSkillEntity>> = byElement,
-        typeTable: Map<PetType, List<PetSkillEntity>> = byType,
-        speciesTypeTable: Map<Pair<PetSpecies, PetType>, List<PetSkillEntity>> = bySpeciesType,
-    ): List<PetSkillEntity> = linkedSetOf<PetSkillEntity>().apply {
-        addAll(elementTable[skills.element].orEmpty())
-        addAll(typeTable[skills.type].orEmpty())
-        addAll(speciesTypeTable[species to skills.type].orEmpty())
-    }.toList()
+    ): List<PetSkillEntity> = elementTable[skills.element].orEmpty()
 
     /** Habilidades ya disponibles en el nivel actual de la mascota. */
     fun unlockedFor(
         species: PetSpecies,
         skills: PetProgressionEntity,
         elementTable: Map<PetElement, List<PetSkillEntity>> = byElement,
-        typeTable: Map<PetType, List<PetSkillEntity>> = byType,
-        speciesTypeTable: Map<Pair<PetSpecies, PetType>, List<PetSkillEntity>> = bySpeciesType,
-    ) = allFor(species, skills, elementTable, typeTable, speciesTypeTable)
-        .filter { skills.level >= it.unlockLevel }
+    ) = allFor(species, skills, elementTable).filter { skills.level >= it.unlockLevel }
 
     /** La básica del elemento de la mascota: la automática si no tiene ninguna equipada en ese hueco. */
     fun basicAttackFor(skills: PetProgressionEntity): PetSkillEntity = byElement.getValue(skills.element).first()
 
-    /**
-     * Sus habilidades equipadas válidas (de su elemento), como mucho una por hueco y en orden de
-     * hueco: la automática y luego la manual. Si una partida antigua tenía varias del mismo
-     * hueco, se queda la primera.
-     */
-    fun equippedFor(skills: PetProgressionEntity): List<PetSkillEntity> {
-        val valid = skills.equippedSkillIds.mapNotNull(::combatSkill).filter { canEquip(skills, it) }
-        return listOfNotNull(
-            valid.firstOrNull { slotOf(it) == AUTO_SLOT },
-            valid.firstOrNull { slotOf(it) == MANUAL_SLOT },
-        )
-    }
+    /** Sus habilidades equipadas, en orden de hueco: la automática (si tiene) y luego la manual (si tiene). */
+    fun equippedFor(skills: PetProgressionEntity): List<PetSkillEntity> =
+        listOfNotNull(combatSkill(skills.autoSkillId), combatSkill(skills.manualSkillId))
 
     /** La que se lanza sola en el duelo: la equipada en el hueco automático o, si no, la básica. */
     fun autoSkillFor(skills: PetProgressionEntity): PetSkillEntity =
-        equippedFor(skills).firstOrNull { slotOf(it) == AUTO_SLOT } ?: basicAttackFor(skills)
+        combatSkill(skills.autoSkillId) ?: basicAttackFor(skills)
 
     /** La que el jugador lanza tocando la pantalla en el duelo (null si el hueco manual está vacío). */
-    fun manualSkillFor(skills: PetProgressionEntity): PetSkillEntity? =
-        equippedFor(skills).firstOrNull { slotOf(it) == MANUAL_SLOT }
+    fun manualSkillFor(skills: PetProgressionEntity): PetSkillEntity? = combatSkill(skills.manualSkillId)
 
     /**
      * Con qué ataca una mascota en el modo defensa: sus equipadas, por turnos (cada ataque, la

@@ -1,12 +1,21 @@
 package com.petbattle.shared_features.pet_status.domain
 
+import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
+import com.petbattle.shared_features.pet_skills.domain.secondaryElements
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
+import com.petbattle.shared_features.pet_skills.domain.upgradesFor
+import com.petbattle.shared_features.pet_skills.domain.withUpgrades
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
+import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.biomes.domain.isPlayable
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
+import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
+import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
@@ -71,7 +80,14 @@ object GameRules {
     }
 
     /** Hace falta estar en un bioma y tener oro para el huevo. */
-    fun canHatch(gameState: GameStateEntity) = gameState.currentBiome != null && goldMissingForEgg(gameState) == 0
+    fun canHatch(gameState: GameStateEntity) =
+        gameState.currentBiome != null && goldMissingForEgg(gameState) == 0 && !isFull(gameState)
+
+    /** Máximo de mascotas que se pueden tener a la vez (huevos y polluelos incluidos). */
+    const val MAX_PETS = 5
+
+    /** Ya tiene [MAX_PETS] mascotas: no caben más (ni comprando huevos ni criando) hasta liberar alguna. */
+    fun isFull(gameState: GameStateEntity) = gameState.pets.size >= MAX_PETS
 
     /**
      * Compra un huevo y añade el polluelo al bioma actual, activo, con su rareza sorteada
@@ -79,7 +95,7 @@ object GameRules {
      */
     fun hatch(gameState: GameStateEntity, name: String, now: Long, random: Random = Random.Default): GameStateEntity {
         val biome = requireNotNull(gameState.currentBiome) { "no biome chosen" }
-        require(canHatch(gameState)) { "not enough gold" }
+        require(canHatch(gameState)) { "not enough gold or no room" }
         val error = validateName(gameState, name)
         require(error == null) { "invalid name: $error" }
         // El número de mascotas evita ids repetidos si se crían dos en el mismo milisegundo.
@@ -145,8 +161,7 @@ object GameRules {
 
     /**
      * Si la mascota irá a por [food] dejada en el suelo: despierta y si es de su dieta (los
-     * polluelos comen de todo), tenga hambre o no. Sin hambre se la come igual, a costa de la
-     * digestión (ver PetNeedsRules.offerFood).
+     * polluelos comen de todo), tenga hambre o no (ver PetNeedsRules.offerFood).
      */
     fun wantsGroundFood(pet: PetEntity, food: Food) =
         !pet.isEgg && PetNeedsRules.canFeed(pet.needs) && food in pet.diet
@@ -186,23 +201,39 @@ object GameRules {
         )
     }
 
-    /** [pet] con el elemento actual de su especie (solo adultas: el polluelo no combate). */
+    /**
+     * [pet] con el elemento (tipo primario) y los tipos secundarios actuales de su especie (solo
+     * adultas: el polluelo no combate).
+     */
     private fun withSpeciesElement(pet: PetEntity): PetEntity {
-        if (pet.isEgg || pet.species == PetSpecies.chick || pet.progression.element == pet.species.element) return pet
-        return pet.copy(progression = pet.progression.copy(element = pet.species.element))
+        if (pet.isEgg || pet.species == PetSpecies.chick) return pet
+        val p = pet.progression
+        if (p.element == pet.species.element && p.secondaryElements == pet.species.secondaryElements) return pet
+        return pet.copy(progression = p.copy(element = pet.species.element, secondaryElements = pet.species.secondaryElements))
     }
 
     /**
-     * [pet] con sus habilidades equipadas en la lista de huecos (las partidas antiguas tenían
-     * una sola, en el campo obsoleto) y solo las que puede llevar: de su elemento y como mucho
-     * una por hueco (la automática y la manual; ver PetSkillsCatalog.equippedFor).
+     * [pet] con sus habilidades equipadas en los dos huecos. Las partidas anteriores las guardaban
+     * en una lista (o una sola, en un campo aún más antiguo) con el hueco decidido por la columna:
+     * pasan a su hueco por defecto (PetSkillsCatalog.slotOf), la primera de cada uno. Se quitan las
+     * que ya no existen.
      */
     private fun withValidEquipped(pet: PetEntity): PetEntity {
         val old = pet.progression
-        val ids = old.equippedSkillIds.ifEmpty { listOfNotNull(old.equippedSkillId) }
-        val valid = PetSkillsCatalog.equippedFor(old.copy(equippedSkillIds = ids)).map { it.id }
-        if (valid == old.equippedSkillIds && old.equippedSkillId == null) return pet
-        return pet.copy(progression = old.copy(equippedSkillIds = valid, equippedSkillId = null))
+        var auto = old.autoSkillId?.takeIf { PetSkillsCatalog.combatSkill(it) != null }
+        var manual = old.manualSkillId?.takeIf { PetSkillsCatalog.combatSkill(it) != null && it != auto }
+        val legacy = old.equippedSkillIds.ifEmpty { listOfNotNull(old.equippedSkillId) }.mapNotNull(PetSkillsCatalog::combatSkill)
+        if (auto == null && manual == null && legacy.isNotEmpty()) {
+            auto = legacy.firstOrNull { PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.AUTO_SLOT }?.id
+            manual = legacy.firstOrNull { PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.MANUAL_SLOT }?.id
+        }
+        // Una por nivel: si las dos son del mismo nivel (o la manual es de nivel 0 con el automático
+        // vacío, que ya lanza la básica), se quita la manual.
+        val autoSkill = PetSkillsCatalog.combatSkill(auto)
+        val manualSkill = PetSkillsCatalog.combatSkill(manual)
+        if (manualSkill != null && ((autoSkill ?: PetSkillsCatalog.basicAttackFor(old)).range == manualSkill.range)) manual = null
+        val next = old.copy(autoSkillId = auto, manualSkillId = manual, equippedSkillIds = emptyList(), equippedSkillId = null)
+        return if (next == old) pet else pet.copy(progression = next)
     }
 
     /** Aplica [change] a la mascota activa (no hace nada si no hay). */
@@ -252,21 +283,162 @@ object GameRules {
     }
 
     /**
-     * Equipa la habilidad de combate [skillId] a la mascota [petId] en su hueco
-     * (PetSkillsCatalog.slotOf: el automático para las columnas 0 a 3, el manual para la 4 y la
-     * 5), sustituyendo a la que hubiera en él. No hace nada si no existe, no es de su elemento
-     * (PetSkillsCatalog.canEquip) o ya la lleva.
+     * Equipa la habilidad de combate [skillId] a la mascota [petId] en el hueco [slot]
+     * (PetSkillsCatalog.AUTO_SLOT o MANUAL_SLOT; por defecto, el de su columna:
+     * PetSkillsCatalog.slotOf), sustituyendo a la que hubiera en él. Cualquier habilidad puede ir
+     * en cualquier hueco; si ya la llevaba en el otro, se cambia de hueco. **Solo una de cada
+     * nivel** (columna): si la del otro hueco es del mismo nivel, se quita. No hace nada si no
+     * existe, no la puede usar en el modo de la partida (PetSkillsCatalog.canEquip: en la normal,
+     * solo las que conoce), no cabe en ese hueco (PetSkillsCatalog.fitsInSlot: una de nivel 0 en
+     * el manual con el automático vacío, que ya lanza la básica) o ya está en ese hueco.
      */
-    fun equipSkill(gameState: GameStateEntity, petId: String, skillId: String): GameStateEntity {
+    fun equipSkill(
+        gameState: GameStateEntity,
+        petId: String,
+        skillId: String,
+        slot: Int? = null,
+    ): GameStateEntity {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
         val skill = PetSkillsCatalog.combatSkill(skillId) ?: return gameState
-        if (!PetSkillsCatalog.canEquip(pet.progression, skill)) return gameState
-        val equipped = PetSkillsCatalog.equippedFor(pet.progression)
-        if (skill in equipped) return gameState
-        val slot = PetSkillsCatalog.slotOf(skill)
-        val ids = (equipped.filter { PetSkillsCatalog.slotOf(it) != slot } + skill)
-            .sortedBy(PetSkillsCatalog::slotOf).map { it.id }
-        return gameState.replace(pet.copy(progression = pet.progression.copy(equippedSkillIds = ids)))
+        if (!PetSkillsCatalog.canEquip(pet.progression, skill, gameState.gameMode)) return gameState
+        val target = slot ?: PetSkillsCatalog.slotOf(skill)
+        val p = pet.progression
+        if (!PetSkillsCatalog.fitsInSlot(p, skill, target)) return gameState
+        val replaced = PetSkillsCatalog.replacedBy(p, skill, target)?.id
+        fun keep(id: String?) = id.takeIf { it != skill.id && it != replaced }
+        val next = if (target == PetSkillsCatalog.AUTO_SLOT) {
+            p.copy(autoSkillId = skill.id, manualSkillId = keep(p.manualSkillId))
+        } else {
+            p.copy(manualSkillId = skill.id, autoSkillId = keep(p.autoSkillId))
+        }
+        return if (next == p) gameState else gameState.replace(pet.copy(progression = next))
+    }
+
+    /** Vacía el hueco [slot] de la mascota [petId] (el automático vuelve a la básica). */
+    fun unequipSlot(gameState: GameStateEntity, petId: String, slot: Int): GameStateEntity {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
+        val p = pet.progression
+        val next = if (slot == PetSkillsCatalog.AUTO_SLOT) p.copy(autoSkillId = null) else p.copy(manualSkillId = null)
+        return if (next == p) gameState else gameState.replace(pet.copy(progression = next))
+    }
+
+    // --- Modo de la partida, aprendizaje y mejoras de habilidades ---------------------------
+
+    /** Puntos de habilidad que gana una mascota por cada duelo ganado (partida normal). */
+    const val SKILL_POINTS_PER_WIN = 1
+
+    /**
+     * Elige el modo de la partida. Al pasar a la normal, cada mascota se queda solo con las
+     * equipadas que conoce (las demás se desequipan: ataca con la básica). Las mejoras de cada
+     * modo van aparte (ver upgradesFor): cambiar de modo no las toca.
+     */
+    fun setGameMode(gameState: GameStateEntity, mode: GameMode): GameStateEntity {
+        var next = gameState.copy(gameMode = mode)
+        if (mode == GameMode.normal) {
+            next = next.copy(
+                pets = next.pets.map { pet ->
+                    val p = pet.progression
+                    fun known(id: String?) = id?.takeIf { s -> PetSkillsCatalog.combatSkill(s)?.let { PetSkillsCatalog.knows(p, it) } == true }
+                    pet.copy(progression = p.copy(autoSkillId = known(p.autoSkillId), manualSkillId = known(p.manualSkillId)))
+                },
+            )
+        }
+        return next
+    }
+
+    /**
+     * Resultado de un **entrenamiento** (o de un combate del modo de pruebas) ganado o perdido por
+     * la mascota [petId]: el oro (GameRules.duelGold) y, en la partida normal y si ha ganado,
+     * [SKILL_POINTS_PER_WIN] puntos de habilidad. En el entrenamiento **no se aprende** nada: las
+     * habilidades se aprenden en la campaña ([campaignOutcome]).
+     */
+    fun trainingOutcome(gameState: GameStateEntity, petId: String, won: Boolean): GameStateEntity {
+        val withGold = awardGold(gameState, duelGold(won))
+        val pet = withGold.byId(petId)
+        if (!won || withGold.gameMode != GameMode.normal || pet == null) return withGold
+        return withGold.replace(pet.copy(progression = pet.progression.copy(skillPoints = pet.progression.skillPoints + SKILL_POINTS_PER_WIN)))
+    }
+
+    /** Si el punto [node] del recorrido de la campaña (índice desde 0) se puede jugar: los superados y el siguiente. */
+    fun campaignUnlocked(gameState: GameStateEntity, node: Int) =
+        node in CampaignCatalog.nodes.indices && node <= gameState.campaignProgress
+
+    /**
+     * Resultado de un combate del punto [node] del recorrido de la campaña: el oro (como en
+     * cualquier combate) y, si se ha ganado, el siguiente punto desbloqueado y además:
+     * - en un **escenario intermedio**, [SKILL_POINTS_PER_WIN] puntos de habilidad para la
+     *   ganadora ([winnerId]), como en el entrenamiento;
+     * - en un **jefe**, su habilidad, aprendida **por una sola mascota**: de las que han salido a
+     *   luchar contra él ([fought], en el orden en que salieron), la ganadora si puede aprenderla
+     *   y si no, la primera que pueda (que sea de sus elementos y aún no la conozca).
+     * Devuelve la partida y quién ha aprendido la habilidad (null si nadie, o si no era un jefe).
+     */
+    fun campaignOutcome(
+        gameState: GameStateEntity,
+        node: Int,
+        won: Boolean,
+        fought: List<String>,
+        winnerId: String?,
+    ): Pair<GameStateEntity, PetEntity?> {
+        val withGold = awardGold(gameState, duelGold(won))
+        val point = CampaignCatalog.nodes.getOrNull(node)
+        if (!won || point == null) return withGold to null
+        val progressed = withGold.copy(campaignProgress = maxOf(withGold.campaignProgress, node + 1))
+        if (!point.isBoss) {
+            val winner = winnerId?.let(progressed::byId) ?: return progressed to null
+            val p = winner.progression
+            return progressed.replace(winner.copy(progression = p.copy(skillPoints = p.skillPoints + SKILL_POINTS_PER_WIN))) to null
+        }
+        val skill = CampaignCatalog.levels[point.level]
+        fun canLearn(pet: PetEntity) = !pet.isEgg && !pet.species.isChick &&
+            PetSkillsCatalog.isOfItsTypes(pet.progression, skill) && !PetSkillsCatalog.knows(pet.progression, skill)
+        val candidates = fought.distinct().mapNotNull { progressed.byId(it) }.filter(::canLearn)
+        val learner = candidates.firstOrNull { it.id == winnerId } ?: candidates.firstOrNull() ?: return progressed to null
+        val learned = learner.copy(
+            progression = learner.progression.copy(learnedSkillIds = (learner.progression.learnedSkillIds + skill.id).distinct()),
+        )
+        return progressed.replace(learned) to learned
+    }
+
+    /**
+     * Compra la siguiente mejora de la habilidad [skillId] de la mascota [petId]: la opción
+     * [upgrade] de su siguiente nivel del árbol (SkillUpgradeTree), pagando su coste en puntos de
+     * habilidad. En el modo de pruebas es gratis. No hace nada si la habilidad no tiene árbol, no
+     * la puede usar, ya tiene todos los niveles, la opción no es de ese nivel o no le alcanzan los
+     * puntos.
+     */
+    fun upgradeSkill(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): GameStateEntity {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
+        val skill = PetSkillsCatalog.combatSkill(skillId) ?: return gameState
+        val p = pet.progression
+        if (!SkillUpgradeTree.upgradable(skill) || !PetSkillsCatalog.canEquip(p, skill, gameState.gameMode)) return gameState
+        val mode = gameState.gameMode
+        val upgrades = p.upgradesFor(mode)
+        val chosen = upgrades[skillId].orEmpty()
+        val level = SkillUpgradeTree.nextLevel(skill, chosen) ?: return gameState
+        if (upgrade !in level.options) return gameState
+        val cost = if (gameState.gameMode == GameMode.normal) level.cost else 0
+        if (p.skillPoints < cost) return gameState
+        val progression = p.copy(skillPoints = p.skillPoints - cost).withUpgrades(mode, upgrades + (skillId to chosen + upgrade))
+        return gameState.replace(pet.copy(progression = progression))
+    }
+
+    /**
+     * Resetea las mejoras de la habilidad [skillId] de la mascota [petId]: las quita y, en la
+     * partida normal, le devuelve los puntos de habilidad que costaron (en la de pruebas eran
+     * gratis), para volver a asignarlos libremente.
+     */
+    fun resetSkillUpgrades(gameState: GameStateEntity, petId: String, skillId: String): GameStateEntity {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
+        val p = pet.progression
+        val mode = gameState.gameMode
+        val upgrades = p.upgradesFor(mode)
+        val chosen = upgrades[skillId].orEmpty()
+        val skill = PetSkillsCatalog.combatSkill(skillId)
+        if (chosen.isEmpty() || skill == null) return gameState
+        val refund = if (mode == GameMode.normal) SkillUpgradeTree.costOf(skill, chosen) else 0
+        val progression = p.copy(skillPoints = p.skillPoints + refund).withUpgrades(mode, upgrades - skillId)
+        return gameState.replace(pet.copy(progression = progression))
     }
 
     /** La mascota [petId] se cansa por luchar (cualquiera, activa o en reposo). */

@@ -56,7 +56,8 @@ val DuelSidebarWidth = 180.dp
  * - sus **puntos de vida**: barra grande y "actual / 100", que va bajando con cada golpe;
  * - sus **stats de combate** de ahora, con su icono: ataque (daño por golpe, [hitDamage]),
  *   velocidad (ataques por segundo, con lo ganado con la electricidad), confianza, resistencia
- *   (tierra), velocidad de vuelo ganada (aire) y probabilidad de romper ataques (luz);
+ *   (tierra), velocidad de vuelo ganada (aire) y probabilidad de romper ataques de su automática
+ *   (la de luz, si es de luz, más sus mejoras de romper; 0 si no tiene);
  * - sus dos **habilidades** (automática y al tocar).
  */
 @Composable
@@ -90,7 +91,7 @@ fun FighterCard(
                 }
             }
             // Puntos de vida.
-            Text("Vida  ${ceil(flyer.health).toInt()} / ${DuelBalance.MAX_HEALTH.toInt()}", style = GameUi.text(12.sp))
+            Text("Vida  ${ceil(flyer.health).toInt()} / ${flyer.maxHealth.toInt()}", style = GameUi.text(12.sp))
             GameBar(
                 flyer.healthFraction.toFloat(),
                 if (isPlayer) GameUi.Green else Color(0xFFE0533F),
@@ -105,7 +106,7 @@ fun FighterCard(
             // Siempre a la vista, aunque estén a 0 (empiezan así y suben en el duelo).
             StatLine(GameIcon.Earth, "Resistencia", "${(flyer.resistance * 100).roundToInt()} %", if (flyer.resistance > 0.0) GameUi.Gold else Color.White)
             StatLine(GameIcon.Air, "Velocidad de vuelo", "+${(flyer.flightHaste * 100).roundToInt()} %", if (flyer.flightHaste > 0.0) GameUi.Gold else Color.White)
-            StatLine(GameIcon.Light, "Romper (luz)", "${(flyer.lightBreakChance * 100).roundToInt()} %")
+            StatLine(GameIcon.Light, "Romper", "${(flyer.autoBreakChance * 100).roundToInt()} %", if (flyer.autoBreakChance > 0.0) GameUi.Gold else Color.White)
             // Habilidades.
             SectionTitle("Habilidades")
             SkillLine(fighter.autoSkill)
@@ -151,9 +152,22 @@ private fun Double.format(decimals: Int): String {
     return if (decimals == 0) int else "$int,${frac.padEnd(decimals, '0').take(decimals)}"
 }
 
-/** Cartel del final: quién ha ganado, el oro que se lleva tu mascota ([gold]) y el botón para salir. */
+/**
+ * Cartel del final: quién ha ganado, lo que se lleva la mascota ganadora (el oro, [gold]; la
+ * experiencia, [xp]; en el entrenamiento, los puntos de habilidad [skillPoints]; en la campaña,
+ * quién ha aprendido la habilidad del jefe, [message]) y el botón para salir.
+ */
 @Composable
-fun DuelResult(playerWon: Boolean, winnerName: String, gold: Int, onExit: () -> Unit, modifier: Modifier = Modifier) {
+fun DuelResult(
+    playerWon: Boolean,
+    winnerName: String,
+    gold: Int,
+    onExit: () -> Unit,
+    modifier: Modifier = Modifier,
+    skillPoints: Int = 0,
+    message: String? = null,
+    xp: Int = 0,
+) {
     WoodPanel(modifier) {
         Column(
             Modifier.padding(horizontal = 28.dp, vertical = 18.dp),
@@ -167,6 +181,9 @@ fun DuelResult(playerWon: Boolean, winnerName: String, gold: Int, onExit: () -> 
             Text("$winnerName gana el combate", style = GameUi.text(16.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))
             Text("+$gold de oro", style = GameUi.text(16.sp, GameUi.Gold))
+            if (xp > 0) Text("+$xp de experiencia para $winnerName", style = GameUi.text(15.sp, GameUi.Gold), textAlign = TextAlign.Center)
+            if (skillPoints > 0) Text("+$skillPoints punto de habilidad", style = GameUi.text(15.sp, GameUi.Gold))
+            message?.let { Text(it, style = GameUi.text(15.sp, Color(0xFF9CE59C)), textAlign = TextAlign.Center) }
             Spacer(Modifier.height(12.dp))
             WoodButton("Salir", onExit)
         }

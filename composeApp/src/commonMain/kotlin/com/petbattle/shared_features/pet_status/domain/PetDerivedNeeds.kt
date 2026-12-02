@@ -6,7 +6,8 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 /**
  * Necesidades ambientales: no dependen de la interacción del jugador y no se guardan, se
  * calculan a partir de la partida. Igual que las demás (PetNeedsEntity), cada una sube o baja
- * un stat de combate: social -> confianza, clima -> velocidad (ver PetCombatStatsRules).
+ * un stat de combate salvo la socialización (clima -> velocidad; ver PetCombatStatsRules).
+ * La socialización solo cuenta para la satisfacción (y con ella para la cría y la vida del duelo).
  */
 object PetDerivedNeeds {
     /**
@@ -34,7 +35,7 @@ object PetDerivedNeeds {
     fun satisfaction(pet: PetEntity, gameState: GameStateEntity): Double {
         val n = pet.needs
         val all = listOf(
-            n.satiety, n.energy, n.happiness, n.digestion,
+            n.satiety, n.energy, n.happiness,
             n.hygiene, n.plumage, n.beakAndClaws,
             socialization(pet, gameState), climate(pet),
         )

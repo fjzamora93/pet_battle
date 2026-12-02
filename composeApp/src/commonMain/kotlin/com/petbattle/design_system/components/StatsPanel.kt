@@ -54,7 +54,7 @@ private enum class StatsTab { needs, combat }
  * Panel de la mascota seleccionada (arriba a la derecha). Plegado solo muestra su nombre, para
  * dejar la pantalla limpia; desplegado muestra también su especie y todo lo demás, en dos
  * pestañas:
- * - Necesidades: hambre, descanso, diversión y digestión; "Salud" (higiene, plumaje, pico y
+ * - Necesidades: hambre, descanso y diversión; "Salud" (higiene, plumaje, pico y
  *   garras) y "Ambientales" (social y clima, que no dependen de la interacción).
  * - Combate: daño, velocidad y confianza, cada uno "actual / total", y el rango (fijo por especie).
  * El botón "i" explica la pestaña abierta, y abajo está el botón de liberarla (solo si hay
@@ -133,7 +133,6 @@ fun StatsPanel(
                         NeedRow(GameIcon.Hunger, "Hambre", pet.needs.satiety)
                         NeedRow(GameIcon.Energy, "Descanso", pet.needs.energy)
                         NeedRow(GameIcon.Fun, "Diversión", pet.needs.happiness)
-                        NeedRow(GameIcon.Digestion, "Digestión", pet.needs.digestion)
                         SectionTitle("Salud")
                         NeedRow(GameIcon.Hygiene, "Higiene", pet.needs.hygiene)
                         NeedRow(GameIcon.Plumage, "Plumaje", pet.needs.plumage)
@@ -192,18 +191,17 @@ private fun NeedsInfo() {
     InfoLine(GameIcon.Hunger, "Hambre", "+ comida de su dieta")
     InfoLine(GameIcon.Energy, "Descanso", "+ dormir y la noche · − combatir")
     InfoLine(GameIcon.Fun, "Diversión", "+ mimos (tocarla)")
-    InfoLine(GameIcon.Digestion, "Digestión", "+ su comida con hambre · − comida ajena o sin hambre")
     InfoLine(GameIcon.Hygiene, "Salud", "+ limpiar (higiene, plumaje, pico y garras) · combatir ensucia y despeina, pero afila pico y garras")
-    InfoLine(GameIcon.Social, "Ambientales", "no dependen de ti: social según quién viva en su bioma; clima, de momento siempre lleno")
+    InfoLine(GameIcon.Social, "Ambientales", "no dependen de ti: social según quién viva en su bioma (no influye en el combate); clima, de momento siempre lleno")
 }
 
 /** Cómo se calcula cada stat de combate. */
 @Composable
 private fun CombatInfo() {
-    Text("Daño y confianza: actual = total × la media de sus tres necesidades (−0,33 % por punto que falta).", style = GameUi.text(11.sp))
+    Text("Daño y confianza: actual = total × la media de sus necesidades (daño −0,33 % y confianza −0,5 % por punto que falta).", style = GameUi.text(11.sp))
     InfoLine(GameIcon.Damage, "Daño", "total ${PetCombatBalance.DAMAGE_PER_LEVEL.format(1)} × nivel (${PetCombatBalance.LEVEL_ZERO_DAMAGE.format(0)} en nivel 0) · hambre, plumaje, pico y garras")
-    InfoLine(GameIcon.Speed, "Velocidad de ataque", "total ${PetCombatStatsRules.maxAttacksPerSecond.format(2)} ataques/s · por punto que falta: descanso −0,5 %, digestión y clima −0,33 %")
-    InfoLine(GameIcon.Confidence, "Confianza", "total ${PetCombatBalance.MAX_CONFIDENCE.format(0)} % de acierto · diversión, social, higiene")
+    InfoLine(GameIcon.Speed, "Velocidad de ataque", "total ${PetCombatStatsRules.maxAttacksPerSecond.format(2)} ataques/s · por punto que falta: descanso −0,5 %, clima −0,33 %")
+    InfoLine(GameIcon.Confidence, "Confianza", "total ${PetCombatBalance.MAX_CONFIDENCE.format(0)} % de acierto · diversión, higiene")
     InfoLine(GameIcon.Range, "Rango", "alcance fijo de su especie: cuanto más grande el pájaro, más lejos llega")
     Text("Sin descanso ataca a la mitad de velocidad.", style = GameUi.text(11.sp, Color(0xFFE8DCC8)), modifier = Modifier.padding(top = 4.dp))
 }

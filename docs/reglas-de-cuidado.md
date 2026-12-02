@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-11-30.
+Última actualización: 2026-12-02.
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -30,12 +30,11 @@ también mientras la app está cerrada).
 |---|---|---|---|---|---|
 | Hambre (saciedad) | — | −18/h | Comida de su dieta: +25 | El tiempo | Daño: −0,33 % |
 | Descanso (energía) | — | −4/h despierta | Dormir o la noche: de 0 a 100 en ~10 s | Combate: −1 por disparo | Velocidad: −0,5 % (a 0: la mitad) |
-| Diversión | — | −12/h (+50% por cada necesidad básica descuidada) | Interacción directa (mimos): +10 por toque | El tiempo | Confianza: −0,33 puntos |
-| Digestión | — | −5/h | Su comida con hambre: +8 | Comida ajena: −15 · comer sin hambre: −10 | Velocidad: −0,33 % |
-| Higiene | **Salud** | −8/h | Ducha: +45 cada 0,5 s | Combate: −0,5 por disparo | Confianza: −0,33 puntos |
+| Diversión | — | −12/h (+50% por cada necesidad básica descuidada) | Interacción directa (mimos): +10 por toque | El tiempo | Confianza: −0,5 puntos |
+| Higiene | **Salud** | −8/h | Ducha: +45 cada 0,5 s | Combate: −0,5 por disparo | Confianza: −0,5 puntos |
 | Plumaje | **Salud** | −3/h | Ducha: +20 cada 0,5 s | Combate: −0,5 por disparo | Daño: −0,33 % |
 | Pico y garras | **Salud** | −6/h | Ducha: +15 cada 0,5 s · combate: +0,5 por disparo | El tiempo | Daño: −0,33 % |
-| Social | **Ambientales** | No (se calcula) | Otra de su especie en el bioma: 100 · solo otras especies: 50 | Estar sola: 0 | Confianza: −0,33 puntos (sola: −33,3) |
+| Social | **Ambientales** | No (se calcula) | Otra de su especie en el bioma: 100 · solo otras especies: 50 | Estar sola: 0 | Ninguno (no influye en el combate; sí en la satisfacción) |
 | Clima | **Ambientales** | No (se calcula) | — | — (siempre 100, pendiente de reglas) | Velocidad: −0,33 % |
 
 Los porcentajes son sobre el **total** del stat (ver la sección 2).
@@ -54,14 +53,13 @@ Las **ambientales** no dependen de la interacción del jugador y no se guardan.
   a los **10 segundos**. La comida dejada no se guarda en la partida y se pierde al cambiar de
   bioma.
 - **Qué le hace la comida** (quien la come siempre se la come):
-  - de su dieta y con hambre (saciedad < 75): sacia +25 y digestión +8;
-  - de su dieta sin hambre: sacia +25 y digestión −10;
-  - fuera de su dieta: no sacia y digestión −15 (−25 si además no tenía hambre);
+  - de su dieta: sacia +25 (tenga hambre o no; con saciedad < 75 cuenta como "con hambre",
+    solo cambia el mensaje);
+  - fuera de su dieta: no sacia ni hace nada más;
   - **comer no ensucia**;
   - el polluelo come de todo (nunca hay comida ajena para él);
   - como solo van a por comida de su dieta, dejándola en el suelo nunca comen comida ajena;
-    pero sí pueden **comer sin hambre**: dejar comida de más castiga la digestión de quien
-    llegue antes.
+    pero sí pueden **comer sin hambre** (se la queda quien llegue antes).
 - **Limpiar (ducha)**: con el agua en la mano se **mantiene pulsada** la mascota que se quiere
   duchar (cualquiera del bioma, no solo la seleccionada). Mientras dura le caen gotas, se queda
   quieta y se va limpiando: cada **0,5 s** de ducha equivalen a un lavado completo (higiene +45,
@@ -76,48 +74,47 @@ Las **ambientales** no dependen de la interacción del jugador y no se guardan.
 ### En el panel de la mascota
 Plegado solo muestra su nombre. Al desplegarlo aparece su especie y todo lo demás: la
 pestaña **Necesidades**
-(hambre, descanso, diversión y digestión; **Salud**: higiene, plumaje, pico y garras; y, al
+(hambre, descanso y diversión; **Salud**: higiene, plumaje, pico y garras; y, al
 final, **Ambientales**: social y clima), la pestaña **Combate**, el botón **i** y el botón
 de liberarla. En la pestaña **Necesidades**, el botón **i** explica qué sube y qué baja cada
 necesidad.
 
+La **insignia de nivel** (arriba, en el centro) abre la ficha de la mascota: su **elemento
+primario** y sus **elementos secundarios** (ya no hay "tipo"), su habilidad, dónde vive y qué
+come. Los biomas en los que podría vivir no se muestran de momento (siguen en `PetSpecies.biomes`).
+
 ## 2. Cuidados y combate (compartido con reglas-de-combate.md)
 
 **Cómo afectan los cuidados al combate.** Cada mascota tiene cuatro stats de combate. Daño,
-velocidad y confianza rinden su **total** (según el nivel) menos lo que restan sus tres
+velocidad y confianza rinden su **total** (según el nivel) menos lo que restan sus
 necesidades (todas al 100% = rinde el total). El rango es fijo por especie.
 
 | Stat de combate | Necesidades que lo suben o bajan | Por cada punto que le falta a una de ellas |
 |---|---|---|
 | **Daño** (por golpe) | Hambre (saciedad), plumaje, pico y garras | **−0,33 %** del daño total (−0,004 × nivel de daño; nivel 0: −0,0033) |
-| **Velocidad** (ataques/s) | Descanso (energía), digestión, clima | Descanso: **−0,5 %** (−0,0071 ataques/s). Digestión y clima: **−0,33 %** (−0,0048 ataques/s). Sin corte: con descanso a 0, la **mitad** |
-| **Confianza** (% de acierto) | Diversión, social, higiene | **−0,33 puntos** de acierto |
+| **Velocidad** (ataques/s) | Descanso (energía), clima | Descanso: **−0,5 %** (−0,0071 ataques/s). Clima: **−0,33 %** (−0,0048 ataques/s). Sin corte: con descanso a 0, la **mitad** |
+| **Confianza** (% de acierto) | Diversión, higiene (la social no cuenta) | **−0,5 puntos** de acierto |
 | **Rango** (alcance) | — (no depende de las necesidades) | — |
 
-**Cómo se calcula (daño y confianza):** actual = total × (necesidad 1 + necesidad 2 +
-necesidad 3) / 300. Las tres pesan lo mismo (un tercio cada una) y el efecto es **lineal**:
-cada punto que falta quita **1/3 de punto porcentual** del total, sea cual sea la necesidad
-y su nivel.
+**Cómo se calcula (daño y confianza):** actual = total × la media de sus necesidades
+(daño: (hambre + plumaje + pico y garras) / 300; confianza: (diversión + higiene) / 200). El
+efecto es **lineal**: cada punto que falta quita **1/3 de punto porcentual** del daño y **medio
+punto** de confianza, sea cual sea la necesidad y su nivel.
 
 **Cómo se calcula (velocidad):** actual = total × (1 − 0,5 × lo que falta de descanso −
-⅓ × lo que falta de digestión − ⅓ × lo que falta de clima), con lo que falta como fracción
-(0 = llena, 1 = a cero) y sin bajar de 0. El descanso pesa más: cada punto que falta quita
-**0,5 %**; digestión y clima, **0,33 %**. Con descanso a 0 (y lo demás lleno) ataca a la
-**mitad**; no hay corte.
+⅓ × lo que falta de clima), con lo que falta como fracción (0 = llena, 1 = a cero) y sin
+bajar de 0. Cada punto que falta de descanso quita **0,5 %**; de clima, **0,33 %**. Con
+descanso a 0 (y el clima lleno) ataca a la **mitad**; no hay corte.
 - Hambre a 70 (faltan 30) y lo demás lleno → daño al **90 %**. Con nivel 5 (total 6):
   6 × 270 / 300 = **5,4**.
-- Las tres necesidades del daño (o de la confianza) a 50 → al **50 %**. Las tres de la
-  velocidad a 50 → al **41,7 %** (1 − 0,25 − 0,167 − 0,167).
-- Una necesidad entera a 0 (faltan 100) → el stat pierde **un tercio** (el descanso,
-  **la mitad** de la velocidad).
-- Descanso a 50 y digestión a 20 → velocidad al 1 − 0,25 − 0,267 = **48,3 %**.
-- Social solo vale 0, 50 o 100: estar sola quita **33,3 puntos** de confianza y convivir
-  solo con otras especies, **16,7**.
+- Las tres necesidades del daño a 50 → al **50 %**; las dos de la confianza a 50 → **50**.
+- Descanso a 50 → velocidad al **75 %**.
+- Una necesidad del daño entera a 0 → pierde **un tercio**; una de la confianza, **la mitad**;
+  el descanso a 0, **la mitad** de la velocidad.
+- La **socialización no influye en el combate** (sigue contando para la satisfacción global,
+  es decir, para la cría y para la vida con la que empieza el duelo).
 
-- **Sin energía no se agota**: sigue atacando, a la mitad de velocidad (si digestión y clima
-  están llenos).
-- Una mascota **sola en su bioma** tiene social 0 y su confianza no pasa de ~67 aunque esté
-  perfecta; con otra de su especie en el bioma, social vale 100 (con solo otras especies, 50).
+- **Sin energía no se agota**: sigue atacando, a la mitad de velocidad (si el clima está lleno).
 - El **clima** vale siempre 100 (pendiente de reglas).
 - En el **combate 1 contra 1 (duelo)**, la **vida** de la mascota es su **satisfacción global**
   (la media de todas sus necesidades): descuidada, empieza el duelo con menos vida, además de
@@ -145,14 +142,23 @@ su bioma la come, cualquiera del bioma.
 | Especie | Biomas | Dieta | Elemento |
 |---|---|---|---|
 | Arrendajo | Bosque, coníferas | Frutos secos, semillas, insectos | Agua |
-| Cuervo | Pradera, bosque, tundra, costa | Carroña, semillas, insectos, gusanos, frutos secos | Oscuridad |
+| Cuervo | Pradera, bosque, tundra, costa | Carroña, semillas, insectos, gusanos, frutos secos | Sangre |
 | Urraca | Pradera, tierras altas | Carroña, insectos, fruta | Tierra |
 | Abejaruco | Prado, pradera, montaña | Insectos, néctar | Aire |
 | Paloma blanca | Tierras altas, costa | Semillas | Luz |
 | Cernícalo | Pradera, tierras altas, montaña, costa | Carroña, insectos | Fuego |
+| Martín pescador | Pradera, prado, costa | Insectos, gusanos | Agua |
+| Mochuelo | Pradera, tierras altas | Insectos, gusanos, carroña | Oscuridad |
+| Golondrina | Pradera, prado, costa | Insectos | Electricidad |
+| Lavandera | Pradera, prado, costa | Insectos, semillas | Aire |
+| Abubilla | Pradera, prado, tierras altas | Insectos, gusanos | Tierra |
 
-Al cargar una partida, las adultas toman el elemento actual de su especie (el cuervo era de
-tierra y la paloma blanca de aire); si su habilidad equipada ya no es de su elemento, se
+Como de momento solo se juega en la pradera, un polluelo solo puede crecer a una de las que viven
+en ella (cuervo, urraca, abejaruco, cernícalo, martín pescador, mochuelo, golondrina, lavandera
+y abubilla); el arrendajo y la paloma blanca, de momento, no salen (sí como rivales y jefes).
+
+Al cargar una partida, las adultas toman el elemento actual de su especie (el cuervo fue de
+tierra, luego de oscuridad y ahora de sangre; la paloma blanca era de aire); si su habilidad equipada ya no es de su elemento, se
 desequipa y vuelven a atacar con la básica.
 
 Las especies retiradas (cardenal, pinzón, zorzal, petirrojo, ampelis, carbonero, colibrí y
@@ -162,13 +168,13 @@ pinzón en cernícalo, zorzal en arrendajo, petirrojo en urraca y el resto en ab
 ### Cría
 
 - **Satisfacción global**: la media de **todas** las necesidades de la mascota (hambre,
-  descanso, diversión, digestión, higiene, plumaje, pico y garras, social y clima), en %. Se ve
+  descanso, diversión, higiene, plumaje, pico y garras, social y clima), en %. Se ve
   en el panel de la mascota.
 - **Pareja**: dos adultos de la **misma especie** que viven en el **mismo bioma** (si hay más,
   se emparejan de dos en dos; los huevos y los polluelos no cuentan).
 - **Una vez al día** (fecha local), la primera vez que **los dos** superan el **90 %** de
   satisfacción, tienen un **50 %** de probabilidad de poner un **huevo**. Salga o no, ese día ya
-  no lo vuelven a intentar.
+  no lo vuelven a intentar. Con el máximo de mascotas (**5**, sección 5) no se pone ningún huevo.
 - El **huevo** aparece en el bioma de los padres con un nombre automático ("Cría 1", "Cría 2"…).
   No se puede seleccionar ni cuidar, y sus necesidades no corren hasta que nace. En su última
   hora se balancea.
@@ -199,19 +205,27 @@ ve (con sus estrellas) en su ficha. **De momento no tiene efecto en el juego.**
 
 ## 5. Tienda y biomas
 
-- El oro se gana en combate (**1 moneda** por enemigo derrotado; ver
+- El oro se gana en combate (**10 monedas** por duelo ganado y **5** por duelo perdido; ver
   [reglas-de-combate.md](reglas-de-combate.md)).
-- Con el oro: un **huevo** cuesta **10** (el primero es gratis) y un **bioma** **20** (la
-  pradera viene gratis).
-- **Biomas jugables**: de momento solo la **pradera** (gratis) y el **bosque** (20 de oro),
-  los que tienen fondo por capas. Los demás salen como "Próximamente": no se pueden comprar ni
-  visitar. Las mascotas de partidas antiguas que vivían en otro bioma se mudan a la pradera.
+- Con el oro: un **huevo** cuesta **10** (el primero es gratis). Se compra con el **botón del
+  huevo** (abajo a la derecha) o tocando el contador de oro: directamente, sin elegir bioma
+  (nace en la pradera). El menú de huevos y biomas está **oculto** de momento.
+- **Máximo de mascotas: 5** (`GameRules.MAX_PETS`; huevos y polluelos incluidos). Con 5, al
+  intentar comprar un huevo sale el aviso de que has llegado a la capacidad máxima y necesitas
+  liberar a alguna para hacer sitio; tampoco se crían huevos nuevos.
+- Un **bioma** costaría **20** de oro (la pradera viene gratis), pero de momento no se pueden
+  comprar (abajo).
+- **Biomas jugables**: de momento **solo la pradera** (gratis). Los demás, también el
+  **bosque** (que ya tiene su fondo por capas), están **bloqueados**: salen como "Próximamente",
+  no se pueden comprar ni visitar. Al cargar la partida, las mascotas que vivían en cualquier otro
+  bioma (también el bosque) se mudan a la pradera. Un bioma ya comprado sigue comprado para
+  cuando se desbloquee.
 
 ## 6. Pantalla del reloj (una sola mascota)
 
 Ya **no hay modo cuidado** (la pantalla de detalle de una mascota): en el móvil y el escritorio
 todo se hace desde el **bioma**. Las habilidades de la mascota seleccionada se abren con el
-**libro**, abajo a la derecha, encima del menú de juego y del mismo tamaño.
+**libro**, abajo a la derecha, encima del botón del huevo y del mismo tamaño.
 
 En el flavor de **reloj** hay una sola pantalla (`WatchScreen`): el **bioma con una sola
 mascota visible**, la seleccionada, sin ampliar el fondo (a la resolución de su hoja, para que no
@@ -260,10 +274,6 @@ fueron de noche), con un máximo de 7 días.
    comer sin hambre. Una mascota recién nacida (80) siempre empieza "sin hambre".
 4. *(Compartida)* El descanso se rellena casi al instante (10 s durmiendo, o al llegar la
    noche): pese a que ahora baja con el tiempo (−4/h), sigue siendo fácil de mantener.
-5. *(Compartida)* Una mascota sola en su bioma tiene social 0, así que su confianza no pasa
-   de ~67 aunque esté perfecta: conviene tener compañía.
-6. *(Compartida)* El clima siempre vale 100: un tercio de la velocidad no se puede perder.
-7. *(Compartida)* La digestión solo sube comiendo bien (+8 por comida con hambre) y baja
-   −5/h: sin comidas bien medidas tiende a bajar, y con ella la velocidad.
-8. *(Compartida)* Limpiar a menudo compensa de sobra lo que el combate ensucia y despeina
+5. *(Compartida)* El clima siempre vale 100: un tercio de la velocidad no se puede perder.
+6. *(Compartida)* Limpiar a menudo compensa de sobra lo que el combate ensucia y despeina
    (0,5 por disparo frente a +45 / +20 por cada 0,5 s de ducha).

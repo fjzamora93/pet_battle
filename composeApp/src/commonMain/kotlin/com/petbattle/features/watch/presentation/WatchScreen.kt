@@ -204,7 +204,7 @@ fun WatchScreen(
                         pet = pet,
                         socialization = social,
                         satisfaction = PetDerivedNeeds.satisfaction(pet, current),
-                        combat = PetCombatStatsRules.statsFor(pet, social),
+                        combat = PetCombatStatsRules.statsFor(pet),
                         onRelease = null,
                         modifier = Modifier.widthIn(max = screenWidth * 0.5f).heightIn(max = screenHeight * 0.65f),
                         // Plegado, solo la flecha (el nombre ya no hace falta en pantalla).
@@ -270,11 +270,15 @@ fun WatchScreen(
         if (showingSkills && skillsPet != null) {
             SkillsDialog(
                 pet = skillsPet,
-                onEquip = { skillId -> controller.equipSkill(skillsPet.id, skillId) },
+                onEquip = { skillId, slot -> controller.equipSkill(skillsPet.id, skillId, slot) },
+                onUnequip = { slot -> controller.unequipSlot(skillsPet.id, slot) },
+                gameMode = current.gameMode,
+                onUpgrade = { skillId, upgrade -> controller.upgradeSkill(skillsPet.id, skillId, upgrade) },
+                onResetUpgrades = { skillId -> controller.resetSkillUpgrades(skillsPet.id, skillId) },
                 onDismiss = { showingSkills = false },
                 // Con los números reales de la mascota (sus stats de combate de ahora).
                 details = { skill ->
-                    duelSkillDetails(skill, PetCombatStatsRules.statsFor(skillsPet, PetDerivedNeeds.socialization(skillsPet, current)))
+                    duelSkillDetails(skill, PetCombatStatsRules.statsFor(skillsPet))
                 },
             )
         }

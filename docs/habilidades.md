@@ -1,47 +1,53 @@
 # Habilidades de combate
 
-Última actualización: 2026-12-01.
+Última actualización: 2026-12-02.
 
-Catálogo de las 47 habilidades de combate (39 más las 8 básicas de la columna 0). Cada mascota
-equipa **dos**: una automática y una al tocar.
+Catálogo de las 56 habilidades de combate (48 más las 8 básicas de la columna 0). Cada mascota
+equipa **dos**: una automática y una activa (se lanza tocando la pantalla).
 
 **Cómo leer este documento:**
 - **Reglas comunes del duelo:** las unidades, la recarga de cada columna, cómo funcionan las
   columnas sin lógica propia y el efecto de cada elemento.
-- **Catálogo:** una sección por elemento con una tabla de sus 6 habilidades (recarga, lo que
+- **Catálogo:** una sección por elemento con una tabla de sus 7 habilidades (recarga, lo que
   hace hoy y su diseño) y, debajo, la ficha con todos los números de las que tienen lógica
   propia.
 
-**Estado:** todas funcionan en el duelo. Las columnas 0, 1 y 2 (disparos de alcance normal,
-corto y largo), las de sangre, oscuridad y luz y las especiales (columna 5) están hechas como se
-diseñaron, igual que las de agua y tierra de las columnas 3 y 4. A las de las columnas 3 y 4 de
-fuego y aire les falta su lógica propia: hacen lo de su columna (halo o golpe en área) con el efecto de su
+**Estado:** todas funcionan en el duelo. Las columnas 0, 1 y 3 (disparos de alcance normal,
+corto y largo), los conos (columna 2), las de sangre, oscuridad y luz y las especiales (columna 6)
+están hechas como se diseñaron, igual que las de agua y tierra de las columnas 4 y 5. A las de las
+columnas 4 y 5 de fuego y aire les falta su lógica propia: hacen lo de su columna (halo o golpe en área) con el efecto de su
 elemento, y lo que falta está marcado como *pendiente*. A Enraizar le falta sujetar al enemigo.
 
 ## La cuadrícula
 
-Se abre con el **libro** del bioma (abajo a la derecha, encima del menú de juego) y se aplica a la
-mascota seleccionada; en el reloj, con el libro del final de la fila de acciones. Es una cuadrícula de **8 filas × 6 columnas**
+Se abre con el **libro** del bioma (abajo a la derecha, encima del botón del huevo), **a pantalla
+completa** con un botón **Volver** (también atrás), y se aplica a la mascota seleccionada; en el reloj, con el libro del final de la fila de acciones. Es una cuadrícula de **8 filas × 7 columnas**
 (se desplaza si no cabe en alto):
 
-- **Filas: elemento** — fuego, aire, electricidad, agua, tierra, sangre, oscuridad y luz. La electricidad
-  no tiene habilidad en la columna 1 (corto alcance): esa casilla sale vacía.
-- **Columnas:** la 0, la **básica** de su elemento; del 1 al 4, el alcance; y la 5, las
+- **Filas: elemento** — fuego, aire, electricidad, agua, tierra, sangre, oscuridad y luz. Todas
+  las casillas están llenas.
+- **Columnas:** la 0, la **básica** de su elemento; del 1 al 5, el alcance; y la 6, las
   especiales.
 
 | Columna | Nombre | Para qué está pensada |
 |---|---|---|
 | 0 | Básica | La de su elemento, con la que nace (Llamarada, Ráfaga, Marea, Roca, Sangría, Sombra, Resplandor; lleva el icono del elemento). Con los huecos vacíos ataca con ella. |
 | 1 | Corto alcance | Disparo que se apaga a poca distancia del pájaro (3 lados). |
-| 2 | Largo alcance | Disparo que cruza la pantalla hasta chocar con el borde. |
-| 3 | Defensiva | Un halo que rodea al propio pájaro y golpea a quien lo toca. |
-| 4 | En área | Afectar a una zona, un círculo donde se toca la pantalla. |
-| 5 | Especial | Una habilidad única de cada elemento, con su propia forma de funcionar (aquí no hay conceptos comunes entre elementos). |
+| 2 | Cono | El pájaro se para y lanza un cono delante de sí: golpea al rival que esté dentro. |
+| 3 | Largo alcance | Disparo que cruza la pantalla hasta chocar con el borde. |
+| 4 | Defensiva | Un halo que rodea al propio pájaro y golpea a quien lo toca. |
+| 5 | En área | Afectar a una zona, un círculo donde se toca la pantalla. |
+| 6 | Especial | Una habilidad única de cada elemento, con su propia forma de funcionar (aquí no hay conceptos comunes entre elementos). |
 
-Las columnas **0 a 3** van al hueco **automático** (se lanzan solas en el duelo); la **4** y la
-**5**, al hueco **al tocar** (el jugador las lanza tocando la pantalla).
+**Cualquier habilidad puede ir en cualquiera de los dos huecos**: el **1, automático** (se lanza
+sola cada vez que se recarga, hacia donde está el rival) y el **2, manual** (se lanza tocando la
+pantalla, hacia el punto tocado). Pero **solo una de cada nivel** (columna): equipar una del
+mismo nivel que la del otro hueco la quita (el detalle lo avisa); con el automático vacío se lanza
+la básica, que cuenta como la de nivel 0. Vale igual para los rivales. Las de las columnas 2, 5 y 6 están **pensadas como manuales**
+y el resto como automáticas: el doble toque las pone ahí, y los rivales siguen esa idea. En las
+descripciones, "donde apunta" es el punto tocado (manual) o donde está el rival (automática).
 
-El botón **"i"** de la cuadrícula muestra esta explicación.
+El botón **"i"** del libro explica cómo funcionan los dos huecos y qué hace cada columna.
 
 **Detalle de una habilidad (al tocarla):** dice lo que hace en el duelo **con los números reales
 de la mascota** (`duelSkillDetails`, en `features/combat/presentation/SkillDetails.kt`). Los
@@ -52,25 +58,33 @@ el ritmo de los meteoritos y la **recarga** (la de su columna
 en el color normal. Si se cambia una regla o un número de una habilidad, hay que cambiarlo
 también ahí.
 
-**Equipar (2 huecos):** cada mascota tiene **2 huecos**, que se ven a la derecha de la cuadrícula, encima del detalle (la cuadrícula va arriba a la izquierda; la i y la X quedan siempre a la vista aunque se desplace):
-**1. Automática** (columnas 0 a 3) y **2. Al tocar** (columnas 4 y 5).
-- **Un toque** en una casilla muestra su descripción completa y a qué hueco va. **Doble toque**,
-  o el botón **Equipar** del detalle, la equipa en el hueco de su columna, **sustituyendo** a la
-  que hubiera. Las equipadas llevan aro dorado y el número de su hueco.
-- **Elemento:** la regla es que solo se equipan habilidades del mismo elemento que la mascota
-  (las demás se ven oscurecidas). **De momento está desactivada**: cualquier mascota equipa
-  cualquier habilidad (`PetSkillsCatalog.ELEMENT_RESTRICTION_DISABLED`).
+**Equipar (2 huecos):** cada mascota tiene **2 huecos**, que se ven a la derecha de la cuadrícula
+(en estrecho, debajo), encima del detalle: **1. Automática** y **2. Manual**. Arriba, "Volver",
+los puntos de habilidad y la i.
+- **Un toque** en una casilla muestra su descripción completa y dos botones, **1. Automática** y
+  **2. Manual**, para ponerla en ese hueco (si ya la lleva en el otro, se cambia de hueco), y
+  **Quitar** si ya la lleva. **Doble toque**: al hueco pensado para su columna. La nueva
+  **sustituye** a la que hubiera. Las equipadas llevan aro dorado y el número de su hueco; tocar
+  un hueco muestra la suya.
+- **Cuáles se pueden equipar** depende del modo de la partida
+  ([reglas-de-combate.md](reglas-de-combate.md), sección 1): en el **modo de pruebas**, todas;
+  en la **partida normal**, solo las de sus elementos (primario y secundarios) que ya conoce. Al
+  empezar conoce solo la básica de su elemento primario; las demás se aprenden en la campaña. Las
+  bloqueadas se ven oscurecidas y el detalle explica por qué (`PetSkillsCatalog.canEquip`).
+- **Mejoras:** el detalle de las habilidades de proyectil (columnas 0, 1 y 3; el cono no tiene) muestra su árbol
+  de mejoras (velocidad, tamaño, rebote y romper, según la columna; 3 niveles de coste 1, 2 y 3
+  puntos de habilidad, gratis en el modo de pruebas), con un botón **Reset** que las quita y devuelve sus puntos. Los puntos
+  de habilidad se ven siempre arriba, encima de los huecos. Detalle en
+  [reglas-de-combate.md](reglas-de-combate.md), sección 1.
 - Sin automática equipada, se lanza sola la básica (se ve atenuada en el hueco 1). Sin nada en
   el hueco 2, no hay nada que lanzar al tocar.
 - En el duelo la automática se lanza a su ritmo de ataque y la del hueco 2 al tocar, con una
-  recarga mayor (ver [reglas-de-combate.md](reglas-de-combate.md), sección 0). En defensa ataca
-  con las dos por turnos.
+  recarga mayor (ver [reglas-de-combate.md](reglas-de-combate.md), sección 0).
 
 ## Reglas comunes del duelo
 
 Lo que vale para todas las habilidades en el duelo (combate 1 contra 1). Lo general del duelo
 (vuelo, puntería, huecos, final) está en [reglas-de-combate.md](reglas-de-combate.md), sección 0.
-En **defensa** todas las habilidades son un disparo con su partícula y el efecto de su elemento.
 
 ### Unidades
 
@@ -87,33 +101,47 @@ En **defensa** todas las habilidades son un disparo con su partícula y el efect
 Cada habilidad tiene la recarga de su **columna**, dividida por **v** (con la mitad de
 velocidad, el doble). Constante: `DuelBalance.SKILL_COOLDOWN_SECONDS`.
 
-| Columna | Hueco | Recarga (v = 1) | Cuándo empieza a contar |
-|---|---|---|---|
-| 0 | Automático | **2 s** | Al lanzarse sola |
-| 1 | Automático | **1 s** | Al lanzarse sola |
-| 2 | Automático | **1,5 s** | Al lanzarse sola |
-| 3 | Automático | **5 s** | Cuando el halo golpea: se apaga (no se ve ni golpea) durante la recarga |
-| 4 | Al tocar | **5 s** | Al tocar la pantalla, aunque la habilidad no pueda hacer nada en ese momento |
-| 5 | Al tocar | **10 s** | Igual que la 4 |
+La recarga es la de su **columna**, vaya en el hueco que vaya; empieza a contar al lanzarse sola
+(automática) o al tocar la pantalla (manual), aunque la habilidad no pueda hacer nada en ese
+momento. Un halo, además, solo se apaga cuando golpea.
+
+| Columna | Pensada como | Recarga (v = 1) |
+|---|---|---|
+| 0 | Automática | **2 s** |
+| 1 | Automática | **1 s** |
+| 2 | Manual (el cono) | **5 s** |
+| 3 | Automática | **1,5 s** |
+| 4 | Automática (halo: se apaga al golpear durante la recarga; manual, tocar lo vuelve a encender) | **5 s** |
+| 5 | Manual | **5 s** |
+| 6 | Manual | **10 s** |
 
 El primer ataque automático sale a los **1–1,6 s** de empezar y la manual está lista al **1 s**.
-El rival lanza su manual en cuanto la tiene lista, más un retraso al azar de hasta **1 s**,
-apuntando a tu pájaro.
+El rival (la máquina) lanza su activa con reglas simples: en cuanto la tiene lista, más un
+retraso al azar de hasta **1 s**, **apuntando a tu pájaro**; el **cono**, solo cuando tu pájaro
+está a su alcance (a menos de 3 lados más el radio de golpe).
 
 ### Formas de las columnas (para las que no tienen lógica propia)
 
-- **Columnas 0, 1 y 2: disparo.** Un proyectil en línea recta a **600 u/s** hacia donde está el
-  rival en ese momento (desviado según la confianza). Golpea si pasa a menos del radio de golpe
+- **Columnas 0, 1 y 3: disparo.** Un proyectil en línea recta a **600 u/s** hacia donde está el
+  rival en ese momento. La **confianza** es la probabilidad de que vaya bien apuntado (si falla,
+  sale desviado y no le da; ver [reglas-de-combate.md](reglas-de-combate.md), sección 0). Golpea si pasa a menos del radio de golpe
   del rival: **1 golpe** con el efecto de su elemento. Lo que cambia es el alcance:
-  - **Columnas 0 (básica) y 2 (largo alcance):** siguen hasta **chocar con el borde** de la
+  - **Columnas 0 (básica) y 3 (largo alcance):** siguen hasta **chocar con el borde** de la
     pantalla, y ahí se pierden.
   - **Columna 1 (corto alcance):** se apaga al recorrer **3 lados** (~450 u) desde donde salió,
     aunque no haya tocado nada (`SHORT_RANGE_FRACTION`). Recarga más rápido (1 s) a cambio.
-- **Columna 3: halo.** Un anillo que rodea al pájaro, de radio **0,6 lados** + el radio de golpe
+- **Columna 2: cono** (activa). El pájaro **se para 0,6 s** y lanza delante de sí, hacia donde
+  se toca la pantalla (el rival, hacia tu pájaro cuando lo tiene a su alcance), un cono de **3 lados** de largo y **~26°** a cada lado (crece desde el pico en 0,15 s).
+  Si el rival está dentro (alguna parte de él: cuenta su radio de golpe) mientras dura, **1,5
+  golpes** con el efecto de su elemento, **una vez** por cono. No tira la confianza (como las
+  áreas). Se ve como un abanico del color del elemento con su partícula saliendo en oleadas
+  (`CONE_SECONDS`, `CONE_LENGTH_FRACTION`, `CONE_HALF_ANGLE`, `CONE_DAMAGE_FACTOR`). No tiene árbol
+  de mejoras.
+- **Columna 4: halo.** Un anillo que rodea al pájaro, de radio **0,6 lados** + el radio de golpe
   del rival. Si el rival lo toca: **1 golpe** con el efecto de su elemento, y el halo se apaga
   durante su recarga (`AURA_RADIUS_FRACTION`, `AURA_DAMAGE_FACTOR`). Un proyectil de luz del
   rival que entra en el halo también lo apaga.
-- **Columna 4: golpe en área.** Donde se toca aparece un aro que se cierra y, a los **0,4 s**,
+- **Columna 5: golpe en área.** Donde se toca aparece un aro que se cierra y, a los **0,4 s**,
   cae: **1,5 golpes** con el efecto de su elemento si el rival está a menos de **0,6 lados** + su
   radio de golpe del punto (`AREA_DELAY_SECONDS`, `AREA_DAMAGE_FACTOR`, `AREA_RADIUS_FRACTION`).
 
@@ -130,12 +158,12 @@ cosa.
 | Aire | El daño, un **empujón** de **90** unidades en la dirección del golpe (en un golpe en área, hacia fuera del círculo) y, para quien golpea, **+5 % de velocidad de vuelo** durante el resto del combate, hasta **+80 %** (16 golpes). | `airGust`, `KNOCKBACK_SCALE`, `AIR_FLIGHT_PER_HIT`, `AIR_FLIGHT_MAX` |
 | Electricidad | El daño, **parálisis de 0,2 s** (no se mueve ni ataca) y, para quien golpea, **+5 % de velocidad de ataque** durante el resto del combate, hasta **+80 %**: ataca y recarga antes. | `electricBolt` (`ParalyzeEffect`), `ELECTRIC_ATTACK_PER_HIT`, `ELECTRIC_ATTACK_MAX` |
 | Sangre | El daño y **robo de vida**: le quita **la mitad del daño del golpe** a lo largo de **5 s** (sin contar su resistencia, que se aplica al ir quitándola), y esa vida pasa a quien golpea (sin pasar de la que tenía al empezar el duelo). **No se acumula**: cada golpe nuevo **reinicia** el robo (otros 5 s) con el daño de ese último golpe. Mientras dura, se le ven **gotitas de sangre** encima. | `PetSkillsCatalog.bloodLeech` (`LifeStealEffect`) |
-| Oscuridad | El daño y **−5 de confianza** durante el resto del combate, sin límite: se acumula hasta dejarla en 0 (la confianza decide la puntería: a 0, el máximo desvío). Además, **silencio**: suma **1 s** a la recarga en curso de **todas** sus habilidades (la automática, la manual aunque ya estuviera lista, el **halo** —si estaba encendido, se apaga 1 s y luego vuelve— y los virotes del Toque helado o del Vampirismo que falten). No es permanente: solo retrasa lo que ya se estaba recargando (una habilidad que se dispara cada 1 s espera 1 s más; a una de 10 s a la que le faltaban 7 s le faltan 8 s). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade`, `DARK_SILENCE_SECONDS` |
-| Luz | El daño. Además, sus **proyectiles** pueden **romper** los ataques del rival con los que chocan (a **0,3 lados** + el tamaño de lo que tocan): proyectiles, orbes del relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro y **meteoritos** mientras caen. Con cada ataque con el que chocan **tiran una vez** con la **probabilidad de romper** del pájaro: empieza en **10 %** y sube **+5 %** cada vez que un ataque de luz acierta al rival o rompe algo, durante el resto del combate, hasta **100 %**. El proyectil de luz **nunca se rompe**: sigue su camino. No rompen halos ni golpes en área. La probabilidad se ve en la ficha del luchador ("Romper (luz)"). | `LIGHT_BREAK_BASE_CHANCE`, `LIGHT_BREAK_CHANCE_PER_HIT`, `LIGHT_BREAK_MAX_CHANCE`, `LIGHT_BREAK_RADIUS_FRACTION` |
+| Oscuridad | El daño y **−5 de confianza** durante el resto del combate, sin límite: se acumula hasta dejarla en 0 (la confianza es la probabilidad de acertar: a 0, no acierta ningún proyectil). Además, **silencio**: suma **1 s** a la recarga en curso de **todas** sus habilidades (la automática, la manual aunque ya estuviera lista, el **halo** —si estaba encendido, se apaga 1 s y luego vuelve— y los virotes del Toque helado o del Vampirismo que falten). No es permanente: solo retrasa lo que ya se estaba recargando (una habilidad que se dispara cada 1 s espera 1 s más; a una de 10 s a la que le faltaban 7 s le faltan 8 s). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade`, `DARK_SILENCE_SECONDS` |
+| Luz | El daño. Además, sus **proyectiles** pueden **romper** los ataques del rival con los que chocan (a **0,3 lados** + el tamaño de lo que tocan): proyectiles, orbes del relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro y **meteoritos** mientras caen. Con cada ataque con el que chocan **tiran una vez** con la **probabilidad de romper** del pájaro: empieza en **10 %** (solo si lleva alguna habilidad de luz; si no, 0) y sube **+5 %** cada vez que un ataque de luz acierta al rival o rompe algo, durante el resto del combate, hasta **100 %**. El proyectil de luz **nunca se rompe**: sigue su camino. No rompen halos ni golpes en área. Cualquier proyectil puede romper igual con las **mejoras de romper** del árbol (+15 % cada una; en los de luz se suma). La de la automática se ve en la ficha del luchador ("Romper"). | `LIGHT_BREAK_BASE_CHANCE`, `LIGHT_BREAK_CHANCE_PER_HIT`, `LIGHT_BREAK_MAX_CHANCE`, `LIGHT_BREAK_RADIUS_FRACTION` |
 
 ## Catálogo
 
-Una tabla por elemento con las 6 habilidades: su recarga, **lo que hace hoy** en el duelo y su
+Una tabla por elemento con las 7 habilidades: su recarga, **lo que hace hoy** en el duelo y su
 **diseño** (lo que se pensó para ella; si aún no está hecho, pone *pendiente*). Debajo de cada
 tabla, la ficha de las que tienen lógica propia, con todos sus números.
 
@@ -147,10 +175,11 @@ Efecto del elemento: quemaduras que se acumulan.
 |---|---|---|---|---|
 | 0 | **Llamarada** | 2 s | Disparo: quemadura de 1,2 golpes en 3 s | Hecho: la básica del fuego. |
 | 1 | **Bola de fuego** | 1 s | Disparo de corto alcance: quemadura de 1,2 golpes en 3 s | Hecho. |
-| 2 | **Láser de calor** | 1,5 s | Disparo de largo alcance: quemadura de 1,2 golpes en 3 s | Hecho. |
-| 3 | **Antorcha** | 5 s | Halo: quemadura de 1,2 golpes en 3 s | *Pendiente:* el pájaro se envuelve en llamas y quema a los que pasan cerca. |
-| 4 | **Torre de fuego** | 5 s | Golpe en área: quemadura de 1,5 × 1,2 = 1,8 golpes en 3 s | *Pendiente:* columna de fuego que daña a todos los del círculo. |
-| 5 | **Purgatorio** | 10 s | Llamas que rebotan por la arena y queman (ficha abajo) | Hecho. |
+| 2 | **Aliento de fuego** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, quemadura de 1,5 × 1,2 = 1,8 golpes en 3 s | Hecho. |
+| 3 | **Láser de calor** | 1,5 s | Disparo de largo alcance: quemadura de 1,2 golpes en 3 s | Hecho. |
+| 4 | **Antorcha** | 5 s | Halo: quemadura de 1,2 golpes en 3 s | *Pendiente:* el pájaro se envuelve en llamas y quema a los que pasan cerca. |
+| 5 | **Torre de fuego** | 5 s | Golpe en área: quemadura de 1,5 × 1,2 = 1,8 golpes en 3 s | *Pendiente:* columna de fuego que daña a todos los del círculo. |
+| 6 | **Purgatorio** | 10 s | Llamas que rebotan por la arena y queman (ficha abajo) | Hecho. |
 
 #### Purgatorio
 
@@ -176,10 +205,11 @@ Efecto del elemento: empujón y velocidad de vuelo para quien golpea.
 |---|---|---|---|---|
 | 0 | **Ráfaga** | 2 s | Disparo: 1 golpe, empujón y vuelo | Hecho: la básica del aire. |
 | 1 | **Ventisca** | 1 s | Disparo de corto alcance (con la partícula de Ráfaga): 1 golpe, empujón y vuelo | Hecho. |
-| 2 | **Vendaval** | 1,5 s | Disparo de largo alcance (con la partícula de Ráfaga): 1 golpe, empujón y vuelo | Hecho. |
-| 3 | **Céfiro** | 5 s | Halo: 1 golpe, empujón y vuelo | Hecho. |
-| 4 | **Ciclón** | 5 s | Golpe en área donde tocas: 1,5 golpes y empuja hacia fuera del círculo | Hecho. |
-| 5 | **Tornado** | 10 s | Tornado que atrae al rival a su centro (ficha abajo) | Hecho. |
+| 2 | **Soplido** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes, empujón y vuelo | Hecho. |
+| 3 | **Vendaval** | 1,5 s | Disparo de largo alcance (con la partícula de Ráfaga): 1 golpe, empujón y vuelo | Hecho. |
+| 4 | **Céfiro** | 5 s | Halo: 1 golpe, empujón y vuelo | Hecho. |
+| 5 | **Ciclón** | 5 s | Golpe en área donde tocas: 1,5 golpes y empuja hacia fuera del círculo | Hecho. |
+| 6 | **Tornado** | 10 s | Tornado que atrae al rival a su centro (ficha abajo) | Hecho. |
 
 #### Tornado
 
@@ -196,17 +226,18 @@ Efecto del elemento: empujón y velocidad de vuelo para quien golpea.
 
 ### Electricidad
 
-Efecto del elemento: parálisis de 0,2 s y velocidad de ataque para quien golpea. No tiene
-habilidad de corto alcance (columna 1).
+Efecto del elemento: parálisis de 0,2 s y velocidad de ataque para quien golpea. Es el primario
+de la **golondrina**.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | 0 | **Rayo** | 2 s | Disparo (con la partícula de Electricidad estática): 1 golpe, parálisis y velocidad de ataque | Hecho: la básica de la electricidad. |
-| 1 | — | — | Vacía | — |
-| 2 | **Megalochispa** | 1,5 s | Disparo de largo alcance: 1 golpe, parálisis y velocidad de ataque | Hecho. |
-| 3 | **Electricidad estática** | 5 s | Halo eléctrico: 1 golpe y paraliza a quien lo toca | Hecho. |
-| 4 | **Tormenta eléctrica** | 5 s | Golpe en área donde tocas: 1,5 golpes y parálisis | Hecho. |
-| 5 | **Relámpago en cadena** | 10 s | Orbe que rebota y deja relámpagos que paralizan (ficha abajo) | Hecho. |
+| 1 | **Chispazo** | 1 s | Disparo de corto alcance (con la partícula de la electricidad): 1 golpe, parálisis y velocidad de ataque | Hecho: sin diseño propio, un disparo de la columna 1. |
+| 2 | **Abanico eléctrico** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes, parálisis y velocidad de ataque | Hecho. |
+| 3 | **Megalochispa** | 1,5 s | Disparo de largo alcance: 1 golpe, parálisis y velocidad de ataque | Hecho. |
+| 4 | **Electricidad estática** | 5 s | Halo eléctrico: 1 golpe y paraliza a quien lo toca | Hecho. |
+| 5 | **Tormenta eléctrica** | 5 s | Golpe en área donde tocas: 1,5 golpes y parálisis | Hecho. |
+| 6 | **Relámpago en cadena** | 10 s | Orbe que rebota y deja relámpagos que paralizan (ficha abajo) | Hecho. |
 
 #### Relámpago en cadena
 
@@ -234,10 +265,11 @@ Efecto del elemento: −25 % de vuelo 2 s y −2,5 % durante el resto del combat
 |---|---|---|---|---|
 | 0 | **Marea** | 2 s | Disparo: 1 golpe y ralentiza | Hecho: la básica del agua. |
 | 1 | **Disparo de agua** | 1 s | Disparo de corto alcance: 1 golpe y ralentiza | Hecho. |
-| 2 | **Aguja de hielo** | 1,5 s | Disparo de largo alcance: 1 golpe y ralentiza | Hecho. |
-| 3 | **Enfriar** | 5 s | Halo: 1 golpe y ralentiza (temporal y permanente) | Hecho. |
-| 4 | **Glaciación** | 5 s | Golpe en área donde se toca: 1,5 golpes y ralentiza (temporal y permanente) | Hecho. |
-| 5 | **Toque helado** | 10 s | Pasiva: virotes que giran alrededor; al lanzarla, se disparan (ficha abajo) | Hecho. |
+| 2 | **Rociada** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes y ralentiza | Hecho. |
+| 3 | **Aguja de hielo** | 1,5 s | Disparo de largo alcance: 1 golpe y ralentiza | Hecho. |
+| 4 | **Enfriar** | 5 s | Halo: 1 golpe y ralentiza (temporal y permanente) | Hecho. |
+| 5 | **Glaciación** | 5 s | Golpe en área donde se toca: 1,5 golpes y ralentiza (temporal y permanente) | Hecho. |
+| 6 | **Toque helado** | 10 s | Pasiva: virotes que giran alrededor; al lanzarla, se disparan (ficha abajo) | Hecho. |
 
 #### Toque helado
 
@@ -266,14 +298,15 @@ Efecto del elemento: el daño y **resistencia** para quien golpea.
 |---|---|---|---|---|
 | 0 | **Roca** | 2 s | Disparo: 1 golpe y resistencia | Hecho: la básica de la tierra. |
 | 1 | **Roca** (corto alcance) | 1 s | Disparo de corto alcance: 1 golpe y resistencia | Hecho. |
-| 2 | **Enraizar** | 1,5 s | Disparo de largo alcance: 1 golpe y resistencia | Hecho el alcance. *Pendiente:* que las raíces sujeten al enemigo un momento. |
-| 3 | **Piel de piedra** | 5 s | Halo que protege de todo el daño (ficha abajo) | Hecho. |
-| 4 | **Bicho** | 5 s | Golpe en área donde se toca: 1,5 golpes y resistencia | Hecho. |
-| 5 | **Lluvia de meteoros** | 10 s | 5 s de meteoritos al azar (ficha abajo) | Hecho. |
+| 2 | **Esquirlas** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes y resistencia | Hecho. |
+| 3 | **Enraizar** | 1,5 s | Disparo de largo alcance: 1 golpe y resistencia | Hecho el alcance. *Pendiente:* que las raíces sujeten al enemigo un momento. |
+| 4 | **Piel de piedra** | 5 s | Halo que protege de todo el daño (ficha abajo) | Hecho. |
+| 5 | **Bicho** | 5 s | Golpe en área donde se toca: 1,5 golpes y resistencia | Hecho. |
+| 6 | **Lluvia de meteoros** | 10 s | 5 s de meteoritos al azar (ficha abajo) | Hecho. |
 
 #### Piel de piedra
 
-- Es un **halo** (columna 3) que rodea al pájaro. Al tocar al rival **no le hace nada** (0 de daño).
+- Es un **halo** (columna 4) que rodea al pájaro. Al tocar al rival **no le hace nada** (0 de daño).
 - **Mientras está entera, el pájaro no recibe daño** de nada (golpes, quemaduras, zonas).
 - **El primer golpe** del rival no le hace nada, pero **rompe la piel**: a partir de ahí sí recibe
   daño, hasta que la piel vuelve al cabo de su recarga (**5 s** / v).
@@ -296,20 +329,21 @@ Efecto del elemento: el daño y **resistencia** para quien golpea.
 ### Sangre
 
 Efecto del elemento: robo de vida (la mitad del daño, en 5 s; un golpe nuevo lo reinicia, no se
-suma). No la lleva de serie ninguna especie.
+suma). Es el primario del **cuervo**.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | 0 | **Sangría** | 2 s | Disparo: 1 golpe y robo de vida | Hecho: la básica de la sangre. |
 | 1 | **Colmillo** | 1 s | Disparo de corto alcance: 1 golpe y robo de vida | Hecho. |
-| 2 | **Dardo de sangre** | 1,5 s | Disparo de largo alcance: 1 golpe y robo de vida | Hecho. |
-| 3 | **Amarre** | 5 s | Halo que devuelve la mitad del daño (ficha abajo) | Hecho. |
-| 4 | **Hemorragia** | 5 s | Golpe en área donde se toca: 1,5 golpes y robo de vida | Hecho. |
-| 5 | **Vampirismo** | Sin recarga | Pasiva: virotes de sangre y círculo de succión (ficha abajo) | Hecho. |
+| 2 | **Salpicadura** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes y robo de vida | Hecho. |
+| 3 | **Dardo de sangre** | 1,5 s | Disparo de largo alcance: 1 golpe y robo de vida | Hecho. |
+| 4 | **Amarre** | 5 s | Halo que devuelve la mitad del daño (ficha abajo) | Hecho. |
+| 5 | **Hemorragia** | 5 s | Golpe en área donde se toca: 1,5 golpes y robo de vida | Hecho. |
+| 6 | **Vampirismo** | Sin recarga | Pasiva: virotes de sangre y círculo de succión (ficha abajo) | Hecho. |
 
 #### Amarre
 
-- Es un **halo** (columna 3). Mientras está encendido, **cada ataque del rival que alcanza al
+- Es un **halo** (columna 4). Mientras está encendido, **cada ataque del rival que alcanza al
   pájaro** le hace todo su daño, pero le **devuelve el 50 %** de ese daño al que lo lanzó (con su
   resistencia; sin robo de vida). En la quemadura del fuego, el 50 % de toda la quemadura, al
   momento.
@@ -352,20 +386,21 @@ suma). No la lleva de serie ninguna especie.
 
 ### Oscuridad
 
-Efecto del elemento: −5 de confianza durante el resto del combate, sin límite, y silencio de 1 s (+1 s a la recarga en curso de todas sus habilidades). Lo aplican todas, también Drenar y Espectro. La lleva el **cuervo**.
+Efecto del elemento: −5 de confianza durante el resto del combate, sin límite, y silencio de 1 s (+1 s a la recarga en curso de todas sus habilidades). Lo aplican todas, también Drenar y Espectro. Es el primario del **mochuelo** (y el secundario del cuervo).
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | 0 | **Sombra** | 2 s | Disparo: 1 golpe, −5 de confianza y silencio 1 s | Hecho. |
 | 1 | **Orbe oscuro** | 1 s | Disparo de corto alcance: 1 golpe, −5 de confianza y silencio 1 s | Hecho. |
-| 2 | **Pesadilla** | 1,5 s | Disparo de largo alcance (un murciélago): 1 golpe, −5 de confianza y silencio 1 s | Hecho. |
-| 3 | **Drenar** | 5 s | Halo que roba confianza (ficha abajo) | Hecho. |
-| 4 | **Tinieblas** | 5 s | Golpe en área donde se toca: 1,5 golpes, −5 de confianza y silencio 1 s | Hecho. |
-| 5 | **Espectro** | 10 s | Copias negras que rebotan y roban confianza (ficha abajo) | Hecho. |
+| 2 | **Aliento sombrío** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes, −5 de confianza y silencio 1 s | Hecho. |
+| 3 | **Pesadilla** | 1,5 s | Disparo de largo alcance (un murciélago): 1 golpe, −5 de confianza y silencio 1 s | Hecho. |
+| 4 | **Drenar** | 5 s | Halo que roba confianza (ficha abajo) | Hecho. |
+| 5 | **Tinieblas** | 5 s | Golpe en área donde se toca: 1,5 golpes, −5 de confianza y silencio 1 s | Hecho. |
+| 6 | **Espectro** | 10 s | Copias negras que rebotan y roban confianza (ficha abajo) | Hecho. |
 
 #### Drenar
 
-- Es un **halo** (columna 3). Al tocarlo el rival: **1 golpe** y le **roba 5 de confianza**, que
+- Es un **halo** (columna 4). Al tocarlo el rival: **1 golpe** y le **roba 5 de confianza**, que
   pasan tal cual al pájaro, y lo **silencia 1 s**. Después se apaga durante su recarga (5 s / v).
 
 #### Espectro
@@ -389,20 +424,21 @@ Efecto del elemento: −5 de confianza durante el resto del combate, sin límite
 ### Luz
 
 Efecto del elemento: el daño, y sus proyectiles pueden romper ataques enemigos (por
-probabilidad: ver la tabla de efectos). La lleva la **paloma blanca**.
+probabilidad: ver la tabla de efectos). Es el primario de la **paloma blanca**.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | 0 | **Resplandor** | 2 s | Disparo: 1 golpe; puede romper ataques enemigos | Hecho. |
 | 1 | **Destello** | 1 s | Disparo de corto alcance: 1 golpe; puede romper ataques enemigos | Hecho. |
-| 2 | **Lanza de luz** | 1,5 s | Disparo de largo alcance: 1 golpe; puede romper ataques enemigos | Hecho. |
-| 3 | **Aura sagrada** | 5 s | Halo que, por probabilidad, para un ataque y te cura su daño (ficha abajo) | Hecho. |
-| 4 | **Juicio** | 5 s | Golpe en área donde se toca: 1,5 golpes; quita los ataques enemigos del círculo | Hecho. |
-| 5 | **Prisma** | 10 s | Devuelve hasta 3 proyectiles del rival (ficha abajo) | Hecho. |
+| 2 | **Abanico de luz** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes | Hecho. |
+| 3 | **Lanza de luz** | 1,5 s | Disparo de largo alcance: 1 golpe; puede romper ataques enemigos | Hecho. |
+| 4 | **Aura sagrada** | 5 s | Halo que, por probabilidad, para un ataque y te cura su daño (ficha abajo) | Hecho. |
+| 5 | **Juicio** | 5 s | Golpe en área donde se toca: 1,5 golpes; quita los ataques enemigos del círculo | Hecho. |
+| 6 | **Prisma** | 10 s | Devuelve hasta 3 proyectiles del rival (ficha abajo) | Hecho. |
 
 #### Aura sagrada
 
-- Es un **halo** (columna 3) que rodea al pájaro. **Solo actúa sobre los ataques del rival**: al
+- Es un **halo** (columna 4) que rodea al pájaro. **Solo actúa sobre los ataques del rival**: al
   tocar al rival no hace nada.
 - Con cada ataque del rival que le llega **tira una vez** con la probabilidad de romper del pájaro
   (la de la luz). Si sale, **lo para**, le **cura el daño que le habría hecho** (sin pasar de la
@@ -442,7 +478,7 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
 
 ## Implementación
 
-- **Datos:** `PetSkillsCatalog.combatGrid` (las 47, con su elemento y su `SkillRange`; las que
+- **Datos:** `PetSkillsCatalog.combatGrid` (las 56, con su elemento y su `SkillRange`; las que
   tienen lógica propia en el duelo llevan además su `SpecialSkillEntity`, con sus tiempos y
   ritmos) y
   `PetProgressionEntity.equippedSkillIds` (las equipadas, en orden de hueco, guardadas en la
@@ -454,12 +490,13 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
 - **Assets:** `skill_<id>.png` (partícula: fila 0 proyectil, fila 1 impacto) y
   `skill_icon_<id>.png` (icono de la cuadrícula), generados con
   `python3 tools/skill_sprites/generate_skills.py` (con un elemento como argumento, p. ej.
-  `blood`, solo regenera lo de ese elemento), que también dibuja `ui_skills.png` (las espadas)
+  `blood`, solo regenera lo de ese elemento; con `cone`, solo los iconos de los conos, que no
+  tienen hoja propia: usan la de su elemento), que también dibuja `ui_skills.png` (las espadas)
   y las hojas básicas de cada elemento, `skill_<elemento>.png` (con una fila 2 más: la capa de
   estado que se pinta sobre el enemigo quemado, ralentizado, etc.). Solo necesita Pillow (y numpy
   para la bola de fuego).
 - **Formato de las hojas:** **6 frames por fila**, de **128 px** (o **192 px** las que se dibujan
-  grandes en el duelo: halos, columna 4, Purgatorio y Prisma; `particles.LARGE_SHEETS`) (`SkillSheet.COLUMNS` en defensa y
+  grandes en el duelo: halos, columna 5, Purgatorio y Prisma; `particles.LARGE_SHEETS`) (`SkillSheet.COLUMNS` en defensa y
   `ParticleSheet.COLUMNS` en el duelo; el lado del frame se deduce del ancho). El proyectil y la
   capa de estado van en bucle; el impacto se reproduce una vez (en defensa, 0,05 s por frame).
   `SkillSheetsTest` comprueba que todas las hojas tienen ese formato y que ningún frame está vacío.
@@ -532,12 +569,12 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
 - **Duelo (combate 1 contra 1):** la lógica está en `DuelGame` y `DuelSpecials.kt`; los
   valores, en `DuelBalance` y `SpecialSkillEntity.kt`. Lo que hace cada habilidad está en el
   catálogo de arriba.
-- **Halos (columna 3):** la fila 0 de las siete (Antorcha, Enfriar, Céfiro, Piel de piedra,
+- **Halos (columna 4):** la fila 0 de las siete (Antorcha, Enfriar, Céfiro, Piel de piedra,
   Amarre, Drenar, Aura sagrada) es un anillo con el centro libre. En el duelo se pinta en dos pasadas:
   la mitad de arriba por debajo del pájaro y la de abajo por encima, para que lo rodee.
 - **Defensa:** todas, también las especiales, solo cambian la partícula y aplican el efecto
   básico de su elemento (sangre, oscuridad y luz son allí un golpe normal: las mascotas de
   defensa no tienen vida que recuperar y los enemigos no tienen confianza ni disparan).
-- **Pendiente:** lo marcado como *pendiente* en el catálogo (columnas 3 y 4 de fuego y aire, y
+- **Pendiente:** lo marcado como *pendiente* en el catálogo (columnas 4 y 5 de fuego y aire, y
   que Enraizar sujete) y el de las especiales en defensa (ver
   [reglas-pendientes.md](reglas-pendientes.md)).

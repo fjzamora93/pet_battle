@@ -78,8 +78,17 @@ import com.petbattle.resources.ui_element_water
 import com.petbattle.resources.ui_type_darkness
 import com.petbattle.resources.ui_type_light
 import com.petbattle.resources.Res
+import com.petbattle.resources.skill_icon_fire_cone
+import com.petbattle.resources.skill_icon_water_cone
+import com.petbattle.resources.skill_icon_air_cone
+import com.petbattle.resources.skill_icon_electric_cone
+import com.petbattle.resources.skill_icon_earth_cone
+import com.petbattle.resources.skill_icon_blood_cone
+import com.petbattle.resources.skill_icon_darkness_cone
+import com.petbattle.resources.skill_icon_light_cone
 import com.petbattle.resources.ui_element_electric
 import com.petbattle.resources.skill_icon_electric_storm
+import com.petbattle.resources.skill_icon_electric_spark
 import com.petbattle.resources.skill_icon_air_cyclone
 import com.petbattle.resources.skill_icon_air_gale
 import com.petbattle.resources.skill_icon_air_blizzard
@@ -108,6 +117,8 @@ val PetSkillEntity.icon: DrawableResource?
         "air_gale" -> Res.drawable.skill_icon_air_gale
         "air_cyclone" -> Res.drawable.skill_icon_air_cyclone
         "electric_storm" -> Res.drawable.skill_icon_electric_storm
+        // Chispazo (electricidad, corto alcance): usa la partícula de la electricidad.
+        "electric_spark" -> Res.drawable.skill_icon_electric_spark
         "earth_stone" -> Res.drawable.skill_icon_earth_stone
         "earth_roots" -> Res.drawable.skill_icon_earth_roots
         "earth_petrify" -> Res.drawable.skill_icon_earth_petrify
@@ -140,6 +151,15 @@ val PetSkillEntity.icon: DrawableResource?
         "light_sacred_aura" -> Res.drawable.skill_icon_light_sacred_aura
         "light_judgment" -> Res.drawable.skill_icon_light_judgment
         "light_prism" -> Res.drawable.skill_icon_light_prism
+        // Conos (columna 2): usan la partícula de su elemento.
+        "fire_cone" -> Res.drawable.skill_icon_fire_cone
+        "water_cone" -> Res.drawable.skill_icon_water_cone
+        "air_cone" -> Res.drawable.skill_icon_air_cone
+        "electric_cone" -> Res.drawable.skill_icon_electric_cone
+        "earth_cone" -> Res.drawable.skill_icon_earth_cone
+        "blood_cone" -> Res.drawable.skill_icon_blood_cone
+        "darkness_cone" -> Res.drawable.skill_icon_darkness_cone
+        "light_cone" -> Res.drawable.skill_icon_light_cone
         else -> null
     }
 
@@ -193,6 +213,7 @@ val SkillRange.label: String
     get() = when (this) {
         SkillRange.basic -> "Básica"
         SkillRange.short -> "Corto alcance"
+        SkillRange.cone -> "Cono"
         SkillRange.long -> "Largo alcance"
         SkillRange.defensive -> "Defensiva"
         SkillRange.area -> "En área"
@@ -202,10 +223,11 @@ val SkillRange.label: String
 /** Explicación de cada alcance (el botón "i" de la cuadrícula). */
 val SkillRange.explanation: String
     get() = when (this) {
-        SkillRange.basic -> "La de su elemento, con la que nace: se lanza sola si no tiene otra automática equipada."
-        SkillRange.short -> "Automática. Pensada para que no se aleje mucho del pájaro."
-        SkillRange.long -> "Automática. Pensada para un largo recorrido por la pantalla."
-        SkillRange.defensive -> "Automática. Un halo que rodea al pájaro y golpea a quien lo toca."
-        SkillRange.area -> "Al tocar. Golpea una zona (un círculo) donde se toca la pantalla."
-        SkillRange.special -> "Al tocar. Una habilidad única de cada elemento, con su propia forma de funcionar."
+        SkillRange.basic -> "Disparo de su elemento, con el que nace. Si el hueco automático está vacío, se lanza ella."
+        SkillRange.short -> "Disparo que se apaga a poca distancia del pájaro (3 lados); recarga rápida."
+        SkillRange.cone -> "El pájaro se para y lanza un cono hacia donde apunta: golpea al rival que esté dentro. Pensada como manual."
+        SkillRange.long -> "Disparo que cruza la pantalla hasta el borde."
+        SkillRange.defensive -> "Un halo que rodea al pájaro y golpea a quien lo toca; al golpear se apaga hasta su recarga. Como manual, tocar lo vuelve a encender."
+        SkillRange.area -> "Golpe en una zona (un círculo) donde apunta. Pensada como manual."
+        SkillRange.special -> "Única de cada elemento, con su propia forma de funcionar. Pensada como manual."
     }

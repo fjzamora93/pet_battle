@@ -35,7 +35,7 @@ import com.petbattle.shared_features.pet_skills.presentation.label
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * La cuadrícula de habilidades de combate (7 filas x 6 columnas): cabecera de columnas (0 a 5)
+ * La cuadrícula de habilidades de combate (8 filas x 7 columnas): cabecera de columnas (0 a 6)
  * y una fila por elemento con su icono; las casillas vacías dejan su hueco. La usan el libro de habilidades del modo cuidado y la elección de las
  * habilidades del rival en los entrenamientos del combate.
  *
@@ -66,7 +66,7 @@ fun SkillGrid(
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 GameIconImage(element.gameIcon, 30.dp, contentDescription = element.label)
                 for (range in SkillRange.entries) {
-                    // Una casilla vacía (p. ej. la electricidad no tiene de corto alcance) deja su hueco.
+                    // Una casilla vacía (hoy no hay ninguna) deja su hueco.
                     val skill = PetSkillsCatalog.skillAt(row, range)
                     if (skill == null) {
                         Spacer(Modifier.size(tile))

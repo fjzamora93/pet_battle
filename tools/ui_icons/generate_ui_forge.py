@@ -59,7 +59,6 @@ ICONS = {
     "stat_social": "two small round birds side by side",
     "stat_climate": "a red thermometer",
     "stat_plumage": "a single blue bird feather",
-    "stat_digestion": "a pink cartoon stomach",
     "stat_beak": "an orange hooked bird of prey beak seen from the side",
     "stat_confidence": "a red heart",
     "info": "a blue circle with a white lowercase letter i inside",

@@ -122,14 +122,14 @@ class WatchVisualTest {
     fun rendersTheSkillsGrid() {
         val pet = PetEntity.newborn("Urraca", PetSpecies.magpie, 0, id = "urraca").let {
             val own = PetSkillsCatalog.combatSkills.first { s -> s.element == it.progression.element }
-            it.copy(progression = it.progression.copy(equippedSkillIds = listOf(own.id)))
+            it.copy(progression = it.progression.copy(autoSkillId = own.id))
         }
         val touched = PetSkillsCatalog.combatSkills.last { it.element == pet.progression.element }
         val out = File("build/visual").apply { mkdirs() }
         ImageComposeScene(1600, 800, Density(2f)).use { scene ->
             scene.setContent {
                 SkillsDialog(
-                    pet, onEquip = {}, onDismiss = {}, initialSelected = touched,
+                    pet, onEquip = { _, _ -> }, onDismiss = {}, initialSelected = touched,
                     details = { duelSkillDetails(it, PetCombatStats(4.8, 6.0, 1.2, 1.4, 90.0)) },
                 )
             }

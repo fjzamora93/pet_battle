@@ -5,7 +5,7 @@ Ideas y sistemas **aún no implementados**. A diferencia de
 que describen lo que hace el código, aquí se apunta lo planeado. Cuando algo se implemente,
 se pasa al documento que corresponda y se quita de aquí.
 
-Última actualización: 2026-12-01.
+Última actualización: 2026-12-02.
 
 ---
 
@@ -79,18 +79,16 @@ Por definir:
 
 ## 4. Lógica de las habilidades de combate
 
-En el duelo, las de las columnas 1 y 2 (corto y largo alcance), los halos (columna 3) y los
-golpes en área (columna 4) ya funcionan con el efecto de su elemento (ver
-[habilidades.md](habilidades.md)). Falta la lógica propia que describen las de las columnas 3
-y 4 de fuego y aire (arrastrar, subir la velocidad de ataque de los cercanos…) y que Enraizar sujete al enemigo, además de decidir si se
+En el duelo, las de las columnas 1 y 3 (corto y largo alcance), los conos (columna 2), los halos
+(columna 4) y los golpes en área (columna 5) ya funcionan con el efecto de su elemento (ver
+[habilidades.md](habilidades.md)). Falta la lógica propia que describen las de las columnas 4
+y 5 de fuego y aire (arrastrar, subir la velocidad de ataque de los cercanos…) y que Enraizar sujete al enemigo, además de decidir si se
 desbloquean por nivel.
 
-Las **especiales** (columna 5: purgatorio, relámpago en cadena, toque helado y lluvia de
+Las **especiales** (columna 6: purgatorio, relámpago en cadena, toque helado y lluvia de
 meteoros) ya funcionan en el **duelo**, pero en **defensa** todavía se comportan como las demás
 (partícula propia y efecto básico del elemento): falta decidir cómo se traducen a un mapa con
 mascotas quietas (no hay "velocidad del pájaro" ni rebotes en la pantalla). Lo mismo con
 **sangre, oscuridad y luz**: en defensa las mascotas no tienen vida que recuperar y los enemigos
 no tienen confianza ni atacan, así que sus efectos son un golpe normal; falta decidir qué les
-hacen allí. Tampoco hay ninguna especie de **sangre**: de momento solo se equipan sus
-habilidades (con la restricción de elemento desactivada). Y los **tipos** luz y oscuridad siguen sin
-habilidades propias (las tablas por tipo están vacías).
+hacen allí.

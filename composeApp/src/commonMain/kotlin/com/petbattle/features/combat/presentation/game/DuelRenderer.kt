@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
@@ -26,10 +27,12 @@ import androidx.compose.ui.unit.sp
 import com.petbattle.core.ui.drawSpriteFrame
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.shared_features.pet_skills.domain.PetElement
+import com.petbattle.shared_features.pet_skills.presentation.color
 import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
+import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.presentation.BirdAnimation
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
 import com.petbattle.shared_features.pet_species.presentation.spriteScale
@@ -45,16 +48,22 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Imágenes del duelo, cargadas una vez por la pantalla: el fondo, la hoja de cada pájaro, las
- * hojas de partícula de las habilidades de los dos ([sheets], por id de habilidad) y las de los
+ * Imágenes del duelo, cargadas una vez por la pantalla: el fondo, la hoja de cada pájaro (las
+ * de tu equipo por especie, [team], y la del rival, [opponentBird]), las hojas de partícula de las habilidades de los dos ([sheets], por id de habilidad) y las de los
  * elementos (las de las básicas y sus capas de estado: quemado, ralentizado...).
  */
 class DuelSprites(
     val background: ImageBitmap,
-    val birds: Map<DuelSide, ImageBitmap>,
+    val team: Map<PetSpecies, ImageBitmap>,
+    val opponentBird: ImageBitmap,
     val sheets: Map<String, ImageBitmap>,
     val elements: Map<PetElement, ImageBitmap>,
 ) {
+    /** Hoja del pájaro del bando [side] ahora: la del rival o la de la especie de tu mascota que lucha. */
+    fun birdOf(game: DuelGame, side: DuelSide): ImageBitmap =
+        if (side == DuelSide.Opponent) opponentBird
+        else team[game.player.fighter.species] ?: team.values.first()
+
     /** Hoja de partícula de [skill]: la suya o, si no tiene (las básicas), la de su elemento. */
     fun sheetOf(skill: PetSkillEntity?): ImageBitmap? =
         skill?.let { sheets[it.id] ?: it.element?.let(elements::get) }
@@ -84,6 +93,7 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
 
     drawZonesAndAuras(game, sprites, scale)
     drawBlasts(game, sprites, scale)
+    drawCones(game, sprites, scale)
     drawTornadoes(game, sprites, scale)
     for (c in game.clones) drawClone(game, c, sprites, scale)
     for (f in game.flyers) {
@@ -96,7 +106,7 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
     for (s in game.shots) {
         val image = sprites.sheetOf(s.skill) ?: continue
         // Los virotes de Vampirismo lanzados se ven más grandes.
-        val big = if (s.skill.special is VampirismSkill) DuelBalance.VAMPIRISM_BOLT_SIZE_FACTOR.toFloat() else 1f
+        val big = if (s.skill.special is VampirismSkill) DuelBalance.VAMPIRISM_BOLT_SIZE_FACTOR.toFloat() else s.sizeFactor.toFloat()
         val size = ParticleSheet.SIZE * big * scale
         val center = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
         val col = floor(s.age / 0.07).toInt() % ParticleSheet.COLUMNS
@@ -188,7 +198,7 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         null -> null
     }
     drawSpriteFrame(
-        sprites.birds.getValue(f.side), BirdSheet.FRAME_SIZE, col, row, topLeft, side,
+        sprites.birdOf(game, f.side), BirdSheet.FRAME_SIZE, col, row, topLeft, side,
         flipX = animation.flipFor(f.facingRight), alpha = alpha, colorFilter = tint, filterQuality = BirdSheet.FILTER,
     )
 
@@ -413,6 +423,60 @@ private fun DrawScope.drawBlasts(game: DuelGame, sprites: DuelSprites, scale: Fl
     }
 }
 
+/**
+ * Conos (columna 2): un abanico del color de su elemento que sale del pájaro hacia donde
+ * apunta, más claro en el centro y que se desvanece al final, con la partícula de su elemento
+ * saliendo en oleadas desde el pico hasta el borde.
+ */
+private fun DrawScope.drawCones(game: DuelGame, sprites: DuelSprites, scale: Float) {
+    for (c in game.cones) {
+        val owner = game.flyer(c.owner)
+        val origin = Offset(owner.x.toFloat() * scale, owner.y.toFloat() * scale)
+        val length = game.coneLength(c).toFloat() * scale
+        if (length <= 1f) continue
+        val half = DuelBalance.CONE_HALF_ANGLE
+        val fade = min(1.0, (DuelBalance.CONE_SECONDS - c.age) / 0.2).toFloat().coerceIn(0f, 1f)
+        val color = c.skill.element?.color ?: Color.White
+        val wedge = Path().apply {
+            moveTo(origin.x, origin.y)
+            val steps = 16
+            for (i in 0..steps) {
+                val a = c.angle - half + 2 * half * i / steps
+                lineTo(origin.x + length * kotlin.math.cos(a).toFloat(), origin.y + length * sin(a).toFloat())
+            }
+            close()
+        }
+        drawPath(
+            wedge,
+            Brush.radialGradient(
+                0f to color.copy(alpha = 0.75f * fade),
+                0.7f to color.copy(alpha = 0.45f * fade),
+                1f to color.copy(alpha = 0f),
+                center = origin, radius = length,
+            ),
+        )
+        drawPath(wedge, Color.White.copy(alpha = 0.35f * fade), style = Stroke(1.5f * scale))
+        // Oleadas de partículas del elemento, del pico al borde.
+        val image = sprites.sheetOf(c.skill) ?: continue
+        val degrees = (c.angle * 180 / PI).toFloat()
+        for (k in 0 until 9) {
+            val u = ((c.age / 0.35 + k / 9.0) % 1.0).toFloat()
+            val side = ((k * 7) % 5 - 2) / 2.0 // -1..1, repartidas por la abertura
+            val a = c.angle + side * half * 0.8
+            val d = length * u
+            val center = Offset(origin.x + d * kotlin.math.cos(a).toFloat(), origin.y + d * sin(a).toFloat())
+            val size = ParticleSheet.SIZE * (0.45f + 0.7f * u) * scale
+            val col = (floor(c.age / 0.07).toInt() + k) % ParticleSheet.COLUMNS
+            rotate(degrees, pivot = center) {
+                drawSpriteFrame(
+                    image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
+                    center - Offset(size / 2, size / 2), size, alpha = fade * (1f - 0.5f * u), filterQuality = FilterQuality.Medium,
+                )
+            }
+        }
+    }
+}
+
 /** Espectro: el propio pájaro, teñido de negro, volando hacia donde va. */
 private fun DrawScope.drawClone(game: DuelGame, c: DuelClone, sprites: DuelSprites, scale: Float) {
     val owner = game.flyer(c.owner)
@@ -426,7 +490,7 @@ private fun DrawScope.drawClone(game: DuelGame, c: DuelClone, sprites: DuelSprit
     val (col, row) = animation.cell(animation.loopFrame(game.time + 0.3))
     val fade = min(1.0, c.age / 0.3).toFloat()
     drawSpriteFrame(
-        sprites.birds.getValue(c.owner), BirdSheet.FRAME_SIZE, col, row, center - Offset(side / 2, side / 2), side,
+        sprites.birdOf(game, c.owner), BirdSheet.FRAME_SIZE, col, row, center - Offset(side / 2, side / 2), side,
         flipX = animation.flipFor(right), alpha = 0.9f * fade,
         colorFilter = ColorFilter.tint(CloneTint, BlendMode.SrcAtop), filterQuality = BirdSheet.FILTER,
     )

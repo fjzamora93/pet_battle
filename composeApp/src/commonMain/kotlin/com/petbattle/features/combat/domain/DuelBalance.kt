@@ -57,16 +57,37 @@ object DuelBalance {
     /**
      * Recarga de cada habilidad según su columna de la cuadrícula (índice = SkillRange.slot), en
      * segundos, con la velocidad de ataque al máximo. Se divide por la velocidad de ataque
-     * actual / la máxima: más lenta, más recarga (ver DuelFlyer.cooldownOf). En la columna 3 es
+     * actual / la máxima: más lenta, más recarga (ver DuelFlyer.cooldownOf). En la columna 4 es
      * lo que el halo tarda en volver tras golpear.
      */
-    val SKILL_COOLDOWN_SECONDS = listOf(2.0, 1.0, 1.5, 5.0, 5.0, 10.0)
+    val SKILL_COOLDOWN_SECONDS = listOf(2.0, 1.0, 5.0, 1.5, 5.0, 5.0, 10.0)
+
+    // --- Conos (columna 2) ------------------------------------------------------------------
+
+    /** Segundos que el pájaro se queda parado lanzando el cono (lo que dura el cono). */
+    const val CONE_SECONDS = 0.6
+
+    /** Segundos que tarda el cono en alcanzar su largo entero (crece desde el pico). */
+    const val CONE_GROW_SECONDS = 0.15
+
+    /** Largo del cono, en lados de pájaro desde el centro del que lo lanza. */
+    const val CONE_LENGTH_FRACTION = 3.0
+
+    /** Mitad de la abertura del cono (radianes): ~26° a cada lado. */
+    const val CONE_HALF_ANGLE = 0.45
+
+    /** Daño del cono al rival que esté dentro, en golpes (una vez por cono). */
+    const val CONE_DAMAGE_FACTOR = 1.5
 
     /** Segundos antes del primer disparo de cada uno (más un poco al azar). */
     const val FIRST_SHOT_DELAY = 1.0
 
-    /** Error de puntería máximo (radianes, a cada lado) con la confianza a 0; a 100, ninguno. */
-    const val MAX_AIM_ERROR = 0.35
+    /**
+     * La confianza es la probabilidad de acertar (DuelGame.aimFrom): un disparo que falla sale
+     * desviado lo justo para pasar fuera del radio de golpe, más este margen (radianes, entre 1 y
+     * 2 veces), para que se vea que falla.
+     */
+    const val MISS_ANGLE_MARGIN = 0.12
 
     /**
      * Distancia (en fracción del lado del pájaro, más el radio de lo que toca) a la que un
@@ -136,15 +157,15 @@ object DuelBalance {
     /** Segundos que dura el parpadeo al recibir un golpe. */
     const val HURT_FLASH = 0.25
 
-    // --- Hueco manual (columnas 4 y 5: se lanza al tocar la pantalla) -------------------------
+    // --- Hueco manual (activas, columnas 2, 5 y 6: se lanza al tocar la pantalla) -------------------------
 
 
     /** El rival lanza su manual cuando la tiene lista más un retraso al azar de hasta estos segundos. */
     const val OPPONENT_MANUAL_MAX_DELAY = 1.0
 
-    // --- Halos (columna 3) y áreas (columna 4) sin lógica propia ------------------------------
+    // --- Halos (columna 4) y áreas (columna 5) sin lógica propia ------------------------------
 
-    /** Radio del golpe en área (columna 4), en fracción del lado del pájaro. */
+    /** Radio del golpe en área (columna 5), en fracción del lado del pájaro. */
     const val AREA_RADIUS_FRACTION = 0.6
 
     /** Segundos desde que se toca hasta que cae el golpe en área (se ve el aro donde caerá). */
@@ -153,7 +174,7 @@ object DuelBalance {
     /** Daño del golpe en área, en golpes (con el efecto de su elemento). */
     const val AREA_DAMAGE_FACTOR = 1.5
 
-    // --- Habilidades especiales (columna 5; sus tiempos y ritmos van en PetSkillsCatalog) ---
+    // --- Habilidades especiales (columna 6; sus tiempos y ritmos van en PetSkillsCatalog) ---
 
     /** Radio de las llamas del purgatorio (para rebotar y tocar), en fracción del lado del pájaro. */
     const val PURGATORY_RADIUS_FRACTION = 0.35
@@ -196,10 +217,10 @@ object DuelBalance {
      */
     const val DARK_SILENCE_SECONDS = 1.0
 
-    /** Radio de los halos (columna 3: Drenar, Aura sagrada y los demás), en fracción del lado del pájaro. */
+    /** Radio de los halos (columna 4: Drenar, Aura sagrada y los demás), en fracción del lado del pájaro. */
     const val AURA_RADIUS_FRACTION = 0.6
 
-    /** Daño de un halo (columna 3) al tocar al rival, en golpes (lo que cura el Aura sagrada). */
+    /** Daño de un halo (columna 4) al tocar al rival, en golpes (lo que cura el Aura sagrada). */
     const val AURA_DAMAGE_FACTOR = 1.0
 
     /** Distancia a la que la copia del Espectro golpea al rival, en fracción del lado del pájaro. */

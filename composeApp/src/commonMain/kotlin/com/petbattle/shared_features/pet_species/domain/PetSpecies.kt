@@ -29,7 +29,22 @@ enum class PetSpecies {
     whiteDove,
 
     /** Cernícalo: pequeña rapaz de campo abierto. */
-    kestrel;
+    kestrel,
+
+    /** Martín pescador (hoja pet_pescador). */
+    kingfisher,
+
+    /** Mochuelo (hoja pet_mochuelo). */
+    littleOwl,
+
+    /** Golondrina (hoja pet_golondrina). */
+    swallow,
+
+    /** Lavandera blanca (hoja pet_lavandera). */
+    wagtail,
+
+    /** Abubilla (hoja pet_abubilla). */
+    hoopoe;
 
     // Las especies retiradas (cardenal, ampelis, carbonero, pinzón, colibrí, petirrojo, zorzal y
     // chucao) se convierten al cargar una partida en una de estas (ver LocalPetRepository).
@@ -55,6 +70,11 @@ val PetSpecies.biomes: List<Biome>
         PetSpecies.beeEater -> listOf(Biome.meadow, Biome.grassland, Biome.mountain)
         PetSpecies.whiteDove -> listOf(Biome.highlands, Biome.coast)
         PetSpecies.kestrel -> listOf(Biome.grassland, Biome.highlands, Biome.mountain, Biome.coast)
+        PetSpecies.kingfisher -> listOf(Biome.grassland, Biome.meadow, Biome.coast)
+        PetSpecies.littleOwl -> listOf(Biome.grassland, Biome.highlands)
+        PetSpecies.swallow -> listOf(Biome.grassland, Biome.meadow, Biome.coast)
+        PetSpecies.wagtail -> listOf(Biome.grassland, Biome.meadow, Biome.coast)
+        PetSpecies.hoopoe -> listOf(Biome.grassland, Biome.meadow, Biome.highlands)
     }
 
 /**
@@ -72,4 +92,9 @@ val PetSpecies.diet: List<Food>
         PetSpecies.beeEater -> listOf(Food.insects, Food.nectar)
         PetSpecies.whiteDove -> listOf(Food.seeds)
         PetSpecies.kestrel -> listOf(Food.carrion, Food.insects)
+        PetSpecies.kingfisher -> listOf(Food.insects, Food.worms)
+        PetSpecies.littleOwl -> listOf(Food.insects, Food.worms, Food.carrion)
+        PetSpecies.swallow -> listOf(Food.insects)
+        PetSpecies.wagtail -> listOf(Food.insects, Food.seeds)
+        PetSpecies.hoopoe -> listOf(Food.insects, Food.worms)
     }

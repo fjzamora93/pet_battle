@@ -1,5 +1,8 @@
 package com.petbattle.shared_features.pet_status.application
 
+import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
+import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.core.config.AppConfig
 import com.petbattle.core.time.Clock
 import com.petbattle.core.time.DayCycle
@@ -14,6 +17,7 @@ import com.petbattle.shared_features.pet_status.domain.PetRepository
 import com.petbattle.shared_features.pet_status.domain.PetNeedsRules
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
+import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -153,10 +157,43 @@ class PetController(
         set(GameRules.switchTo(advanceAll(gameState, now), petId), saveNow = true)
     }
 
-    /** Oro de un duelo terminado: más si se ha ganado ([won]); se guarda al momento. */
-    fun rewardDuel(won: Boolean) {
+    /**
+     * Un entrenamiento terminado de la mascota [petId]: el oro y, en la partida normal y si ha
+     * ganado, puntos de habilidad (ver GameRules.trainingOutcome). Se guarda al momento.
+     */
+    fun rewardTraining(petId: String, won: Boolean) {
         val gameState = _gameState.value ?: return
-        set(GameRules.awardGold(gameState, GameRules.duelGold(won)), saveNow = true)
+        set(GameRules.trainingOutcome(gameState, petId, won), saveNow = true)
+    }
+
+    /**
+     * Premio de un combate del punto [node] del recorrido de la campaña (ver
+     * GameRules.campaignOutcome); se guarda al momento. Devuelve la mascota que ha aprendido la
+     * habilidad del jefe (null si ninguna o si no era un jefe).
+     */
+    fun rewardCampaign(node: Int, won: Boolean, fought: List<String>, winnerId: String?): PetEntity? {
+        val gameState = _gameState.value ?: return null
+        val (next, learner) = GameRules.campaignOutcome(gameState, node, won, fought, winnerId)
+        set(next, saveNow = true)
+        return learner
+    }
+
+    /** Elige el modo de la partida (ver GameRules.setGameMode); se guarda al momento. */
+    fun setGameMode(mode: GameMode) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.setGameMode(gameState, mode), saveNow = true)
+    }
+
+    /** Compra una mejora de habilidad (ver GameRules.upgradeSkill); se guarda al momento. */
+    fun upgradeSkill(petId: String, skillId: String, upgrade: SkillUpgrade) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.upgradeSkill(gameState, petId, skillId, upgrade), saveNow = true)
+    }
+
+    /** Quita las mejoras de una habilidad y devuelve sus puntos (ver GameRules.resetSkillUpgrades); se guarda al momento. */
+    fun resetSkillUpgrades(petId: String, skillId: String) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.resetSkillUpgrades(gameState, petId, skillId), saveNow = true)
     }
 
     /** Oro ganado (p. ej. enemigos derrotados). */
@@ -187,9 +224,15 @@ class PetController(
     }
 
     /** Equipa la habilidad de combate [skillId] a la mascota [petId] (ver GameRules.equipSkill). */
-    fun equipSkill(petId: String, skillId: String) {
+    fun equipSkill(petId: String, skillId: String, slot: Int? = null) {
         val gameState = _gameState.value ?: return
-        set(GameRules.equipSkill(gameState, petId, skillId), saveNow = true)
+        set(GameRules.equipSkill(gameState, petId, skillId, slot), saveNow = true)
+    }
+
+    /** Vacía el hueco [slot] de la mascota [petId] (ver GameRules.unequipSlot). */
+    fun unequipSlot(petId: String, slot: Int) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.unequipSlot(gameState, petId, slot), saveNow = true)
     }
 
     /** La mascota [petId] descansa en la reserva del combate (ver GameRules.restInBattle). */
@@ -212,10 +255,17 @@ class PetController(
         }
     }
 
+    /**
+     * En el **modo de pruebas** no se guarda nada: se juega sobre una copia en memoria de la
+     * partida guardada y, al cerrar el juego, todo lo hecho se pierde (ver GameMode).
+     */
+    private val persistent: Boolean get() = _gameState.value?.gameMode != GameMode.test
+
     /** Escribe ahora cualquier cambio pendiente (app en pausa / ventana cerrándose). */
     fun flush() {
         pendingSave?.cancel()
         pendingSave = null
+        if (!persistent) return
         val gameState = _gameState.value ?: return
         scope.launch { repository.save(gameState) }
     }
@@ -273,11 +323,11 @@ class PetController(
 
     /** Guardado limitado: como máximo una escritura cada [AppConfig.SAVE_THROTTLE_MS]. */
     private fun scheduleSave() {
-        if (pendingSave != null) return
+        if (pendingSave != null || !persistent) return
         pendingSave = scope.launch {
             delay(AppConfig.SAVE_THROTTLE_MS)
             pendingSave = null
-            _gameState.value?.let { repository.save(it) }
+            if (persistent) _gameState.value?.let { repository.save(it) }
         }
     }
 }

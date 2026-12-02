@@ -31,7 +31,9 @@ enum class Biome {
 }
 
 /**
- * Biomas que ya se pueden jugar: los que tienen su fondo por capas (cielo que se desplaza,
- * fondo y suelo). El resto aparecen como "próximamente": no se pueden comprar ni visitar.
+ * Biomas que ya se pueden jugar: de momento, solo la pradera (el bosque también tiene su fondo
+ * por capas, pero queda bloqueado por ahora). El resto aparecen como "próximamente": no se pueden
+ * comprar ni visitar, y las mascotas que vivían en ellos se mudan a la pradera al cargar
+ * (GameRules.migrate).
  */
-val Biome.isPlayable: Boolean get() = this == Biome.grassland || this == Biome.woodland
+val Biome.isPlayable: Boolean get() = this == Biome.grassland

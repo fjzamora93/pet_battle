@@ -13,6 +13,7 @@ import com.petbattle.features.combat.presentation.game.DuelSide
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
@@ -32,6 +33,8 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlin.math.abs
 import kotlin.math.hypot
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
+import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -103,6 +106,67 @@ class DuelGameTest {
     }
 
     @Test
+    fun upgradedShotsAreFasterBiggerAndBounceOffTheEdge() {
+        val upgrades = mapOf(PetSkillsCatalog.earthRock.id to listOf(SkillUpgrade.speed, SkillUpgrade.bounce, SkillUpgrade.size))
+        val game = DuelGame(fighter().copy(upgrades = upgrades), harmless(), Random(1))
+        game.opponent.x = -10_000.0
+        game.opponent.paralyzedLeft = 1e9
+        while (game.shots.none { it.owner == DuelSide.Player }) game.update(1.0 / 60)
+        val shot = game.shots.first { it.owner == DuelSide.Player }
+        assertEquals(DuelBalance.PROJECTILE_SPEED * 1.25, hypot(shot.vx, shot.vy), 1e-6)
+        assertEquals(1.3, shot.sizeFactor, 1e-9)
+        assertEquals(1, shot.bouncesLeft)
+        // Llega al borde y rebota en vez de perderse.
+        while (shot.bouncesLeft > 0 && shot in game.shots) game.update(1.0 / 60)
+        assertTrue(shot in game.shots, "rebota")
+    }
+
+    @Test
+    fun theNormalGameRivalIsAtLeastAsStrongAsYourTeamAndOnlyOne() {
+        val kestrel = PetEntity.newborn("Yo", PetSpecies.kestrel, now = 0L).let {
+            it.copy(progression = PetProgressionEntity.forSpecies(PetSpecies.kestrel).copy(level = 3))
+        }
+        val player = fighter(skill = PetSkillsCatalog.fireball).copy(
+            upgrades = mapOf(PetSkillsCatalog.fireball.id to listOf(SkillUpgrade.speed)),
+        )
+        val autos = SkillRange.auto
+        repeat(40) { seed ->
+            val rival = DuelSetup.normalOpponent(listOf(kestrel to player), nameOf = { it.name }, random = Random(seed))
+            assertEquals(player.stats, rival.stats)
+            assertEquals(player.health, rival.health, 1e-9)
+            // Una especie que comparte algún tipo con el cernícalo (fuego o aire), con habilidades de sus tipos.
+            assertTrue(DuelSetup.typesOf(rival.species).any { it in listOf(PetElement.fire, PetElement.air) }, rival.species.name)
+            assertTrue(rival.autoSkill.element in DuelSetup.typesOf(rival.species))
+            // Su automática: la misma columna que la tuya (la 1) o hasta dos automáticas más arriba; nunca por debajo.
+            assertTrue(autos.indexOf(rival.autoSkill.range) in 0..3)
+            assertNull(rival.manualSkill, "sin activa, como el jugador")
+        }
+        // Niveles por encima: 0 casi siempre, 1 a veces y 2 rara vez (menos del 10 %).
+        val random = Random(7)
+        val rolls = List(4000) { DuelSetup.rollRivalSteps(random) }.groupingBy { it }.eachCount()
+        assertEquals(0.62, rolls.getValue(0) / 4000.0, 0.03)
+        assertEquals(DuelSetup.RIVAL_ONE_UP_CHANCE, rolls.getValue(1) / 4000.0, 0.03)
+        assertTrue(rolls.getValue(2) / 4000.0 < 0.1)
+    }
+
+    @Test
+    fun againstATeamTheRivalHasALittleMoreLifeAndTheBestStats() {
+        val pets = listOf(PetSpecies.kestrel, PetSpecies.whiteDove, PetSpecies.crow).mapIndexed { i, sp ->
+            PetEntity.newborn("P$i", sp, now = 0L, id = "p$i")
+        }
+        val fighters = listOf(
+            fighter(health = 80.0).copy(level = 2),
+            fighter(health = 90.0, manual = PetSkillsCatalog.fireTower).copy(level = 5),
+            fighter(health = 70.0).copy(level = 1),
+        )
+        val rival = DuelSetup.normalOpponent(pets.zip(fighters), nameOf = { it.name }, random = Random(3))
+        assertEquals(5, rival.level)
+        assertEquals(90.0 * (1 + 2 * DuelSetup.RIVAL_HEALTH_PER_EXTRA_PET), rival.health, 1e-9)
+        // Alguna del equipo lleva activa: él también.
+        assertTrue(rival.manualSkill?.range?.isManual == true)
+    }
+
+    @Test
     fun theRivalHasTheSameLevelAndEverythingAtMax() {
         val pet = PetEntity.newborn("Yo", PetSpecies.kestrel, now = 0L).let {
             it.copy(
@@ -117,11 +181,29 @@ class DuelGameTest {
             assertEquals(rival.stats.maxDamage, rival.stats.damage, 1e-9)
             assertEquals(PetNeedsBalance.MAX_STAT, rival.stats.confidence, 1e-9)
             assertTrue(rival.species in DuelSetup.opponentSpecies && rival.species != PetSpecies.chick)
-            // Una automática (columnas 0 a 3) y una manual (4 y 5), de una misma fila de la cuadrícula.
+            // Una automática (columnas 0 a 3) y una manual (4 y 5), de una misma fila de sus tipos.
             assertTrue(rival.autoSkill.range?.isManual == false, rival.autoSkill.id)
             assertTrue(rival.manualSkill?.range?.isManual == true, rival.manualSkill?.id)
-            assertTrue(PetSkillsCatalog.combatGrid.any { row -> row.containsAll(rival.skills) })
+            assertTrue(DuelSetup.rowsOf(rival.species).any { row -> row.containsAll(rival.skills) })
         }
+    }
+
+    @Test
+    fun theRivalOnlyUsesSkillsOfItsSpeciesTypes() {
+        val pet = PetEntity.newborn("Yo", PetSpecies.kestrel, now = 0L)
+        // Paloma blanca: luz y agua.
+        assertEquals(listOf(PetElement.light, PetElement.water), DuelSetup.typesOf(PetSpecies.whiteDove))
+        // Elegidas en el entrenamiento: la especie sale entre las que las tienen en sus tipos.
+        val light = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.light }
+        val water = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.water }
+        val skills = light[0] to water.first { it.range?.isManual == true }
+        assertEquals(listOf(PetSpecies.whiteDove), DuelSetup.speciesUsing(listOf(skills.first, skills.second)))
+        repeat(10) { seed ->
+            assertEquals(PetSpecies.whiteDove, DuelSetup.opponent(pet, nameOf = { it.name }, random = Random(seed), skills = skills).species)
+        }
+        // Electricidad: la golondrina (primario) y, como secundario, el arrendajo y el abejaruco.
+        val electric = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.electric }
+        assertEquals(setOf(PetSpecies.blueJay, PetSpecies.beeEater, PetSpecies.swallow), DuelSetup.speciesUsing(listOf(electric[0])).toSet())
     }
 
     @Test
@@ -507,7 +589,9 @@ class DuelGameTest {
         game.player.x = 50.0; game.player.y = 50.0
         game.opponent.x = game.width - 50.0; game.opponent.y = game.height - 50.0
         for (f in game.flyers) f.paralyzedLeft = 100.0
-        assertEquals(DuelBalance.LIGHT_BREAK_BASE_CHANCE, game.player.lightBreakChance)
+        // Sin habilidades de luz no hay probabilidad de luz; con alguna, empieza en el 10 %.
+        assertEquals(0.0, game.player.lightBreakChance)
+        assertEquals(DuelBalance.LIGHT_BREAK_BASE_CHANCE, DuelGame(fighter(skill = PetSkillsCatalog.lightGlare), harmless()).player.lightBreakChance)
 
         // Con un 0 % no rompe nada, y ya no vuelve a tirar contra ese ataque.
         game.player.lightBreakChance = 0.0
@@ -526,12 +610,35 @@ class DuelGameTest {
         game.update(1e-4)
         assertTrue(more.none { it in game.shots })
         assertTrue(light in game.shots)
-        // Lo que no es de luz no rompe nada.
+        // Lo que no es de luz no rompe nada...
         val a = DuelShot(DuelSide.Player, PetSkillsCatalog.stone, x + 300, y, 0.0, 0.0)
         val b = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, x + 300, y, 0.0, 0.0)
         game.shots += listOf(a, b)
         game.update(1e-4)
         assertTrue(a in game.shots && b in game.shots)
+        // ...salvo con mejoras de romper.
+        val c = DuelShot(DuelSide.Player, PetSkillsCatalog.stone, x - 300, y, 0.0, 0.0, breakBonus = 1.0)
+        val d = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, x - 300, y, 0.0, 0.0)
+        game.shots += listOf(c, d)
+        game.update(1e-4)
+        assertTrue(c in game.shots && d !in game.shots)
+    }
+
+    @Test
+    fun confidenceIsTheChanceToHitWithoutRandomDeviation() {
+        fun hits(confidence: Double, seed: Int): Int {
+            val game = DuelGame(fighter(confidence = confidence, damage = 0.0), harmless(), Random(seed))
+            game.opponent.paralyzedLeft = 1000.0
+            game.run(20.0)
+            return game.player.hitsLanded
+        }
+        // Con 0 nunca acierta; con 100, siempre que dispara.
+        assertEquals(0, hits(0.0, 1))
+        val all = hits(100.0, 1)
+        assertTrue(all > 5, "acierta: $all")
+        // Con 50, más o menos la mitad.
+        val half = (1..6).sumOf { hits(50.0, it) }.toDouble() / (6 * all)
+        assertTrue(half in 0.3..0.7, "la mitad: $half")
     }
 
     @Test
@@ -860,7 +967,7 @@ class DuelGameTest {
     fun eachColumnHasItsCooldownScaledByAttackSpeed() {
         val game = DuelGame(fighter(), harmless(), Random(1))
         val f = game.player
-        val expected = listOf(2.0, 1.0, 1.5, 5.0, 5.0, 10.0)
+        val expected = listOf(2.0, 1.0, 5.0, 1.5, 5.0, 5.0, 10.0)
         // A toda velocidad, la de su columna.
         for ((column, seconds) in expected.withIndex()) {
             assertEquals(seconds, f.cooldownOf(PetSkillsCatalog.combatGrid[0][column])!!, 1e-9, "columna $column")
@@ -868,6 +975,83 @@ class DuelGameTest {
         // Con la mitad de velocidad de ataque (cansado), el doble.
         val tired = DuelGame(fighter().let { it.copy(stats = it.stats.copy(attacksPerSecond = 0.7)) }, harmless(), Random(1))
         assertEquals(2.0 * 1.4 / 0.7, tired.player.cooldownOf(PetSkillsCatalog.fireBurn)!!, 1e-9)
+    }
+
+    @Test
+    fun aConeStopsItsOwnerAndHitsOnceTheRivalInFrontWithItsElement() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.fireCone), harmless(), Random(4))
+        game.opponent.paralyzedLeft = 1000.0
+        // El rival justo delante, a 2 lados: dentro del cono.
+        game.player.x = 400.0; game.player.y = 450.0
+        game.opponent.x = 400.0 + game.birdSize * 2; game.opponent.y = 450.0
+        game.player.cooldown = 0.0
+        game.update(1e-4)
+        assertEquals(1, game.cones.size)
+        assertTrue(game.player.isCasting)
+        val (x, y) = game.player.x to game.player.y
+        game.update(0.3)
+        // Se ha quedado quieto y el rival arde (fuego), una sola vez.
+        assertEquals(x to y, game.player.x to game.player.y)
+        assertTrue(game.opponent.isBurning)
+        assertEquals(1, game.opponent.burns.size)
+        game.update(0.2)
+        assertEquals(1, game.opponent.burns.size, "golpea una vez por cono")
+        game.update(0.2)
+        assertTrue(game.cones.isEmpty() && !game.player.isCasting)
+        // Si el rival está detrás, no le da.
+        val behind = DuelGame(fighter(skill = PetSkillsCatalog.fireCone), harmless(), Random(4))
+        behind.opponent.paralyzedLeft = 1000.0
+        behind.player.x = 800.0; behind.player.y = 450.0
+        behind.opponent.x = 800.0 + behind.birdSize * 2; behind.opponent.y = 450.0
+        behind.player.cooldown = 0.0
+        behind.update(1e-4)
+        behind.opponent.x = 800.0 - behind.birdSize * 2
+        behind.update(0.3)
+        assertTrue(!behind.opponent.isBurning)
+    }
+
+    @Test
+    fun whenYourPetFallsTheNextOneOfTheTeamComesInAndTheRivalKeepsItsLife() {
+        val second = fighter(damage = 0.0).copy(name = "Segunda", petId = "b")
+        val game = DuelGame(fighter(damage = 0.0).copy(petId = "a"), harmless(), Random(1), reserves = listOf(second))
+        game.opponent.health = 40.0
+        game.player.hitsLanded = 3
+        game.player.health = 0.0
+        game.update(1e-4)
+        // No ha acabado: sale la segunda; el rival sigue con su vida.
+        assertNull(game.winner)
+        assertEquals("b", game.player.fighter.petId)
+        assertEquals(40.0, game.opponent.health)
+        assertTrue(game.reservesLeft.isEmpty())
+        assertEquals(3, game.teamHits)
+        // Si la segunda gana, la ganadora es ella.
+        game.opponent.health = 0.0
+        game.update(1e-4)
+        assertEquals(DuelSide.Player, game.winner)
+        assertEquals("b", game.player.fighter.petId)
+        // Sin más en el equipo, si cae, gana el rival.
+        val alone = DuelGame(fighter(damage = 0.0), harmless(), Random(1))
+        alone.player.health = 0.0
+        alone.update(1e-4)
+        assertEquals(DuelSide.Opponent, alone.winner)
+    }
+
+    @Test
+    fun theRivalOnlyUsesItsConeWhenYouAreInRange() {
+        val game = DuelGame(harmless(), fighter(damage = 0.0, manual = PetSkillsCatalog.fireCone), Random(5))
+        for (f in game.flyers) f.paralyzedLeft = 0.0
+        game.opponent.manualCooldown = 0.0
+        // Lejos: no lo lanza.
+        game.player.x = 100.0; game.player.y = 450.0
+        game.opponent.x = 100.0 + game.birdSize * 6; game.opponent.y = 450.0
+        game.player.vx = 0.0; game.player.vy = 0.0; game.opponent.vx = 0.0; game.opponent.vy = 0.0
+        game.update(1e-4)
+        assertTrue(game.cones.isEmpty())
+        // Cerca: sí.
+        game.opponent.x = 100.0 + game.birdSize * 2
+        game.update(1e-4)
+        assertEquals(1, game.cones.size)
+        assertEquals(DuelSide.Opponent, game.cones.first().owner)
     }
 
     @Test
@@ -895,7 +1079,7 @@ class DuelGameTest {
     }
 
     @Test
-    fun aHaloOfColumnThreeSurroundsItsOwnerAndHitsWithItsElementWithoutShooting() {
+    fun aHaloOfColumnFourSurroundsItsOwnerAndHitsWithItsElementWithoutShooting() {
         val game = DuelGame(fighter(skill = PetSkillsCatalog.torch), harmless(), Random(2))
         game.run(10.0)
         assertTrue(game.shots.none { it.owner == DuelSide.Player }, "el halo no dispara")
@@ -907,7 +1091,7 @@ class DuelGameTest {
         game.update(1e-4)
         assertTrue(game.opponent.isBurning)
         // Tras chocar se apaga en el acto: no vuelve a golpear hasta su recarga.
-        assertEquals(DuelBalance.SKILL_COOLDOWN_SECONDS[3], game.player.auraCooldown, 1e-6)
+        assertEquals(DuelBalance.SKILL_COOLDOWN_SECONDS[SkillRange.defensive.slot], game.player.auraCooldown, 1e-6)
         game.opponent.burns.clear()
         game.update(1e-4)
         assertTrue(!game.opponent.isBurning)

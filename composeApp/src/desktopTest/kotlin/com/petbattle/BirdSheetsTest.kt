@@ -20,6 +20,7 @@ class BirdSheetsTest {
     /** Ficheros de las hojas: la de referencia (polluelo) y una por especie adulta. */
     private val files = listOf(
         "pet_reference", "pet_blue_jay", "pet_crow", "pet_magpie", "pet_bee_eater", "pet_white_dove", "pet_kestrel",
+        "pet_pescador", "pet_mochuelo", "pet_golondrina", "pet_lavandera", "pet_abubilla",
     )
     private val sheets = files.associateWith {
         Bitmap.makeFromImage(Image.makeFromEncoded(File("src/commonMain/composeResources/drawable/$it.png").readBytes()))

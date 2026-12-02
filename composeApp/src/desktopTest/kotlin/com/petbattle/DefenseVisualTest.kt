@@ -55,8 +55,16 @@ class DefenseVisualTest {
         enemies = mapOf(EnemyKind.worm to img("enemy_slime"), EnemyKind.butterfly to img("enemy_butterfly")),
         skills = PetElement.entries.associateWith { img("skill_${it.name}") },
         // Todas las especies se dibujan con el pájaro de referencia.
-        // La hoja de cada especie (el fichero se llama como la especie, en snake_case).
-        pets = PetSpecies.adults.associateWith { img("pet_" + it.name.replace(Regex("([A-Z])"), "_$1").lowercase()) },
+        // La hoja de cada especie (el fichero se llama como la especie, en snake_case; las
+        // nuevas, con su nombre en español).
+        pets = PetSpecies.adults.associateWith {
+            val spanish = mapOf(
+                PetSpecies.kingfisher to "pescador", PetSpecies.littleOwl to "mochuelo",
+                PetSpecies.swallow to "golondrina", PetSpecies.wagtail to "lavandera",
+                PetSpecies.hoopoe to "abubilla",
+            )
+            img("pet_" + (spanish[it] ?: it.name.replace(Regex("([A-Z])"), "_$1").lowercase()))
+        },
         // Las básicas (columna 0) no tienen hoja propia: usan la de su elemento.
         skillSheets = PetSkillsCatalog.combatSkills.filter { File(res, "skill_${it.id}.png").exists() }.associate { it.id to img("skill_${it.id}") },
     )
@@ -233,7 +241,7 @@ class DefenseVisualTest {
         val game = DefenseGame(forestMap, {}, {}, Random(4))
         val base = PetEntity.newborn("Fuego", PetSpecies.kestrel, 0, id = "fuego")
         val laser = PetSkillsCatalog.combatSkills.first { it.id == skillId }
-        val pet = base.copy(progression = base.progression.copy(level = 1, equippedSkillIds = listOf(laser.id)))
+        val pet = base.copy(progression = base.progression.copy(level = 1, autoSkillId = laser.id))
         game.updatePets(listOf(pet))
         game.selectPet(pet.id)
         game.placePetAt(Offset(380f, 420f))

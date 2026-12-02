@@ -86,18 +86,11 @@ class DefenseGame(
     var editingId: String? = null
         private set
 
-    /** Socialización de cada mascota (depende de su bioma; la necesita la confianza). */
-    private var socialization: Map<String, Double> = emptyMap()
-
     /** Stats de combate de [pet] ahora mismo. */
-    fun statsOf(pet: PetEntity) = PetCombatStatsRules.statsFor(pet, socialization[pet.id] ?: 0.0)
+    fun statsOf(pet: PetEntity) = PetCombatStatsRules.statsFor(pet)
 
-    /**
-     * Últimas instantáneas del controlador (nivel y necesidades cambian al combatir) y la
-     * socialización de cada una.
-     */
-    fun updatePets(value: List<PetEntity>, socialization: Map<String, Double> = emptyMap()) {
-        this.socialization = socialization
+    /** Últimas instantáneas del controlador (nivel y necesidades cambian al combatir). */
+    fun updatePets(value: List<PetEntity>) {
         pets = value.associateBy { it.id }
         defenders.values.forEach { d -> pets[d.pet.id]?.let { d.updatePet(it, this) } }
         if (selectedId != null && (selectedId !in pets || selectedId in defenders)) selectedId = null

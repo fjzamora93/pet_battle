@@ -57,7 +57,6 @@ import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.presentation.sheet
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.domain.GameRules
-import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
 import org.jetbrains.compose.resources.imageResource
 import kotlin.math.max
 import kotlin.math.min
@@ -88,9 +87,7 @@ fun DefenseScreen(controller: PetController, onExit: () -> Unit, map: DefenseMap
         )
     }
     LaunchedEffect(pets) {
-        val state = gameState
-        val social = if (state == null) emptyMap() else pets.associate { it.id to PetDerivedNeeds.socialization(it, state) }
-        game.updatePets(pets, social)
+        game.updatePets(pets)
     }
 
     val sprites = rememberDefenseSprites()

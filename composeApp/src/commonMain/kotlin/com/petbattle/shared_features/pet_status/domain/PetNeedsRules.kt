@@ -11,7 +11,7 @@ import kotlin.math.min
  * Qué mueve cada necesidad (valores en PetNeedsBalance):
  * - Con el tiempo bajan todas las guardadas, cada una a su ritmo (el descanso se recupera
  *   descansando).
- * - Comida: hambre y digestión ([offerFood]). Comer no ensucia.
+ * - Comida: hambre ([offerFood]). Comer no ensucia.
  * - Sueño: recupera el descanso ([toggleSleep]; de noche descansan solas).
  * - Interacción directa: diversión ([cuddle]).
  * - Limpieza: higiene, plumaje y pico y garras ([clean]).
@@ -64,7 +64,6 @@ object PetNeedsRules {
             happiness = clamp(pet.happiness - happinessRate * k),
             hygiene = clamp(pet.hygiene - PetNeedsBalance.HYGIENE_DECAY_PER_HOUR * k),
             plumage = clamp(pet.plumage - PetNeedsBalance.PLUMAGE_DECAY_PER_HOUR * k),
-            digestion = clamp(pet.digestion - PetNeedsBalance.DIGESTION_DECAY_PER_HOUR * k),
             beakAndClaws = clamp(pet.beakAndClaws - PetNeedsBalance.BEAK_DECAY_PER_HOUR * k),
         )
         // Dormida sigue dormida aunque ya haya descansado del todo: solo se despierta a mano
@@ -75,7 +74,7 @@ object PetNeedsRules {
     // Acciones del jugador. `canX` permite a la UI deshabilitar botones; `x` no hace nada
     // si la acción no está permitida, así que quien llama no puede corromper el estado.
 
-    /** Siempre se le puede dar de comer despierta (aunque no tenga hambre: le sentará mal). */
+    /** Siempre se le puede dar de comer despierta (aunque no tenga hambre). */
     fun canFeed(pet: PetNeedsEntity) = !pet.isSleeping
 
     /** Tiene hambre: comer ahora le sienta bien. */
@@ -86,22 +85,16 @@ object PetNeedsRules {
         if (!canFeed(pet)) pet else pet.copy(satiety = clamp(pet.satiety + PetNeedsBalance.FEED_SATIETY))
 
     /**
-     * Ofrecer [food] a una mascota cuya dieta es [diet]. Siempre se la come, pero:
-     * - de su dieta y con hambre: sacia y mejora la digestión;
-     * - de su dieta sin hambre: sacia, pero empeora la digestión;
-     * - fuera de su dieta: no sacia y empeora la digestión (más aún si encima no tenía hambre).
+     * Ofrecer [food] a una mascota cuya dieta es [diet]. Siempre se la come:
+     * - de su dieta: sacia (el resultado dice si tenía hambre o no);
+     * - fuera de su dieta: no sacia.
      * Dormida no come: necesidades sin cambios y resultado `null`.
      */
     fun offerFood(pet: PetNeedsEntity, food: Food, diet: List<Food>): Pair<PetNeedsEntity, FeedResult?> {
         if (!canFeed(pet)) return pet to null
+        if (food !in diet) return pet to FeedResult.disliked
         val hungry = isHungry(pet)
-        val overeating = if (hungry) 0.0 else PetNeedsBalance.DIGESTION_OVEREATING
-        if (food !in diet) {
-            return digest(pet, -PetNeedsBalance.DIGESTION_DISLIKED_FOOD - overeating) to FeedResult.disliked
-        }
-        val fed = feed(pet)
-        return if (hungry) digest(fed, PetNeedsBalance.DIGESTION_GOOD_MEAL) to FeedResult.eaten
-        else digest(fed, -overeating) to FeedResult.overate
+        return feed(pet) to (if (hungry) FeedResult.eaten else FeedResult.overate)
     }
 
     fun toggleSleep(pet: PetNeedsEntity) = pet.copy(isSleeping = !pet.isSleeping)
@@ -151,8 +144,6 @@ object PetNeedsRules {
     /** Cansancio por luchar. */
     fun spendEnergy(pet: PetNeedsEntity, amount: Double) =
         if (amount <= 0) pet else pet.copy(energy = clamp(pet.energy - amount))
-
-    private fun digest(pet: PetNeedsEntity, delta: Double) = pet.copy(digestion = clamp(pet.digestion + delta))
 
     private fun clamp(v: Double) = v.coerceIn(PetNeedsBalance.MIN_STAT, PetNeedsBalance.MAX_STAT)
 }

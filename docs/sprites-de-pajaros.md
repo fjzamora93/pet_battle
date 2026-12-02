@@ -1,6 +1,6 @@
 # Sprites de los pájaros
 
-Última actualización: 2026-11-29.
+Última actualización: 2026-12-02.
 
 ## Una hoja por especie
 
@@ -16,6 +16,11 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Abejaruco | `pet_bee_eater.png` | `abejaruco/fuente_meshy_negro.png` |
 | Paloma blanca | `pet_white_dove.png` | `paloma/fuente_meshy_negro.png` |
 | Cernícalo | `pet_kestrel.png` | `cernicalo/fuente_meshy_negro.png` |
+| Martín pescador | `pet_pescador.png` | `pescador/fuente_meshy_negro.png` |
+| Mochuelo | `pet_mochuelo.png` | `mochuelo/fuente_meshy_negro.png` |
+| Golondrina | `pet_golondrina.png` | `golondrina/fuente_meshy_negro.png` |
+| Lavandera | `pet_lavandera.png` | `lavandera/fuente_meshy_negro.png` |
+| Abubilla | `pet_abubilla.png` | `abubilla/fuente_meshy_negro.png` |
 
 **Todas tienen la misma disposición** (la de la hoja de referencia, descrita abajo), así que las
 animaciones valen para todas. En el código: `BirdSheet` (rejilla y hoja de referencia),
@@ -120,6 +125,10 @@ python3 species_sheet_black.py cuervo/fuente_meshy_negro.png \
 2. **Escala** la hoja para que la mediana del alto de los pájaros sea la de la referencia
    (`REF_HEIGHT`, 115 px), salvo que alguno no quepa en la casilla (el abejaruco, por la cola).
 3. **Coloca cada pájaro** en la rejilla como `reference_sheet_chroma.py` (sin añadir filas).
+
+Las fuentes del martín pescador, el mochuelo, la golondrina, la lavandera y la abubilla llegaron ya con el
+fondo **transparente** (`fuente_meshy_original.png` en su carpeta): para montarlas igual que las
+demás se pusieron antes sobre negro (`fuente_meshy_negro.png`), y luego, el mismo comando.
 
 Un tercer argumento opcional cambia `SOLID` para esa fuente: el arrendajo se monta con **26**
 (`... arrendajo/fuente_meshy_negro.png .../pet_blue_jay.png 26`) porque su fondo trae manchas

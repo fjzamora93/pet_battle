@@ -27,12 +27,13 @@ import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.combat.domain.DuelMode
 
 /**
- * Al entrar al combate, elige el modo ([onPick]): combate normal, entrenamiento básico o
- * entrenamiento completo (ver DuelMode), con una línea que explica cada uno. La X de arriba sale
- * del combate sin luchar ([onBack]). Se pinta encima del fondo de la arena.
+ * Al entrar al combate, elige el modo ([onPick]), con una línea que explica cada uno (ver
+ * DuelMode). En la partida normal ([normalGame]): **entrenamiento** o **campaña**; en el modo de
+ * pruebas: combate normal, entrenamiento básico o entrenamiento completo. La X de arriba sale del
+ * combate sin luchar ([onBack]). Se pinta encima del fondo de la arena.
  */
 @Composable
-fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit) {
+fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit, normalGame: Boolean = false) {
     Dialog(
         onDismissRequest = onBack,
         properties = DialogProperties(dismissOnClickOutside = false),
@@ -47,13 +48,24 @@ fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit) {
                     Text("Modo de combate", style = GameUi.text(18.sp), modifier = Modifier.align(Alignment.CenterStart))
                     WoodIconButton(GameIcon.Close, "Volver", onBack, Modifier.align(Alignment.CenterEnd), size = 36.dp)
                 }
+                if (normalGame) {
+                    ModeOption(
+                        "Entrenamiento",
+                        "Contra un rival igual de fuerte que tu equipo o algo más. Se ganan oro, experiencia y puntos de habilidad.",
+                    ) { onPick(DuelMode.Normal) }
+                    ModeOption(
+                        "Campaña",
+                        "Escenarios contra jefes, uno por habilidad: venciendo al jefe, la aprende una de tus mascotas que haya luchado.",
+                    ) { onPick(DuelMode.Campaign) }
+                    return@Column
+                }
                 ModeOption(
                     "Combate normal",
                     "Tu mascota lucha con sus stats de ahora contra un rival al azar.",
                 ) { onPick(DuelMode.Normal) }
                 ModeOption(
                     "Entrenamiento básico",
-                    "Solo las habilidades automáticas (columnas 0 a 3), sin las de tocar (4 y 5). Stats al máximo; eliges la del rival.",
+                    "Solo las habilidades automáticas (columnas 0, 1, 3 y 4), sin las activas (2, 5 y 6). Stats al máximo; eliges la del rival.",
                 ) { onPick(DuelMode.BasicsOnly) }
                 ModeOption(
                     "Entrenamiento completo",

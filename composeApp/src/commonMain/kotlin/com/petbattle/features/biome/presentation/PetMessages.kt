@@ -24,7 +24,7 @@ fun cleanRefusedMessage(pet: PetEntity): String =
 fun feedAndDescribe(controller: PetController, eater: PetEntity, food: Food): String? =
     when (controller.feedPet(eater.id, food)) {
         FeedResult.eaten -> "¡A ${eater.name} le encanta! Ñam ñam"
-        FeedResult.overate -> "${eater.name} come sin hambre: le sienta mal"
+        FeedResult.overate -> "${eater.name} come aunque no tiene hambre"
         FeedResult.disliked -> "${eater.name} se come ${food.label.lowercase()} a disgusto"
         FeedResult.grew -> {
             val adult = controller.gameState.value?.byId(eater.id)?.species

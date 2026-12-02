@@ -11,8 +11,6 @@ import kotlinx.serialization.Serializable
  * - [satiety]      hambre (llena = sin hambre). Comida. Combate: daño.
  * - [energy]       descanso. Dormir (o la noche) lo recupera; luchar lo gasta. Combate: velocidad.
  * - [happiness]    diversión. Interacción directa (mimos). Combate: confianza.
- * - [digestion]    comida: mejora con su comida y hambre; empeora con comida ajena o sin
- *                  hambre. Combate: velocidad.
  *
  * Salud (mejora limpiándola):
  * - [hygiene]      higiene. Luchar ensucia. Combate: confianza.
@@ -20,7 +18,7 @@ import kotlinx.serialization.Serializable
  * - [beakAndClaws] pico y garras. Luchar los afila. Combate: daño.
  *
  * Las ambientales (social y clima) no dependen de la interacción y no se guardan: se
- * calculan (ver PetDerivedNeeds).
+ * calculan (ver PetDerivedNeeds). La social no influye en el combate.
  */
 @Serializable
 data class PetNeedsEntity(
@@ -30,7 +28,6 @@ data class PetNeedsEntity(
     val hygiene: Double,
     val isSleeping: Boolean = false,
     // Partidas antiguas sin estas estadísticas: valores iniciales.
-    val digestion: Double = PetNeedsBalance.MAX_STAT,
     val beakAndClaws: Double = PetNeedsBalance.MAX_STAT,
     val plumage: Double = PetNeedsBalance.MAX_STAT,
     /** Milisegundos epoch UTC. */

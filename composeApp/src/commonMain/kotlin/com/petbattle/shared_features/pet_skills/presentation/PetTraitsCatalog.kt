@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.petbattle.shared_features.pet_skills.domain.PetElement
-import com.petbattle.shared_features.pet_skills.domain.PetType
 
 /** Datos de presentación de los rasgos. Fuera del dominio, como el catálogo de especies. */
 val PetElement.label get() = when (this) {
@@ -65,24 +64,6 @@ val PetElement.color get() = when (this) {
     PetElement.light -> Color(0xFFF9A825)
 }
 
-val PetType.label get() = when (this) {
-    PetType.light -> "Luz"
-    PetType.darkness -> "Oscuridad"
-    PetType.elemental -> "Elemental"
-}
-
-val PetType.icon: ImageVector get() = when (this) {
-    PetType.light -> Icons.Filled.LightMode
-    PetType.darkness -> Icons.Filled.DarkMode
-    PetType.elemental -> Icons.Filled.AutoAwesome
-}
-
-val PetType.color get() = when (this) {
-    PetType.light -> Color(0xFFF9A825)
-    PetType.darkness -> Color(0xFF4A148C)
-    PetType.elemental -> Color(0xFF00897B)
-}
-
 /** Pequeña etiqueta redondeada con un icono, p. ej. [fire icon] "Fuego". */
 @Composable
 fun TraitChip(icon: ImageVector, label: String, color: Color, modifier: Modifier = Modifier) {
@@ -102,6 +83,3 @@ fun TraitChip(icon: ImageVector, label: String, color: Color, modifier: Modifier
 
 @Composable
 fun ElementChip(element: PetElement) = TraitChip(element.icon, element.label, element.color)
-
-@Composable
-fun TypeChip(type: PetType) = TraitChip(type.icon, type.label, type.color)

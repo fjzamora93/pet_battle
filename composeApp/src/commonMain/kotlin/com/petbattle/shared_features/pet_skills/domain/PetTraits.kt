@@ -5,9 +5,6 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 /** Elemento clásico de una mascota. Determina las habilidades propias del elemento. */
 enum class PetElement { fire, air, electric, water, earth, blood, darkness, light }
 
-/** Tipo (alineamiento) de una mascota. Determina las habilidades propias del tipo. */
-enum class PetType { light, darkness, elemental }
-
 /**
  * Elemento de cada especie (determina sus habilidades de elemento). El del polluelo no se usa:
  * no combate, y al crecer toma el de su especie adulta.
@@ -19,14 +16,33 @@ val PetSpecies.element: PetElement
         PetSpecies.blueJay -> PetElement.water
         PetSpecies.magpie -> PetElement.earth
         PetSpecies.beeEater -> PetElement.air
-        PetSpecies.crow -> PetElement.darkness
+        PetSpecies.crow -> PetElement.blood
         PetSpecies.whiteDove -> PetElement.light
+        PetSpecies.kingfisher -> PetElement.water
+        PetSpecies.littleOwl -> PetElement.darkness
+        PetSpecies.swallow -> PetElement.electric
+        PetSpecies.wagtail -> PetElement.air
+        PetSpecies.hoopoe -> PetElement.earth
     }
 
-/** Todos son elementales salvo el cuervo (oscuridad) y la paloma blanca (luz). */
-val PetSpecies.type: PetType
+/**
+ * Elementos secundarios de cada especie (además del primario, [element]): en la partida normal,
+ * una mascota solo puede aprender y usar habilidades de su elemento primario y de los secundarios. Es una
+ * lista porque más adelante podrá tener varios; de momento, uno. Todo elemento es el primario de
+ * al menos una especie (lo necesitan los jefes de la campaña: CampaignRules).
+ */
+val PetSpecies.secondaryElements: List<PetElement>
     get() = when (this) {
-        PetSpecies.crow -> PetType.darkness
-        PetSpecies.whiteDove -> PetType.light
-        else -> PetType.elemental
+        PetSpecies.chick -> emptyList()
+        PetSpecies.kestrel -> listOf(PetElement.air)
+        PetSpecies.blueJay -> listOf(PetElement.electric)
+        PetSpecies.magpie -> listOf(PetElement.blood)
+        PetSpecies.beeEater -> listOf(PetElement.electric)
+        PetSpecies.crow -> listOf(PetElement.darkness)
+        PetSpecies.whiteDove -> listOf(PetElement.water)
+        PetSpecies.kingfisher -> listOf(PetElement.air)
+        PetSpecies.littleOwl -> listOf(PetElement.earth)
+        PetSpecies.swallow -> listOf(PetElement.air)
+        PetSpecies.wagtail -> listOf(PetElement.water)
+        PetSpecies.hoopoe -> listOf(PetElement.fire)
     }

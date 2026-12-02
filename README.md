@@ -41,11 +41,12 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
 ## Cómo se juega
 
 - **Biomas**: empiezas en la **pradera**, que viene gratis; nunca eliges la especie. De
-  momento solo se puede jugar también el **bosque** (20 de oro); el resto (montaña, coníferas,
-  prado, tundra, tierras altas y costa) salen como "Próximamente". Los biomas jugables tienen
+  momento es el único bioma jugable (el cambio de bioma está oculto); el resto (bosque,
+  montaña, coníferas, prado, tundra, tierras altas y costa) quedan bloqueados. Como mucho
+  puedes tener **5 mascotas**. Los biomas jugables tienen
   el fondo por capas: el cielo avanza sin parar (las nubes se mueven) y el fondo se mece. Varias mascotas conviven en un bioma y puedes
   volver a cualquiera de los comprados cuando quieras.
-- **Oro**: cada enemigo derrotado en el modo defensa da **1 moneda de oro**. Un huevo nuevo
+- **Oro**: cada combate da oro (**10** si ganas, **5** si pierdes). Un huevo nuevo
   cuesta **10 de oro** (el primero es gratis).
 - **Polluelos**: toda mascota nace como polluelo (hay que ponerle nombre). Come de todo y,
   tras 10 comidas, crece en una especie adulta de su bioma que coma su comida favorita (la
@@ -69,9 +70,9 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
 - **Progresión**: 1 XP por enemigo derrotado; pasar del nivel n al n+1 cuesta
   10·(n+1) XP. Máximo nivel 10.
 - **Necesidades y stats de combate**: cada stat de combate rinde su total (según
-  el nivel) por la media de tres necesidades: daño ← hambre, plumaje, pico y
-  garras; velocidad ← descanso, digestión, clima; confianza (% de acierto) ←
-  diversión, social, higiene. El descanso pesa más: sin descanso ataca a la mitad
+  el nivel) por la media de sus necesidades: daño ← hambre, plumaje, pico y
+  garras; velocidad ← descanso, clima; confianza (% de acierto) ← diversión,
+  higiene (la socialización no influye en el combate). El descanso pesa más: sin descanso ataca a la mitad
   de velocidad. Detalle completo en
   `docs/reglas-de-combate.md` (combate) y `docs/reglas-de-cuidado.md` (cuidados).
 - **Habilidades por elemento**: fuego quema (120% del daño en 3 s), agua

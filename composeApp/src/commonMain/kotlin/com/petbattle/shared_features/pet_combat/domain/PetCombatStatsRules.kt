@@ -24,8 +24,7 @@ object PetCombatBalance {
      */
     const val ENERGY_SPEED_PENALTY = 0.5
 
-    /** Velocidad que quitan la digestión y el clima a 0 (cada uno): un tercio del total. */
-    const val DIGESTION_SPEED_PENALTY = 1.0 / 3.0
+    /** Velocidad que quita el clima a 0: un tercio del total. */
     const val CLIMATE_SPEED_PENALTY = 1.0 / 3.0
 
     /** Alcance de referencia (px de mapa); cada especie tiene el suyo (ver [range]). */
@@ -42,24 +41,29 @@ object PetCombatBalance {
         PetSpecies.blueJay -> 340.0 // ~34 cm
         PetSpecies.whiteDove -> 330.0 // ~30 cm
         PetSpecies.beeEater -> 310.0 // ~28 cm
+        PetSpecies.kingfisher -> 300.0 // ~17 cm (con el pico)
+        PetSpecies.littleOwl -> 300.0 // ~22 cm
+        PetSpecies.swallow -> 310.0 // ~19 cm (con la cola)
+        PetSpecies.wagtail -> 300.0 // ~18 cm
+        PetSpecies.hoopoe -> 310.0 // ~27 cm
         PetSpecies.chick -> 220.0 // no combate
     }
 }
 
 /**
  * Cómo se calculan los stats de combate. Los totales dependen del nivel; lo que rinde ahora
- * es el total multiplicado por la media de tres necesidades (todas al 100% = el total):
+ * es el total multiplicado por la media de sus necesidades (todas al 100% = el total):
  *
  * | stat de combate     | necesidades que lo suben o bajan          |
  * |---------------------|-------------------------------------------|
  * | daño                | hambre (saciedad), plumaje, pico y garras |
- * | velocidad de ataque | descanso (energía), digestión, clima      |
- * | confianza (acierto) | diversión, social, higiene                |
+ * | velocidad de ataque | descanso (energía), clima                 |
+ * | confianza (acierto) | diversión, higiene                        |
  *
  * La velocidad no usa la media: cada necesidad resta su propia penalización por punto que
- * falta (descanso 0,5 %, digestión y clima 0,33 %; ver PetCombatBalance). Sin descanso no
+ * falta (descanso 0,5 %, clima 0,33 %; ver PetCombatBalance). Sin descanso no
  * hay corte: ataca a la mitad. El rango (alcance) no depende de las necesidades: es fijo
- * por especie (PetCombatBalance.range).
+ * por especie (PetCombatBalance.range). La socialización no influye en el combate.
  */
 object PetCombatStatsRules {
     /** Daño total de una mascota de nivel [level] (con todas sus necesidades al máximo). */
@@ -72,34 +76,33 @@ object PetCombatStatsRules {
     /** Ataques por segundo totales (de momento no depende del nivel). */
     val maxAttacksPerSecond get() = 1.0 / PetCombatBalance.BASE_FIRE_INTERVAL
 
-    /** Stats de combate de [pet] ahora; [socialization] depende de su bioma (PetDerivedNeeds). */
-    fun statsFor(pet: PetEntity, socialization: Double): PetCombatStats {
+    /** Stats de combate de [pet] ahora. */
+    fun statsFor(pet: PetEntity): PetCombatStats {
         val n = pet.needs
         val damageFactor = mean(n.satiety, n.plumage, n.beakAndClaws)
-        val speedFactor = speedFactor(n.energy, n.digestion, PetDerivedNeeds.climate(pet))
+        val speedFactor = speedFactor(n.energy, PetDerivedNeeds.climate(pet))
         val maxDamage = maxDamage(pet.progression.level)
         return PetCombatStats(
             damage = maxDamage * damageFactor,
             maxDamage = maxDamage,
             attacksPerSecond = maxAttacksPerSecond * speedFactor,
             maxAttacksPerSecond = maxAttacksPerSecond,
-            confidence = confidence(pet, socialization),
+            confidence = confidence(pet),
             range = PetCombatBalance.range(pet.species),
         )
     }
 
-    /** Confianza (0..100): el equilibrio entre diversión, social e higiene. */
-    fun confidence(pet: PetEntity, socialization: Double) =
-        PetCombatBalance.MAX_CONFIDENCE * mean(pet.needs.happiness, socialization, pet.needs.hygiene)
+    /** Confianza (0..100): el equilibrio entre diversión e higiene. */
+    fun confidence(pet: PetEntity) =
+        PetCombatBalance.MAX_CONFIDENCE * mean(pet.needs.happiness, pet.needs.hygiene)
 
     /**
      * Fracción (0..1) de la velocidad total que rinde ahora: el total menos lo que resta cada
      * necesidad según lo que le falta (penalizaciones de PetCombatBalance).
      */
-    fun speedFactor(energy: Double, digestion: Double, climate: Double): Double {
+    fun speedFactor(energy: Double, climate: Double): Double {
         fun missing(need: Double) = 1.0 - (need / PetNeedsBalance.MAX_STAT).coerceIn(0.0, 1.0)
         val penalty = PetCombatBalance.ENERGY_SPEED_PENALTY * missing(energy) +
-            PetCombatBalance.DIGESTION_SPEED_PENALTY * missing(digestion) +
             PetCombatBalance.CLIMATE_SPEED_PENALTY * missing(climate)
         return (1.0 - penalty).coerceIn(0.0, 1.0)
     }

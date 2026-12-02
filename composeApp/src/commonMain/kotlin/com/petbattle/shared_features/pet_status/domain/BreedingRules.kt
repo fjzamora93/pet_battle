@@ -59,6 +59,8 @@ object BreedingRules {
         val pairs = adults.groupBy { it.biome to it.species }.values
             .flatMap { group -> group.sortedBy { it.id }.chunked(2).filter { it.size == 2 } }
         for ((a, b) in pairs) {
+            // Sin sitio (GameRules.MAX_PETS), no se pone ningún huevo.
+            if (GameRules.isFull(state)) break
             if (!canBreed(a, b, state, today)) continue
             // Una tirada al día por pareja, salga o no el huevo.
             state = state.replace(a.copy(lastBreedingDay = today)).replace(b.copy(lastBreedingDay = today))

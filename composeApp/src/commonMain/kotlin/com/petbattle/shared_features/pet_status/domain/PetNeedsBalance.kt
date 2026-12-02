@@ -19,7 +19,6 @@ object PetNeedsBalance {
     const val HAPPINESS_DECAY_PER_HOUR = 12.0
     const val HYGIENE_DECAY_PER_HOUR = 8.0
     const val BEAK_DECAY_PER_HOUR = 6.0
-    const val DIGESTION_DECAY_PER_HOUR = 5.0
     const val ENERGY_DECAY_PER_HOUR = 4.0
     const val PLUMAGE_DECAY_PER_HOUR = 3.0
 
@@ -36,14 +35,11 @@ object PetNeedsBalance {
     const val NEGLECT_THRESHOLD = 20.0
     const val NEGLECT_HAPPINESS_PENALTY = 0.5 // +50% por necesidad descuidada
 
-    // --- Comida (hambre y digestión) -------------------------------------------------------
+    // --- Comida (hambre) -------------------------------------------------------
 
     /** Con la saciedad por debajo de esto tiene hambre: comer le sienta bien. */
     const val NEED_THRESHOLD = 75.0
     const val FEED_SATIETY = 25.0 // solo con comida de su dieta
-    const val DIGESTION_GOOD_MEAL = 8.0 // su comida, con hambre
-    const val DIGESTION_DISLIKED_FOOD = 15.0 // comida que no es de su dieta
-    const val DIGESTION_OVEREATING = 10.0 // comer sin hambre
 
     // --- Interacción directa (diversión) ------------------------------------------------
 

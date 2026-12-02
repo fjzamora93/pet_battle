@@ -37,9 +37,7 @@ import com.petbattle.shared_features.pet_food.presentation.label
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
-import com.petbattle.shared_features.pet_skills.domain.PetType
 import com.petbattle.shared_features.pet_skills.presentation.label
-import com.petbattle.shared_features.pet_species.domain.biomes
 import com.petbattle.shared_features.pet_species.domain.diet
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.presentation.label
@@ -105,7 +103,7 @@ private fun PetSheet(pet: PetEntity) {
                 if (destined != null) {
                     // Hijo de una pareja: su especie ya está decidida, coma lo que coma.
                     Text(
-                        "Nació de una pareja: aún no tiene elemento ni tipo, pero al crecer será como sus padres.",
+                        "Nació de una pareja: aún no tiene elementos, pero al crecer será como sus padres.",
                         style = GameUi.text(12.sp, Color(0xFFF3E3C8)),
                         modifier = Modifier.padding(vertical = 4.dp),
                     )
@@ -114,7 +112,7 @@ private fun PetSheet(pet: PetEntity) {
                 } else {
                     val favourites = pet.meals.filterValues { it > 0 && it == pet.meals.values.maxOrNull() }.keys
                     Text(
-                        "Aún no tiene elemento ni tipo: al crecer será una especie de su bioma que coma su comida favorita.",
+                        "Aún no tiene elementos: al crecer será una especie de su bioma que coma su comida favorita.",
                         style = GameUi.text(12.sp, Color(0xFFF3E3C8)),
                         modifier = Modifier.padding(vertical = 4.dp),
                     )
@@ -124,8 +122,11 @@ private fun PetSheet(pet: PetEntity) {
             } else {
                 val skills = pet.progression
                 val attacks = PetSkillsCatalog.attacksFor(skills)
-                SheetLine(skills.element.gameIcon, "Elemento", skills.element.label)
-                SheetLine(skills.type.gameIcon, "Tipo", skills.type.label)
+                SheetLine(skills.element.gameIcon, "Elemento primario", skills.element.label)
+                SheetLine(
+                    skills.secondaryElements.firstOrNull()?.gameIcon, "Elementos secundarios",
+                    skills.secondaryElements.joinToString { it.label }.ifEmpty { "ninguno" },
+                )
                 if (attacks.size == 1) {
                     SheetLine(skills.element.gameIcon, "Habilidad", "${attacks[0].name}: ${attacks[0].description}")
                 } else {
@@ -134,10 +135,8 @@ private fun PetSheet(pet: PetEntity) {
             }
             SheetLine(GameIcon.Biome, "Vive en", pet.biome.label.lowercase())
             if (pet.species.isChick) {
-                SheetLine(GameIcon.Biome, "Biomas posibles", "cualquiera")
                 SheetLine(GameIcon.Feed, "Come", "de todo")
             } else {
-                SheetLine(GameIcon.Biome, "Biomas posibles", pet.species.biomes.joinToString { it.label.lowercase() })
                 SheetLine(GameIcon.Feed, "Come", pet.species.diet.joinToString { it.label.lowercase() })
             }
         }
@@ -203,14 +202,7 @@ val PetElement.gameIcon get() = when (this) {
     PetElement.water -> GameIcon.Water
     PetElement.earth -> GameIcon.Earth
     PetElement.blood -> GameIcon.Blood
-    // Usan los iconos de los tipos luz y oscuridad.
+    // Los iconos de luz y oscuridad.
     PetElement.darkness -> GameIcon.Darkness
     PetElement.light -> GameIcon.Light
-}
-
-/** Icono del juego de cada tipo. */
-private val PetType.gameIcon get() = when (this) {
-    PetType.light -> GameIcon.Light
-    PetType.darkness -> GameIcon.Darkness
-    PetType.elemental -> GameIcon.Elemental
 }

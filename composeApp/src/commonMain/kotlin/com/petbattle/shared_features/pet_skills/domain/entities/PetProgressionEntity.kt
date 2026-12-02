@@ -1,39 +1,63 @@
 package com.petbattle.shared_features.pet_skills.domain.entities
 
 import com.petbattle.shared_features.pet_skills.domain.PetElement
-import com.petbattle.shared_features.pet_skills.domain.PetType
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.element
-import com.petbattle.shared_features.pet_skills.domain.type
+import com.petbattle.shared_features.pet_skills.domain.secondaryElements
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import kotlinx.serialization.Serializable
 
 /**
- * Lo que una mascota puede hacer en combate y cuánto ha crecido: su elemento y tipo (que
- * deciden las habilidades que puede aprender), su nivel y su XP. Separado del estado diario
+ * Lo que una mascota puede hacer en combate y cuánto ha crecido: su elemento (tipo primario),
+ * sus tipos secundarios y su tipo de alineamiento (que deciden las habilidades que puede
+ * aprender), su nivel y su XP, y en la partida normal las habilidades que ha aprendido, sus
+ * puntos de habilidad y las mejoras compradas. Separado del estado diario
  * (hambre, cansancio...): las habilidades solo cambian peleando.
  */
 @Serializable
 data class PetProgressionEntity(
+    /** Elemento primario. */
     val element: PetElement,
-    val type: PetType,
+    /** Elementos secundarios (de momento, uno; ver PetSpecies.secondaryElements). */
+    val secondaryElements: List<PetElement> = emptyList(),
+    /**
+     * Partida normal: habilidades aprendidas (ids). La básica de su elemento primario la conoce
+     * siempre, aunque no esté aquí. Se aprenden en la campaña (ver GameRules.campaignOutcome).
+     */
+    val learnedSkillIds: List<String> = emptyList(),
+    /** Partida normal: puntos de habilidad (se ganan con cada victoria; mejoran habilidades). */
+    val skillPoints: Int = 0,
+    /** Partida normal: mejoras compradas de cada habilidad (por id), en orden de nivel (ver SkillUpgradeTree). */
+    val skillUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
+    /** Modo de pruebas: sus mejoras, gratis y aparte de las de la partida normal (no se mezclan). */
+    val testSkillUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
     val level: Int = 0,
     /** Experiencia acumulada hacia el siguiente nivel (se reinicia al subir de nivel). */
     val xp: Int = 0,
     /**
-     * Habilidades de combate equipadas, en orden de hueco (ids de PetSkillsCatalog.combatSkills):
-     * como mucho la automática (columnas 0 a 3) y la manual (4 y 5). Sin automática, se lanza
-     * sola la básica de su elemento; sin manual, no tiene nada que lanzar al tocar.
+     * Hueco 1, **automático** (id de PetSkillsCatalog.combatSkills): se lanza sola en el duelo.
+     * Cualquier habilidad puede ir aquí. Null: ataca con la básica de su elemento.
+     */
+    val autoSkillId: String? = null,
+    /**
+     * Hueco 2, **manual**: se lanza tocando la pantalla. Cualquier habilidad puede ir aquí (no la
+     * misma que en el automático). Null: vacío.
+     */
+    val manualSkillId: String? = null,
+    /**
+     * Obsoleto: las equipadas de partidas anteriores, cuando el hueco lo decidía la columna. Solo
+     * se lee al cargar (GameRules.migrate las pasa a [autoSkillId] y [manualSkillId]).
      */
     val equippedSkillIds: List<String> = emptyList(),
     /**
-     * Obsoleto: la única habilidad equipada de las partidas antiguas. Solo se lee al cargar
-     * (GameRules.migrate la pasa a [equippedSkillIds]); siempre se guarda null.
+     * Obsoleto: la única habilidad equipada de las partidas más antiguas. Solo se lee al cargar
+     * (GameRules.migrate); siempre se guarda null.
      */
     val equippedSkillId: String? = null,
 ) {
     companion object {
     /** Nivel 0 con los rasgos naturales de [species]. */
         fun forSpecies(species: PetSpecies) =
-            PetProgressionEntity(element = species.element, type = species.type)
+            PetProgressionEntity(element = species.element, secondaryElements = species.secondaryElements)
     }
 }

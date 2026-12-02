@@ -91,13 +91,13 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                 append(" de daño y lo paralizan ${special.stunSeconds.fmt()} s. Te dan +5 % de velocidad de ataque.")
             }
             is TornadoSkill -> {
-                append("Desata un tornado donde tocas durante ${special.seconds.fmt()} s que atrae a su centro al rival que esté a menos de ${special.radiusFraction.fmt()} lados. No hace daño.")
+                append("Desata un tornado donde apunta durante ${special.seconds.fmt()} s que atrae a su centro al rival que esté a menos de ${special.radiusFraction.fmt()} lados. No hace daño.")
             }
             is FrostTouchSkill -> {
                 append("Pasiva: ${special.bolts} virotes giran a tu alrededor; el que toca al rival hace ")
                 damage(1.0)
                 elementEffect()
-                append(". Al lanzarla, los virotes salen disparados hacia donde tocas. Los que faltan vuelven de uno en uno, uno cada ")
+                append(". Al lanzarla, los virotes salen disparados hacia donde apunta. Los que faltan vuelven de uno en uno, uno cada ")
                 if (speed > 0.0) v(DuelBalance.BOLT_REGROW_SECONDS / speed, " s") else append("—")
                 append(".")
             }
@@ -105,7 +105,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                 append("Pasiva: ${special.bolts} virotes de sangre giran a tu alrededor; el que toca al rival hace ")
                 damage(1.0)
                 elementEffect()
-                append(". Mientras siga a menos de ${special.rangeFraction.fmt()} lados de ti (el círculo rojo), el robo no se agota: los 5 s empiezan a contar cuando sale. Al lanzarla, los virotes que haya salen disparados, muy rápidos y más grandes, hacia donde tocas; cada uno que acierta agranda el círculo ${DuelBalance.VAMPIRISM_RANGE_PER_HIT.fmt()} lados durante el resto del combate. Los que faltan vuelven de uno en uno, uno cada ")
+                append(". Mientras siga a menos de ${special.rangeFraction.fmt()} lados de ti (el círculo rojo), el robo no se agota: los 5 s empiezan a contar cuando sale. Al lanzarla, los virotes que haya salen disparados, muy rápidos y más grandes, hacia donde apunta; cada uno que acierta agranda el círculo ${DuelBalance.VAMPIRISM_RANGE_PER_HIT.fmt()} lados durante el resto del combate. Los que faltan vuelven de uno en uno, uno cada ")
                 if (speed > 0.0) v(DuelBalance.BOLT_REGROW_SECONDS / speed, " s") else append("—")
                 append(".")
             }
@@ -141,7 +141,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                 append("Halo a tu alrededor. Con cada ataque enemigo que le llega tira con tu probabilidad de romper (empieza en 10 %): si sale, lo para, te cura el daño que te habría hecho y se apaga hasta su recarga; si no, el ataque sigue. Al tocar al rival no hace nada.")
             }
             JudgmentSkill -> {
-                append("Golpe en área donde tocas: a los 0,4 s hace ")
+                append("Golpe en área donde apunta: a los 0,4 s hace ")
                 damage(DuelBalance.AREA_DAMAGE_FACTOR)
                 append(" en un círculo de 0,6 lados y quita los ataques enemigos que haya dentro.")
             }
@@ -163,8 +163,14 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                     append(".")
                     return@buildAnnotatedString
                 }
+                SkillRange.cone -> {
+                    append("Se para ${DuelBalance.CONE_SECONDS.fmt()} s y lanza un cono hacia donde apunta, de ${DuelBalance.CONE_LENGTH_FRACTION.fmt()} lados de largo: si el rival está dentro, ")
+                    damage(DuelBalance.CONE_DAMAGE_FACTOR)
+                    elementEffect()
+                    append(" (una vez por cono; no depende de la confianza).")
+                }
                 SkillRange.area -> {
-                    append("Golpe en área donde tocas: a los 0,4 s hace ")
+                    append("Golpe en área donde apunta: a los 0,4 s hace ")
                     damage(DuelBalance.AREA_DAMAGE_FACTOR)
                     append(" en un círculo de 0,6 lados")
                     elementEffect()

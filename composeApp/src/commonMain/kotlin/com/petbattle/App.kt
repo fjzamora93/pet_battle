@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import com.petbattle.core.audio.MusicController
 import com.petbattle.core.audio.MusicTrack
 import com.petbattle.core.config.AppVariant
+import com.petbattle.design_system.components.GameModeDialog
 import com.petbattle.design_system.components.OptionsDialog
 import com.petbattle.features.biome.presentation.BiomeScreen
 import com.petbattle.features.combat.presentation.CombatScreen
@@ -64,6 +65,15 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                     Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome })
                     Screen.Defense -> DefenseScreen(controller, onExit = { screen = Screen.Biome })
                 }
+            }
+            // Cada vez que se abre el juego se pregunta el modo (se puede cambiar en cada sesión).
+            val loaded by controller.gameState.collectAsState()
+            var modePicked by remember { mutableStateOf(false) }
+            if (loaded != null && !modePicked) {
+                GameModeDialog(current = loaded?.gameMode, onPick = { mode ->
+                    controller.setGameMode(mode)
+                    modePicked = true
+                })
             }
             if (optionsOpen) {
                 OptionsDialog(soundEnabled, music::setSoundEnabled, onDismiss = { optionsOpen = false })

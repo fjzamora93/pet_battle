@@ -4,6 +4,19 @@ import com.petbattle.shared_features.biomes.domain.Biome
 import kotlinx.serialization.Serializable
 
 /**
+ * Modo de la partida, que se elige al empezar:
+ * - [test] ("Modo de pruebas"): todas las habilidades disponibles para todas las mascotas, los
+ *   entrenamientos del combate y las mejoras gratis. **No se guarda nada**: se juega sobre una
+ *   copia en memoria de la partida y al cerrar el juego se pierde (PetController.persistent).
+ * - [normal] ("Partida normal"): cada mascota solo puede usar las de sus elementos que haya aprendido
+ *   (empieza con la básica de su elemento primario). En el combate elige entre el **entrenamiento**
+ *   (oro, experiencia y puntos de habilidad para mejorarlas; rival ajustado a tu equipo) y la
+ *   **campaña** (cada escenario enseña una habilidad: ver CampaignRules).
+ */
+@Serializable
+enum class GameMode { test, normal }
+
+/**
  * La partida: todas las mascotas criadas, repartidas por biomas, el bioma que se está
  * visitando, la mascota que se cuida en la pantalla principal (siempre de ese bioma), el oro
  * y los biomas comprados.
@@ -21,6 +34,14 @@ data class GameStateEntity(
     val unlockedBiomes: List<Biome> = emptyList(),
     /** El primer huevo es gratis; después cada uno cuesta. */
     val freeEggUsed: Boolean = false,
+    /** Modo de la partida; null mientras no se ha elegido (al abrir la app se pregunta). */
+    val gameMode: GameMode? = null,
+    /**
+     * Campaña (partida normal): cuántos puntos del recorrido (CampaignCatalog.nodes: jefes y
+     * escenarios intermedios) se han superado. Se puede jugar cualquiera hasta el siguiente al
+     * último superado (índice [campaignProgress], empezando en 0).
+     */
+    val campaignProgress: Int = 0,
 ) {
     val active: PetEntity? get() = pets.firstOrNull { it.id == activeId }
 

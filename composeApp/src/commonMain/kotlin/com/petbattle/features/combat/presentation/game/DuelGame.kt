@@ -4,6 +4,7 @@ import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
 import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.LifeStealEffect
@@ -29,6 +30,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.StoneSkinSkill
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -50,6 +52,9 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     var vy = 0.0
     var health = fighter.health
     var cooldown = 0.0
+
+    /** Vida máxima: la de un pájaro (100) o, si empieza con más (un rival contra un equipo), la suya. */
+    val maxHealth = max(DuelBalance.MAX_HEALTH, fighter.health)
 
     /** Mira a la derecha (para reflejar el dibujo de perfil). */
     var facingRight = side == DuelSide.Player
@@ -79,6 +84,10 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
 
     /** Parálisis (electrocutado): mientras dura no se mueve ni ataca. */
     var paralyzedLeft = 0.0
+
+    /** Segundos que le quedan parado lanzando un cono (columna 2): mientras, no vuela. */
+    var castingLeft = 0.0
+    val isCasting get() = castingLeft > 0.0
     var paralysis: DuelParalysis? = null
 
     /**
@@ -92,7 +101,7 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     var meteorIn = 0.0
 
     val alive get() = health > 0.0
-    val healthFraction get() = (health / DuelBalance.MAX_HEALTH).coerceIn(0.0, 1.0)
+    val healthFraction get() = (health / maxHealth).coerceIn(0.0, 1.0)
     val isBurning get() = burns.isNotEmpty()
     val isSlowed get() = slowLeft > 0.0
     val isParalyzed get() = paralyzedLeft > 0.0
@@ -133,14 +142,21 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     /** Segundos que aún se ve la capa de oscuridad tras perder confianza. */
     var darkMark = 0.0
 
-    /** Segundos hasta que su halo (columna 3) vuelve a estar encendido. */
+    /** Segundos hasta que su halo (columna 4) vuelve a estar encendido. */
     var auraCooldown = 0.0
 
     /**
      * Probabilidad de que sus ataques de luz (y su Aura sagrada) rompan un ataque enemigo con el
-     * que chocan: sube con cada acierto o rotura de luz (ver DuelBalance.LIGHT_BREAK_BASE_CHANCE).
+     * que chocan. Solo la tienen los que llevan alguna habilidad de luz (empieza en
+     * DuelBalance.LIGHT_BREAK_BASE_CHANCE; los demás, 0) y sube con cada acierto o rotura de luz.
+     * Las mejoras de romper de cada habilidad se suman aparte, por proyectil (DuelShot.breakBonus).
      */
-    var lightBreakChance = DuelBalance.LIGHT_BREAK_BASE_CHANCE
+    var lightBreakChance = if (fighter.skills.any { it.element == PetElement.light }) DuelBalance.LIGHT_BREAK_BASE_CHANCE else 0.0
+
+    /** Probabilidad de romper de su automática, la que se ve en la barra lateral: la de luz (si es de luz) más sus mejoras. */
+    val autoBreakChance: Double
+        get() = (if (fighter.autoSkill.element == PetElement.light) lightBreakChance else 0.0) +
+            SkillUpgradeTree.breakChance(fighter.upgrades[fighter.autoSkill.id].orEmpty())
 
     /**
      * Lo que ha crecido el círculo de su Vampirismo (en lados): cada virote lanzado que acierta
@@ -203,15 +219,42 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
 /** Una quemadura: [dps] de daño por segundo durante los [left] segundos que le quedan. */
 class DuelBurn(val dps: Double, var left: Double)
 
+/**
+ * Un cono (columna 2) que lanza [owner] con [skill] hacia [angle] (radianes): sale de su pájaro y
+ * dura DuelBalance.CONE_SECONDS; [hit] dice si ya ha golpeado al rival (solo una vez).
+ */
+class DuelCone(val owner: DuelSide, val skill: PetSkillEntity, val angle: Double) {
+    var age = 0.0
+    var hit = false
+}
+
 /** Un proyectil en línea recta, disparado por [owner] con [skill]. */
-class DuelShot(val owner: DuelSide, val skill: PetSkillEntity, var x: Double, var y: Double, val vx: Double, val vy: Double) {
+class DuelShot(
+    val owner: DuelSide,
+    val skill: PetSkillEntity,
+    var x: Double,
+    var y: Double,
+    var vx: Double,
+    var vy: Double,
+    /** Tamaño respecto a una partícula normal (mejoras de tamaño): se ve y golpea más grande. */
+    val sizeFactor: Double = 1.0,
+    /** Rebotes que le quedan en el borde de la pantalla antes de perderse (mejoras de rebote). */
+    var bouncesLeft: Int = 0,
+    /** Probabilidad de romper que le dan sus mejoras de romper (se suma a la de luz, si es de luz). */
+    val breakBonus: Double = 0.0,
+    /**
+     * Si puede dar al rival: al salir se tira la confianza de quien lo lanza; si falla, sale
+     * desviado y no le da (aunque se cruce con él) hasta que rebote, que se vuelve a tirar.
+     */
+    var canHit: Boolean = true,
+) {
     var age = 0.0
 
     /** De dónde salió (las de corto alcance se apagan a cierta distancia de aquí). */
     val startX = x
     val startY = y
 
-    /** Ataques del rival contra los que ya ha tirado (solo los de luz: ver DuelGame.breakWithLight). */
+    /** Ataques del rival contra los que ya ha tirado (los que pueden romper: ver DuelGame.breakWithShots). */
     val rolled = mutableSetOf<Any>()
     val angle get() = atan2(vy, vx)
 }
@@ -247,20 +290,41 @@ class DuelEffect(
  * un poco al azar (dentro de DuelBalance.MIN_SPEED..MAX_SPEED). Cada uno lanza su habilidad
  * **automática** cada vez que se recarga (DuelFlyer.cooldownOf), hacia donde está el otro **en ese momento**: como el otro
  * sigue volando, puede esquivarla. La **manual** la lanza el jugador tocando la pantalla
- * ([tapManual], hacia el punto tocado) y el rival en cuanto la tiene lista (hacia tu pájaro).
- * La confianza decide cuánto se desvía la puntería; el daño de combate, cuánto quita cada golpe;
- * la velocidad de ataque, cada cuánto ataca. Gana el primero que deja al otro sin vida.
+ * ([tapManual], hacia el punto tocado) y el rival en cuanto la tiene lista (hacia tu pájaro; el
+ * cono, solo si lo tiene a su alcance). La confianza es la probabilidad de acertar; el daño de
+ * combate, cuánto quita cada golpe; la velocidad de ataque, cada cuánto ataca.
+ *
+ * Tu **equipo** puede tener hasta 3 mascotas: [player] es la que lucha ahora y [reserves], las
+ * que esperan su turno, en orden. Cuando la que lucha se queda sin vida sale la siguiente (el
+ * rival sigue con la vida que le quede). Gana el rival si acaba con todas; tú, si lo deja sin
+ * vida la que esté luchando (la ganadora: [player] al acabar).
  */
 class DuelGame(
     player: DuelFighter,
     opponent: DuelFighter,
     private val random: Random = Random.Default,
+    reserves: List<DuelFighter> = emptyList(),
 ) {
     var width = DuelBalance.ARENA_HEIGHT * 16 / 9
         private set
     val height = DuelBalance.ARENA_HEIGHT
 
-    val player = DuelFlyer(player, DuelSide.Player, width * 0.25, height * 0.5)
+    /** Tu mascota que lucha ahora (cambia cuando cae y sale la siguiente del equipo). */
+    var player = DuelFlyer(player, DuelSide.Player, width * 0.25, height * 0.5)
+        private set
+
+    /** Las de tu equipo que esperan su turno, en orden. */
+    private val waiting = ArrayDeque(reserves)
+    val reservesLeft: List<DuelFighter> get() = waiting.toList()
+
+    /** Golpes de las de tu equipo que ya han caído. */
+    private var retiredHits = 0
+
+    /** Golpes que ha dado todo tu equipo (las que han caído y la de ahora). */
+    val teamHits: Int get() = retiredHits + player.hitsLanded
+
+    /** Mascotas de tu equipo que han salido a luchar (sus ids, en orden): las que han jugado. */
+    val fought: MutableList<String> = listOfNotNull(this.player.fighter.petId).toMutableList()
     val opponent = DuelFlyer(opponent, DuelSide.Opponent, width * 0.75, height * 0.5)
     val flyers get() = listOf(player, opponent)
 
@@ -278,8 +342,11 @@ class DuelGame(
     /** Tornados (aire, especial) que atraen al rival a su centro. */
     val tornadoes = mutableListOf<DuelTornado>()
 
-    /** Golpes en área (columna 4 sin lógica propia) que aún no han caído. */
+    /** Golpes en área (columna 5 sin lógica propia) que aún no han caído. */
     val blasts = mutableListOf<DuelBlast>()
+
+    /** Conos (columna 2) que se están lanzando ahora. */
+    val cones = mutableListOf<DuelCone>()
 
     /** Segundos de combate (también para animar). */
     var time = 0.0
@@ -350,7 +417,8 @@ class DuelGame(
         if (finished) return
 
         for (f in flyers) {
-            if (!f.isParalyzed) fly(f, dt)
+            // Paralizado o lanzando un cono, se queda quieto.
+            if (!f.isParalyzed && !f.isCasting) fly(f, dt)
             tickStatus(f, dt)
         }
         for (f in flyers) {
@@ -368,8 +436,9 @@ class DuelGame(
                 }
             }
         }
-        // El rival lanza su manual en cuanto la tiene lista, hacia donde está tu pájaro.
-        useManual(opponent, player.x, player.y)
+        // El rival lanza su manual con reglas simples: en cuanto la tiene lista, hacia donde está tu
+        // pájaro; el cono, solo si tu pájaro está a su alcance.
+        if (opponentWantsManual()) useManual(opponent, player.x, player.y)
         // El Aura sagrada para lo que le llega antes de que se mueva y golpee.
         sacredAuraBlocks()
         moveShots(dt)
@@ -381,7 +450,8 @@ class DuelGame(
         updateClones(dt)
         updateTornadoes(dt)
         updateBlasts(dt)
-        breakWithLight()
+        updateCones(dt)
+        breakWithShots()
         checkWinner()
     }
 
@@ -457,6 +527,7 @@ class DuelGame(
         f.darkMark = max(0.0, f.darkMark - dt)
         f.auraCooldown = max(0.0, f.auraCooldown - dt)
         f.prismLeft = max(0.0, f.prismLeft - dt)
+        f.castingLeft = max(0.0, f.castingLeft - dt)
         if (f.isParalyzed) {
             f.paralyzedLeft = max(0.0, f.paralyzedLeft - dt)
             if (!f.isParalyzed) f.paralysis = null
@@ -480,11 +551,21 @@ class DuelGame(
      */
     fun tapManual(x: Double, y: Double): Boolean = useManual(player, x, y)
 
+    /** La IA del rival: el cono solo si tu pájaro está a su alcance; las demás, siempre que estén listas. */
+    private fun opponentWantsManual(): Boolean {
+        val skill = opponent.fighter.manualSkill ?: return false
+        if (skill.range != SkillRange.cone) return true
+        val reach = birdSize * DuelBalance.CONE_LENGTH_FRACTION + hitRadius
+        return hypot(player.x - opponent.x, player.y - opponent.y) <= reach
+    }
+
     /** [f] lanza su habilidad manual hacia ([x], [y]) si la tiene lista y no está paralizado. */
     private fun useManual(f: DuelFlyer, x: Double, y: Double): Boolean {
         val skill = f.fighter.manualSkill ?: return false
         val interval = f.manualInterval ?: return false
         if (finished || f.isParalyzed || !manualReady(f)) return false
+        // Un halo en el hueco manual: tocar lo vuelve a encender al momento.
+        if (skill.range == SkillRange.defensive) f.auraCooldown = 0.0
         attack(f, skill, x, y)
         // El rival no la lanza siempre en el mismo instante en que la tiene lista.
         val delay = if (f.side == DuelSide.Opponent) random.nextDouble(0.0, DuelBalance.OPPONENT_MANUAL_MAX_DELAY) else 0.0
@@ -495,7 +576,8 @@ class DuelGame(
 
     /** Lo que ensancha el impacto de [s]: los virotes de Vampirismo lanzados son más grandes. */
     private fun shotExtraRadius(s: DuelShot): Double =
-        if (s.skill.special is VampirismSkill) birdSize * DuelBalance.VAMPIRISM_BOLT_EXTRA_RADIUS_FRACTION else 0.0
+        if (s.skill.special is VampirismSkill) birdSize * DuelBalance.VAMPIRISM_BOLT_EXTRA_RADIUS_FRACTION
+        else hitRadius * (s.sizeFactor - 1) // mejoras de tamaño: el impacto crece con el proyectil
 
     /** Virotes que tiene girando ahora [f] con [skill] (Toque helado, Vampirismo). */
     private fun boltsReady(f: DuelFlyer, skill: PetSkillEntity): Int = iceBolts.count { it.owner == f.side && it.skill == skill }
@@ -532,6 +614,7 @@ class DuelGame(
             null -> when (skill.range) {
                 SkillRange.defensive -> Unit
                 SkillRange.area -> blasts += DuelBlast(f.side, skill, aimX.coerceIn(0.0, width), aimY.coerceIn(0.0, height))
+                SkillRange.cone -> castCone(f, skill, aimX, aimY)
                 else -> fire(f, aimX, aimY, skill)
             }
             // Unas llamas más, sin límite.
@@ -575,10 +658,21 @@ class DuelGame(
         }
     }
 
-    /** Hacia dónde apunta [f]: a ([x], [y]), desviado al azar tanto más cuanto menos confianza tiene. */
-    private fun aimAngle(f: DuelFlyer, x: Double, y: Double): Double {
-        val error = DuelBalance.MAX_AIM_ERROR * (1 - f.hitChance)
-        return atan2(y - f.y, x - f.x) + random.nextDouble(-1.0, 1.0) * error
+    /** Hacia dónde apunta [f] desde donde está: ver [aimFrom]. */
+    private fun aimAngle(f: DuelFlyer, x: Double, y: Double): Double = aimFrom(f, f.x, f.y, x, y).first
+
+    /**
+     * Apuntar desde ([fromX], [fromY]) hacia ([x], [y]): la **confianza de [f] es su probabilidad de
+     * acertar**. Se tira una vez: si sale, va directo, sin desvío; si no, sale desviado lo justo
+     * para pasar de largo (fuera del radio de golpe, más un margen). Devuelve el ángulo y si acierta.
+     */
+    private fun aimFrom(f: DuelFlyer, fromX: Double, fromY: Double, x: Double, y: Double, extra: Double = 0.0): Pair<Double, Boolean> {
+        val straight = atan2(y - fromY, x - fromX)
+        if (random.nextDouble() < f.hitChance) return straight to true
+        val distance = hypot(x - fromX, y - fromY).coerceAtLeast(1.0)
+        val cone = asin(((hitRadius + extra) / distance).coerceAtMost(1.0))
+        val off = cone + DuelBalance.MISS_ANGLE_MARGIN * (1 + random.nextDouble())
+        return (straight + if (random.nextBoolean()) off else -off) to false
     }
 
     /**
@@ -586,10 +680,17 @@ class DuelGame(
      * tiene.
      */
     private fun fire(f: DuelFlyer, x: Double, y: Double, skill: PetSkillEntity) {
-        val angle = aimAngle(f, x, y)
+        // Con las mejoras compradas de esa habilidad: más rápido, más grande, con rebotes o rompiendo.
+        val upgrades = f.fighter.upgrades[skill.id].orEmpty()
+        val sizeFactor = SkillUpgradeTree.sizeFactor(upgrades)
+        val (angle, hits) = aimFrom(f, f.x, f.y, x, y, extra = hitRadius * (sizeFactor - 1))
+        val speed = DuelBalance.PROJECTILE_SPEED * SkillUpgradeTree.speedFactor(upgrades)
         shots += DuelShot(
-            f.side, skill, f.x, f.y,
-            cos(angle) * DuelBalance.PROJECTILE_SPEED, sin(angle) * DuelBalance.PROJECTILE_SPEED,
+            f.side, skill, f.x, f.y, cos(angle) * speed, sin(angle) * speed,
+            sizeFactor = sizeFactor,
+            bouncesLeft = SkillUpgradeTree.bounces(upgrades),
+            breakBonus = SkillUpgradeTree.breakChance(upgrades),
+            canHit = hits,
         )
     }
 
@@ -615,7 +716,7 @@ class DuelGame(
                 effects += DuelEffect(DuelEffect.Kind.Impact, s.x, s.y, skill = prism, side = target.side)
                 target.prismCharges--
                 it.remove()
-            } else if (distance <= hitRadius + shotExtraRadius(s)) {
+            } else if (s.canHit && distance <= hitRadius + shotExtraRadius(s)) {
                 strike(target, s.owner, s.skill, s.vx, s.vy)
                 // Un virote de Vampirismo lanzado que acierta agranda el círculo de succión.
                 if (s.skill.special is VampirismSkill) flyer(s.owner).vampirismBonus += DuelBalance.VAMPIRISM_RANGE_PER_HIT
@@ -627,7 +728,18 @@ class DuelGame(
                 effects += DuelEffect(DuelEffect.Kind.Impact, s.x, s.y, skill = s.skill, side = s.owner)
                 it.remove()
             } else if (s.x < 0.0 || s.x > width || s.y < 0.0 || s.y > height) {
-                it.remove() // chocó con el borde de la pantalla: se pierde
+                if (s.bouncesLeft > 0) {
+                    // Mejora de rebote: rebota en el borde en vez de perderse.
+                    if (s.x < 0.0 && s.vx < 0 || s.x > width && s.vx > 0) s.vx = -s.vx
+                    if (s.y < 0.0 && s.vy < 0 || s.y > height && s.vy > 0) s.vy = -s.vy
+                    s.x = s.x.coerceIn(0.0, width)
+                    s.y = s.y.coerceIn(0.0, height)
+                    s.bouncesLeft--
+                    // Tras rebotar se vuelve a tirar la confianza: si sale, ya puede dar al rival.
+                    s.canHit = random.nextDouble() < flyer(s.owner).hitChance
+                } else {
+                    it.remove() // chocó con el borde de la pantalla: se pierde
+                }
             }
         }
         shots += reflected
@@ -743,6 +855,11 @@ class DuelGame(
      * menos por debajo de cero ha quedado (y, si empatan, tu mascota).
      */
     private fun checkWinner() {
+        // Cae tu mascota y quedan otras en el equipo: sale la siguiente.
+        if (!player.alive && opponent.alive && waiting.isNotEmpty()) {
+            nextPlayer()
+            return
+        }
         val p = player.alive
         val o = opponent.alive
         winner = when {
@@ -761,12 +878,43 @@ class DuelGame(
             clones.clear()
             tornadoes.clear()
             blasts.clear()
+            cones.clear()
             flyers.forEach {
+                it.castingLeft = 0.0
                 it.prismCharges = 0
                 it.prismLeft = 0.0
                 it.health = max(0.0, it.health)
                 it.meteorRainLeft = 0.0
             }
+        }
+    }
+
+    /**
+     * Sale la siguiente mascota del equipo: entra por la izquierda, como al empezar. Lo que había
+     * dejado en la arena la que ha caído (proyectiles, llamas, virotes, conos...) desaparece.
+     */
+    private fun nextPlayer() {
+        retiredHits += player.hitsLanded
+        val mine = DuelSide.Player
+        shots.removeAll { it.owner == mine }
+        purgatories.removeAll { it.owner == mine }
+        iceBolts.removeAll { it.owner == mine }
+        meteors.removeAll { it.owner == mine }
+        chainBolts.removeAll { it.owner == mine }
+        chainLines.removeAll { it.owner == mine }
+        clones.removeAll { it.owner == mine }
+        tornadoes.removeAll { it.owner == mine }
+        blasts.removeAll { it.owner == mine }
+        cones.removeAll { it.owner == mine }
+        player = DuelFlyer(waiting.removeFirst(), mine, width * 0.25, height * 0.5)
+        player.fighter.petId?.let { fought += it }
+        clampInside(player)
+        launch(player, towardsRight = true)
+        player.cooldown = DuelBalance.FIRST_SHOT_DELAY + random.nextDouble(0.0, 0.6)
+        player.manualCooldown = DuelBalance.FIRST_SHOT_DELAY
+        for (skill in player.fighter.skills) {
+            val bolts = skill.special.orbitingBolts ?: continue
+            repeat(bolts) { addIceBolt(player, bolts, skill) }
         }
     }
 
@@ -821,12 +969,12 @@ class DuelGame(
      */
     private fun fireIceBolts(f: DuelFlyer, skill: PetSkillEntity, aimX: Double, aimY: Double) {
         val mine = iceBolts.filter { it.owner == f.side && it.skill == skill }
-        val error = DuelBalance.MAX_AIM_ERROR * (1 - f.hitChance)
         // Los de Vampirismo salen mucho más rápidos.
         val speed = DuelBalance.PROJECTILE_SPEED * (if (skill.special is VampirismSkill) DuelBalance.VAMPIRISM_BOLT_SPEED_FACTOR else 1.0)
         for (b in mine) {
-            val angle = atan2(aimY - b.y, aimX - b.x) + random.nextDouble(-1.0, 1.0) * error
-            shots += DuelShot(f.side, skill, b.x, b.y, cos(angle) * speed, sin(angle) * speed)
+            // Cada virote tira la confianza por su cuenta.
+            val (angle, hits) = aimFrom(f, b.x, b.y, aimX, aimY)
+            shots += DuelShot(f.side, skill, b.x, b.y, cos(angle) * speed, sin(angle) * speed, canHit = hits)
             iceBolts.remove(b)
         }
     }
@@ -1118,7 +1266,7 @@ class DuelGame(
     }
 
     /**
-     * Halos (columna 3, la automática): rodean a su dueño y golpean al rival que los toca, con el
+     * Halos (columna 4, la automática): rodean a su dueño y golpean al rival que los toca, con el
      * efecto de su elemento; al golpear se apagan durante su recarga (DuelFlyer.cooldownOf).
      * Drenar, además, le roba confianza. La piel de piedra y el Aura sagrada no golpean (el Aura
      * sagrada solo actúa sobre los ataques que le llegan: ver [sacredAuraBlocks]).
@@ -1132,7 +1280,7 @@ class DuelGame(
             if (special == StoneSkinSkill || special == SacredAuraSkill) continue
             val target = other(f)
             if (f.auraCooldown > 0.0 || hypot(target.x - f.x, target.y - f.y) > reach) continue
-            // Al golpear se apaga y tarda en volver su recarga (la de la columna 3).
+            // Al golpear se apaga y tarda en volver su recarga (la de la columna 4).
             breakAura(f)
             strike(
                 target, f.side, skill, target.x - f.x, target.y - f.y,
@@ -1142,24 +1290,30 @@ class DuelGame(
         }
     }
 
+    /** Probabilidad de romper de [s]: la de luz de su dueño (si es de luz) más la de sus mejoras de romper. */
+    private fun breakChanceOf(s: DuelShot): Double =
+        (if (s.skill.element == PetElement.light) flyer(s.owner).lightBreakChance else 0.0) + s.breakBonus
+
     /**
-     * Los proyectiles de luz, con cada ataque del rival con el que chocan (proyectiles, orbes del
-     * relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro, meteoritos que
-     * caen), tiran una vez con la probabilidad de rotura de su dueño (DuelFlyer.lightBreakChance):
-     * si sale, lo rompen y su dueño gana probabilidad. El proyectil de luz nunca se rompe: sigue
-     * su camino.
+     * Los proyectiles que pueden romper (los de luz y los que tienen mejoras de romper), con cada
+     * ataque del rival con el que chocan (proyectiles, orbes del relámpago en cadena, virotes,
+     * llamas del purgatorio, copias del Espectro, meteoritos que caen), tiran una vez con su
+     * probabilidad de romper ([breakChanceOf]): si sale, lo rompen (y, si es de luz, su dueño gana
+     * probabilidad de luz). El proyectil que rompe nunca se rompe: sigue su camino.
      */
-    private fun breakWithLight() {
+    private fun breakWithShots() {
         val reach = birdSize * DuelBalance.LIGHT_BREAK_RADIUS_FRACTION
-        for (light in shots.toList()) {
-            if (light.skill.element != PetElement.light || light !in shots) continue
-            val owner = flyer(light.owner)
-            for (thing in enemyAttacksNear(other(owner).side, light.x, light.y, reach)) {
-                if (thing.ref === light || !light.rolled.add(thing.ref)) continue
-                if (random.nextDouble() >= owner.lightBreakChance) continue
+        for (breaker in shots.toList()) {
+            if (breaker !in shots) continue
+            // Solo los de luz y los que tienen mejoras de romper (aunque su probabilidad esté a 0, tiran).
+            if (breaker.skill.element != PetElement.light && breaker.breakBonus <= 0.0) continue
+            val owner = flyer(breaker.owner)
+            for (thing in enemyAttacksNear(other(owner).side, breaker.x, breaker.y, reach)) {
+                if (thing.ref === breaker || !breaker.rolled.add(thing.ref)) continue
+                if (random.nextDouble() >= breakChanceOf(breaker)) continue
                 thing.remove()
-                effects += DuelEffect(DuelEffect.Kind.Impact, thing.x, thing.y, skill = light.skill, side = light.owner)
-                gainLightBreak(owner)
+                effects += DuelEffect(DuelEffect.Kind.Impact, thing.x, thing.y, skill = breaker.skill, side = breaker.owner)
+                if (breaker.skill.element == PetElement.light) gainLightBreak(owner)
             }
         }
     }
@@ -1210,8 +1364,11 @@ class DuelGame(
         return (m.x - fall * 0.45) to (m.y - fall * 0.9)
     }
 
-    /** El halo que rodea a [f] (su automática, si es de la columna 3), o null. */
-    fun auraOf(f: DuelFlyer): PetSkillEntity? = f.fighter.autoSkill.takeIf { it.range == SkillRange.defensive }
+    /**
+     * El halo que rodea a [f] (una habilidad de la columna 4, en cualquiera de sus dos huecos), o
+     * null. En el automático vuelve solo tras su recarga; en el manual, además, tocar lo enciende.
+     */
+    fun auraOf(f: DuelFlyer): PetSkillEntity? = f.fighter.skills.firstOrNull { it.range == SkillRange.defensive }
 
     /**
      * Golpes en área: al cabo de DuelBalance.AREA_DELAY_SECONDS caen y golpean al rival si está
@@ -1237,6 +1394,53 @@ class DuelGame(
                 enemyAttacksNear(target.side, b.x, b.y, radius).forEach { it.remove() }
             }
             it.remove()
+        }
+    }
+
+    /**
+     * Cono (columna 2): [f] se para DuelBalance.CONE_SECONDS y lanza delante de sí, hacia
+     * ([aimX], [aimY]), un cono de su elemento.
+     */
+    private fun castCone(f: DuelFlyer, skill: PetSkillEntity, aimX: Double, aimY: Double) {
+        val angle = atan2(aimY - f.y, aimX - f.x)
+        f.castingLeft = DuelBalance.CONE_SECONDS
+        f.facingRight = cos(angle) >= 0.0
+        cones += DuelCone(f.side, skill, angle)
+    }
+
+    /** Largo actual del cono [c] (unidades): crece desde el pico hasta su largo entero. */
+    fun coneLength(c: DuelCone): Double =
+        birdSize * DuelBalance.CONE_LENGTH_FRACTION * min(1.0, c.age / DuelBalance.CONE_GROW_SECONDS)
+
+    /**
+     * Conos: salen del pájaro que los lanza (lo siguen si lo empujan) y, mientras duran, golpean
+     * **una vez** al rival que esté dentro (alguna parte de él: su radio de golpe cuenta), con
+     * DuelBalance.CONE_DAMAGE_FACTOR golpes y el efecto de su elemento. No tiran la confianza:
+     * como las áreas, dan a quien está dentro.
+     */
+    private fun updateCones(dt: Double) {
+        val it = cones.iterator()
+        while (it.hasNext()) {
+            val c = it.next()
+            c.age += dt
+            if (c.age >= DuelBalance.CONE_SECONDS) {
+                it.remove()
+                continue
+            }
+            if (c.hit) continue
+            val owner = flyer(c.owner)
+            val target = other(owner)
+            val dx = target.x - owner.x
+            val dy = target.y - owner.y
+            val distance = hypot(dx, dy)
+            if (distance > coneLength(c) + hitRadius) continue
+            // Dentro de la abertura (con el margen de su radio de golpe).
+            var off = abs(atan2(dy, dx) - c.angle) % (2 * PI)
+            if (off > PI) off = 2 * PI - off
+            val margin = if (distance <= hitRadius) PI else asin((hitRadius / distance).coerceAtMost(1.0))
+            if (off > DuelBalance.CONE_HALF_ANGLE + margin) continue
+            c.hit = true
+            strike(target, c.owner, c.skill, dx, dy, damageFactor = DuelBalance.CONE_DAMAGE_FACTOR)
         }
     }
 

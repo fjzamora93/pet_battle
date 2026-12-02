@@ -30,7 +30,6 @@ import com.petbattle.resources.ui_release
 import com.petbattle.resources.ui_sleep
 import com.petbattle.resources.ui_stat_beak
 import com.petbattle.resources.ui_stat_climate
-import com.petbattle.resources.ui_stat_digestion
 import com.petbattle.resources.ui_stat_energy
 import com.petbattle.resources.ui_stat_fun
 import com.petbattle.resources.ui_stat_hunger
@@ -102,7 +101,7 @@ enum class GameIcon(val res: DrawableResource) {
     ArrowDown(Res.drawable.ui_arrow_down), Close(Res.drawable.ui_close), Play(Res.drawable.ui_play),
     Hunger(Res.drawable.ui_stat_hunger), Energy(Res.drawable.ui_stat_energy), Fun(Res.drawable.ui_stat_fun),
     Hygiene(Res.drawable.ui_stat_hygiene), Social(Res.drawable.ui_stat_social), Climate(Res.drawable.ui_stat_climate),
-    Plumage(Res.drawable.ui_stat_plumage), Digestion(Res.drawable.ui_stat_digestion), Beak(Res.drawable.ui_stat_beak),
+    Plumage(Res.drawable.ui_stat_plumage), Beak(Res.drawable.ui_stat_beak),
     Confidence(Res.drawable.ui_stat_confidence), Info(Res.drawable.ui_info),
     Damage(Res.drawable.ui_combat_damage), Speed(Res.drawable.ui_combat_speed), Range(Res.drawable.ui_combat_range),
     Fire(Res.drawable.ui_element_fire), Air(Res.drawable.ui_element_air), Electric(Res.drawable.ui_element_electric),

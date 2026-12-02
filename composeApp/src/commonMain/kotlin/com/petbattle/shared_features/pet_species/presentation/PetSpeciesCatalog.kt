@@ -6,6 +6,11 @@ import com.petbattle.resources.pet_bee_eater
 import com.petbattle.resources.pet_blue_jay
 import com.petbattle.resources.pet_crow
 import com.petbattle.resources.pet_kestrel
+import com.petbattle.resources.pet_pescador
+import com.petbattle.resources.pet_mochuelo
+import com.petbattle.resources.pet_golondrina
+import com.petbattle.resources.pet_lavandera
+import com.petbattle.resources.pet_abubilla
 import com.petbattle.resources.pet_magpie
 import com.petbattle.resources.pet_reference
 import com.petbattle.resources.pet_white_dove
@@ -147,6 +152,11 @@ val PetSpecies.label: String
         PetSpecies.beeEater -> "Abejaruco"
         PetSpecies.whiteDove -> "Paloma blanca"
         PetSpecies.kestrel -> "Cernícalo"
+        PetSpecies.kingfisher -> "Martín pescador"
+        PetSpecies.littleOwl -> "Mochuelo"
+        PetSpecies.swallow -> "Golondrina"
+        PetSpecies.wagtail -> "Lavandera"
+        PetSpecies.hoopoe -> "Abubilla"
     }
 
 /** Hoja con la que se dibuja la especie (todas con la disposición de [BirdSheet]). */
@@ -159,6 +169,11 @@ val PetSpecies.sheet: DrawableResource
         PetSpecies.beeEater -> Res.drawable.pet_bee_eater
         PetSpecies.whiteDove -> Res.drawable.pet_white_dove
         PetSpecies.kestrel -> Res.drawable.pet_kestrel
+        PetSpecies.kingfisher -> Res.drawable.pet_pescador
+        PetSpecies.littleOwl -> Res.drawable.pet_mochuelo
+        PetSpecies.swallow -> Res.drawable.pet_golondrina
+        PetSpecies.wagtail -> Res.drawable.pet_lavandera
+        PetSpecies.hoopoe -> Res.drawable.pet_abubilla
     }
 
 /** Tamaño relativo al dibujarla: el polluelo es más pequeño que los adultos. */

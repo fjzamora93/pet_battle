@@ -330,13 +330,6 @@ def stat_plumage(c):
         detail(c, stroke([(x, y), (x - 10, y - 2)], 1.6), (60, 120, 170))
 
 
-def stat_digestion(c):
-    belly = union(ellipse(48, 58, 30, 28), ellipse(62, 30, 12, 14))
-    paint(c, belly, (250, 168, 150))
-    swirl = arc_stroke(46, 58, 12, 0, 300, 3.4)
-    detail(c, swirl, (200, 100, 92))
-
-
 def stat_beak(c):
     # Pico ganchudo de rapaz, de perfil: la punta se curva hacia abajo.
     lower = poly((18, 60), (52, 58), (66, 62), (58, 72), (22, 70))
@@ -529,7 +522,7 @@ ICONS = {
     "release": release, "plus": plus, "arrow_down": arrow_down, "close": close, "play": play,
     "stat_hunger": stat_hunger, "stat_energy": stat_energy, "stat_fun": stat_fun,
     "stat_hygiene": stat_hygiene, "stat_social": stat_social, "stat_climate": stat_climate,
-    "stat_plumage": stat_plumage, "stat_digestion": stat_digestion, "stat_beak": stat_beak,
+    "stat_plumage": stat_plumage, "stat_beak": stat_beak,
     "stat_confidence": stat_trust, "info": info, "combat_damage": combat_damage, "combat_speed": combat_speed, "combat_range": combat_range,
     "element_fire": element_fire, "element_air": element_air, "element_water": element_water,
     "element_earth": element_earth, "type_light": type_light, "type_darkness": type_darkness,
