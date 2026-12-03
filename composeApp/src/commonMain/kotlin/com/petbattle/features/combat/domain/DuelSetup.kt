@@ -64,6 +64,10 @@ data class DuelFighter(
     val upgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
     /** La mascota de la partida que es (null en el rival). */
     val petId: String? = null,
+    /** Su tamaño respecto a un pájaro normal: se ve y se le golpea en proporción (oleadas de la campaña). */
+    val sizeFactor: Double = 1.0,
+    /** Su velocidad de vuelo respecto a la normal (oleadas de la campaña). */
+    val speedFactor: Double = 1.0,
 ) {
     /** Sus habilidades: la automática y, si tiene, la manual. */
     val skills: List<PetSkillEntity> get() = listOfNotNull(autoSkill, manualSkill)
@@ -118,8 +122,7 @@ object DuelSetup {
             species = pet.species,
             level = p.level,
             autoSkill = auto,
-            // Una por nivel: la manual no puede ser del mismo nivel que la automática.
-            manualSkill = usable(PetSkillsCatalog.manualSkillFor(p))?.takeIf { it.range != auto.range },
+            manualSkill = usable(PetSkillsCatalog.manualSkillFor(p)),
             element = p.element,
             stats = PetCombatStatsRules.statsFor(pet),
             health = PetDerivedNeeds.satisfaction(pet, gameState).coerceIn(0.0, DuelBalance.MAX_HEALTH),

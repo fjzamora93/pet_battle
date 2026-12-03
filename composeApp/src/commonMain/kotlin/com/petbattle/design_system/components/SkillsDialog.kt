@@ -342,7 +342,7 @@ private fun DetailPanel(
                         append("se lanza sola en el combate cada vez que se recarga, siempre hacia donde está el rival. Si el hueco está vacío, lanza la básica de su elemento.\n")
                         withStyle(SpanStyle(color = GameUi.Gold)) { append("2. Manual: ") }
                         append("la lanzas tú tocando la pantalla, hacia el punto que tocas; luego se recarga (abajo se ve cuándo está lista).\n")
-                        append("Cualquier habilidad puede ir en cualquiera de los dos huecos, pero solo una de cada nivel (columna): no dos de la misma columna. Con el automático vacío se lanza la básica, que cuenta como la de nivel 0. Las de las columnas 2, 5 y 6 están pensadas como manuales y el doble toque las pone en el hueco 2; las demás, en el 1. La recarga es la de su columna, vaya en el hueco que vaya. En las descripciones, «donde apunta» es el punto que tocas si es manual, o donde está el rival si es automática.")
+                        append("Cualquier habilidad puede ir en cualquiera de los dos huecos (no la misma en los dos). Si las dos son del mismo nivel (columna), comparten la recarga: al lanzar una, la otra también se recarga. En el combate, abajo, se elige cuál es la manual; se pueden cambiar en cualquier momento. Las de las columnas 2, 5 y 6 están pensadas como manuales y el doble toque las pone en el hueco 2; las demás, en el 1. La recarga es la de su columna, vaya en el hueco que vaya. En las descripciones, «donde apunta» es el punto que tocas si es manual, o donde está el rival si es automática.")
                     },
                     style = GameUi.text(13.sp),
                 )
@@ -397,24 +397,11 @@ private fun DetailPanel(
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (slot in 0 until PetSkillsCatalog.MAX_EQUIPPED) {
-                            val fits = PetSkillsCatalog.fitsInSlot(pet.progression, selected, slot)
                             WoodButton(
                                 "${slot + 1}. ${slotLabel(slot)}",
-                                if (inSlot == slot || !fits) null else ({ onEquip(selected, slot) }),
+                                if (inSlot == slot) null else ({ onEquip(selected, slot) }),
                             )
                         }
-                    }
-                    // Una habilidad por nivel: avisa de lo que se quitaría o de por qué no cabe.
-                    for (slot in 0 until PetSkillsCatalog.MAX_EQUIPPED) {
-                        if (inSlot == slot) continue
-                        val note = when {
-                            !PetSkillsCatalog.fitsInSlot(pet.progression, selected, slot) ->
-                                "No cabe en el hueco ${slot + 1}: ya lleva una de nivel 0 (con el automático vacío lanza la básica)."
-                            else -> PetSkillsCatalog.replacedBy(pet.progression, selected, slot)?.let {
-                                "En el hueco ${slot + 1} quitaría ${it.name} del otro hueco: solo se lleva una de cada nivel."
-                            }
-                        }
-                        note?.let { Text(it, style = GameUi.text(11.sp, Color(0xFFFFB4A8)), modifier = Modifier.padding(top = 4.dp)) }
                     }
                     if (inSlot != null) {
                         Spacer(Modifier.height(6.dp))

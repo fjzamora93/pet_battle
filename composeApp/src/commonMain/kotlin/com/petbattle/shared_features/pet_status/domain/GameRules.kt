@@ -227,11 +227,6 @@ object GameRules {
             auto = legacy.firstOrNull { PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.AUTO_SLOT }?.id
             manual = legacy.firstOrNull { PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.MANUAL_SLOT }?.id
         }
-        // Una por nivel: si las dos son del mismo nivel (o la manual es de nivel 0 con el automático
-        // vacío, que ya lanza la básica), se quita la manual.
-        val autoSkill = PetSkillsCatalog.combatSkill(auto)
-        val manualSkill = PetSkillsCatalog.combatSkill(manual)
-        if (manualSkill != null && ((autoSkill ?: PetSkillsCatalog.basicAttackFor(old)).range == manualSkill.range)) manual = null
         val next = old.copy(autoSkillId = auto, manualSkillId = manual, equippedSkillIds = emptyList(), equippedSkillId = null)
         return if (next == old) pet else pet.copy(progression = next)
     }
@@ -286,11 +281,10 @@ object GameRules {
      * Equipa la habilidad de combate [skillId] a la mascota [petId] en el hueco [slot]
      * (PetSkillsCatalog.AUTO_SLOT o MANUAL_SLOT; por defecto, el de su columna:
      * PetSkillsCatalog.slotOf), sustituyendo a la que hubiera en él. Cualquier habilidad puede ir
-     * en cualquier hueco; si ya la llevaba en el otro, se cambia de hueco. **Solo una de cada
-     * nivel** (columna): si la del otro hueco es del mismo nivel, se quita. No hace nada si no
-     * existe, no la puede usar en el modo de la partida (PetSkillsCatalog.canEquip: en la normal,
-     * solo las que conoce), no cabe en ese hueco (PetSkillsCatalog.fitsInSlot: una de nivel 0 en
-     * el manual con el automático vacío, que ya lanza la básica) o ya está en ese hueco.
+     * en cualquier hueco (también dos del mismo nivel: en el combate comparten la recarga); si ya
+     * la llevaba en el otro, se cambia de hueco. No hace nada si no existe, no la puede usar en el
+     * modo de la partida (PetSkillsCatalog.canEquip: en la normal, solo las que conoce) o ya está
+     * en ese hueco.
      */
     fun equipSkill(
         gameState: GameStateEntity,
@@ -303,9 +297,7 @@ object GameRules {
         if (!PetSkillsCatalog.canEquip(pet.progression, skill, gameState.gameMode)) return gameState
         val target = slot ?: PetSkillsCatalog.slotOf(skill)
         val p = pet.progression
-        if (!PetSkillsCatalog.fitsInSlot(p, skill, target)) return gameState
-        val replaced = PetSkillsCatalog.replacedBy(p, skill, target)?.id
-        fun keep(id: String?) = id.takeIf { it != skill.id && it != replaced }
+        fun keep(id: String?) = id.takeIf { it != skill.id }
         val next = if (target == PetSkillsCatalog.AUTO_SLOT) {
             p.copy(autoSkillId = skill.id, manualSkillId = keep(p.manualSkillId))
         } else {

@@ -1,5 +1,8 @@
 package com.petbattle.features.combat.presentation.widgets
 
+import com.petbattle.features.combat.presentation.game.DuelGame
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -92,10 +95,11 @@ fun FighterCard(
             }
             // Puntos de vida.
             Text("Vida  ${ceil(flyer.health).toInt()} / ${flyer.maxHealth.toInt()}", style = GameUi.text(12.sp))
+            // Más corta si empieza con menos de 100 de vida (y más larga con más, hasta el ancho).
             GameBar(
                 flyer.healthFraction.toFloat(),
                 if (isPlayer) GameUi.Green else Color(0xFFE0533F),
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth(flyer.healthBarScale.coerceAtMost(1f)),
                 height = 12.dp,
             )
             // Stats de combate.
@@ -109,8 +113,9 @@ fun FighterCard(
             StatLine(GameIcon.Light, "Romper", "${(flyer.autoBreakChance * 100).roundToInt()} %", if (flyer.autoBreakChance > 0.0) GameUi.Gold else Color.White)
             // Habilidades.
             SectionTitle("Habilidades")
-            SkillLine(fighter.autoSkill)
-            fighter.manualSkill?.let { SkillLine(it) }
+            // Las de ahora (el jugador puede cambiar en pleno combate cuál es la manual).
+            flyer.autoSkill?.let { SkillLine(it) }
+            flyer.manualSkill?.let { SkillLine(it) }
         }
     }
 }
@@ -191,29 +196,51 @@ fun DuelResult(
 }
 
 /**
- * Habilidad manual del jugador (abajo, en el centro): su icono con un aro que se va llenando
- * mientras se recarga ([readyFraction] de 0 a 1) y, cuando está lista, la indicación de tocar la
- * pantalla. No recoge toques: los toques los recoge la arena, que la lanza hacia el punto tocado.
+ * Barra de habilidades del jugador (abajo, en el centro): sus dos habilidades, siempre en el mismo
+ * orden (las de sus huecos 1 y 2). La **manual** sale seleccionada (aro dorado y "Manual"; cuando
+ * está lista, "¡Toca la pantalla!"); la otra, sin seleccionar ("Automática"). Cada una con un aro
+ * que se llena mientras se recarga. Tocar la automática la hace manual (y la otra pasa a
+ * automática); con una sola habilidad, tocarla la alterna entre manual y automática
+ * ([onSelect], ver DuelFlyer.selectManual).
  */
 @Composable
-fun ManualSkillIndicator(skill: PetSkillEntity, readyFraction: Double, modifier: Modifier = Modifier) {
+fun SkillBar(game: DuelGame, frame: Long, onSelect: (PetSkillEntity) -> Unit, modifier: Modifier = Modifier) {
+    frame // se vuelve a pintar en cada fotograma
+    val f = game.player
+    val order = listOfNotNull(f.fighter.autoSkill, f.fighter.manualSkill).distinct()
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
+        for (skill in order) {
+            val manual = skill == f.manualSkill
+            val fraction = if (manual) game.manualReadyFraction(f) else game.autoReadyFraction(f)
+            SkillButton(skill, manual, fraction, onClick = { onSelect(skill) })
+        }
+    }
+}
+
+/** Una habilidad de la barra: su icono con el aro de recarga y si es la manual o la automática. */
+@Composable
+private fun SkillButton(skill: PetSkillEntity, manual: Boolean, readyFraction: Double, onClick: () -> Unit) {
     val ready = readyFraction >= 1.0
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
+    Column(
+        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
             Box(
-                Modifier.size(50.dp).clip(CircleShape).background(GameUi.Inset)
-                    .border(2.dp, if (ready) GameUi.Gold else GameUi.Outline, CircleShape),
+                Modifier.size(52.dp).clip(CircleShape).background(if (manual) GameUi.WoodDark else GameUi.Inset)
+                    .border(if (manual) 3.dp else 2.dp, if (manual) GameUi.Gold else GameUi.Outline, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 skill.icon?.let {
-                    Image(painterResource(it), skill.name, Modifier.size(36.dp).alpha(if (ready) 1f else 0.45f))
+                    Image(painterResource(it), skill.name, Modifier.size(38.dp).alpha(if (ready || !manual) 1f else 0.45f))
                 }
             }
             if (!ready) {
-                Canvas(Modifier.size(58.dp)) {
+                Canvas(Modifier.size(62.dp)) {
                     val stroke = 4.dp.toPx()
                     drawArc(
-                        GameUi.Gold, startAngle = -90f, sweepAngle = 360f * readyFraction.toFloat(), useCenter = false,
+                        if (manual) GameUi.Gold else Color(0xCCFFFFFF), startAngle = -90f,
+                        sweepAngle = 360f * readyFraction.toFloat(), useCenter = false,
                         topLeft = Offset(stroke / 2, stroke / 2),
                         size = Size(size.width - stroke, size.height - stroke),
                         style = Stroke(stroke, cap = StrokeCap.Round),
@@ -221,10 +248,13 @@ fun ManualSkillIndicator(skill: PetSkillEntity, readyFraction: Double, modifier:
                 }
             }
         }
-        Spacer(Modifier.width(6.dp))
         Text(
-            if (ready) "¡Toca para lanzar ${skill.name}!" else skill.name,
-            style = GameUi.text(13.sp, if (ready) GameUi.Gold else Color.White),
+            when {
+                manual && ready -> "¡Toca la pantalla!"
+                manual -> "Manual"
+                else -> "Automática"
+            },
+            style = GameUi.text(11.sp, if (manual) GameUi.Gold else Color(0xFFE8DCC8)),
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }

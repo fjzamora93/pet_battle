@@ -1,6 +1,7 @@
 package com.petbattle.shared_features.pet_skills.domain
 
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
+import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 
 /**
@@ -67,6 +68,21 @@ object CampaignCatalog {
             if (level > 0) for (stage in 1..STAGES_BETWEEN_BOSSES) add(CampaignNode(size, level, isBoss = false, stage = stage))
             add(CampaignNode(size, level, isBoss = true))
         }
+    }
+
+    /**
+     * El escenario (bioma) donde se lucha el jefe del escenario [level] y los intermedios de antes
+     * de él, según el elemento de la habilidad que enseña: el agua en la costa, el aire en las
+     * tierras altas, la tierra en el bosque, la oscuridad y la luz en la tundra, el fuego en el
+     * bosque de coníferas y el resto (electricidad y sangre) en la montaña.
+     */
+    fun arenaBiome(level: Int): Biome = when (levels[level].element) {
+        PetElement.water -> Biome.coast
+        PetElement.air -> Biome.highlands
+        PetElement.earth -> Biome.woodland
+        PetElement.darkness, PetElement.light -> Biome.tundra
+        PetElement.fire -> Biome.coniferForest
+        else -> Biome.mountain
     }
 
     /**

@@ -49,20 +49,20 @@ import kotlin.random.Random
 
 /**
  * Imágenes del duelo, cargadas una vez por la pantalla: el fondo, la hoja de cada pájaro (las
- * de tu equipo por especie, [team], y la del rival, [opponentBird]), las hojas de partícula de las habilidades de los dos ([sheets], por id de habilidad) y las de los
+ * de tu equipo y las de los rivales, por especie: [team] y [opponents]), las hojas de partícula de las habilidades de los dos ([sheets], por id de habilidad) y las de los
  * elementos (las de las básicas y sus capas de estado: quemado, ralentizado...).
  */
 class DuelSprites(
     val background: ImageBitmap,
     val team: Map<PetSpecies, ImageBitmap>,
-    val opponentBird: ImageBitmap,
+    val opponents: Map<PetSpecies, ImageBitmap>,
     val sheets: Map<String, ImageBitmap>,
     val elements: Map<PetElement, ImageBitmap>,
 ) {
-    /** Hoja del pájaro del bando [side] ahora: la del rival o la de la especie de tu mascota que lucha. */
-    fun birdOf(game: DuelGame, side: DuelSide): ImageBitmap =
-        if (side == DuelSide.Opponent) opponentBird
-        else team[game.player.fighter.species] ?: team.values.first()
+    /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales). */
+    fun birdOf(f: DuelFlyer): ImageBitmap =
+        if (f.side == DuelSide.Opponent) opponents[f.fighter.species] ?: opponents.values.first()
+        else team[f.fighter.species] ?: team.values.first()
 
     /** Hoja de partícula de [skill]: la suya o, si no tiene (las básicas), la de su elemento. */
     fun sheetOf(skill: PetSkillEntity?): ImageBitmap? =
@@ -174,7 +174,8 @@ internal fun DrawScope.drawCover(image: ImageBitmap) {
  * ralentizado). Al perder, se desvanece.
  */
 private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprites, scale: Float) {
-    val side = (game.birdSize * f.fighter.species.spriteScale).toFloat() * scale
+    // Los rivales de las oleadas pueden ser más pequeños o más grandes (DuelFighter.sizeFactor).
+    val side = (game.birdSize * f.fighter.species.spriteScale * f.fighter.sizeFactor).toFloat() * scale
     val bob = birdBob(game, f) * scale
     val center = Offset(f.x.toFloat() * scale, f.y.toFloat() * scale + bob)
     val topLeft = center - Offset(side / 2, side / 2)
@@ -198,7 +199,7 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         null -> null
     }
     drawSpriteFrame(
-        sprites.birdOf(game, f.side), BirdSheet.FRAME_SIZE, col, row, topLeft, side,
+        sprites.birdOf(f), BirdSheet.FRAME_SIZE, col, row, topLeft, side,
         flipX = animation.flipFor(f.facingRight), alpha = alpha, colorFilter = tint, filterQuality = BirdSheet.FILTER,
     )
 
@@ -219,8 +220,9 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         )
     }
 
-    // Su barra de vida, justo debajo del pájaro (verde la tuya, roja la del rival).
-    val barWidth = side * 0.6f
+    // Su barra de vida, justo debajo del pájaro (verde la tuya, roja la del rival). Mide en
+    // proporción a su vida máxima: con 50 de vida máxima, la mitad de larga que la de 100.
+    val barWidth = side * 0.6f * f.healthBarScale
     val barHeight = max(4f, side * 0.05f)
     val barTop = topLeft.y + side + barHeight * 0.5f
     val barLeft = center.x - barWidth / 2
@@ -490,7 +492,7 @@ private fun DrawScope.drawClone(game: DuelGame, c: DuelClone, sprites: DuelSprit
     val (col, row) = animation.cell(animation.loopFrame(game.time + 0.3))
     val fade = min(1.0, c.age / 0.3).toFloat()
     drawSpriteFrame(
-        sprites.birdOf(game, c.owner), BirdSheet.FRAME_SIZE, col, row, center - Offset(side / 2, side / 2), side,
+        sprites.birdOf(game.flyer(c.owner)), BirdSheet.FRAME_SIZE, col, row, center - Offset(side / 2, side / 2), side,
         flipX = animation.flipFor(right), alpha = 0.9f * fade,
         colorFilter = ColorFilter.tint(CloneTint, BlendMode.SrcAtop), filterQuality = BirdSheet.FILTER,
     )

@@ -19,8 +19,12 @@ object DuelBalance {
     /** Lado máximo de un pájaro (unidades): en pantallas pequeñas, ~28 % del alto. */
     const val MAX_BIRD_SIZE = 250.0
 
-    /** Distancia al centro a la que un proyectil le golpea, en fracción del lado del pájaro. */
-    const val HIT_RADIUS_FRACTION = 1.0 / 3.0
+    /**
+     * Distancia al centro a la que un proyectil le golpea, en fracción del lado del pájaro (casi
+     * medio lado: el dibujo entero; antes un tercio, y se colaban los que pasaban rozando). Los
+     * proyectiles comprueban todo su recorrido de cada fotograma, no solo dónde acaban.
+     */
+    const val HIT_RADIUS_FRACTION = 0.45
 
     /** Margen entre el centro del pájaro y el borde al rebotar, en fracción de su lado. */
     const val EDGE_MARGIN_FRACTION = 0.4
@@ -156,6 +160,19 @@ object DuelBalance {
 
     /** Segundos que dura el parpadeo al recibir un golpe. */
     const val HURT_FLASH = 0.25
+
+    // --- Choques entre pájaros enemigos ---------------------------------------------------------
+
+    /** Segundos que se quedan quietos los dos al chocar, antes de salir rebotados. */
+    const val BUMP_STOP_SECONDS = 0.18
+
+    /** Segundos tras un choque en los que no vuelven a chocar (para que no se queden pegados). */
+    const val BUMP_COOLDOWN_SECONDS = 0.8
+
+    // --- Espectro (copias de oscuridad) ---------------------------------------------------------
+
+    /** Segundos hasta que una copia recién creada lanza por primera vez la otra habilidad de su dueño. */
+    const val CLONE_FIRST_CAST_SECONDS = 0.6
 
     // --- Hueco manual (activas, columnas 2, 5 y 6: se lanza al tocar la pantalla) -------------------------
 

@@ -1,6 +1,6 @@
 # Habilidades de combate
 
-Última actualización: 2026-12-02.
+Última actualización: 2026-12-03.
 
 Catálogo de las 56 habilidades de combate (48 más las 8 básicas de la columna 0). Cada mascota
 equipa **dos**: una automática y una activa (se lanza tocando la pantalla).
@@ -41,9 +41,10 @@ completa** con un botón **Volver** (también atrás), y se aplica a la mascota 
 
 **Cualquier habilidad puede ir en cualquiera de los dos huecos**: el **1, automático** (se lanza
 sola cada vez que se recarga, hacia donde está el rival) y el **2, manual** (se lanza tocando la
-pantalla, hacia el punto tocado). Pero **solo una de cada nivel** (columna): equipar una del
-mismo nivel que la del otro hueco la quita (el detalle lo avisa); con el automático vacío se lanza
-la básica, que cuenta como la de nivel 0. Vale igual para los rivales. Las de las columnas 2, 5 y 6 están **pensadas como manuales**
+pantalla, hacia el punto tocado). Pueden ser **del mismo nivel** (columna): entonces **comparten
+la recarga** (al lanzar una, la otra también se recarga). En el combate, la barra de abajo deja
+cambiar en cualquier momento cuál es la manual (ver [reglas-de-combate.md](reglas-de-combate.md),
+sección 0). Vale igual para los rivales. Las de las columnas 2, 5 y 6 están **pensadas como manuales**
 y el resto como automáticas: el doble toque las pone ahí, y los rivales siguen esa idea. En las
 descripciones, "donde apunta" es el punto tocado (manual) o donde está el rival (automática).
 
@@ -92,7 +93,9 @@ Lo que vale para todas las habilidades en el duelo (combate 1 contra 1). Lo gene
   100, así que con el daño al máximo un golpe quita 5.
 - **1 lado** = el lado del pájaro en la arena: ~**150 unidades** en una pantalla de 1080 px de
   alto (hasta 250 en pantallas pequeñas). La arena mide 900 unidades de alto. El **radio de
-  golpe** de un pájaro es 1/3 de lado (~50 u).
+  golpe** de un pájaro es **0,45 lados** (~67 u: casi todo su dibujo; los rivales de las oleadas,
+  en proporción a su tamaño). Los proyectiles lo comprueban a lo largo de todo su recorrido de
+  cada fotograma.
 - **v** = velocidad de ataque actual / la máxima de sus stats. Vale 1 con los stats a tope;
   menos si está cansado; más de 1 con la velocidad de ataque ganada con la electricidad.
 
@@ -409,6 +412,9 @@ Efecto del elemento: −5 de confianza durante el resto del combate, sin límite
   bordes a su misma velocidad de vuelo. **Sin límite de copias**: cada lanzamiento añade una.
 - **Cada copia dura hasta que toca al rival** (a **0,45 lados**): **1 golpe**, le roba 5 de
   confianza y lo silencia 1 s como Drenar, y desaparece.
+- **Mientras vive, lanza la otra habilidad de su dueño** (la que lleve en el otro hueco), desde
+  donde está y hacia el rival más cercano: la primera vez a los **0,6 s** de salir y después al
+  ritmo de su recarga (`CLONE_FIRST_CAST_SECONDS`). No lanza conos ni halos.
 
 | Habilidad | Métrica | Valor | Constante |
 |---|---|---|---|

@@ -7,7 +7,7 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-02.
+Última actualización: 2026-12-03.
 
 Fuentes en el código:
 - Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
@@ -95,15 +95,24 @@ como entró; no se guarda nada de eso en la partida.
   - **Cualquier habilidad puede ir en cualquiera de los dos huecos.** La del hueco 1,
     **automática**, se lanza sola cada vez que se recarga, hacia **donde está el otro en ese
     momento**. Los disparos (columnas 0, 1 y 3) van en línea recta a **600** unidades/s: como el
-    otro sigue volando, se pueden esquivar. El proyectil golpea si pasa a menos de **50**
-    unidades del centro del rival; si sale de la pantalla, se pierde.
+    otro sigue volando, se pueden esquivar. El proyectil golpea si pasa a menos del **radio de
+    golpe** del rival (**0,45 lados**, unas 67 unidades: casi todo su dibujo), contando **todo el
+    recorrido** que ha hecho en el último fotograma (no solo dónde ha acabado: así no se cuelan
+    los rápidos ni los que pasan rozando); si sale de la pantalla, se pierde.
   - La del hueco 2, **manual**, la lanza el jugador **tocando la pantalla**, hacia el punto
     tocado (en cuanto baja el dedo); el **cono** se lanza hacia ahí (el pájaro se para 0,6 s y
     lo lanza delante de sí) y un **halo** manual se vuelve a encender al tocar (ver
     [habilidades.md](habilidades.md)). Tiene la recarga de su columna (5 s las columnas 2 y 5 y 10 s la 6,
-    con la velocidad de ataque al máximo); abajo, en el centro, se ve su icono con un aro que se llena y,
-    cuando está lista, *"¡Toca para lanzar …!"*. Paralizado no se puede lanzar. Al empezar está
-    lista a los **1 s**.
+    con la velocidad de ataque al máximo). Paralizado no se puede lanzar. Al empezar está lista
+    a los **1 s**.
+  - **Barra de habilidades** (`SkillBar`, abajo, en el centro): se ven **las dos** habilidades,
+    cada una con un aro que se llena mientras se recarga. La **manual** sale seleccionada (aro
+    dorado, "Manual"; cuando está lista, *"¡Toca la pantalla!"*) y la otra, sin seleccionar
+    ("Automática"). **En cualquier momento** se puede tocar la automática para hacerla manual: se
+    cambian (cada una con lo que le quedaba de recarga; `DuelFlyer.selectManual`). Con **una sola
+    habilidad**, tocarla la **alterna** entre manual y automática (como manual, nada se lanza solo).
+  - **Recarga compartida:** si las dos son del **mismo nivel** (columna), al lanzar una la otra
+    entra también en recarga (desde cero), para que no se lancen las dos a la vez.
   - El **rival** (la máquina) lanza su activa con reglas simples: en cuanto la tiene lista (más
     un retraso al azar de hasta **1 s**), **apuntando a donde está tu pájaro**; el **cono**, solo
     cuando tu pájaro está **a su alcance** (a menos de su largo, 3 lados, más el radio de golpe).
@@ -140,8 +149,16 @@ como entró; no se guarda nada de eso en la partida.
 - **Qué hace cada habilidad** (conos de la columna 2, halos de la 4, golpe en área de la 5, especiales,
   sangre, oscuridad y luz), con su daño, recarga, tamaño y efecto: en
   [habilidades.md](habilidades.md), sección "Qué hace cada habilidad en el duelo".
-- **Final:** gana el rival si deja sin vida a **todo tu equipo**; ganas tú si tu mascota que
-  lucha lo deja sin vida (esa es **la ganadora**). Si caen los dos a la vez sin más en tu
+- **Choques:** cuando tu pájaro y un rival se tocan (sus radios de golpe se juntan), **no se
+  hacen daño**, pero cada uno le aplica al otro el **efecto de su elemento** (el fuego sí prende:
+  una quemadura como la de un golpe; el agua frena; la electricidad paraliza; la oscuridad quita
+  confianza y silencia; la sangre, que solo roba vida, nada) y se lleva lo que su elemento da a
+  quien golpea (aire: vuelo; electricidad: ataque; tierra: resistencia; luz: romper). Los dos se
+  **quedan quietos un instante** (0,18 s), con un destello en el punto del choque, y **salen
+  rebotados** cada uno hacia su lado; no vuelven a chocar hasta pasados 0,8 s
+  (`BUMP_STOP_SECONDS`, `BUMP_COOLDOWN_SECONDS`).
+- **Final:** gana el rival si deja sin vida a **todo tu equipo** (con oleadas, a todos los de todas
+  las oleadas: sección 1); ganas tú si tu mascota que lucha lo deja sin vida (esa es **la ganadora**). Si caen los dos a la vez sin más en tu
   equipo, gana el que menos por debajo de cero ha quedado (con empate, tu mascota). Se anuncia el ganador y se
   vuelve al bioma solo a los **4 s** (o antes, con "Salir"). Una mascota con satisfacción 0
   pierde nada más empezar.
@@ -156,12 +173,13 @@ como entró; no se guarda nada de eso en la partida.
   necesidades.
 - **Pantalla:** la arena ocupa casi todo; a la derecha, fuera de ella, una **barra lateral**
   estrecha (180 dp; las fichas ocupan todo su ancho) con la ficha del rival (arriba) y la tuya (abajo). Cada ficha, de arriba abajo: nombre
-  y nivel; **vida** (barra grande y "actual / máxima", que baja con cada golpe; la máxima es 100 o, en un rival con más vida, la suya); **stats** del
+  y nivel; **vida** (barra y "actual / máxima", que baja con cada golpe; la máxima es con la que empieza, y la barra es **más corta** si empieza con menos de 100: a la mitad de vida, la mitad de larga); con oleadas, encima, en cuál vas y cuántos rivales quedan; **stats** del
   momento con su icono (ataque = daño por golpe, velocidad de ataque = ataques por segundo, con lo ganado con la electricidad,
   confianza, resistencia, velocidad de vuelo ganada con el aire y **Romper**, la probabilidad de romper ataques de su
   automática (la de luz si es de luz, más sus mejoras de romper; 0 % si no tiene), estas tres siempre visibles aunque estén a 0); y sus dos
-  **habilidades**. En la arena, cada pájaro lleva su **barra de vida** justo debajo
-  (verde la tuya, roja la del rival) y **tu pájaro** lleva encima la **flecha amarilla** de la
+  **habilidades** de ahora. En la arena, cada pájaro lleva su **barra de vida** justo debajo
+  (verde la tuya, roja la del rival), también **más corta** si empieza con menos de 100 de vida
+  (y más larga con más, hasta el doble) y **tu pájaro** lleva encima la **flecha amarilla** de la
   mascota seleccionada, como en el bioma.
 
 Con los mismos stats (medido con el golpe de 12; con el de 8 dura más) un duelo dura de media **~35 s** y cada uno gana la mitad de las veces;
@@ -198,8 +216,7 @@ Al empezar, cada mascota solo conoce la **básica de su elemento primario**. Las
 la **campaña** (`CampaignCatalog`): un **jefe** por cada habilidad de la cuadrícula (56) y, entre
 un jefe y el siguiente, **dos escenarios intermedios** que hay que superar para seguir (en total,
 166 puntos de recorrido: `CampaignCatalog.nodes`). Los intermedios solo dan oro, experiencia y
-**puntos de habilidad** (como el entrenamiento); su rival se monta como un jefe pero con **la
-mitad de los puntos** (abajo). Al
+**puntos de habilidad** (como el entrenamiento) y son **oleadas** de rivales (abajo). Al
 vencer a un jefe:
 - Se **aprende su habilidad** al momento: solo puede aprenderla una mascota que **haya luchado**
   contra él (que haya salido a la arena), que sea de sus elementos y que aún no la conozca. Si varias
@@ -310,11 +327,39 @@ calibra con **puntos de dificultad**, ocultos al jugador:
 - Su **nivel** es el de tu mascota de más nivel, con todas sus necesidades al máximo (vida 100).
   No cambia con el número de mascotas de tu equipo.
 
-**Rival de los escenarios intermedios** (`CampaignBoss.stage`): se monta igual que el jefe que
-viene después, con **la mitad de sus puntos de dificultad** (redondeando hacia abajo;
-`STAGE_POINTS_FACTOR`), **la mitad de vida** (50; `STAGE_HEALTH_FACTOR`) y **el mismo tope de
-nivel** (nada de más nivel que la habilidad de ese jefe). Es de una especie al azar y lleva dos habilidades cualesquiera de sus elementos: la
-primera, la de más nivel que quepa; luego la segunda y las mejoras, como el jefe.
+**Escenario de cada jefe** (`CampaignCatalog.arenaBiome`): el jefe y sus dos intermedios se
+luchan en un fondo según el elemento de la habilidad que enseña (se ve ya al elegir el equipo):
+
+| Elemento | Escenario |
+|---|---|
+| Agua | Costa (`biome_coast`) |
+| Aire | Tierras altas (`biome_highlands`) |
+| Tierra | Bosque (`biome_woodland`) |
+| Oscuridad y luz | Tundra (`biome_tundra`) |
+| Fuego | Bosque de coníferas (`biome_conifer_forest`) |
+| El resto (electricidad, sangre) | Montaña (`biome_mountain`) |
+
+Fuera de la campaña, el combate es en el bioma de tu mascota.
+
+**Escenarios intermedios: oleadas** (`CampaignBoss.stageWaves`). Hay **1 oleada + el nivel de la
+habilidad del jefe que viene después** (con un jefe de nivel 2, 3 oleadas). Cada oleada es de un
+tipo al azar (`WaveKind`); "tu vida" es la de tu mascota con más vida:
+
+| Tipo | Rivales a la vez | Vida de cada uno | Tamaño | Otros |
+|---|---|---|---|---|
+| Uno | 1 | 50 % de la tuya | El tuyo | — |
+| Pareja | 2 | 30 % de la tuya | 75 % (más difícil de golpear) | — |
+| Trío | 3 | 20 % de la tuya | 50 % | — |
+| Gigante | 1 | 200 % de la tuya | 150 % (más fácil de golpear) | La mitad de velocidad de vuelo y de daño |
+
+El tamaño cambia su dibujo y su radio de golpe. Al acabar con todos los de una oleada sale la
+siguiente por la derecha (lo que habían dejado en la arena los anteriores desaparece; tu pájaro
+sigue como estaba); se gana al acabar con la última. Cada rival se monta como el jefe que viene
+después con **la mitad de sus puntos de dificultad** (redondeando hacia abajo;
+`STAGE_POINTS_FACTOR`) y **el mismo tope de nivel**: es de una especie al azar y lleva dos
+habilidades cualesquiera de sus elementos (la primera, la de más nivel que quepa; luego la segunda
+y las mejoras, como el jefe), **sin conos ni especiales** (columnas 2 y 6). Al elegir el equipo se
+ve uno de la primera oleada y cuántas oleadas y rivales hay.
 
 **Puntos de habilidad (partida normal).** Cada **entrenamiento** ganado da **1 punto de
 habilidad**, siempre a la mascota ganadora (`GameRules.SKILL_POINTS_PER_WIN`); sale en el cartel del final. Sirven para
@@ -444,12 +489,9 @@ Cada mascota tiene **2 huecos** para las habilidades de combate de la cuadrícul
 7 columnas, todas llenas; catálogo y diseño en
 [habilidades.md](habilidades.md)), que se equipan desde el libro de habilidades (doble toque o
 el botón Equipar):
-- **Cualquier habilidad puede ir en cualquier hueco** (no la misma en los dos), pero **solo una de
-  cada nivel** (columna): al equipar una del mismo nivel que la del otro hueco, esa se quita. Con
-  el automático vacío se lanza la básica, que cuenta como la de nivel 0: una de nivel 0 en el
-  manual solo cabe si el automático lleva una de otro nivel (`PetSkillsCatalog.fitsInSlot`,
-  `replacedBy`). Las partidas con dos del mismo nivel se quedan con la automática. **Vale también
-  para los rivales**: sus dos habilidades son siempre de niveles distintos.
+- **Cualquier habilidad puede ir en cualquier hueco** (no la misma en los dos), también **dos del
+  mismo nivel** (columna): en el combate **comparten la recarga** (al lanzar una, la otra también
+  se recarga), para que no se lancen las dos a la vez. Vale igual para los rivales.
 - **Hueco 1, automático:** en el duelo se lanza sola. Vacío, se lanza la básica de su elemento.
 - **Hueco 2, manual:** en el duelo se lanza tocando la pantalla
   (sección 0). Vacío, no hay nada que lanzar.

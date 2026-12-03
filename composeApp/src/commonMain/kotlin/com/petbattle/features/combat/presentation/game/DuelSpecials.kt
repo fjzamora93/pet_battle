@@ -1,5 +1,6 @@
 package com.petbattle.features.combat.presentation.game
 
+import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import kotlin.math.atan2
 
@@ -86,6 +87,9 @@ class DuelClone(
     var dirY: Double,
 ) {
     var age = 0.0
+
+    /** Segundos hasta que lanza la otra habilidad de su dueño (ver DuelGame.updateClones). */
+    var castIn = DuelBalance.CLONE_FIRST_CAST_SECONDS
 }
 
 /**

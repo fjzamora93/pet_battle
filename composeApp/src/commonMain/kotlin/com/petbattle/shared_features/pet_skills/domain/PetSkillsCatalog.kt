@@ -440,24 +440,6 @@ object PetSkillsCatalog {
      */
     fun slotOf(skill: PetSkillEntity): Int = if (skill.range?.isManual == true) MANUAL_SLOT else AUTO_SLOT
 
-    /**
-     * Si [skill] puede ir en el hueco [slot] sin romper la regla de **una habilidad por nivel**
-     * (columna): no puede haber dos equipadas del mismo nivel. La del otro hueco, si es del mismo
-     * nivel, se quita al equiparla (GameRules.equipSkill); pero una de nivel 0 en el hueco manual
-     * solo cabe si el automático lleva una de otro nivel (vacío, lanza la básica, que es de nivel 0).
-     */
-    fun fitsInSlot(skills: PetProgressionEntity, skill: PetSkillEntity, slot: Int): Boolean {
-        if (slot == AUTO_SLOT || (skill.range?.slot ?: 0) != 0) return true
-        val auto = combatSkill(skills.autoSkillId)
-        return auto != null && auto != skill && (auto.range?.slot ?: 0) != 0
-    }
-
-    /** La equipada en el otro hueco que se quitaría al poner [skill] en [slot] (la del mismo nivel), o null. */
-    fun replacedBy(skills: PetProgressionEntity, skill: PetSkillEntity, slot: Int): PetSkillEntity? {
-        val other = combatSkill(if (slot == AUTO_SLOT) skills.manualSkillId else skills.autoSkillId) ?: return null
-        return other.takeIf { it != skill && it.range == skill.range }
-    }
-
     /** En qué hueco lleva [skill] la mascota (null si no la lleva). */
     fun equippedSlot(skills: PetProgressionEntity, skill: PetSkillEntity): Int? = when (skill.id) {
         skills.autoSkillId -> AUTO_SLOT

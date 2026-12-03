@@ -55,7 +55,7 @@ class DuelVisualTest {
     private fun sprites(game: DuelGame) = DuelSprites(
         background = img("biome_woodland"),
         team = mapOf(game.player.fighter.species to img("pet_${game.player.fighter.species.name}")),
-        opponentBird = img("pet_kestrel"),
+        opponents = game.allOpponentFighters.map { it.species }.distinct().associateWith { img("pet_kestrel") },
         sheets = (game.player.fighter.skills + game.opponent.fighter.skills)
             .filter { File(res, "skill_${it.id}.png").exists() }
             .associate { it.id to img("skill_${it.id}") },

@@ -38,21 +38,37 @@ import kotlin.random.Random
  * 4. Si aun así sobran puntos (no tiene nivel para más), se quedan sin repartir. Si la habilidad
  *    del escenario ya pasa de tus puntos, el jefe sale con ella igualmente.
  *
- * **Una habilidad por nivel**: sus dos habilidades son de niveles distintos.
+ * Los **escenarios intermedios** son **oleadas** de rivales ([stageWaves]): 1 más el nivel de la
+ * habilidad del jefe que viene después (con un jefe de nivel 2, 3 oleadas). Cada oleada, de un
+ * tipo al azar ([WaveKind]): un rival, dos o tres a la vez (más pequeños y con menos vida) o uno
+ * gigante. Cada rival se monta como el jefe con **la mitad de los puntos** ([STAGE_POINTS_FACTOR]),
+ * el mismo tope de nivel, una especie al azar y dos habilidades cualesquiera de sus elementos (la
+ * primera, la que más cueste de las que caben), sin conos ni especiales (columnas 2 y 6). Su vida
+ * es una parte de la tuya (la de tu mascota con más vida).
  *
- * El de un **escenario intermedio** ([stage]) se monta igual con **la mitad de los puntos**
- * ([STAGE_POINTS_FACTOR]) y **la mitad de vida** ([STAGE_HEALTH_FACTOR]), de una especie al azar y con dos habilidades cualesquiera de sus
- * elementos (la primera, la que más cueste de las que caben).
- *
- * Su nivel es el de tu mascota de más nivel, con todas sus necesidades al máximo (vida 100; los
- * intermedios, 50).
+ * Su nivel es el de tu mascota de más nivel, con todas sus necesidades al máximo (vida 100 el jefe).
  */
 object CampaignBoss {
     /** Los intermedios tienen esta parte de los puntos de dificultad del jefe. */
     const val STAGE_POINTS_FACTOR = 0.5
 
-    /** Y esta parte de la vida (la mitad: 50). */
-    const val STAGE_HEALTH_FACTOR = 0.5
+    /**
+     * Tipos de oleada de los escenarios intermedios: cuántos rivales a la vez, su vida (en parte de
+     * la tuya), su tamaño (el de su dibujo y el de su radio de golpe), su velocidad de vuelo y su daño.
+     */
+    enum class WaveKind(val count: Int, val healthFraction: Double, val size: Double, val speed: Double = 1.0, val damage: Double = 1.0) {
+        /** Un rival con la mitad de tu vida, de tu tamaño. */
+        single(1, 0.5, 1.0),
+
+        /** Dos a la vez, con el 30 % de tu vida cada uno y al 75 % de tamaño (más difíciles de golpear). */
+        pair(2, 0.3, 0.75),
+
+        /** Tres a la vez, con el 20 % de tu vida cada uno y a la mitad de tamaño. */
+        trio(3, 0.2, 0.5),
+
+        /** Uno gigante: el doble de tu vida, 1,5 veces más grande, y la mitad de rápido y de daño. */
+        giant(1, 2.0, 1.5, speed = 0.5, damage = 0.5),
+    }
 
     /** Puntos de dificultad de tus mascotas ([pets]; solo cuentan las adultas). */
     fun difficultyPoints(pets: List<PetEntity>): Int {
@@ -82,7 +98,33 @@ object CampaignBoss {
      */
     fun stage(level: Int, pets: List<PetEntity>, nameOf: (PetSpecies) -> String, random: Random = Random.Default): DuelFighter {
         val points = (difficultyPoints(pets) * STAGE_POINTS_FACTOR).toInt()
-        return build(PetSpecies.adults.random(random), null, CampaignCatalog.levels[level].column, points, pets, nameOf, random, STAGE_HEALTH_FACTOR)
+        return build(PetSpecies.adults.random(random), null, CampaignCatalog.levels[level].column, points, pets, nameOf, random, simple = true)
+    }
+
+    /** Número de oleadas del escenario intermedio antes del jefe del escenario [level]: 1 + el nivel de su habilidad. */
+    fun waveCount(level: Int): Int = 1 + CampaignCatalog.levels[level].column
+
+    /**
+     * Las oleadas de un escenario intermedio antes del jefe del escenario [level] ([waveCount]),
+     * cada una de un tipo al azar ([WaveKind]); [playerHealth] es tu vida (la de tu mascota con más).
+     */
+    fun stageWaves(
+        level: Int,
+        pets: List<PetEntity>,
+        playerHealth: Double,
+        nameOf: (PetSpecies) -> String,
+        random: Random = Random.Default,
+    ): List<List<DuelFighter>> = List(waveCount(level)) {
+        val kind = WaveKind.entries.random(random)
+        List(kind.count) {
+            val rival = stage(level, pets, nameOf, random)
+            rival.copy(
+                health = (playerHealth * kind.healthFraction).coerceAtLeast(1.0),
+                sizeFactor = kind.size,
+                speedFactor = kind.speed,
+                stats = rival.stats.copy(damage = rival.stats.damage * kind.damage),
+            )
+        }
     }
 
     /**
@@ -98,9 +140,12 @@ object CampaignBoss {
         pets: List<PetEntity>,
         nameOf: (PetSpecies) -> String,
         random: Random,
-        healthFactor: Double = 1.0,
+        simple: Boolean = false,
     ): DuelFighter {
-        val own = DuelSetup.rowsOf(species).flatten().filter { it.column <= maxColumn }
+        // Los de las oleadas, sin conos ni especiales (columnas 2 y 6): solo disparos, halos y áreas.
+        val own = DuelSetup.rowsOf(species).flatten().filter {
+            it.column <= maxColumn && (!simple || (it.range != SkillRange.cone && it.range != SkillRange.special))
+        }
         var left = points
 
         /** Al azar entre las más caras de [candidates] que caben en los puntos. */
@@ -115,8 +160,7 @@ object CampaignBoss {
         // La segunda: al azar entre las que dejan menos puntos sin repartir (contando el sitio que
         // queda en los árboles de mejoras): solo sobran si no tiene nivel para más.
         fun room(skill: PetSkillEntity) = if (SkillUpgradeTree.upgradable(skill)) SkillUpgradeTree.levelsFor(skill).size else 0
-        // Una por nivel: la segunda no puede ser del mismo nivel que la primera.
-        val options = (own - first).filter { it.column <= left && it.column != first.column }
+        val options = (own - first).filter { it.column <= left }
         val second = options.groupBy { (left - it.column - room(first) - room(it)).coerceAtLeast(0) }
             .minByOrNull { it.key }?.value?.random(random)
         second?.let { left -= it.column }
@@ -150,7 +194,7 @@ object CampaignBoss {
             manualSkill = manual,
             element = species.element,
             stats = PetCombatStatsRules.statsFor(bird),
-            health = DuelBalance.MAX_HEALTH * healthFactor,
+            health = DuelBalance.MAX_HEALTH,
             upgrades = upgrades.filterValues { it.isNotEmpty() }.mapKeys { it.key.id },
         )
     }

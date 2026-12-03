@@ -58,6 +58,8 @@ fun TeamPickerDialog(
     initial: List<PetEntity>,
     rival: DuelFighter,
     referenceModel: Boolean,
+    /** Si hay oleadas, cuántas y de cuántos rivales (se ve debajo de la ficha del rival). */
+    waveNote: String? = null,
     onStart: (List<PetEntity>) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -79,6 +81,9 @@ fun TeamPickerDialog(
                 Text("Tu rival", style = GameUi.text(18.sp))
                 Spacer(Modifier.height(6.dp))
                 FighterCard(rivalFlyer, rivalHit, isPlayer = false, referenceModel = referenceModel)
+                waveNote?.let {
+                    Text(it, style = GameUi.text(11.sp, GameUi.Gold), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                }
                 for (skill in rival.skills) {
                     val upgrades = rival.upgrades[skill.id].orEmpty()
                     if (upgrades.isEmpty()) continue

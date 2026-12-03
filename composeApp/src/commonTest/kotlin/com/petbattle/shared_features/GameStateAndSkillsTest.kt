@@ -307,10 +307,14 @@ class GameStateAndSkillsTest {
                 assertTrue(used == 9 || (used < 9 && !roomLeft(boss)) || used == skill.range!!.slot, "${skill.id}: $used")
                 // Los intermedios de antes de él: la mitad de puntos y el mismo tope de nivel.
                 val stage = CampaignBoss.stage(level, listOf(pet), nameOf = { it.name }, random = Random(seed))
-                // Una por nivel, también los rivales; y los intermedios, con la mitad de vida.
-                assertTrue(boss.manualSkill == null || boss.manualSkill!!.range != boss.autoSkill.range, skill.id)
-                assertTrue(stage.manualSkill == null || stage.manualSkill!!.range != stage.autoSkill.range, "intermedio ${skill.id}")
-                assertEquals(DuelBalance.MAX_HEALTH * CampaignBoss.STAGE_HEALTH_FACTOR, stage.health)
+                // Sus oleadas: 1 + el nivel de la habilidad del jefe, cada una de un tipo, sin conos ni especiales.
+                val waves = CampaignBoss.stageWaves(level, listOf(pet), playerHealth = 80.0, nameOf = { it.name }, random = Random(seed))
+                assertEquals(1 + skill.range!!.slot, waves.size)
+                for (wave in waves) {
+                    val kind = CampaignBoss.WaveKind.entries.first { it.count == wave.size && it.size == wave.first().sizeFactor }
+                    assertTrue(wave.all { it.health == 80.0 * kind.healthFraction && it.speedFactor == kind.speed })
+                    assertTrue(wave.flatMap { it.skills }.none { it.range == SkillRange.cone || it.range == SkillRange.special })
+                }
                 assertTrue(stage.skills.all { it.range!!.slot <= skill.range!!.slot }, "intermedio ${skill.id}")
                 val half = (9 * CampaignBoss.STAGE_POINTS_FACTOR).toInt()
                 val stageUsed = spent(stage)
@@ -406,31 +410,14 @@ class GameStateAndSkillsTest {
         assertEquals(row[3], fighter.manualSkill)
     }
 
-    @Test fun onlyOneSkillOfEachLevelCanBeEquipped() {
+    @Test fun twoSkillsOfTheSameLevelCanBeEquipped() {
         val r = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
         val id = r.active!!.id
         val fire = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.fire }
         val air = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.air }
-        fun p(state: GameStateEntity) = state.byId(id)!!.progression
-        // Una de nivel 1 en cada hueco: la segunda quita a la primera.
         var state = GameRules.equipSkill(r, id, fire[1].id, PetSkillsCatalog.AUTO_SLOT)
         state = GameRules.equipSkill(state, id, air[1].id, PetSkillsCatalog.MANUAL_SLOT)
-        assertNull(p(state).autoSkillId, "quita la otra de nivel 1")
-        assertEquals(air[1].id, p(state).manualSkillId)
-        // Una de nivel 0 en el manual no cabe con el automático vacío (lanza la básica, de nivel 0)...
-        assertEquals(state, GameRules.equipSkill(state, id, air[0].id, PetSkillsCatalog.MANUAL_SLOT))
-        // ...pero sí con otra de otro nivel en el automático.
-        state = GameRules.equipSkill(state, id, fire[3].id, PetSkillsCatalog.AUTO_SLOT)
-        state = GameRules.equipSkill(state, id, air[0].id, PetSkillsCatalog.MANUAL_SLOT)
-        assertEquals(listOf(fire[3], air[0]), PetSkillsCatalog.equippedFor(p(state)))
-        // Partidas con dos del mismo nivel: se queda la automática.
-        val broken = state.replace(state.byId(id)!!.let { it.copy(progression = it.progression.copy(autoSkillId = fire[2].id, manualSkillId = air[2].id)) })
-        val fixed = GameRules.migrate(broken).byId(id)!!.progression
-        assertEquals(fire[2].id, fixed.autoSkillId)
-        assertNull(fixed.manualSkillId)
-        // En el duelo, nunca dos del mismo nivel.
-        val fighter = DuelSetup.player(broken.byId(id)!!, broken)
-        assertNull(fighter.manualSkill)
+        assertEquals(listOf(fire[1], air[1]), PetSkillsCatalog.equippedFor(state.byId(id)!!.progression))
     }
 
     @Test fun oldSavesPutTheirSkillsInTheSlotOfTheirColumn() {

@@ -48,7 +48,7 @@ import com.petbattle.features.combat.presentation.game.DuelSprites
 import com.petbattle.features.combat.presentation.game.drawDuel
 import com.petbattle.features.combat.presentation.widgets.DuelResult
 import com.petbattle.features.combat.presentation.widgets.FighterCard
-import com.petbattle.features.combat.presentation.widgets.ManualSkillIndicator
+import com.petbattle.features.combat.presentation.widgets.SkillBar
 import com.petbattle.features.combat.presentation.widgets.RivalSkillsDialog
 import com.petbattle.features.combat.presentation.widgets.TeamPickerDialog
 import com.petbattle.features.combat.presentation.widgets.CampaignMap
@@ -128,7 +128,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
     val chosen = mode
     if (chosen == null) {
         // El modal, encima del fondo de la arena.
-        DuelBackdrop(pet)
+        DuelBackdrop(pet.biome.background)
         DuelModeDialog(onPick = { mode = it }, onBack = onExit, normalGame = normalGame)
         return
     }
@@ -139,7 +139,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
         return
     }
     if (chosen.pickRivalSkills && rivalSkills == null) {
-        DuelBackdrop(pet)
+        DuelBackdrop(pet.biome.background)
         RivalSkillsDialog(
             onStart = { auto, manual -> rivalSkills = auto to manual },
             onBack = { mode = null },
@@ -156,25 +156,35 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
     // jefe del escenario (CampaignBoss, según los puntos de dificultad de todas tus mascotas); en el
     // entrenamiento, ajustado a tus mascotas más fuertes (las de más nivel, hasta 3); si no, al azar
     // o con las habilidades elegidas, del nivel de la de más nivel. Se fija mientras dure la pantalla.
-    val rival = remember(pet.id, chosen, rivalSkills, node) {
+    val waves = remember(pet.id, chosen, rivalSkills, node) {
         val strongest = fighters.sortedByDescending { it.progression.level }.take(DuelSetup.MAX_TEAM)
-        val r = when {
-            // Un jefe de la campaña, o el rival de un escenario intermedio (la mitad de puntos).
-            node != null && node.isBoss -> CampaignBoss.boss(node.level, state.pets, nameOf = { it.label })
-            node != null -> CampaignBoss.stage(node.level, state.pets, nameOf = { it.label })
-            normalGame -> DuelSetup.normalOpponent(strongest.map { it to fighterOf(it) }, nameOf = { it.label })
-            else -> DuelSetup.opponent(strongest.first(), nameOf = { it.label }, skills = rivalSkills)
+        val w = when {
+            // Un jefe de la campaña, o las oleadas de un escenario intermedio.
+            node != null && node.isBoss -> listOf(listOf(CampaignBoss.boss(node.level, state.pets, nameOf = { it.label })))
+            node != null -> CampaignBoss.stageWaves(
+                node.level, state.pets, playerHealth = strongest.maxOf { fighterOf(it).health }, nameOf = { it.label },
+            )
+            normalGame -> listOf(listOf(DuelSetup.normalOpponent(strongest.map { it to fighterOf(it) }, nameOf = { it.label })))
+            else -> listOf(listOf(DuelSetup.opponent(strongest.first(), nameOf = { it.label }, skills = rivalSkills)))
         }
-        if (chosen.manualSkills) r else r.copy(manualSkill = null)
+        w.map { wave -> wave.map { r -> if (chosen.manualSkills) r else r.copy(manualSkill = null) } }
     }
+    val rival = waves.first().first()
+    // El escenario: en la campaña, el del elemento de la habilidad del jefe; si no, el bioma de tu mascota.
+    val arena = node?.let { CampaignCatalog.arenaBiome(it.level).background } ?: pet.biome.background
     val members = team
     if (members == null) {
         // El equipo y, a la vez, quién es el rival.
-        DuelBackdrop(pet)
+        DuelBackdrop(arena)
         TeamPickerDialog(
             pets = fighters,
             initial = emptyList(),
             rival = rival,
+            waveNote = if (waves.size > 1 || waves.first().size > 1) {
+                "${waves.size} oleadas: ${waves.joinToString(" · ") { "${it.size} ${if (it.size == 1) "rival" else "rivales"}" }}. Este es uno de la primera."
+            } else {
+                null
+            },
             referenceModel = chosen.maxStats,
             onStart = { team = it },
             onBack = {
@@ -191,10 +201,10 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
     // Los luchadores se fijan al empezar: lo que cambie después en la partida no afecta al duelo.
     val game = remember(members.map { it.id }, rival) {
         val players = members.map(::fighterOf)
-        DuelGame(players.first(), rival, reserves = players.drop(1))
+        DuelGame(players.first(), rival, reserves = players.drop(1), waves = waves)
     }
     DuelContent(
-        game, pet, members, onExit,
+        game, arena, members, onExit,
         onFinished = { won ->
             // La ganadora (la que lucha al acabar) se lleva la experiencia de todo el equipo; en el
             // entrenamiento, también los puntos de habilidad. En la campaña, la habilidad del jefe
@@ -226,7 +236,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
 @Composable
 private fun DuelContent(
     game: DuelGame,
-    pet: PetEntity,
+    background: DrawableResource,
     team: List<PetEntity>,
     onExit: () -> Unit,
     onFinished: (won: Boolean) -> DuelRewards,
@@ -256,7 +266,7 @@ private fun DuelContent(
         onExit()
     }
 
-    val sprites = rememberDuelSprites(game, pet, team, referenceModel)
+    val sprites = rememberDuelSprites(game, background, team, referenceModel)
     val text = rememberTextMeasurer()
 
     // La arena a la izquierda y, a la derecha y fuera de ella, la barra lateral con las fichas.
@@ -283,9 +293,9 @@ private fun DuelContent(
 
             Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
                 WoodIconButton(GameIcon.Close, "Salir del combate", onExit, Modifier.align(Alignment.TopStart))
-                frame // el aro de la manual cambia en cada fotograma
-                game.player.fighter.manualSkill?.takeIf { winner == null }?.let { skill ->
-                    ManualSkillIndicator(skill, game.manualReadyFraction(game.player), Modifier.align(Alignment.BottomCenter))
+                // Abajo, sus dos habilidades: se elige cuál es la manual (se puede cambiar en todo momento).
+                if (winner == null) {
+                    SkillBar(game, frame, onSelect = { game.player.selectManual(it) }, modifier = Modifier.align(Alignment.BottomCenter))
                 }
                 winner?.let { side ->
                     val fighter: DuelFighter = if (side == DuelSide.Player) game.player.fighter else game.opponent.fighter
@@ -307,6 +317,13 @@ private fun DuelContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             frame // las fichas cambian en cada fotograma
+            // Con oleadas (escenarios intermedios), en cuál vas y cuántos rivales quedan en pie.
+            if (game.waveCount > 1 || game.opponents.size > 1) {
+                Text(
+                    "Oleada ${game.wave} de ${game.waveCount} · rivales: ${game.opponents.count { it.alive }}",
+                    style = GameUi.text(12.sp, GameUi.Gold),
+                )
+            }
             FighterCard(game.opponent, game.hitDamage(game.opponent.fighter), isPlayer = false, referenceModel = referenceModel, frame = frame)
             FighterCard(game.player, game.hitDamage(game.player.fighter), isPlayer = true, frame = frame)
             val waiting = game.reservesLeft
@@ -323,26 +340,28 @@ private fun DuelContent(
  */
 private data class DuelRewards(val message: String?, val skillPoints: Int, val xp: Int)
 
-/** El fondo de la arena (el del bioma de tu mascota), detrás de los modales del principio. */
+/** El fondo de la arena ([background]), detrás de los modales del principio. */
 @Composable
-private fun DuelBackdrop(pet: PetEntity) {
-    val image = imageResource(pet.biome.background)
+private fun DuelBackdrop(background: DrawableResource) {
+    val image = imageResource(background)
     Canvas(Modifier.fillMaxSize()) { drawCover(image) }
 }
 
 @Composable
-private fun rememberDuelSprites(game: DuelGame, pet: PetEntity, team: List<PetEntity>, referenceModel: Boolean): DuelSprites {
+private fun rememberDuelSprites(game: DuelGame, background: DrawableResource, team: List<PetEntity>, referenceModel: Boolean): DuelSprites {
     val elements: Map<PetElement, ImageBitmap> = PetElement.entries.associateWith { imageResource(it.particles) }
     // Las hojas propias de las habilidades de todos (las básicas usan la de su elemento).
-    val fighters = listOf(game.player.fighter) + game.reservesLeft + game.opponent.fighter
+    val rivals = game.allOpponentFighters
+    val fighters = listOf(game.player.fighter) + game.reservesLeft + rivals
     val sheets = fighters.flatMap { it.skills }.distinct()
         .mapNotNull { skill -> skill.particleSheet?.let { skill.id to imageResource(it) } }
         .toMap()
     return DuelSprites(
-        background = imageResource(pet.biome.background),
-        // Tu equipo, con la hoja de su especie; en los entrenamientos, solo el rival con la de referencia.
+        background = imageResource(background),
+        // Tu equipo, con la hoja de su especie; en los entrenamientos, los rivales con la de referencia.
         team = team.map { it.species }.distinct().associateWith { imageResource(it.sheet) },
-        opponentBird = imageResource(if (referenceModel) BirdSheet.sheet else game.opponent.fighter.species.sheet),
+        opponents = rivals.map { it.species }.distinct()
+            .associateWith { imageResource(if (referenceModel) BirdSheet.sheet else it.sheet) },
         sheets = sheets,
         elements = elements,
     )
