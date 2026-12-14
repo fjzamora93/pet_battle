@@ -7,7 +7,7 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-14 (frenesí: gracia de 10 s y +5/s; luz: confianza extra; silencio de oscuridad 0,75 s; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
+Última actualización: 2026-12-14 (aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
 
 Fuentes en el código:
 - Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
@@ -157,17 +157,19 @@ como entró; no se guarda nada de eso en la partida.
 - **Efecto de la habilidad** (el de su elemento): **tierra**, el daño de una
   vez, y +5 % de **resistencia** durante el resto del combate a quien golpea (hasta 80 %: un nuevo stat de
   combate que empieza en 0 y reduce todo el daño que recibe); **agua**, el daño y −30 % de velocidad de vuelo **y de ataque** que se va pasando a ticks de 0,25 s en 3 s, +0,25 s por cada acierto de agua anterior; **se acumula** en freno y en tiempo: un mojado nuevo **suma su −30 % al freno que le quedaba** (con un tope de −50 %: dos golpes seguidos ya lo dejan en −50 %) y sus ticks a los que le quedaban, y desde ahí se va pasando a partes iguales en cada tick (sin parte permanente);
-  **aire**, el daño, un empujón de **90** unidades (30 × 3) en la dirección del proyectil y +5 %
+  **aire**, el daño (no empuja al rival: al **disparar** un proyectil de aire, es el que dispara quien
+  sale despedido **100 unidades** hacia atrás, en 0,25 s; el cono de aire no lo para) y +5 %
   de velocidad de **vuelo** y +5 % de **velocidad de proyectil** de sus disparos de aire para quien golpea (tope +200 % cada una); **electricidad**, el daño, parálisis
-  de 0,2 s y +5 % de velocidad de **ataque** para quien golpea (tope +80 %); **fuego**, sin
+  de 0,2 s y +8 % de velocidad de **ataque** para quien golpea (tope +80 %); **fuego**, sin
   daño instantáneo: el daño del golpe en una quemadura de **12 ticks** de 0,25 s (3 s; cada uno, 1/12 del golpe), con un
   tick más por cada acierto de fuego anterior de ese pájaro, y una quemadura nueva **suma lo que le quedaba**
   a la anterior (sigue habiendo una sola, que reparte todo en sus ticks: no se pierde daño); **sangre**, con los
   mismos ticks que el fuego: sin daño instantáneo, **robo de vida** del daño del golpe en 12 ticks
   de 0,25 s (+1 tick por cada acierto de sangre anterior), y quien golpea se cura el **50 % de cada
-  tick**; se acumula como la quemadura (un robo nuevo suma lo que le quedaba al anterior); **oscuridad**, el daño,
-  −5 de confianza (como mucho le quita el **80 %**: no baja del 20 % de la suya) y un **silencio** de 0,75 s (suma 0,75 s a la recarga en curso de todas
-  sus habilidades; un halo encendido se apaga ese segundo); **luz**, el daño y la **confianza por encima de 100**: cada acierto de luz (y cada choque con el rival) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un ataque de luz choca con un ataque del rival, **tira una vez** con el extra como **probabilidad de romper**; si lo rompe, la confianza **vuelve a 100**; (2) si no se ha gastado rompiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); romper no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival siempre sube (no hay golpe que gaste el extra). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no rompe nada. Los proyectiles de luz nunca se rompen. Las **mejoras de romper** del árbol dan
+  tick** con su primer acierto de sangre, **+5 % con cada acierto siguiente** (55 %, 60 %…; sin tope,
+  puede pasar del 100 %); se acumula como la quemadura (un robo nuevo suma lo que le quedaba al anterior); **oscuridad**, el daño,
+  −5 de confianza (como mucho le quita el **80 %**: no baja del 20 % de la suya) y un **silencio** de 0,5 s (suma 0,5 s a la recarga en curso de todas
+  sus habilidades; un halo encendido se apaga ese segundo); **luz**, el daño y la **confianza por encima de 100**: cada acierto de luz (y cada choque con el rival) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un proyectil de luz choca con un ataque del rival, **tira una vez** con el extra como probabilidad de **absorberlo**: no lo rompe, lo **absorbe** (desaparece de la arena), la confianza **vuelve a 100** y el proyectil queda **cargado**: suma **el 50 % del daño de lo absorbido** (antes de resistencia; se acumula si absorbe más) al golpe que dará si acierta, y se hace **un 50 % más grande** (hitbox de impacto y alcance para absorber; no crece más con nuevas absorciones), con una partícula auxiliar de luz cargada que lo rodea (`LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`); (2) si no se ha gastado absorbiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); absorber no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival siempre sube (no hay golpe que gaste el extra). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no absorbe nada. Los proyectiles de luz nunca se rompen. Las **mejoras de romper** del árbol dan
   capacidad de romper a cualquier proyectil.
   Detalle en [habilidades.md](habilidades.md).
 - **Qué hace cada habilidad** (conos de la columna 2, halos de la 4, golpe en área de la 5, especiales,
@@ -412,7 +414,7 @@ Las de corto alcance no tienen rebote: se apagan a los 3 lados, antes de llegar 
   vuelve a tirar la confianza para ver si puede dar al rival.
 - **Romper:** **+15 %** de probabilidad de romper los ataques del rival con los que choca el
   proyectil (`SkillUpgradeTree.BREAK_PER_UPGRADE`). En una de luz se suma a su extra de luz; si
-  rompe, gasta el extra (la confianza vuelve a 100).
+  la consigue, no rompe: absorbe (ver el efecto de la luz) y gasta el extra (la confianza vuelve a 100).
 - Las mejoras son de cada habilidad y de cada mascota, y se guardan en la partida. En el modo de
   pruebas son gratis y se guardan aparte (`testSkillUpgrades`), sin tocar las de la normal.
 - **Reset:** con alguna mejora comprada, el botón "Reset" del árbol las quita todas de esa
@@ -505,12 +507,12 @@ y confianza como "actual / total". Su botón **i** explica cómo se calcula cada
 |---|---|---|
 | Fuego | Llamarada | Quema: el daño de un golpe en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de fuego anterior; una quemadura nueva suma lo que le quedaba a la anterior. |
 | Agua | Marea | Golpe normal y mojado: −30 % de vuelo y de ataque que se va pasando en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de agua anterior; se acumula: un mojado nuevo suma su freno al que quedaba (hasta −50 %) y sus ticks a los que quedaban. |
-| Aire | Ráfaga | Golpe normal y empujón; cada golpe de aire da velocidad de vuelo y de proyectil a quien lo da (ver [habilidades.md](habilidades.md)). |
+| Aire | Ráfaga | Golpe normal (en el duelo no empuja: al disparar, el que dispara sale despedido hacia atrás); cada golpe de aire da velocidad de vuelo y de proyectil a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Electricidad | Rayo | Paraliza 0,2 s y cada golpe da velocidad de ataque a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Tierra | Roca | Golpe normal; cada golpe de tierra da resistencia a quien lo da (ver [habilidades.md](habilidades.md)). |
-| Sangre | Sangría | **Robo de vida** sin daño al momento: el daño del golpe en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de sangre anterior; quien golpea se cura la mitad de cada tick; se acumula como la quemadura. Es el elemento primario del cuervo y secundario de la urraca. |
-| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** durante el resto del combate (se acumula) y lo **silencia 0,75 s** (ver [habilidades.md](habilidades.md)). |
-| Luz | Resplandor | Golpe normal; cada acierto sube la confianza, y lo que pasa de 100 es crítico y probabilidad de romper (ver [habilidades.md](habilidades.md)). |
+| Sangre | Sangría | **Robo de vida** sin daño al momento: el daño del golpe en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de sangre anterior; quien golpea se cura el 50 % de cada tick, +5 % con cada acierto de sangre siguiente (sin tope); se acumula como la quemadura. Es el elemento primario del cuervo y secundario de la urraca. |
+| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** durante el resto del combate (se acumula) y lo **silencia 0,5 s** (ver [habilidades.md](habilidades.md)). |
+| Luz | Resplandor | Golpe normal; cada acierto sube la confianza, y lo que pasa de 100 es crítico y probabilidad de absorber ataques enemigos (el proyectil suma el 50 % de su daño y crece un 50 %) (ver [habilidades.md](habilidades.md)). |
 
 
 ### Habilidades equipables

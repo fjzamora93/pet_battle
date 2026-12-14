@@ -61,6 +61,9 @@ class DuelVisualTest {
             .filter { File(res, "skill_${it.id}.png").exists() }
             .associate { it.id to img("skill_${it.id}") },
         elements = PetElement.entries.associateWith { img("skill_${it.name}") },
+        absorbs = (game.player.fighter.skills + game.opponent.fighter.skills)
+            .filter { File(res, "skill_${it.id}_absorb.png").exists() }
+            .associate { it.id to img("skill_${it.id}_absorb") },
     )
 
     @Test
@@ -81,6 +84,29 @@ class DuelVisualTest {
             DuelSide.Player, PetSkillsCatalog.bloodDart, 700.0, 300.0, 1.0, 0.0,
         )
         val file = render(game, "duel-blood")
+        assertTrue(file.length() > 0)
+    }
+
+    @Test
+    fun rendersChargedLightShots() {
+        // Arriba, los tres proyectiles de luz normales; abajo, los mismos cargados (han absorbido
+        // un ataque: 50 % más grandes y con su partícula de luz cargada).
+        val game = DuelGame(
+            fighter(PetSpecies.crow, PetSkillsCatalog.lightGlare, PetSkillsCatalog.lightSpear),
+            fighter(PetSpecies.kestrel, PetSkillsCatalog.flash, null),
+            Random(4),
+        )
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 150.0; game.player.y = 600.0
+        game.opponent.x = 1100.0; game.opponent.y = 600.0
+        game.update(0.3)
+        for ((i, skill) in listOf(PetSkillsCatalog.lightGlare, PetSkillsCatalog.flash, PetSkillsCatalog.lightSpear).withIndex()) {
+            val x = 350.0 + i * 250.0
+            game.shots += DuelShot(DuelSide.Player, skill, x, 180.0, 1.0, 0.0, canHit = false)
+            game.shots += DuelShot(DuelSide.Player, skill, x, 380.0, 1.0, 0.0, canHit = false).apply { absorbed = 3.0; isCharged = true }
+        }
+        val file = render(game, "duel-light-charged")
         assertTrue(file.length() > 0)
     }
 

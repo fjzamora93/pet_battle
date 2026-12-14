@@ -134,7 +134,7 @@ está a su alcance (a menos de 3 lados más el radio de golpe).
     pantalla, y ahí se pierden.
   - **Columna 1 (corto alcance):** se apaga al recorrer **3 lados** (~450 u) desde donde salió,
     aunque no haya tocado nada (`SHORT_RANGE_FRACTION`). Recarga más rápido (1 s) a cambio.
-- **Columna 2: cono** (activa). El pájaro **se para 0,6 s** y lanza delante de sí, hacia donde
+- **Columna 2: cono** (activa). El pájaro (salvo el de aire, que sigue volando) **se para 0,6 s** y lanza delante de sí, hacia donde
   se toca la pantalla (el rival, hacia tu pájaro cuando lo tiene a su alcance), un cono de **3 lados** de largo y **~26°** a cada lado (crece desde el pico en 0,15 s).
   Si el rival está dentro (alguna parte de él: cuenta su radio de golpe) mientras dura, **1,5
   golpes** con el efecto de su elemento, **una vez** por cono. No tira la confianza (como las
@@ -159,11 +159,11 @@ cosa.
 | Tierra | El daño y **resistencia** para quien golpea: **+5 %** durante el resto del combate, hasta **80 %**. La resistencia es un stat de combate que empieza en 0 y quita ese porcentaje a todo el daño que recibe (golpes, quemaduras y zonas). Se ve en la ficha del luchador. | `RESISTANCE_PER_EARTH_HIT`, `MAX_RESISTANCE` |
 | Agua | El daño y el **mojado**: **−30 % de velocidad de vuelo y de ataque** (las dos por igual) que se va pasando a ticks de **0,25 s** (el mismo sistema de ticks que el fuego y la sangre): empieza entero y cada tick quita una parte igual hasta desaparecer. Dura **12 ticks (3 s) más uno por cada acierto de agua anterior** de quien golpea (con 8 aciertos, el siguiente trae 20 ticks: 5 s), así que cuantos más aciertos, más tarda en volver a su ritmo. **Se acumula en freno y en tiempo**: un golpe nuevo **suma su −30 % al freno que le quedaba** en ese momento (si el anterior ya se había pasado a medias, −15 % + −30 % = −45 %), con un tope de **−50 %** (dos golpes seguidos ya lo dejan ahí), y **suma sus ticks a los que le quedaban** al anterior; desde ahí se va pasando a partes iguales en cada tick. Varios golpes seguidos lo dejan muy frenado y durante mucho más tiempo. No hay ralentización permanente. Al chocar, el agua también moja (con los ticks de sus aciertos, sin sumar uno). | `PetSkillsCatalog.waterSlow` (`SlowEffect`), `DOT_TICK_SECONDS`, `DOT_BASE_TICKS`, `WATER_MAX_SLOW`, `DuelGame.soak` |
 | Fuego | Sin daño al momento: el daño del golpe repartido en una **quemadura** de **12 ticks** (uno cada **0,25 s**: 3 s; cada tick, 1/12 del golpe). Cada acierto de fuego de ese pájaro añade **un tick entero** (otro 1/12 del golpe, 0,25 s más) a sus quemaduras siguientes, durante el resto del combate (con 4 aciertos, la siguiente tiene 16 ticks: 16/12 del golpe en 4 s). Sigue habiendo **una sola quemadura**, pero la nueva **suma lo que le quedaba** a la anterior y lo reparte en sus ticks (quema más fuerte en el mismo tiempo; no se pierde daño). | `PetSkillsCatalog.fireBurn`, `DOT_TICK_SECONDS`, `DOT_BASE_TICKS` |
-| Aire | El daño, un **empujón** de **90** unidades en la dirección del golpe (en un golpe en área, hacia fuera del círculo) y, para quien golpea, **+5 % de velocidad de vuelo** y **+5 % de velocidad de proyectil** durante el resto del combate, hasta **+200 %** cada una (40 golpes). La de proyectil solo la usan sus **disparos de aire** (Ráfaga, Ventisca y Vendaval); el cono, el halo, el golpe en área y el tornado no tienen proyectil. Las dos se ven en la ficha del luchador. | `airGust`, `KNOCKBACK_SCALE`, `AIR_FLIGHT_PER_HIT`, `AIR_FLIGHT_MAX`, `AIR_PROJECTILE_PER_HIT`, `AIR_PROJECTILE_MAX` |
-| Electricidad | El daño, **parálisis de 0,2 s** (no se mueve ni ataca) y, para quien golpea, **+5 % de velocidad de ataque** durante el resto del combate, hasta **+80 %**: ataca y recarga antes. | `electricBolt` (`ParalyzeEffect`), `ELECTRIC_ATTACK_PER_HIT`, `ELECTRIC_ATTACK_MAX` |
-| Sangre | **Robo de vida**, con el mismo sistema de ticks que el fuego: sin daño al momento, el daño del golpe se reparte en **12 ticks** (uno cada **0,25 s**: 3 s; cada tick, 1/12 del golpe; la resistencia se aplica en cada tick), y **quien golpea se cura el 50 % de lo que quita cada tick** (sin pasar de la vida que tenía al empezar el duelo). Cada acierto de sangre de ese pájaro añade **un tick más** (otro 1/12 del golpe, 0,25 s más). **Se acumula**: un golpe nuevo suma lo que le quedaba al robo anterior y lo reparte en sus ticks (sigue habiendo uno solo). Mientras dura, se le ven **gotitas de sangre** encima. | `PetSkillsCatalog.bloodLeech` (`LifeStealEffect`), `DOT_TICK_SECONDS`, `DOT_BASE_TICKS`, `BLOOD_HEAL_FRACTION`, `DuelGame.bleed` |
-| Oscuridad | El daño y **−5 de confianza** durante el resto del combate; se acumula, pero como mucho le quita el **80 %**: no baja del **20 %** de su confianza máxima (la confianza es la probabilidad de acertar). `MIN_CONFIDENCE_FRACTION`. Además, **silencio**: suma **0,75 s** a la recarga en curso de **todas** sus habilidades (la automática, la manual aunque ya estuviera lista, el **halo** —si estaba encendido, se apaga 0,75 s y luego vuelve— y los virotes del Toque helado o del Vampirismo que falten). No es permanente: solo retrasa lo que ya se estaba recargando (una habilidad que se dispara cada 1 s espera 0,75 s más; a una de 10 s a la que le faltaban 7 s le faltan 8 s). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade`, `DARK_SILENCE_SECONDS` |
-| Luz | El daño y la **confianza por encima de 100**: cada acierto de luz (y cada choque con el rival) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un ataque de luz choca con un ataque del rival, **tira una vez** con el extra como **probabilidad de romper**; si lo rompe, la confianza **vuelve a 100**; (2) si no se ha gastado rompiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); romper no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival siempre sube (no hay golpe que gaste el extra). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no rompe nada. Los **proyectiles** de luz rompen a **0,3 lados** + el tamaño de lo que tocan: proyectiles, orbes del relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro y **meteoritos** mientras caen; **nunca se rompen**: siguen su camino. No rompen halos ni golpes en área. Cualquier proyectil puede romper con las **mejoras de romper** del árbol (+15 % cada una; en los de luz se suma al extra). En la ficha del luchador, la confianza (dorada por encima de 100) y "Romper" (extra + mejoras de su automática). | `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`, `LIGHT_BREAK_RADIUS_FRACTION`, `DuelGame.gainLightConfidence` |
+| Aire | El daño (en el duelo **no empuja al rival**; en defensa sí: 30 px en la dirección del golpe) y, para quien golpea, **+5 % de velocidad de vuelo** y **+5 % de velocidad de proyectil** durante el resto del combate, hasta **+200 %** cada una (40 golpes). La de proyectil solo la usan sus **disparos de aire** (Ráfaga, Ventisca y Vendaval); el cono, el halo, el golpe en área y el tornado no tienen proyectil. Las dos se ven en la ficha del luchador. **Retroceso:** al **disparar** un proyectil de aire (Ráfaga, Ventisca, Vendaval), el pájaro que dispara **sale despedido 100 unidades en sentido contrario** al disparo, en 0,25 s (aunque esté parado; un disparo nuevo lo reemplaza). El **cono de aire** (Soplido) **no lo para** (sigue volando mientras dura) ni lo despide. | `airGust`, `AIR_RECOIL_DISTANCE`, `AIR_RECOIL_SECONDS`, `AIR_FLIGHT_PER_HIT`, `AIR_FLIGHT_MAX`, `AIR_PROJECTILE_PER_HIT`, `AIR_PROJECTILE_MAX` |
+| Electricidad | El daño, **parálisis de 0,2 s** (no se mueve ni ataca) y, para quien golpea, **+8 % de velocidad de ataque** durante el resto del combate, hasta **+80 %**: ataca y recarga antes. | `electricBolt` (`ParalyzeEffect`), `ELECTRIC_ATTACK_PER_HIT`, `ELECTRIC_ATTACK_MAX` |
+| Sangre | **Robo de vida**, con el mismo sistema de ticks que el fuego: sin daño al momento, el daño del golpe se reparte en **12 ticks** (uno cada **0,25 s**: 3 s; cada tick, 1/12 del golpe; la resistencia se aplica en cada tick), y **quien golpea se cura el 50 % de lo que quita cada tick** con su primer acierto de sangre, y **+5 % más con cada acierto siguiente** (55 %, 60 %, 65 %…; sin tope: con 12 aciertos ya se cura más de lo que quita), sin pasar de la vida que tenía al empezar el duelo. Cada acierto de sangre de ese pájaro añade **un tick más** (otro 1/12 del golpe, 0,25 s más). **Se acumula**: un golpe nuevo suma lo que le quedaba al robo anterior y lo reparte en sus ticks (sigue habiendo uno solo). Mientras dura, se le ven **gotitas de sangre** encima. | `PetSkillsCatalog.bloodLeech` (`LifeStealEffect`), `DOT_TICK_SECONDS`, `DOT_BASE_TICKS`, `BLOOD_HEAL_FRACTION`, `BLOOD_HEAL_PER_HIT`, `DuelFlyer.bloodHeal`, `DuelGame.bleed` |
+| Oscuridad | El daño y **−5 de confianza** durante el resto del combate; se acumula, pero como mucho le quita el **80 %**: no baja del **20 %** de su confianza máxima (la confianza es la probabilidad de acertar). `MIN_CONFIDENCE_FRACTION`. Además, **silencio**: suma **0,5 s** a la recarga en curso de **todas** sus habilidades (la automática, la manual aunque ya estuviera lista, el **halo** —si estaba encendido, se apaga 0,5 s y luego vuelve— y los virotes del Toque helado o del Vampirismo que falten). No es permanente: solo retrasa lo que ya se estaba recargando (una habilidad que se dispara cada 1 s espera 0,5 s más; a una de 10 s a la que le faltaban 7 s le faltan 8 s). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade`, `DARK_SILENCE_SECONDS` |
+| Luz | El daño y la **confianza por encima de 100**: cada acierto de luz (y cada choque con el rival) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un proyectil de luz choca con un ataque del rival, **tira una vez** con el extra como probabilidad de **absorberlo**: no lo rompe, lo **absorbe** (desaparece de la arena), la confianza **vuelve a 100** y el proyectil queda **cargado**: suma **el 50 % del daño de lo absorbido** (antes de resistencia; se acumula si absorbe más) al golpe que dará si acierta, y se hace **un 50 % más grande** (hitbox de impacto y alcance para absorber; no crece más con nuevas absorciones), con una partícula auxiliar de luz cargada que lo rodea (`LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`); (2) si no se ha gastado absorbiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); absorber no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival siempre sube (no hay golpe que gaste el extra). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no absorbe nada. Los **proyectiles** de luz absorben a **0,3 lados** (0,45 si ya están cargados) + el tamaño de lo que tocan: proyectiles, orbes del relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro y **meteoritos** mientras caen; **nunca se rompen**: siguen su camino. No absorben halos ni golpes en área. Cualquier proyectil puede romper con las **mejoras de romper** del árbol (+15 % cada una; en los de luz se suma al extra y absorben en vez de romper). En la ficha del luchador, la confianza (dorada por encima de 100) y "Absorber" ("Romper" si su automática no es de luz: extra + mejoras de su automática). | `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`, `LIGHT_BREAK_RADIUS_FRACTION`, `LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`, `DuelGame.gainLightConfidence`, `DuelGame.breakWithShots` |
 
 ## Catálogo
 
@@ -190,7 +190,7 @@ Efecto del elemento: quemaduras en ticks (la nueva suma lo que le quedaba a la a
 - **Al lanzarlo** crea unas llamas en su posición que salen hacia el punto tocado. **No hay
   límite**: cada lanzamiento añade unas más.
 - **Las llamas** rebotan en los bordes a **la mitad de la velocidad de vuelo actual** del pájaro y
-  **no desaparecen nunca** (solo si las rompe un proyectil de luz).
+  **no desaparecen nunca** (solo si las absorbe un proyectil de luz o las rompe uno con mejoras de romper).
 - **Al tocar al rival:** quemadura de **2,5 golpes** (en ticks), como mucho una vez cada
   **0,5 s** por cada llama.
 
@@ -203,16 +203,16 @@ Efecto del elemento: quemaduras en ticks (la nueva suma lo que le quedaba a la a
 
 ### Aire
 
-Efecto del elemento: empujón y velocidad de vuelo y de proyectil (la de sus disparos de aire) para quien golpea.
+Efecto del elemento: velocidad de vuelo y de proyectil (la de sus disparos de aire) para quien golpea; al disparar, el que dispara sale despedido hacia atrás (retroceso). No empuja al rival (en defensa, sí).
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
-| 0 | **Ráfaga** | 2 s | Disparo: 1 golpe, empujón y vuelo | Hecho: la básica del aire. |
-| 1 | **Ventisca** | 1 s | Disparo de corto alcance (con la partícula de Ráfaga): 1 golpe, empujón y vuelo | Hecho. |
-| 2 | **Soplido** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes, empujón y vuelo | Hecho. |
-| 3 | **Vendaval** | 1,5 s | Disparo de largo alcance (con la partícula de Ráfaga): 1 golpe, empujón y vuelo | Hecho. |
-| 4 | **Céfiro** | 5 s | Halo: 1 golpe, empujón y vuelo | Hecho. |
-| 5 | **Ciclón** | 5 s | Golpe en área donde tocas: 1,5 golpes y empuja hacia fuera del círculo | Hecho. |
+| 0 | **Ráfaga** | 2 s | Disparo: 1 golpe y vuelo; retroceso al disparar | Hecho: la básica del aire. |
+| 1 | **Ventisca** | 1 s | Disparo de corto alcance (con la partícula de Ráfaga): 1 golpe y vuelo; retroceso al disparar | Hecho. |
+| 2 | **Soplido** | 5 s | Cono (activa): **sin pararse** (sigue volando) lanza un cono delante; al que esté dentro, 1,5 golpes y vuelo | Hecho. |
+| 3 | **Vendaval** | 1,5 s | Disparo de largo alcance (con la partícula de Ráfaga): 1 golpe y vuelo; retroceso al disparar | Hecho. |
+| 4 | **Céfiro** | 5 s | Halo: 1 golpe y vuelo | Hecho. |
+| 5 | **Ciclón** | 5 s | Golpe en área donde tocas: 1,5 golpes y vuelo (en defensa, empuja hacia fuera del círculo) | Hecho. |
 | 6 | **Tornado** | 10 s | Tornado que atrae al rival a su centro (ficha abajo) | Hecho. |
 
 #### Tornado
@@ -333,14 +333,15 @@ Efecto del elemento: el daño y **resistencia** para quien golpea.
 ### Luz
 
 Efecto del elemento: el daño, y cada acierto sube la confianza; lo que pasa de 100 es
-probabilidad de romper ataques enemigos y daño crítico (ver la tabla de efectos). Es el primario de la **paloma blanca**.
+probabilidad de absorber ataques enemigos (el proyectil suma el 50 % de su daño y crece un 50 %)
+y daño crítico (ver la tabla de efectos). Es el primario de la **paloma blanca**.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
-| 0 | **Resplandor** | 2 s | Disparo: 1 golpe; sube la confianza o, con extra, crítico (y puede romper) | Hecho. |
-| 1 | **Destello** | 1 s | Disparo de corto alcance: 1 golpe; sube la confianza o, con extra, crítico (y puede romper) | Hecho. |
+| 0 | **Resplandor** | 2 s | Disparo: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
+| 1 | **Destello** | 1 s | Disparo de corto alcance: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
 | 2 | **Abanico de luz** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes | Hecho. |
-| 3 | **Lanza de luz** | 1,5 s | Disparo de largo alcance: 1 golpe; sube la confianza o, con extra, crítico (y puede romper) | Hecho. |
+| 3 | **Lanza de luz** | 1,5 s | Disparo de largo alcance: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
 | 4 | **Aura sagrada** | 5 s | Halo que, con el extra de luz, para un ataque y te cura su daño (ficha abajo) | Hecho. |
 | 5 | **Juicio** | 5 s | Golpe en área donde se toca: 1,5 golpes; quita los ataques enemigos del círculo | Hecho. |
 | 6 | **Prisma** | 10 s | Devuelve hasta 3 proyectiles del rival (ficha abajo) | Hecho. |
@@ -364,7 +365,9 @@ probabilidad de romper ataques enemigos y daño crítico (ver la tabla de efecto
 | Habilidad | Métrica | Valor | Constante |
 |---|---|---|---|
 | **Toda la luz** | Subida de confianza por acierto | +5 la primera, +5 más cada vez (+10, +15…), también en los críticos; sin tope | `LIGHT_CONFIDENCE_*` |
-| | Extra (confianza − 100) | Probabilidad de romper y crítico × (1 + extra); se gasta al romper o al dar el crítico (y el crítico vuelve a subirla) | `DuelFlyer.lightExtra` |
+| | Extra (confianza − 100) | Probabilidad de absorber y crítico × (1 + extra); se gasta al absorber o al dar el crítico (y el crítico vuelve a subirla) | `DuelFlyer.lightExtra` |
+| | Proyectil cargado (al absorber) | +50 % del daño de lo absorbido (se acumula) y ×1,5 de tamaño (impacto y alcance para absorber; una vez) | `LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR` |
+| | Partícula de luz cargada | `skill_light_glare_absorb.png`, `skill_light_flash_absorb.png`, `skill_light_spear_absorb.png` (una fila en bucle, detrás del proyectil) | `particles.ABSORB_SHEETS`, `absorbSheet` |
 | **Aura sagrada** | Radio | 0,6 lados | `AURA_RADIUS_FRACTION` |
 | | Ataques que para | 1 por encendido, con el extra de luz como probabilidad | `DuelFlyer.lightExtra` |
 | **Prisma** | Duración | 3 s | `PrismSkill.seconds` |
@@ -373,29 +376,29 @@ probabilidad de romper ataques enemigos y daño crítico (ver la tabla de efecto
 
 ### Oscuridad
 
-Efecto del elemento: −5 de confianza durante el resto del combate (hasta −80 %), y silencio de 0,75 s (+0,75 s a la recarga en curso de todas sus habilidades). Lo aplican todas, también Drenar y Espectro. Es el primario del **mochuelo** (y el secundario del cuervo).
+Efecto del elemento: −5 de confianza durante el resto del combate (hasta −80 %), y silencio de 0,5 s (+0,5 s a la recarga en curso de todas sus habilidades). Lo aplican todas, también Drenar y Espectro. Es el primario del **mochuelo** (y el secundario del cuervo).
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
-| 0 | **Sombra** | 2 s | Disparo: 1 golpe, −5 de confianza y silencio 0,75 s | Hecho. |
-| 1 | **Orbe oscuro** | 1 s | Disparo de corto alcance: 1 golpe, −5 de confianza y silencio 0,75 s | Hecho. |
-| 2 | **Aliento sombrío** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes, −5 de confianza y silencio 0,75 s | Hecho. |
-| 3 | **Pesadilla** | 1,5 s | Disparo de largo alcance (un murciélago): 1 golpe, −5 de confianza y silencio 0,75 s | Hecho. |
+| 0 | **Sombra** | 2 s | Disparo: 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
+| 1 | **Orbe oscuro** | 1 s | Disparo de corto alcance: 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
+| 2 | **Aliento sombrío** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes, −5 de confianza y silencio 0,5 s | Hecho. |
+| 3 | **Pesadilla** | 1,5 s | Disparo de largo alcance (un murciélago): 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
 | 4 | **Drenar** | 5 s | Halo que roba confianza (ficha abajo) | Hecho. |
-| 5 | **Tinieblas** | 5 s | Golpe en área donde se toca: 1,5 golpes, −5 de confianza y silencio 0,75 s | Hecho. |
+| 5 | **Tinieblas** | 5 s | Golpe en área donde se toca: 1,5 golpes, −5 de confianza y silencio 0,5 s | Hecho. |
 | 6 | **Espectro** | 10 s | Copias negras que rebotan y roban confianza (ficha abajo) | Hecho. |
 
 #### Drenar
 
 - Es un **halo** (columna 4). Al tocarlo el rival: **1 golpe** y le **roba 5 de confianza**, que
-  pasan tal cual al pájaro, y lo **silencia 0,75 s**. Después se apaga durante su recarga (5 s / v).
+  pasan tal cual al pájaro, y lo **silencia 0,5 s**. Después se apaga durante su recarga (5 s / v).
 
 #### Espectro
 
 - **Al lanzarlo** crea una copia negra del pájaro que sale hacia el punto tocado y rebota por los
   bordes a su misma velocidad de vuelo. **Sin límite de copias**: cada lanzamiento añade una.
 - **Cada copia dura hasta que toca al rival** (a **0,45 lados**): **1 golpe**, le roba 5 de
-  confianza y lo silencia 0,75 s como Drenar, y desaparece.
+  confianza y lo silencia 0,5 s como Drenar, y desaparece.
 - **Mientras vive, lanza la otra habilidad de su dueño** (la que lleve en el otro hueco), desde
   donde está y hacia el rival más cercano: la primera vez a los **0,6 s** de salir y después al
   ritmo de su recarga (`CLONE_FIRST_CAST_SECONDS`). No lanza conos ni halos.
@@ -409,12 +412,12 @@ Efecto del elemento: −5 de confianza durante el resto del combate (hasta −80
 | | Distancia de golpe | 0,45 lados | `CLONE_HIT_FRACTION` |
 | | Daño | 1 golpe | `CLONE_DAMAGE_FACTOR` |
 | | Confianza robada | 5 puntos | `DarkCloneSkill.confidenceSteal` |
-| **Drenar y Espectro** | Silencio | +0,75 s a las recargas en curso | `DARK_SILENCE_SECONDS` |
+| **Drenar y Espectro** | Silencio | +0,5 s a las recargas en curso | `DARK_SILENCE_SECONDS` |
 
 ### Sangre
 
 Efecto del elemento: robo de vida (el daño del golpe en 12 ticks de 0,25 s, +1 tick por cada
-acierto de sangre anterior; quien golpea se cura la mitad de cada tick; se acumula). Es el primario del **cuervo**.
+acierto de sangre anterior; quien golpea se cura el 50 % de cada tick, +5 % con cada acierto siguiente, sin tope; se acumula). Es el primario del **cuervo**.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
@@ -434,7 +437,7 @@ acierto de sangre anterior; quien golpea se cura la mitad de cada tick; se acumu
   momento.
 - **Recibir ataques no lo apaga.** Lo apagan **tocar al rival** (entonces le hace **1 golpe** con
   el robo de vida normal y se apaga durante su recarga, 5 s / v), los proyectiles de luz (como a
-  todos los halos) y el silencio de la oscuridad (0,75 s).
+  todos los halos) y el silencio de la oscuridad (0,5 s).
 
 #### Vampirismo
 
@@ -458,7 +461,7 @@ acierto de sangre anterior; quien golpea se cura la mitad de cada tick; se acumu
 
 | Habilidad | Métrica | Valor | Constante |
 |---|---|---|---|
-| **Todas** | Robo de vida | El daño del golpe en 12 ticks de 0,25 s; cura el 50 % de cada tick | `LifeStealEffect` (`bloodLeech`) |
+| **Todas** | Robo de vida | El daño del golpe en 12 ticks de 0,25 s; cura el 50 % de cada tick, +5 % por acierto (sin tope) | `LifeStealEffect` (`bloodLeech`) |
 | **Amarre** | Radio del halo | 0,6 lados + el radio de golpe del rival | `AURA_RADIUS_FRACTION` |
 | | Daño devuelto | 50 % | `BindAuraSkill.reflectFraction` |
 | | Daño al tocar | 1 golpe | `AURA_DAMAGE_FACTOR` |

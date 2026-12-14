@@ -138,6 +138,19 @@ object DuelBalance {
     const val LIGHT_BREAK_RADIUS_FRACTION = 0.3
 
     /**
+     * Luz: un proyectil de luz no rompe lo que le sale con su extra de luz, lo **absorbe**: suma
+     * esta parte del daño de lo absorbido (antes de resistencia) al daño de su golpe, si llega a
+     * acertar. Se suma con cada cosa que absorba.
+     */
+    const val LIGHT_ABSORB_DAMAGE_FRACTION = 0.5
+
+    /**
+     * Luz: un proyectil que ha absorbido algo se hace así de grande (× su tamaño): golpea con un
+     * impacto (hitbox) un 50 % mayor y absorbe desde más lejos. No crece más con nuevas absorciones.
+     */
+    const val LIGHT_ABSORB_SIZE_FACTOR = 1.5
+
+    /**
      * Luz: cada acierto de luz (o choque de un pájaro de luz con el rival) le **sube la confianza**.
      * La primera vez, [LIGHT_CONFIDENCE_FIRST_GAIN] puntos; cada subida siguiente,
      * [LIGHT_CONFIDENCE_GAIN_STEP] más que la anterior (+5, +10, +15…). Lo que pase de la confianza
@@ -181,7 +194,7 @@ object DuelBalance {
     const val AIR_PROJECTILE_MAX = 2.0
 
     /** Velocidad de ataque que gana un pájaro por cada golpe de electricidad que da. */
-    const val ELECTRIC_ATTACK_PER_HIT = 0.05
+    const val ELECTRIC_ATTACK_PER_HIT = 0.08
 
     /** Tope de la velocidad de ataque ganada con la electricidad (+80 %). */
     const val ELECTRIC_ATTACK_MAX = 0.8
@@ -218,8 +231,15 @@ object DuelBalance {
      */
     const val WATER_MAX_SLOW = 0.5
 
-    /** Parte del daño de cada tick de sangre que se cura quien la lanzó. */
+    /**
+     * Parte del daño de cada tick de sangre que se cura quien la lanzó, con su primer acierto de
+     * sangre. Crece [BLOOD_HEAL_PER_HIT] con cada acierto siguiente (0,5, 0,55, 0,6…), sin tope:
+     * puede pasar de 1 (curarse más de lo que quita).
+     */
     const val BLOOD_HEAL_FRACTION = 0.5
+
+    /** Lo que sube la curación de la sangre (fracción de cada tick) con cada acierto de sangre tras el primero. */
+    const val BLOOD_HEAL_PER_HIT = 0.05
 
     /**
      * Distancia (unidades de arena) desde la que cae un meteorito hasta su punto, en diagonal
@@ -227,8 +247,15 @@ object DuelBalance {
      */
     const val METEOR_FALL_DISTANCE = 420.0
 
-    /** El empujón del aire (px de mapa de defensa) se multiplica por esto en la arena. */
-    const val KNOCKBACK_SCALE = 3.0
+    /**
+     * Retroceso del aire: al disparar un proyectil de aire, el pájaro que lo lanza sale despedido
+     * en sentido contrario al disparo esta distancia (unidades de arena). En el duelo el aire ya
+     * no empuja al rival.
+     */
+    const val AIR_RECOIL_DISTANCE = 100.0
+
+    /** Segundos que tarda en recorrer el retroceso del aire (a velocidad constante). */
+    const val AIR_RECOIL_SECONDS = 0.25
 
     /** Segundos que dura el parpadeo al recibir un golpe. */
     const val HURT_FLASH = 0.25
@@ -304,7 +331,7 @@ object DuelBalance {
      * manual, halo que se esté recargando y virotes del Toque helado que falten). No es
      * permanente: solo retrasa lo que ya estaba recargándose.
      */
-    const val DARK_SILENCE_SECONDS = 0.75
+    const val DARK_SILENCE_SECONDS = 0.5
 
     /** Radio de los halos (columna 4: Drenar, Aura sagrada y los demás), en fracción del lado del pájaro. */
     const val AURA_RADIUS_FRACTION = 0.6

@@ -64,6 +64,9 @@ import com.petbattle.resources.skill_icon_darkness_clone
 import com.petbattle.resources.skill_light_flash
 import com.petbattle.resources.skill_icon_light_flash
 import com.petbattle.resources.skill_light_spear
+import com.petbattle.resources.skill_light_spear_absorb
+import com.petbattle.resources.skill_light_flash_absorb
+import com.petbattle.resources.skill_light_glare_absorb
 import com.petbattle.resources.skill_icon_light_spear
 import com.petbattle.resources.skill_light_sacred_aura
 import com.petbattle.resources.skill_icon_light_sacred_aura
@@ -205,6 +208,19 @@ val PetSkillEntity.particleSheet: DrawableResource?
         "light_sacred_aura" -> Res.drawable.skill_light_sacred_aura
         "light_judgment" -> Res.drawable.skill_light_judgment
         "light_prism" -> Res.drawable.skill_light_prism
+        else -> null
+    }
+
+/**
+ * Hoja auxiliar de luz cargada (una fila de 6 frames en bucle): se dibuja detrás de un proyectil
+ * de luz que ha absorbido un ataque enemigo (DuelShot.isCharged). Null si la habilidad no dispara
+ * proyectiles de luz.
+ */
+val PetSkillEntity.absorbSheet: DrawableResource?
+    get() = when (id) {
+        "light_glare" -> Res.drawable.skill_light_glare_absorb
+        "light_flash" -> Res.drawable.skill_light_flash_absorb
+        "light_spear" -> Res.drawable.skill_light_spear_absorb
         else -> null
     }
 

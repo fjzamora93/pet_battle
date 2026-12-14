@@ -208,8 +208,9 @@ private fun CombatInfo() {
     InfoLine(
         GameIcon.Light, "Luz en el duelo",
         "cada acierto de luz sube la confianza (+5, luego +10, +15…). Lo que pase de 100 es su extra: " +
-            "probabilidad de romper el ataque enemigo con el que choca y daño crítico del siguiente golpe de luz " +
-            "(105 → ×1,05). Romper o dar el crítico lo gasta (vuelve a 100), pero el golpe crítico la vuelve a subir. Sin tope.",
+            "probabilidad de absorber el ataque enemigo con el que choca su proyectil (que suma la mitad de su daño " +
+            "y crece un 50 %) y daño crítico del siguiente golpe de luz (105 → ×1,05). Absorber o dar el crítico lo " +
+            "gasta (vuelve a 100), pero el golpe crítico la vuelve a subir. Sin tope.",
     )
 }
 

@@ -69,6 +69,7 @@ import com.petbattle.resources.skill_water
 import com.petbattle.shared_features.biomes.presentation.background
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
+import com.petbattle.shared_features.pet_skills.presentation.absorbSheet
 import com.petbattle.shared_features.pet_skills.presentation.particleSheet
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
@@ -371,6 +372,10 @@ private fun rememberDuelSprites(game: DuelGame, background: DrawableResource, te
     val sheets = fighters.flatMap { it.skills }.distinct()
         .mapNotNull { skill -> skill.particleSheet?.let { skill.id to imageResource(it) } }
         .toMap()
+    // Las de luz cargada (absorción) de las habilidades de luz con proyectil.
+    val absorbs = fighters.flatMap { it.skills }.distinct()
+        .mapNotNull { skill -> skill.absorbSheet?.let { skill.id to imageResource(it) } }
+        .toMap()
     return DuelSprites(
         background = imageResource(background),
         // Tu equipo, con la hoja de su especie; en los entrenamientos, los rivales con la de referencia.
@@ -379,6 +384,7 @@ private fun rememberDuelSprites(game: DuelGame, background: DrawableResource, te
             .associateWith { imageResource(if (referenceModel) BirdSheet.sheet else it.sheet) },
         sheets = sheets,
         elements = elements,
+        absorbs = absorbs,
     )
 }
 

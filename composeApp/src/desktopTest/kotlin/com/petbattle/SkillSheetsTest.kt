@@ -10,7 +10,8 @@ import kotlin.test.assertTrue
 
 /**
  * Las hojas de partícula (`skill_<elemento>.png` y `skill_<id>.png`, no los iconos) tienen
- * [SkillSheet.COLUMNS] frames cuadrados por fila, todos con dibujo (si no, la partícula
+ * [SkillSheet.COLUMNS] frames cuadrados por fila (las de luz cargada, `skill_<id>_absorb.png`,
+ * una sola fila), todos con dibujo (si no, la partícula
  * parpadearía al pasar por un frame vacío). Las montan tools/skill_sprites/generate_skills.py y
  * forge_sheet.py.
  */
@@ -30,8 +31,10 @@ class SkillSheetsTest {
 
     @Test
     fun thereIsASheetPerElementAndSkill() {
-        // 8 de elemento y 35 propias de habilidad (Ventisca, Vendaval, Ciclón y Tormenta eléctrica usan la de su elemento).
-        assertEquals(8 + 35, sheets.size, sheets.keys.sorted().toString())
+        // 8 de elemento, 35 propias de habilidad (Ventisca, Vendaval, Ciclón y Tormenta eléctrica usan la de su
+        // elemento) y 3 de luz cargada (Resplandor, Destello y Lanza de luz).
+        assertEquals(8 + 35 + 3, sheets.size, sheets.keys.sorted().toString())
+        assertEquals(3, sheets.keys.count { it.endsWith("_absorb") })
     }
 
     @Test
@@ -39,7 +42,12 @@ class SkillSheetsTest {
         for ((name, sheet) in sheets) {
             val s = sheet.width / SkillSheet.COLUMNS
             assertEquals(SkillSheet.COLUMNS * s, sheet.width, name)
-            assertEquals((if (name in elements) 3 else 2) * s, sheet.height, name)
+            val rows = when {
+                name in elements -> 3
+                name.endsWith("_absorb") -> 1
+                else -> 2
+            }
+            assertEquals(rows * s, sheet.height, name)
         }
     }
 

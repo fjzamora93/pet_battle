@@ -56,11 +56,11 @@ object PetSkillsCatalog {
         effect = SlowEffect(speedFactor = 0.7, seconds = 3.0),
     )
 
-    /** Aire: empuja al objetivo un poco hacia atrás por su camino. */
+    /** Aire: en el duelo, al disparar sale despedido hacia atrás quien dispara; en defensa, empuja al objetivo por su camino. */
     val airGust = PetSkillEntity(
         id = "air_gust",
         name = "Ráfaga",
-        description = "Empuja al enemigo un poco hacia atrás. Cada golpe sube tu velocidad de vuelo y la de tus disparos de aire durante el resto del combate.",
+        description = "Al disparar, sales despedido hacia atrás (en defensa, empuja al enemigo). Cada golpe sube tu velocidad de vuelo y la de tus disparos de aire durante el resto del combate.",
         unlockLevel = 0,
         element = PetElement.air,
         range = SkillRange.basic,
@@ -78,33 +78,33 @@ object PetSkillsCatalog {
         effect = ParalyzeEffect(seconds = 0.2),
     )
 
-    /** Sangre: el daño de un golpe en ticks, como el fuego, y quien golpea se cura la mitad de cada tick. */
+    /** Sangre: el daño de un golpe en ticks, como el fuego, y quien golpea se cura una parte de cada tick (50 %, +5 % por acierto). */
     val bloodLeech = PetSkillEntity(
         id = "blood_leech",
         name = "Sangría",
-        description = "Le roba vida al enemigo: el daño de un golpe en 12 ticks de 0,25 s (3 s), y te curas la mitad de cada tick. Cada acierto de sangre añade un tick a los siguientes. Se acumula: un robo nuevo suma lo que le quedaba al anterior.",
+        description = "Le roba vida al enemigo: el daño de un golpe en 12 ticks de 0,25 s (3 s), y te curas el 50 % de cada tick (+5 % con cada acierto siguiente, sin tope). Cada acierto de sangre añade un tick a los siguientes. Se acumula: un robo nuevo suma lo que le quedaba al anterior.",
         unlockLevel = 0,
         element = PetElement.blood,
         range = SkillRange.basic,
         effect = LifeStealEffect,
     )
 
-    /** Oscuridad: le baja un poco la confianza (la probabilidad de acertar) durante el resto del combate y lo silencia 0,75 s. */
+    /** Oscuridad: le baja un poco la confianza (la probabilidad de acertar) durante el resto del combate y lo silencia 0,5 s. */
     val darkShade = PetSkillEntity(
         id = "darkness_shade",
         name = "Sombra",
-        description = "Golpe que le quita al enemigo 5 puntos de confianza durante el resto del combate (se acumula, hasta −80%) y retrasa 0,75 s la recarga de todas sus habilidades.",
+        description = "Golpe que le quita al enemigo 5 puntos de confianza durante el resto del combate (se acumula, hasta −80%) y retrasa 0,5 s la recarga de todas sus habilidades.",
         unlockLevel = 0,
         element = PetElement.darkness,
         range = SkillRange.basic,
         effect = ConfidenceLossEffect(points = 5.0),
     )
 
-    /** Luz: el daño; en el duelo cada acierto sube la confianza y lo que pasa de 100 es crítico y probabilidad de romper (ver DuelGame). */
+    /** Luz: el daño; en el duelo cada acierto sube la confianza y lo que pasa de 100 es crítico y probabilidad de absorber (ver DuelGame). */
     val lightGlare = PetSkillEntity(
         id = "light_glare",
         name = "Resplandor",
-        description = "Golpe de luz. Cada acierto sube tu confianza; por encima de 100, el siguiente golpe es crítico y puede romper ataques enemigos.",
+        description = "Golpe de luz. Cada acierto sube tu confianza; por encima de 100, el siguiente golpe es crítico y puede absorber ataques enemigos: el proyectil suma la mitad de su daño y crece un 50 %.",
         unlockLevel = 0,
         element = PetElement.light,
         range = SkillRange.basic,
@@ -167,7 +167,7 @@ object PetSkillsCatalog {
     )
     val airCone = combat(
         "air_cone", "Soplido",
-        "Se para y sopla un cono de viento delante de sí: empuja al enemigo que esté dentro.",
+        "Sopla un cono de viento delante de sí sin dejar de volar: golpea al enemigo que esté dentro.",
         PetElement.air, SkillRange.cone,
     )
     val electricCone = combat(
@@ -248,7 +248,7 @@ object PetSkillsCatalog {
     )
     val zephyr = combat(
         "air_zephyr", "Céfiro",
-        "Un viento a tu alrededor: al tocarlo, el enemigo recibe daño y un empujón, y tú ganas velocidad de vuelo.",
+        "Un viento a tu alrededor: al tocarlo, el enemigo recibe daño y tú ganas velocidad de vuelo.",
         PetElement.air, SkillRange.defensive,
     )
     val blizzard = combat(
@@ -263,7 +263,7 @@ object PetSkillsCatalog {
     )
     val cyclone = combat(
         "air_cyclone", "Ciclón",
-        "Golpe en área donde se toca que empuja hacia fuera a los enemigos del círculo.",
+        "Golpe en área donde se toca (en defensa, empuja hacia fuera a los enemigos del círculo).",
         PetElement.air, SkillRange.area,
     )
     val electricStorm = combat(
@@ -351,37 +351,37 @@ object PetSkillsCatalog {
     )
 
     // --- Oscuridad: van bajando la confianza del enemigo (acumulable y durante el resto del combate) -------
-    // y cada golpe lo silencia: retrasa 0,75 s la recarga de todas sus habilidades.
+    // y cada golpe lo silencia: retrasa 0,5 s la recarga de todas sus habilidades.
     // Sombra, Orbe oscuro, Pesadilla y Tinieblas llevan el efecto básico de la oscuridad; Drenar
     // y Espectro tienen además su propia lógica en el duelo.
 
     val darkOrb = combat(
         "darkness_orb", "Orbe oscuro",
-        "Lanza un orbe oscuro de corto alcance que le quita al enemigo un poco de confianza durante el resto del combate y retrasa 0,75 s sus habilidades.",
+        "Lanza un orbe oscuro de corto alcance que le quita al enemigo un poco de confianza durante el resto del combate y retrasa 0,5 s sus habilidades.",
         PetElement.darkness, SkillRange.short,
     )
     val nightmare = combat(
         "darkness_nightmare", "Pesadilla",
-        "Lanza un murciélago de largo alcance que le quita al enemigo un poco de confianza durante el resto del combate y retrasa 0,75 s sus habilidades.",
+        "Lanza un murciélago de largo alcance que le quita al enemigo un poco de confianza durante el resto del combate y retrasa 0,5 s sus habilidades.",
         PetElement.darkness, SkillRange.long,
     )
     val drain = combat(
         "darkness_drain", "Drenar",
-        "Un halo de oscuridad rodea al pájaro: al tocarlo, el enemigo recibe un golpe, le roba 5 de confianza y retrasa 0,75 s sus habilidades.",
+        "Un halo de oscuridad rodea al pájaro: al tocarlo, el enemigo recibe un golpe, le roba 5 de confianza y retrasa 0,5 s sus habilidades.",
         PetElement.darkness, SkillRange.defensive, DrainAuraSkill(),
     )
     val shadows = combat(
         "darkness_shadows", "Tinieblas",
-        "Golpe en área donde se toca: los enemigos del círculo reciben un golpe, pierden confianza y retrasan 0,75 s sus habilidades.",
+        "Golpe en área donde se toca: los enemigos del círculo reciben un golpe, pierden confianza y retrasan 0,5 s sus habilidades.",
         PetElement.darkness, SkillRange.area,
     )
     val darkClone = combat(
         "darkness_clone", "Espectro",
-        "Crea una copia negra del pájaro que rebota por los bordes hasta que toca al enemigo: le hace un golpe, le roba 5 de confianza y retrasa 0,75 s sus habilidades. Sin límite de copias.",
+        "Crea una copia negra del pájaro que rebota por los bordes hasta que toca al enemigo: le hace un golpe, le roba 5 de confianza y retrasa 0,5 s sus habilidades. Sin límite de copias.",
         PetElement.darkness, SkillRange.special, DarkCloneSkill(),
     )
 
-    // --- Luz: sus aciertos suben la confianza; el extra sobre 100 rompe y es crítico (ver DuelGame) ---
+    // --- Luz: sus aciertos suben la confianza; el extra sobre 100 absorbe y es crítico (ver DuelGame) ---
 
     val flash = combat(
         "light_flash", "Destello",

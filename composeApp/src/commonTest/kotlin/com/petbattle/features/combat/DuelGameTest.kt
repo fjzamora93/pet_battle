@@ -510,12 +510,17 @@ class DuelGameTest {
         game.shootRival(PetSkillsCatalog.bloodFang)
         assertEquals(DuelBalance.DOT_BASE_TICKS + 1, rival.bleed!!.ticksLeft)
         assertEquals(hit + hit * 13 / 12, rival.bleed!!.remaining, 1e-9)
-        // Un tick cada 0,25 s: en 13 ticks, todo hecho; quien golpea se cura la mitad.
+        // Un tick cada 0,25 s: en 13 ticks, todo hecho. Con dos aciertos, quien golpea se cura el
+        // 55 % de cada tick (50 % con el primero, +5 % con cada acierto siguiente).
+        assertEquals(0.55, me.bloodHeal, 1e-9)
         val total = rival.bleed!!.remaining
         repeat(16) { game.update(DuelBalance.DOT_TICK_SECONDS) }
         assertTrue(!rival.isBleeding)
         assertEquals(100.0 - total, rival.health, 1e-6)
-        assertEquals(50.0 + total * DuelBalance.BLOOD_HEAL_FRACTION, me.health, 1e-6, "se cura la mitad de cada tick")
+        assertEquals(50.0 + total * 0.55, me.health, 1e-6, "se cura el 55 % de cada tick")
+        // Sin tope: con 12 aciertos ya se cura más de lo que quita.
+        me.bloodHits = 12
+        assertEquals(1.05, me.bloodHeal, 1e-9)
     }
 
     @Test
@@ -689,6 +694,9 @@ class DuelGameTest {
         assertEquals(2, more.count { it in game.shots })
         assertEquals(100.0, game.player.confidence, 1e-9)
         assertTrue(light in game.shots)
+        // No lo rompe: lo absorbe (la mitad de su daño) y se carga.
+        assertTrue(light.isCharged)
+        assertEquals(game.hitDamage(game.opponent) * DuelBalance.LIGHT_ABSORB_DAMAGE_FRACTION, light.absorbed, 1e-9)
         // Lo que no es de luz no rompe nada...
         val a = DuelShot(DuelSide.Player, PetSkillsCatalog.stone, x + 300, y, 0.0, 0.0)
         val b = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, x + 300, y, 0.0, 0.0)
@@ -701,6 +709,30 @@ class DuelGameTest {
         game.shots += listOf(c, d)
         game.update(1e-4)
         assertTrue(c in game.shots && d !in game.shots)
+    }
+
+    @Test
+    fun aChargedLightShotHitsWithTheAbsorbedDamageAndABiggerHitbox() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.lightGlare), harmless(), Random(1))
+        val (me, rival) = game.player to game.opponent
+        for (f in game.flyers) { f.paralyzedLeft = 100.0; f.bumpCooldown = 1e9 }
+        me.x = 100.0; me.y = 100.0
+        rival.x = game.width / 2; rival.y = game.height / 2
+        // Un proyectil cargado (ha absorbido 4 de daño) que pasa a 1,3 radios del rival: uno
+        // normal no le daría; el cargado (+50 % de tamaño) sí, con el daño absorbido sumado.
+        val radius = game.hitRadiusOf(rival)
+        val y = rival.y - radius * 1.3
+        val normal = DuelShot(DuelSide.Player, PetSkillsCatalog.lightGlare, rival.x - 30, y, 1000.0, 0.0)
+        game.shots += normal
+        game.update(0.06)
+        assertEquals(100.0, rival.health, 1e-9, "uno normal pasa de largo")
+        game.shots.clear()
+        me.confidence = 100.0
+        val charged = DuelShot(DuelSide.Player, PetSkillsCatalog.lightGlare, rival.x - 30, y, 1000.0, 0.0).apply { absorbed = 4.0; isCharged = true }
+        assertEquals(DuelBalance.LIGHT_ABSORB_SIZE_FACTOR, charged.hitSizeFactor, 1e-9)
+        game.shots += charged
+        game.update(0.06)
+        assertEquals(100.0 - game.hitDamage(me) - 4.0, rival.health, 1e-6, "el golpe más lo absorbido")
     }
 
     @Test
@@ -1127,6 +1159,43 @@ class DuelGameTest {
         // Con la mitad de velocidad de ataque (cansado), el doble.
         val tired = DuelGame(fighter().let { it.copy(stats = it.stats.copy(attacksPerSecond = 0.7)) }, harmless(), Random(1))
         assertEquals(2.0 * 1.4 / 0.7, tired.player.cooldownOf(PetSkillsCatalog.fireBurn)!!, 1e-9)
+    }
+
+    @Test
+    fun airShotsPushTheShooterBackAndNotTheRival() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.airGust), harmless(), Random(1))
+        val (me, rival) = game.player to game.opponent
+        for (f in game.flyers) { f.paralyzedLeft = 100.0; f.vx = 0.0; f.vy = 0.0; f.bumpCooldown = 1e9 }
+        me.confidence = 100.0 // sin desvío: dispara recto
+        me.x = 600.0; me.y = 450.0
+        rival.x = 900.0; rival.y = 450.0
+        me.cooldown = 0.0
+        me.paralyzedLeft = 0.0
+        game.update(1e-4)
+        me.paralyzedLeft = 100.0 // ya no se mueve solo ni vuelve a disparar
+        assertTrue(me.recoilLeft > 0.0, "al disparar sale despedido")
+        // En AIR_RECOIL_SECONDS recorre AIR_RECOIL_DISTANCE hacia atrás (a la izquierda: dispara a la derecha).
+        game.update(DuelBalance.AIR_RECOIL_SECONDS)
+        assertEquals(600.0 - DuelBalance.AIR_RECOIL_DISTANCE, me.x, 1.0)
+        assertEquals(450.0, me.y, 1.0)
+        // El golpe no empuja al rival.
+        game.run(1.0)
+        assertTrue(rival.health < 100.0)
+        assertEquals(900.0 to 450.0, rival.x to rival.y)
+    }
+
+    @Test
+    fun anAirConeDoesNotStopItsOwner() {
+        val air = PetSkillsCatalog.combatSkills.first { it.element == PetElement.air && it.range == SkillRange.cone }
+        val game = DuelGame(fighter(skill = air), harmless(), Random(4))
+        game.opponent.paralyzedLeft = 1000.0
+        game.player.x = 400.0; game.player.y = 450.0
+        game.opponent.x = 400.0 + game.birdSize * 2; game.opponent.y = 450.0
+        game.player.cooldown = 0.0
+        game.update(1e-4)
+        assertEquals(1, game.cones.size)
+        assertTrue(!game.player.isCasting, "sigue volando")
+        assertEquals(0.0, game.player.recoilLeft, "y no sale despedido")
     }
 
     @Test

@@ -1747,6 +1747,76 @@ def vampirism_hit(L, t, rnd):
 # =============================================================================================
 
 # id -> filas de la hoja (función, en_bucle). Las de elemento llevan además la capa de estado.
+# =============================================================================================
+# LUZ CARGADA (absorción): partícula auxiliar que se dibuja detrás de un proyectil de luz que ha
+# absorbido un ataque enemigo (DuelShot.isCharged). Se dibuja un 50 % más grande, como su hitbox.
+# Una sola fila de 6 frames en bucle. Paleta de luz con un toque de prisma (lo absorbido).
+# =============================================================================================
+
+PRISM = [(255, 140, 140), (255, 215, 110), (140, 235, 150), (130, 195, 255), (200, 150, 255)]
+
+
+def _absorbed_shards(L, t, r0, r1, n=5, flat=1.0):
+    """Esquirlas de colores (lo absorbido) que giran en espiral hacia el centro."""
+    for k in range(n):
+        u = (t + k / n) % 1
+        a = TAU * k / n + TAU * t * 0.5 + u * 2.2
+        r = r1 - (r1 - r0) * ease_out(u)
+        x, y = r * math.cos(a), r * math.sin(a) * flat
+        L.over.poly(star(x, y, 0.07 * (1 - u) + 0.03, 0.02, 4, a), PRISM[k % len(PRISM)], 1 - u * 0.6)
+
+
+def glare_absorb(L, t, rnd):
+    """Resplandor cargado: corona de rayos que gira y laten, con esquirlas absorbidas."""
+    pulse = 0.5 + 0.5 * math.sin(TAU * t)
+    L.under.glow(0.05, 0, 0.6, LIGHT[1], 0.5 + 0.2 * pulse)
+    for k in range(12):
+        a = TAU * k / 12 - TAU * t / 12
+        r0 = 0.5
+        r1 = 0.78 + (0.12 if k % 2 == 0 else 0.0) + 0.05 * pulse
+        L.body.line([(0.05 + r0 * math.cos(a), r0 * math.sin(a)), (0.05 + r1 * math.cos(a), r1 * math.sin(a))], LIGHT[1], 0.05)
+    ring = ellipse_pts(0.05, 0, 0.5, 0.5, n=36)
+    L.body.line(ring + [ring[0]], LIGHT[0], 0.06)
+    L.over.line(ring + [ring[0]], LIGHT[3], 0.02, 0.9)
+    _absorbed_shards(L, t, 0.15, 0.85)
+
+
+def flash_absorb(L, t, rnd):
+    """Destello cargado: estrella de ocho puntas que gira detrás, con anillo y esquirlas."""
+    pulse = 0.5 + 0.5 * math.sin(TAU * t)
+    L.under.glow(0, 0, 0.6, LIGHT[2], 0.45 + 0.2 * pulse)
+    L.body.poly(star(0, 0, 0.92 + 0.04 * pulse, 0.3, 8, TAU * t / 8), LIGHT[1], 0.85)
+    L.over.poly(star(0, 0, 0.7, 0.26, 8, TAU * t / 8 + math.pi / 8), LIGHT[2], 0.7)
+    ring = ellipse_pts(0, 0, 0.62, 0.62, n=36)
+    L.over.line(ring + [ring[0]], LIGHT[3], 0.025, 0.8)
+    _absorbed_shards(L, t, 0.12, 0.9)
+
+
+def spear_absorb(L, t, rnd):
+    """Lanza cargada: vaina de luz alargada a lo largo de la lanza, con energía que corre hacia
+    atrás y esquirlas absorbidas."""
+    pulse = 0.5 + 0.5 * math.sin(TAU * t)
+    L.under.line([(-0.8, 0), (0.8, 0)], LIGHT[1], 0.4 + 0.06 * pulse, 0.5, blur=0.08)
+    sheath = ellipse_pts(0.0, 0, 0.98, 0.3 + 0.03 * pulse, n=40)
+    L.body.line(sheath + [sheath[0]], LIGHT[0], 0.06)
+    L.over.line(sheath + [sheath[0]], LIGHT[3], 0.02, 0.9)
+    for k in range(4):
+        u = (t + k / 4) % 1
+        x = 0.8 - 1.7 * u
+        y = (0.18 if k % 2 else -0.18) * (1 - abs(x) / 1.1)
+        L.over.line([(x, y), (x - 0.25, y)], LIGHT[2], 0.04, 1 - u)
+    _absorbed_shards(L, t, 0.1, 0.75, n=4, flat=0.35)
+
+
+# Hojas auxiliares de luz cargada (`skill_<id>_absorb.png`): una por cada habilidad de luz que
+# dispara proyectiles (Resplandor, Destello y Lanza de luz).
+ABSORB_SHEETS = {
+    "light_glare": [(glare_absorb, True)],
+    "light_flash": [(flash_absorb, True)],
+    "light_spear": [(spear_absorb, True)],
+}
+
+
 ELEMENT_SHEETS = {
     "fire": [(fire_proj, True), (fire_hit, False), (fire_status, True)],
     "water": [(water_proj, True), (water_hit, False), (water_status, True)],

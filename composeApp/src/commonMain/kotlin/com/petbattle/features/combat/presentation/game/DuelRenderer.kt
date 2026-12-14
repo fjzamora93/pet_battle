@@ -58,6 +58,8 @@ class DuelSprites(
     val opponents: Map<PetSpecies, ImageBitmap>,
     val sheets: Map<String, ImageBitmap>,
     val elements: Map<PetElement, ImageBitmap>,
+    /** Hojas auxiliares de luz cargada, por id de habilidad (ver DuelShot.isCharged). */
+    val absorbs: Map<String, ImageBitmap> = emptyMap(),
 ) {
     /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales). */
     fun birdOf(f: DuelFlyer): ImageBitmap =
@@ -105,12 +107,22 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
 
     for (s in game.shots) {
         val image = sprites.sheetOf(s.skill) ?: continue
-        // Los virotes de Vampirismo lanzados se ven más grandes.
-        val big = if (s.skill.special is VampirismSkill) DuelBalance.VAMPIRISM_BOLT_SIZE_FACTOR.toFloat() else s.sizeFactor.toFloat()
+        // Los virotes de Vampirismo lanzados se ven más grandes; los de luz cargados, un 50 % más
+        // (como su hitbox: DuelShot.hitSizeFactor).
+        val big = if (s.skill.special is VampirismSkill) DuelBalance.VAMPIRISM_BOLT_SIZE_FACTOR.toFloat() else s.hitSizeFactor.toFloat()
         val size = ParticleSheet.SIZE * big * scale
         val center = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
         val col = floor(s.age / 0.07).toInt() % ParticleSheet.COLUMNS
         rotate((s.angle * 180 / PI).toFloat(), pivot = center) {
+            // Luz cargada: su partícula auxiliar (corona con lo absorbido) detrás del proyectil.
+            val charged = if (s.isCharged) sprites.absorbs[s.skill.id] else null
+            if (charged != null) {
+                val aura = size * 1.25f
+                drawSpriteFrame(
+                    charged, ParticleSheet.frameOf(charged), col, 0,
+                    center - Offset(aura / 2, aura / 2), aura, filterQuality = FilterQuality.Medium,
+                )
+            }
             drawSpriteFrame(
                 image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
                 center - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,

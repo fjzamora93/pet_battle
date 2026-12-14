@@ -41,6 +41,7 @@ Gráficas (PDF, en esta carpeta):
 ```sh
 python3 tools/simulations/duelos_por_nivel.py . docs/simulaciones/duelos-por-nivel.pdf   # de matchups.csv
 python3 tools/simulations/duelos_nivel_0.py . docs/simulaciones/duelos-nivel-<n>.pdf <n>  # de level<n>.csv
+python3 tools/simulations/duelos_sin_oscuridad.py . docs/simulaciones/duelos-sin-oscuridad.pdf  # niveles 0-3 sin oscuridad
 ```
 
 | PDF | Qué muestra |
@@ -48,6 +49,7 @@ python3 tools/simulations/duelos_nivel_0.py . docs/simulaciones/duelos-nivel-<n>
 | `combate-mas-intenso.pdf` | Informe inicial: cómo acortar los combates (propuesta del frenesí) |
 | `duelos-por-nivel.pdf` | Mapas de calor de `matchups.csv`, una página por nivel |
 | `duelos-nivel-<n>.pdf` | Mapa de calor del nivel *n* (100 duelos por pareja) y % de victorias por elemento |
+| `duelos-sin-oscuridad.pdf` | Los niveles 0–3 sin los duelos de la oscuridad (no se vuelve a simular): resumen de medias con y sin ella, y un mapa 7 × 7 por nivel. Sirve para ver el equilibrio de los demás sin que la oscuridad hunda sus medias. Con un 3.er argumento se puede quitar otro elemento |
 
 Los elementos van siempre en el orden de `PetElement`: fuego, aire, electricidad, agua, tierra,
 luz, oscuridad y sangre.
@@ -172,10 +174,107 @@ el frenesí acorta los duelos antes de que rinda. Además, la oscuridad la anula
 el silencio retrasa cada recarga y se come la velocidad de ataque ganada) y el agua frena también
 el ataque.
 
+### 9. Electricidad +8 % y la luz absorbe en vez de romper
+
+**Problema:** la electricidad estaba floja en los niveles 0 y 3 (40–43 %): su bola de nieve de
+velocidad de ataque no rendía antes de que el frenesí cerrara el duelo. La luz también iba por
+debajo (37–54 %). **Cambio:**
+
+- Electricidad: **+8 %** de velocidad de ataque por golpe (`ELECTRIC_ATTACK_PER_HIT`; tope +80 %, a
+  los 10 golpes).
+- Luz: un proyectil de luz que «rompería» un ataque enemigo (con su extra de luz) ahora lo
+  **absorbe**: suma el **50 %** de su daño al golpe que dará si acierta (se acumula) y se hace un
+  **50 % más grande** (impacto y alcance para absorber), con una partícula auxiliar de luz cargada
+  (`LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`).
+
+| Nivel | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| 0 antes | 54 | 41 | 40 | 50 | 49 | 43 | 76 | 48 |
+| **0 después** | 50 | 37 | **50** | 48 | 45 | **54** | 73 | 44 |
+| 1 antes | 45 | 40 | 57 | 51 | 47 | 37 | 81 | 44 |
+| **1 después** | 42 | 36 | **64** | 49 | 45 | **47** | 79 | 39 |
+| 2 antes | 73 | 26 | 49 | 26 | 59 | 54 | 49 | 65 |
+| **2 después** | 70 | 23 | **66** | 24 | 57 | 51 | 45 | 64 |
+| 3 antes | 45 | 39 | 43 | 61 | 50 | 41 | 78 | 44 |
+| **3 después** | 40 | 36 | **51** | 57 | 45 | **55** | 76 | 41 |
+
+Duelos que llegan a 120 s: 2 en el nivel 0, 0 en el 1 y el 3, 7 en el 2.
+
+La electricidad sube a la media en los niveles 0 y 3, pero se pasa en el 1 (64 %) y el 2 (66 %).
+La luz sube 7–14 puntos en los niveles 0, 1 y 3 (47–55 %).
+
+### 10. Sangre: curación creciente
+
+**Cambio:** quien golpea con sangre se cura el 50 % de cada tick con su primer acierto, y **+5 %
+con cada acierto siguiente** (55 %, 60 %…), sin tope (`BLOOD_HEAL_PER_HIT`, `DuelFlyer.bloodHeal`).
+
+| Nivel | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| 0 antes | 50 | 37 | 50 | 48 | 45 | 54 | 73 | 44 |
+| **0 después** | 48 | 36 | 49 | 47 | 44 | 53 | 73 | **51** |
+| 1 antes | 42 | 36 | 64 | 49 | 45 | 47 | 79 | 39 |
+| **1 después** | 39 | 35 | 64 | 48 | 44 | 45 | 79 | **47** |
+| 2 antes | 70 | 23 | 66 | 24 | 57 | 51 | 45 | 64 |
+| **2 después** | 68 | 23 | 64 | 23 | 53 | 49 | 45 | **74** |
+| 3 antes | 40 | 36 | 51 | 57 | 45 | 55 | 76 | 41 |
+| **3 después** | 38 | 34 | 50 | 55 | 44 | 54 | 75 | **49** |
+
+Duelos que llegan a 120 s: 2 en el nivel 0, 0 en el 1 y el 3, 7 en el 2.
+
+La sangre sube 7–10 puntos y queda en la media en los niveles 0, 1 y 3 (47–51 %), pero en el nivel 2
+(conos) pasa a dominar (74 %).
+
+### 11. Aire con retroceso y silencio de la oscuridad a 0,5 s
+
+**Problema:** el aire iba flojo en todos los niveles (23–36 %): su empujón alejaba al rival y le
+costaba volver a acertarle. La oscuridad seguía dominando los niveles 0, 1 y 3 (73–79 %).
+**Cambio:**
+
+- Aire: ya no empuja al rival en el duelo. Al **disparar** un proyectil de aire, el que dispara
+  sale despedido **180 unidades** hacia atrás en 0,25 s (`AIR_RECOIL_DISTANCE`,
+  `AIR_RECOIL_SECONDS`). El cono de aire no lo para ni lo despide.
+- Oscuridad: silencio de **0,5 s** (`DARK_SILENCE_SECONDS`).
+
+| Nivel | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| 0 antes | 48 | 36 | 49 | 47 | 44 | 53 | 73 | 51 |
+| **0 después** | 49 | **49** | 46 | 46 | 43 | 53 | **64** | 50 |
+| 1 antes | 39 | 35 | 64 | 48 | 44 | 45 | 79 | 47 |
+| **1 después** | 35 | **68** | 60 | 42 | 40 | 43 | **70** | 42 |
+| 2 antes | 68 | 23 | 64 | 23 | 53 | 49 | 45 | 74 |
+| **2 después** | 70 | **14** | 64 | 27 | 56 | 54 | **38** | 76 |
+| 3 antes | 38 | 34 | 50 | 55 | 44 | 54 | 75 | 49 |
+| **3 después** | 36 | **49** | 50 | 55 | 40 | 54 | **67** | 49 |
+
+Duelos que llegan a 120 s: 1 en el nivel 0, 3 en el 1, 5 en el 2 y 1 en el 3.
+
+El aire queda en la media con la básica y el largo alcance (49 %), se pasa con el corto alcance
+(68 %) y se hunde con el cono (14 %). Hipótesis, sin comprobar: con el corto alcance, el retroceso
+lo saca del alcance corto del rival; con el cono, al no pararse, el cono se mueve con él y el rival
+se le escapa. La oscuridad baja
+9 puntos, pero sigue alta en los niveles 0, 1 y 3 (64–70 %).
+
+### 12. Retroceso del aire: de 180 a 100 unidades
+
+**Cambio:** `AIR_RECOIL_DISTANCE` = 100.
+
+| Nivel | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| 0 (180) | 49 | 49 | 46 | 46 | 43 | 53 | 64 | 50 |
+| **0 (100)** | 48 | **44** | 47 | 48 | 44 | 54 | 65 | 50 |
+| 1 (180) | 35 | 68 | 60 | 42 | 40 | 43 | 70 | 42 |
+| **1 (100)** | 37 | **54** | 63 | 44 | 41 | 46 | 72 | 43 |
+| 2 (sin cambios: el cono no tiene retroceso) | 70 | 14 | 64 | 27 | 56 | 54 | 38 | 76 |
+| 3 (180) | 36 | 49 | 50 | 55 | 40 | 54 | 67 | 49 |
+| **3 (100)** | 39 | **40** | 52 | 56 | 41 | 56 | 67 | 49 |
+
+Duelos que llegan a 120 s: 1 en el nivel 0, 3 en el 1, 5 en el 2 y 1 en el 3.
+
+Con menos retroceso, el aire baja: 44 % (básica), 54 % (corto alcance) y 40 % (largo alcance).
+
 ## Pendiente
 
-- **Oscuridad**: sigue dominando los niveles 0, 1 y 3 (76–81 %). Ideas: que el silencio no se sume
-  si el rival ya está silenciado, o bajar la confianza que quita por golpe.
-- **Agua**: equilibrada en los niveles 0 y 1; algo alta en el 3 (61 %) y floja en el 2 (26 %).
-- **Electricidad**: floja en los niveles 0 y 3 (40–43 %); muy castigada por la oscuridad.
-- **Nivel 2**: el fuego (73 %) y la sangre (65 %) por encima; el aire y el agua (26 %) por debajo.
+- **Oscuridad**: aún alta en los niveles 0, 1 y 3 (65–72 %) con el silencio de 0,5 s.
+- **Aire**: hundido con el cono (14 %); algo bajo con la básica y el largo alcance (40–44 %).
+- **Electricidad**: alta en los niveles 1 y 2 (63–64 %).
+- **Nivel 2**: la sangre (76 %) y el fuego (70 %) por encima; el aire (14 %) y el agua (27 %) por debajo.

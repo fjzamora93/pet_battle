@@ -59,7 +59,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
             } else if (element == PetElement.blood) {
                 append("le roba ")
                 v(hit * golpes)
-                append(" de vida en 12 ticks de 0,25 s (3 s) y te curas la mitad de cada tick; cada acierto de sangre añade un tick más (un robo nuevo suma lo que le quedaba al anterior)")
+                append(" de vida en 12 ticks de 0,25 s (3 s) y te curas el 50 % de cada tick (+5 % con cada acierto de sangre siguiente, sin tope); cada acierto de sangre añade un tick más (un robo nuevo suma lo que le quedaba al anterior)")
             } else {
                 v(hit * golpes)
                 append(" de daño")
@@ -70,10 +70,10 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
         fun elementEffect() {
             when (element) {
                 PetElement.water -> append(". Ralentiza su vuelo y su ataque un 30 %, que se le pasa poco a poco en ticks de 0,25 s durante 3 s (+0,25 s por cada acierto de agua anterior). Se acumula: un mojado nuevo suma su freno al que le quedaba (hasta −50 %) y sus ticks a los que faltaban")
-                PetElement.air -> append(". Lo empuja y te da +5 % de velocidad de vuelo y +5 % de velocidad de tus disparos de aire (hasta +200 % cada una)")
-                PetElement.electric -> append(". Lo paraliza 0,2 s y te da +5 % de velocidad de ataque (hasta +80 %)")
+                PetElement.air -> append(". No lo empuja: al disparar un proyectil de aire eres tú quien sale despedido hacia atrás (100 unidades). Te da +5 % de velocidad de vuelo y +5 % de velocidad de tus disparos de aire (hasta +200 % cada una)")
+                PetElement.electric -> append(". Lo paraliza 0,2 s y te da +8 % de velocidad de ataque (hasta +80 %)")
                 PetElement.earth -> append(". Te da +5 % de resistencia (hasta 80 %)")
-                PetElement.darkness -> append(". Le quita 5 de confianza (como mucho, −80 % de la suya) y retrasa 0,75 s la recarga de todas sus habilidades")
+                PetElement.darkness -> append(". Le quita 5 de confianza (como mucho, −80 % de la suya) y retrasa 0,5 s la recarga de todas sus habilidades")
                 PetElement.light -> append(
                     ". Cada acierto te sube la confianza: +5 la primera vez, y cada subida 5 más que la anterior (+10, +15…). " +
                         "Lo que pase de 100 es tu extra de luz: tu siguiente golpe de luz es crítico (con 105, × 1,05); vuelves a 100 y ese golpe te la vuelve a subir. No hay tope",
@@ -138,7 +138,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
             is DrainAuraSkill -> {
                 append("Halo a tu alrededor: al tocarlo, el rival recibe ")
                 v(hit * DuelBalance.AURA_DAMAGE_FACTOR)
-                append(" de daño, te roba ${special.confidenceSteal.fmt()} de confianza y retrasa 0,75 s la recarga de todas sus habilidades.")
+                append(" de daño, te roba ${special.confidenceSteal.fmt()} de confianza y retrasa 0,5 s la recarga de todas sus habilidades.")
             }
             SacredAuraSkill -> {
                 append("Halo a tu alrededor. Con cada ataque enemigo que le llega tira con tu extra de luz (lo que tu confianza pasa de 100: con 110, un 10 %): si sale, lo para, te cura el daño que te habría hecho, gasta el extra (vuelves a 100) y se apaga hasta su recarga; si no, el ataque sigue. Al tocar al rival no hace nada.")
@@ -151,7 +151,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
             is DarkCloneSkill -> {
                 append("Crea una copia negra que rebota hasta tocar al rival (sin límite de copias): le hace ")
                 v(hit * DuelBalance.CLONE_DAMAGE_FACTOR)
-                append(" de daño, le roba ${special.confidenceSteal.fmt()} de confianza y retrasa 0,75 s la recarga de todas sus habilidades.")
+                append(" de daño, le roba ${special.confidenceSteal.fmt()} de confianza y retrasa 0,5 s la recarga de todas sus habilidades.")
             }
             is PrismSkill -> {
                 append("Levanta un prisma durante ${special.seconds.fmt()} s que devuelve hasta ${special.reflections} proyectiles del rival (no los de las especiales).")
@@ -190,7 +190,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                     damage(1.0)
                     elementEffect()
                     append(".")
-                    if (element == PetElement.light) append(" Con cada ataque enemigo con el que choca tira con tu extra de luz (con 105 de confianza, un 5 %): si sale, lo rompe y vuelves a 100. Nunca se rompe a sí mismo.")
+                    if (element == PetElement.light) append(" Con cada ataque enemigo con el que choca tira con tu extra de luz (con 105 de confianza, un 5 %): si sale, lo absorbe y vuelves a 100: tu proyectil suma la mitad de su daño a su golpe y se hace un 50 % más grande (más fácil acertar y absorber). Nunca se rompe a sí mismo.")
                 }
             }
         }

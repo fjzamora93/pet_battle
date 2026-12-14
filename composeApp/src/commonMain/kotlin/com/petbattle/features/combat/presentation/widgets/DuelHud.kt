@@ -38,6 +38,7 @@ import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.features.combat.domain.DuelBalance
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.petbattle.design_system.components.BirdFrame
+import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
 import com.petbattle.shared_features.pet_species.presentation.sheet
 import com.petbattle.design_system.components.GameBar
@@ -129,7 +130,7 @@ fun FighterCard(
             // Velocidad de sus disparos de aire, en % de la normal (sube con cada golpe de aire).
             val projectile = 1 + flyer.projectileHaste
             StatLine(GameIcon.Air, "Vel. de proyectil", "${(projectile * 100).roundToInt()} %", changedColor(projectile, 1.0))
-            StatLine(GameIcon.Light, "Romper", "${(flyer.autoBreakChance * 100).roundToInt()} %", if (flyer.autoBreakChance > 0.0) GameUi.Gold else Color.White)
+            StatLine(GameIcon.Light, if (flyer.fighter.autoSkill?.element == PetElement.light) "Absorber" else "Romper", "${(flyer.autoBreakChance * 100).roundToInt()} %", if (flyer.autoBreakChance > 0.0) GameUi.Gold else Color.White)
             // Habilidades.
             SectionTitle("Habilidades")
             // Las de ahora (el jugador puede cambiar en pleno combate cuál es la manual).

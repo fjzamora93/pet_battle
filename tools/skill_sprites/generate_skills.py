@@ -5,6 +5,7 @@ Uso:
     python3 tools/skill_sprites/generate_skills.py          # todo
     python3 tools/skill_sprites/generate_skills.py blood    # solo lo de un elemento
     python3 tools/skill_sprites/generate_skills.py cone     # solo los iconos de los conos
+    python3 tools/skill_sprites/generate_skills.py absorb   # solo las hojas de luz cargada
 
 Genera:
 - el icono `skill_icon_<id>.png` de cada habilidad (192 px, con contorno oscuro como los iconos
@@ -12,6 +13,8 @@ Genera:
 - las hojas de partícula `skill_<id>.png` (fila 0 proyectil, fila 1 impacto) y las de elemento
   `skill_<elemento>.png` (más la fila 2, capa de estado), cuyas animaciones están en
   particles.py: 6 frames de 128 px por fila (192 las grandes, particles.frame_for);
+- las hojas auxiliares de luz cargada `skill_<id>_absorb.png` (una fila en bucle: se dibujan
+  detrás de un proyectil de luz que ha absorbido un ataque; ver particles.ABSORB_SHEETS);
 - `ui_skills.png`: el icono de dos espadas cruzadas del botón de habilidades.
 Todo se dibuja a mayor tamaño y se reduce, para que los bordes salgan suaves. Solo necesita Pillow.
 """
@@ -766,6 +769,13 @@ def main(only=None):
         if skill_id in FORGE_SHEETS or not wanted(skill_id):
             continue  # su hoja la monta forge_sheet.py con frames de Forge
         particles.sheet(rows, particles.frame_for(skill_id)).save(os.path.join(OUT, f"skill_{skill_id}.png"), optimize=True)
+    # Hojas auxiliares de luz cargada (absorción): `python3 generate_skills.py absorb` genera solo estas.
+    for skill_id, rows in particles.ABSORB_SHEETS.items():
+        if only == "absorb" or wanted(skill_id):
+            particles.sheet(rows, particles.frame_for(skill_id)).save(os.path.join(OUT, f"skill_{skill_id}_absorb.png"), optimize=True)
+    if only == "absorb":
+        print(f"Generado (absorb) en {os.path.relpath(OUT, ROOT)}")
+        return
     for element, rows in particles.ELEMENT_SHEETS.items():
         if wanted(element):
             particles.sheet(rows, particles.frame_for(element)).save(os.path.join(OUT, f"skill_{element}.png"), optimize=True)
