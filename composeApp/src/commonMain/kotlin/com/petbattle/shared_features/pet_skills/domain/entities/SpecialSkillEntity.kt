@@ -85,8 +85,8 @@ data class BindAuraSkill(
  * Vampirismo (sangre, especial): como el Toque helado, [bolts] virotes de sangre giran siempre
  * alrededor del pájaro y, al lanzarla, salen disparados hacia el punto tocado. El virote que
  * golpea hace daño y aplica el robo de vida; además, mientras el rival siga a menos de
- * [rangeFraction] lados del pájaro, el robo no se agota (sigue succionando): los segundos del
- * robo solo empiezan a contar cuando sale de ese círculo. Cada virote lanzado que acierta agranda
+ * [rangeFraction] lados del pájaro, el robo no se agota (sigue succionando): sus ticks solo
+ * empiezan a gastarse cuando sale de ese círculo. Cada virote lanzado que acierta agranda
  * el círculo durante el resto del combate (DuelBalance.VAMPIRISM_RANGE_PER_HIT).
  */
 data class VampirismSkill(

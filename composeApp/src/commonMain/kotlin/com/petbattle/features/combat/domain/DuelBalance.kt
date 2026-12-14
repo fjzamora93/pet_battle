@@ -59,6 +59,44 @@ object DuelBalance {
     const val HIT_DAMAGE = 5.0
 
     /**
+     * Tiempo de cada combate (de cada oleada, si hay varias): si al acabar siguen los dos en pie,
+     * gana el que más vida tenga (tu pájaro contra los rivales en pie, sumados; si empatan, tú).
+     */
+    const val FIGHT_TIME_LIMIT_SECONDS = 120.0
+
+    // --- Pico y garras: afilado y frenesí -----------------------------------------------------
+
+    /**
+     * Lo que se afilan el pico y las garras de cada pájaro por segundo de duelo **en el frenesí**
+     * (puntos de la necesidad; +5 % de daño por segundo). Empiezan en la de la mascota (el rival, a
+     * 100). Durante la gracia se afilan más rápido: [SHARPEN_PER_SECOND_IN_GRACE].
+     */
+    const val SHARPEN_PER_SECOND = 5.0
+
+    /**
+     * Gracia: durante los primeros segundos del duelo (de cada oleada) el pico y las garras no pasan
+     * de [SHARP_FULL]. Después siguen afilándose sin tope y entra el **frenesí**.
+     */
+    const val FRENZY_GRACE_SECONDS = 10.0
+
+    /**
+     * Lo que se afilan por segundo durante la gracia: lo justo para que uno que empiece a 0 llegue a
+     * 100 al acabarla (100 / 10 s = 10/s; nunca menos que [SHARPEN_PER_SECOND]). Así, al acabar la
+     * gracia todos están igual de afilados y el que venía afilado no tiene ventaja.
+     */
+    val SHARPEN_PER_SECOND_IN_GRACE: Double get() = maxOf(SHARPEN_PER_SECOND, SHARP_FULL / FRENZY_GRACE_SECONDS)
+
+    /** Pico y garras llenos (la necesidad al máximo). Lo que pase de aquí es frenesí. */
+    const val SHARP_FULL = 100.0
+
+    /**
+     * Frenesí: con el pico y las garras por encima de [SHARP_FULL], todo su daño se multiplica por
+     * afilado / [SHARP_FULL] (200 → ×2). Con [SHARPEN_PER_SECOND] = 5, +5 % de daño por segundo (×2 a los 30 s).
+     * Umbrales en los que la pantalla avisa (cambio de color y pulso).
+     */
+    val FRENZY_ALERT_MULTIPLIERS = listOf(2.0, 3.0, 5.0)
+
+    /**
      * Recarga de cada habilidad según su columna de la cuadrícula (índice = SkillRange.slot), en
      * segundos, con la velocidad de ataque al máximo. Se divide por la velocidad de ataque
      * actual / la máxima: más lenta, más recarga (ver DuelFlyer.cooldownOf). En la columna 4 es
@@ -95,19 +133,21 @@ object DuelBalance {
 
     /**
      * Distancia (en fracción del lado del pájaro, más el radio de lo que toca) a la que un
-     * proyectil de luz rompe lo del rival.
+     * proyectil que puede romper (de luz con confianza extra, o con mejoras de romper) rompe lo del rival.
      */
     const val LIGHT_BREAK_RADIUS_FRACTION = 0.3
 
     /**
-     * Probabilidad con la que un proyectil de luz (o el Aura sagrada) rompe un ataque enemigo con
-     * el que choca: empieza en esta, y cada vez que un ataque de luz acierta al rival o rompe algo,
-     * el pájaro gana [LIGHT_BREAK_CHANCE_PER_HIT] durante el resto del combate, hasta
-     * [LIGHT_BREAK_MAX_CHANCE]. Se tira una sola vez por cada par (proyectil de luz, ataque).
+     * Luz: cada acierto de luz (o choque de un pájaro de luz con el rival) le **sube la confianza**.
+     * La primera vez, [LIGHT_CONFIDENCE_FIRST_GAIN] puntos; cada subida siguiente,
+     * [LIGHT_CONFIDENCE_GAIN_STEP] más que la anterior (+5, +10, +15…). Lo que pase de la confianza
+     * máxima (100) es el **extra**: probabilidad de romper el ataque enemigo con el que choca un
+     * ataque de luz y **daño crítico** (× 1 + extra) del siguiente golpe de luz. Romper o dar el
+     * crítico lo gasta (la confianza vuelve a 100); el crítico, además, vuelve a subirla (sin tope),
+     * y romper no. Ver DuelGame.gainLightConfidence.
      */
-    const val LIGHT_BREAK_BASE_CHANCE = 0.10
-    const val LIGHT_BREAK_CHANCE_PER_HIT = 0.05
-    const val LIGHT_BREAK_MAX_CHANCE = 1.0
+    const val LIGHT_CONFIDENCE_FIRST_GAIN = 5.0
+    const val LIGHT_CONFIDENCE_GAIN_STEP = 5.0
 
     /**
      * Toque helado y Vampirismo: cada virote que falta vuelve a aparecer al cabo de estos segundos
@@ -128,8 +168,17 @@ object DuelBalance {
     /** Velocidad de vuelo que gana un pájaro por cada golpe de aire que da. */
     const val AIR_FLIGHT_PER_HIT = 0.05
 
-    /** Tope de la velocidad de vuelo ganada con el aire (+80 %). */
-    const val AIR_FLIGHT_MAX = 0.8
+    /** Tope de la velocidad de vuelo ganada con el aire (+200 %). */
+    const val AIR_FLIGHT_MAX = 2.0
+
+    /**
+     * Velocidad de proyectil que gana un pájaro por cada golpe de aire que da (lo mismo que el vuelo),
+     * hasta [AIR_PROJECTILE_MAX]. Solo la usan sus disparos de aire (Ráfaga, Ventisca y Vendaval).
+     */
+    const val AIR_PROJECTILE_PER_HIT = 0.05
+
+    /** Tope de la velocidad de proyectil ganada con el aire (+200 %). */
+    const val AIR_PROJECTILE_MAX = 2.0
 
     /** Velocidad de ataque que gana un pájaro por cada golpe de electricidad que da. */
     const val ELECTRIC_ATTACK_PER_HIT = 0.05
@@ -143,11 +192,34 @@ object DuelBalance {
     /** Tope de la resistencia: nunca se ahorra más de esta fracción del daño. */
     const val MAX_RESISTANCE = 0.8
 
+
+    /** Lo más baja que puede quedar la confianza por la oscuridad: esta parte de la máxima (como mucho, −80 %). */
+    const val MIN_CONFIDENCE_FRACTION = 0.2
+
+    // --- Efectos por ticks (fuego, agua y sangre) ----------------------------------------------
+
     /**
-     * Lo más lento que puede volar un pájaro por las ralentizaciones del agua (temporal más
-     * permanente): esta fracción de su velocidad. Sin ella, con 40 golpes de agua se pararía.
+     * Segundos entre dos ticks de cualquier efecto que dura en el tiempo: la quemadura del fuego,
+     * el mojado del agua y el robo de vida de la sangre. Todos usan el mismo sistema.
      */
-    const val MIN_FLIGHT_FACTOR = 0.1
+    const val DOT_TICK_SECONDS = 0.25
+
+    /**
+     * Ticks de un efecto al empezar el combate (12 × 0,25 s = 3 s). Cada acierto anterior del mismo
+     * elemento añade un tick más (0,25 s más), y **se acumulan**: un golpe nuevo suma lo que le
+     * quedaba al anterior. Fuego y sangre reparten el daño de un golpe entre estos ticks (cada tick,
+     * 1/12); el agua frena entero al empezar y lo pierde a partes iguales en cada tick.
+     */
+    const val DOT_BASE_TICKS = 12
+
+    /**
+     * Tope del freno del agua (fracción de la velocidad de vuelo y de ataque): los mojados se
+     * suman entre sí (el que queda más el nuevo), pero nunca frenan más que esto (−50 %).
+     */
+    const val WATER_MAX_SLOW = 0.5
+
+    /** Parte del daño de cada tick de sangre que se cura quien la lanzó. */
+    const val BLOOD_HEAL_FRACTION = 0.5
 
     /**
      * Distancia (unidades de arena) desde la que cae un meteorito hasta su punto, en diagonal
@@ -232,7 +304,7 @@ object DuelBalance {
      * manual, halo que se esté recargando y virotes del Toque helado que falten). No es
      * permanente: solo retrasa lo que ya estaba recargándose.
      */
-    const val DARK_SILENCE_SECONDS = 1.0
+    const val DARK_SILENCE_SECONDS = 0.75
 
     /** Radio de los halos (columna 4: Drenar, Aura sagrada y los demás), en fracción del lado del pájaro. */
     const val AURA_RADIUS_FRACTION = 0.6

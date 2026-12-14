@@ -94,15 +94,15 @@ class DefenseDomainTest {
         // Tierra: golpe simple.
         val earth = CombatRules.applyHit(EnemyEntity.spawn(3), 1.2, PetSkillsCatalog.earthRock.effect, "p")
         close(2.4, earth.enemy.hp)
-        // Fuego: nada instantáneo, 1.2x durante 3 s, acreditado a quien quema.
+        // Fuego: nada instantáneo, el daño del golpe (1x) durante 3 s, acreditado a quien quema.
         var fire = CombatRules.applyHit(EnemyEntity.spawn(10), 2.0, PetSkillsCatalog.fireBurn.effect, "kai").enemy
         close(12.0, fire.hp)
         fire = fire.tick(1.5)
-        close(12 - 1.2, fire.hp)
+        close(12 - 1.0, fire.hp)
         fire = fire.tick(1.5)
-        close(12 - 2.4, fire.hp)
+        close(12 - 2.0, fire.hp)
         assertFalse(fire.isBurning)
-        val burnt = CombatRules.applyHit(EnemyEntity.spawn(1), 1.0, PetSkillsCatalog.fireBurn.effect, "kai")
+        val burnt = CombatRules.applyHit(EnemyEntity.spawn(1), 2.0, PetSkillsCatalog.fireBurn.effect, "kai")
             .enemy.tick(3.0)
         assertTrue(burnt.isDefeated)
         assertEquals("kai", burnt.lastHitBy)

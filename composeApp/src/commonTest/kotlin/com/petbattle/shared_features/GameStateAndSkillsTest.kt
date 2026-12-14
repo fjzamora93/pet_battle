@@ -307,6 +307,8 @@ class GameStateAndSkillsTest {
                 assertTrue(used == 9 || (used < 9 && !roomLeft(boss)) || used == skill.range!!.slot, "${skill.id}: $used")
                 // Los intermedios de antes de él: la mitad de puntos y el mismo tope de nivel.
                 val stage = CampaignBoss.stage(level, listOf(pet), nameOf = { it.name }, random = Random(seed))
+                // Una por nivel, también los rivales.
+                assertTrue(boss.manualSkill == null || boss.manualSkill!!.range != boss.autoSkill.range, skill.id)
                 // Sus oleadas: 1 + el nivel de la habilidad del jefe, cada una de un tipo, sin conos ni especiales.
                 val waves = CampaignBoss.stageWaves(level, listOf(pet), playerHealth = 80.0, nameOf = { it.name }, random = Random(seed))
                 assertEquals(1 + skill.range!!.slot, waves.size)
@@ -410,14 +412,33 @@ class GameStateAndSkillsTest {
         assertEquals(row[3], fighter.manualSkill)
     }
 
-    @Test fun twoSkillsOfTheSameLevelCanBeEquipped() {
+    @Test fun onlyOneSkillOfEachLevelCanBeEquipped() {
         val r = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
         val id = r.active!!.id
         val fire = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.fire }
         val air = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.air }
+        fun p(state: GameStateEntity) = state.byId(id)!!.progression
+        // Una de nivel 1 en cada hueco: la segunda quita a la primera.
         var state = GameRules.equipSkill(r, id, fire[1].id, PetSkillsCatalog.AUTO_SLOT)
         state = GameRules.equipSkill(state, id, air[1].id, PetSkillsCatalog.MANUAL_SLOT)
-        assertEquals(listOf(fire[1], air[1]), PetSkillsCatalog.equippedFor(state.byId(id)!!.progression))
+        assertNull(p(state).autoSkillId, "quita la otra de nivel 1")
+        assertEquals(air[1].id, p(state).manualSkillId)
+        // Una de nivel 0 de otro elemento en el manual no cabe con el automático vacío (lanza la básica)...
+        assertEquals(state, GameRules.equipSkill(state, id, air[0].id, PetSkillsCatalog.MANUAL_SLOT))
+        // ...pero su propia básica sí: es la misma, así que es una sola habilidad.
+        val own = GameRules.equipSkill(state, id, fire[0].id, PetSkillsCatalog.MANUAL_SLOT)
+        assertEquals(fire[0].id, p(own).manualSkillId)
+        // Con otra de otro nivel en el automático, la de nivel 0 sí cabe en el manual.
+        state = GameRules.equipSkill(state, id, fire[3].id, PetSkillsCatalog.AUTO_SLOT)
+        state = GameRules.equipSkill(state, id, air[0].id, PetSkillsCatalog.MANUAL_SLOT)
+        assertEquals(listOf(fire[3], air[0]), PetSkillsCatalog.equippedFor(p(state)))
+        // Partidas con dos del mismo nivel: se queda la automática.
+        val broken = state.replace(state.byId(id)!!.let { it.copy(progression = it.progression.copy(autoSkillId = fire[2].id, manualSkillId = air[2].id)) })
+        val fixed = GameRules.migrate(broken).byId(id)!!.progression
+        assertEquals(fire[2].id, fixed.autoSkillId)
+        assertNull(fixed.manualSkillId)
+        // En el duelo, nunca dos del mismo nivel.
+        assertNull(DuelSetup.player(broken.byId(id)!!, broken).manualSkill)
     }
 
     @Test fun oldSavesPutTheirSkillsInTheSlotOfTheirColumn() {
@@ -649,7 +670,7 @@ class GameStateAndSkillsTest {
         assertEquals(PetSkillsCatalog.darkShade, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.littleOwl)))
         assertEquals(PetSkillsCatalog.electricBolt, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.swallow)))
         assertEquals(PetSkillsCatalog.lightGlare, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.whiteDove)))
-        assertEquals(BurnEffect(1.2, 3.0), PetSkillsCatalog.fireBurn.effect)
+        assertEquals(BurnEffect(1.0, 3.0), PetSkillsCatalog.fireBurn.effect)
 
         // Las de su elemento, según el nivel al que se desbloquean.
         val early = PetSkillEntity("early", "Pronto", "", 0)

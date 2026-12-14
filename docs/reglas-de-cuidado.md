@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-02.
+Última actualización: 2026-12-14.
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -119,8 +119,14 @@ descanso a 0 (y el clima lleno) ataca a la **mitad**; no hay corte.
 - En el **combate 1 contra 1 (duelo)**, la **vida** de la mascota es su **satisfacción global**
   (la media de todas sus necesidades): descuidada, empieza el duelo con menos vida, además de
   con menos daño, velocidad y confianza. El rival tiene siempre todas sus necesidades al máximo.
+- En el **duelo**, el **pico y las garras** se afilan solos: durante los
+  primeros **10 s** (la gracia), **+10 por segundo**, no pasan de 100, así que el que venía con el pico gastado recupera
+  el daño que le faltaba por eso (a 0, llega justo a 100 a los 10 s). Después siguen por encima de
+  100, a **+5 por segundo**, y entra el **frenesí**: su daño se multiplica por afilado / 100 (×2 a los 30 s). Detalle en
+  [reglas-de-combate.md](reglas-de-combate.md), sección 0.
 
-**Cómo afecta el combate a los cuidados:** el **duelo** no las toca. En defensa, **cada disparo** gasta **1 de descanso**, resta
+**Cómo afecta el combate a los cuidados:** el **duelo** no las toca (el afilado del pico y las
+garras solo dura el duelo: al salir, la necesidad está como entró). En defensa, **cada disparo** gasta **1 de descanso**, resta
 **0,5** de higiene y de plumaje, y afila **+0,5** el pico y las garras. Una mascota retirada a la
 **reserva** en plena partida **descansa**: recupera **5 de descanso por segundo** de partida,
 pero **solo hasta el descanso con el que entró al combate** (la primera vez que se colocó en esa

@@ -17,7 +17,6 @@ import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
-import com.petbattle.shared_features.pet_skills.domain.entities.LifeStealEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.DrainAuraSkill
@@ -83,7 +82,9 @@ class DuelGameTest {
 
     @Test
     fun theDuelEndsWithAWinnerAndTheLoserWithoutHealth() {
-        val game = DuelGame(fighter(), fighter(), Random(7))
+        // Sin tierra: dos de tierra se blindan (80 % de resistencia) y pueden llegar al límite de tiempo.
+        val skill = PetSkillsCatalog.electricBolt
+        val game = DuelGame(fighter(skill = skill), fighter(skill = skill), Random(7))
         game.run(600.0)
         val winner = assertNotNull(game.winner)
         val loser = if (winner == DuelSide.Player) game.opponent else game.player
@@ -103,6 +104,52 @@ class DuelGameTest {
         val game = DuelGame(fighter(), fighter(), Random(3))
         assertEquals(DuelBalance.HIT_DAMAGE, game.hitDamage(fighter(damage = 6.0)), 1e-9)
         assertEquals(DuelBalance.HIT_DAMAGE / 2, game.hitDamage(fighter(damage = 3.0)), 1e-9)
+    }
+
+    @Test
+    fun beakAndClawsSharpenUpToFullDuringTheGraceSoTheSharpOneHasNoAdvantage() {
+        // Pico y garras a 0: su daño es 2/3 del total (la media de hambre y plumaje llenos y pico a 0).
+        val blunt = fighter(health = 10_000.0, damage = 4.0).copy(beakAndClaws = 0.0)
+        val game = DuelGame(blunt, fighter(health = 10_000.0), Random(5))
+        assertEquals(DuelBalance.HIT_DAMAGE * 2 / 3, game.hitDamage(game.player), 1e-9)
+        val grace = DuelBalance.FRENZY_GRACE_SECONDS
+        game.run(grace / 2)
+        // A mitad de la gracia: 50 de pico; el rival, que ya venía afilado, no pasa de 100.
+        assertEquals(50.0, game.player.sharpness, 0.5)
+        assertEquals(DuelBalance.SHARP_FULL, game.opponent.sharpness, 1e-9)
+        assertEquals(1.0, game.opponent.frenzy, 1e-9)
+        game.run(grace / 2 - 1.0 / 60)
+        // Al acabar la gracia los dos están igual: pico lleno, daño total y sin frenesí.
+        assertEquals(DuelBalance.SHARP_FULL, game.player.sharpness, 0.5)
+        assertEquals(game.hitDamage(game.opponent), game.hitDamage(game.player), 0.05)
+    }
+
+    @Test
+    fun afterTheGraceBeakAndClawsGoPastFullAndTheFrenzyMultipliesTheDamage() {
+        val game = DuelGame(fighter(health = 10_000.0), fighter(health = 10_000.0), Random(6))
+        // Pasada la gracia, lo que tarda en afilarse otros 100: 200 de pico, ×2 de daño.
+        game.run(DuelBalance.FRENZY_GRACE_SECONDS + DuelBalance.SHARP_FULL / DuelBalance.SHARPEN_PER_SECOND)
+        assertEquals(200.0, game.player.sharpness, 0.5)
+        assertEquals(2.0, game.player.frenzy, 0.01)
+        assertEquals(DuelBalance.HIT_DAMAGE * 2, game.hitDamage(game.player), 0.05)
+        assertEquals(0.0, game.graceLeft, 1e-9)
+        assertEquals(game.player.frenzy, game.arenaFrenzy, 0.01)
+    }
+
+    @Test
+    fun theNextPetOfTheTeamKeepsTheFrenzyOfTheOneThatFell() {
+        // La que lucha tiene poca vida y el rival mucha: cae en pleno frenesí y sale la siguiente.
+        val game = DuelGame(
+            fighter(health = 1.0, confidence = 0.0), fighter(health = 10_000.0), Random(7),
+            reserves = listOf(fighter(health = 10_000.0).copy(name = "Reserva", beakAndClaws = 20.0)),
+        )
+        game.player.health = 10_000.0
+        game.run(DuelBalance.FRENZY_GRACE_SECONDS + 5.0)
+        val sharpness = game.player.sharpness
+        game.player.health = 0.0
+        game.run(1.0 / 60)
+        assertEquals("Reserva", game.player.fighter.name)
+        assertTrue(game.player.sharpness >= sharpness, "sale con el pico de la que ha caído (${game.player.sharpness})")
     }
 
     @Test
@@ -438,7 +485,7 @@ class DuelGameTest {
         game.opponent.paralyzedLeft = 100.0
         assertEquals(0.0, game.opponent.auraCooldown)
         game.shootRival(PetSkillsCatalog.darkOrb)
-        assertEquals(DuelBalance.DARK_SILENCE_SECONDS, game.opponent.auraCooldown, 1e-3, "apagado 1 s")
+        assertEquals(DuelBalance.DARK_SILENCE_SECONDS, game.opponent.auraCooldown, 1e-3, "apagado lo que dura el silencio")
         game.run(DuelBalance.DARK_SILENCE_SECONDS + 0.05)
         assertEquals(0.0, game.opponent.auraCooldown, "al cabo de 1 s vuelve a estar encendido")
     }
@@ -446,30 +493,29 @@ class DuelGameTest {
     // --- Sangre -----------------------------------------------------------------------------
 
     @Test
-    fun bloodStealsHalfTheHitOverFiveSecondsAndANewHitRestartsItWithoutStacking() {
-        val effect = PetSkillsCatalog.bloodLeech.effect as LifeStealEffect
+    fun bloodStealsLifeInTicksLikeFireHealingHalfOfEachTickAndAddsUpWhatWasLeft() {
         val game = DuelGame(fighter(skill = PetSkillsCatalog.bloodFang), harmless(), Random(1))
         val (me, rival) = game.player to game.opponent
         rival.paralyzedLeft = 1e9
         me.paralyzedLeft = 1e9 // no dispara solo
+        me.bumpCooldown = 1e9
         me.health = 50.0
         val hit = game.hitDamage(me.fighter)
         game.shootRival(PetSkillsCatalog.bloodFang)
-        assertEquals(100.0 - hit, rival.health, 1e-3, "el golpe hace su daño al momento")
+        assertEquals(100.0, rival.health, 1e-9, "sin daño al momento, como el fuego")
         assertTrue(rival.isBleeding)
-        game.run(2.0)
-        // A los 2 s, otro golpe: reinicia el robo (5 s más) al mismo ritmo, sin sumarse.
-        val rate = hit * effect.fraction / effect.seconds
-        assertEquals(rate, rival.lifeStealPerSecond, 1e-9)
+        assertEquals(DuelBalance.DOT_BASE_TICKS, rival.bleed!!.ticksLeft)
+        assertEquals(hit, rival.bleed!!.remaining, 1e-9)
+        // Otro golpe al momento: 13 ticks con lo que quedaba más otro golpe (se acumula).
         game.shootRival(PetSkillsCatalog.bloodFang)
-        assertEquals(rate, rival.lifeStealPerSecond, 1e-9, "no se acumula")
-        assertEquals(effect.seconds, rival.lifeStealLeft, 1e-3)
-        game.run(effect.seconds + 0.5)
+        assertEquals(DuelBalance.DOT_BASE_TICKS + 1, rival.bleed!!.ticksLeft)
+        assertEquals(hit + hit * 13 / 12, rival.bleed!!.remaining, 1e-9)
+        // Un tick cada 0,25 s: en 13 ticks, todo hecho; quien golpea se cura la mitad.
+        val total = rival.bleed!!.remaining
+        repeat(16) { game.update(DuelBalance.DOT_TICK_SECONDS) }
         assertTrue(!rival.isBleeding)
-        // En total: 2 golpes, 2 s del primer robo y el segundo entero.
-        val stolen = rate * (2.0 + effect.seconds)
-        assertEquals(100.0 - 2 * hit - stolen, rival.health, 0.05)
-        assertEquals(50.0 + stolen, me.health, 0.05, "la vida robada pasa a quien golpea")
+        assertEquals(100.0 - total, rival.health, 1e-6)
+        assertEquals(50.0 + total * DuelBalance.BLOOD_HEAL_FRACTION, me.health, 1e-6, "se cura la mitad de cada tick")
     }
 
     @Test
@@ -510,9 +556,10 @@ class DuelGameTest {
         game.run(10.0)
         assertTrue(rival.isBleeding, "dentro del círculo sigue succionando")
         assertTrue(game.inVampirismRange(rival))
-        // Fuera del círculo: ahora sí cuentan los 5 s.
+        // Fuera del círculo: ahora sí se gastan sus ticks (uno cada 0,25 s).
         rival.x = me.x + game.birdSize * 4
-        game.run(4.5)
+        val seconds = rival.bleed!!.ticksLeft * DuelBalance.DOT_TICK_SECONDS
+        game.run(seconds - 0.5)
         assertTrue(rival.isBleeding)
         game.run(1.0)
         assertTrue(!rival.isBleeding)
@@ -562,27 +609,53 @@ class DuelGameTest {
         val health = game.opponent.health
         game.shootRival(PetSkillsCatalog.flash)
         game.shootRival(PetSkillsCatalog.lightGlare)
-        assertEquals(health - 2 * DuelBalance.HIT_DAMAGE, game.opponent.health, 1e-6)
+        // El primero sube la confianza a 105; el segundo es crítico (× 1,05).
+        assertEquals(health - DuelBalance.HIT_DAMAGE * (1 + 1.05), game.opponent.health, 1e-6)
         assertEquals(1.0, game.opponent.attackSpeedRatio, 1e-9, "la luz no quita velocidad de ataque")
     }
 
     @Test
-    fun fireBurnsStack() {
+    fun fireBurnsInTicksAddUpWhatWasLeftAndGainATickPerHit() {
         val game = DuelGame(fighter(skill = PetSkillsCatalog.fireball), harmless(), Random(1))
-        game.shootRival(PetSkillsCatalog.fireball)
-        game.shootRival(PetSkillsCatalog.heatLaser)
-        assertEquals(2, game.opponent.burns.size)
-        // Las dos queman a la vez: en 3 s, 2 × 1,2 golpes.
-        val health = game.opponent.health
-        val before = game.opponent.burns.sumOf { it.dps * it.left }
-        // (el disparo ya ha quemado un instante: de ahí el margen)
-        assertEquals(2 * 1.2 * DuelBalance.HIT_DAMAGE, before, 1e-2)
-        // Los dos quietos (y sin atacar), para que no le lleguen más golpes.
         game.opponent.paralyzedLeft = 100.0
-        game.player.paralyzedLeft = 100.0
-        repeat(4) { game.update(1.0) }
-        assertEquals(health - before, game.opponent.health, 1e-6)
+        game.player.paralyzedLeft = 100.0 // sin más disparos
+        game.player.bumpCooldown = 1e9
+        // Primer acierto: 12 ticks (3 s) con el daño de un golpe en total.
+        game.shootRival(PetSkillsCatalog.fireball)
+        assertEquals(1, game.opponent.burns.size)
+        assertEquals(DuelBalance.DOT_BASE_TICKS, game.opponent.burns.first().ticksLeft)
+        assertEquals(DuelBalance.HIT_DAMAGE, game.opponent.burns.first().remaining, 1e-9)
+        // Cuatro aciertos más, seguidos: sigue habiendo una sola quemadura, con 12 + 4 ticks, que suma
+        // lo que les quedaba a las anteriores: 12/12 + 13/12 + 14/12 + 15/12 + 16/12 = 70/12 de un golpe.
+        repeat(4) { game.shootRival(PetSkillsCatalog.fireball) }
+        assertEquals(1, game.opponent.burns.size)
+        val last = game.opponent.burns.first()
+        assertEquals(DuelBalance.DOT_BASE_TICKS + 4, last.ticksLeft)
+        assertEquals(DuelBalance.HIT_DAMAGE * 70 / 12, last.remaining, 1e-9)
+        // Un tick cada 0,25 s: en 16 ticks (4 s), todo hecho.
+        val health = game.opponent.health
+        game.update(0.26)
+        assertEquals(health - DuelBalance.HIT_DAMAGE * 70 / 12 / 16, game.opponent.health, 1e-9)
+        repeat(20) { game.update(0.25) }
+        assertEquals(health - DuelBalance.HIT_DAMAGE * 70 / 12, game.opponent.health, 1e-6)
         assertTrue(game.opponent.burns.isEmpty())
+    }
+
+    @Test
+    fun theCapsOfEachElement() {
+        // Sin daño: que el rival aguante todos los golpes.
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.darkShade, damage = 0.0), harmless(), Random(1))
+        game.player.bumpCooldown = 1e9
+        // Oscuridad: la confianza no baja del 20 % de la máxima.
+        repeat(40) { game.shootRival(PetSkillsCatalog.darkShade) }
+        assertEquals(20.0, game.opponent.confidence, 1e-9)
+        // Agua: se acumulan el freno y los ticks, pero nunca frena más del 50 %.
+        repeat(60) { game.shootRival(PetSkillsCatalog.waterSlow) }
+        assertEquals(1 - DuelBalance.WATER_MAX_SLOW, game.opponent.flightFactor, 1e-9)
+        // Aire: hasta +200 % de vuelo. (La luz no tiene tope: gasta su extra en cada crítico.)
+        repeat(60) { game.shootRival(PetSkillsCatalog.airGust) }
+        assertEquals(2.0, game.player.flightHaste, 1e-9)
+        assertEquals(2.0, game.player.projectileHaste, 1e-9)
     }
 
     @Test
@@ -593,26 +666,28 @@ class DuelGameTest {
         game.player.x = 50.0; game.player.y = 50.0
         game.opponent.x = game.width - 50.0; game.opponent.y = game.height - 50.0
         for (f in game.flyers) f.paralyzedLeft = 100.0
-        // Sin habilidades de luz no hay probabilidad de luz; con alguna, empieza en el 10 %.
-        assertEquals(0.0, game.player.lightBreakChance)
-        assertEquals(DuelBalance.LIGHT_BREAK_BASE_CHANCE, DuelGame(fighter(skill = PetSkillsCatalog.lightGlare), harmless()).player.lightBreakChance)
+        // Sin confianza por encima de 100 no hay extra de luz (nadie empieza con él).
+        assertEquals(0.0, game.player.lightExtra)
+        assertEquals(0.0, DuelGame(fighter(skill = PetSkillsCatalog.lightGlare), harmless()).player.lightExtra)
 
-        // Con un 0 % no rompe nada, y ya no vuelve a tirar contra ese ataque.
-        game.player.lightBreakChance = 0.0
+        // Sin extra (confianza 100) no rompe nada, y ya no vuelve a tirar contra ese ataque.
+        game.player.confidence = 100.0
         val light = DuelShot(DuelSide.Player, PetSkillsCatalog.lightGlare, x, y, 0.0, 0.0)
         val first = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, x, y, 0.0, 0.0)
         game.shots += listOf(light, first)
         game.update(1e-4)
         assertTrue(first in game.shots)
-        game.player.lightBreakChance = 1.0
+        game.player.confidence = 200.0
         game.update(1e-4)
         assertTrue(first in game.shots, "una sola tirada por cada par")
 
-        // Con un 100 % rompe todo lo que toca y sigue: nunca se rompe a sí mismo.
+        // Con un extra del 100 % (confianza 200) rompe lo primero que toca y gasta el extra: la
+        // confianza vuelve a 100 y ya no rompe más. Sigue su camino: nunca se rompe a sí mismo.
         val more = List(3) { DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, x, y, 0.0, 0.0) }
         game.shots += more
         game.update(1e-4)
-        assertTrue(more.none { it in game.shots })
+        assertEquals(2, more.count { it in game.shots })
+        assertEquals(100.0, game.player.confidence, 1e-9)
         assertTrue(light in game.shots)
         // Lo que no es de luz no rompe nada...
         val a = DuelShot(DuelSide.Player, PetSkillsCatalog.stone, x + 300, y, 0.0, 0.0)
@@ -646,13 +721,34 @@ class DuelGameTest {
     }
 
     @Test
-    fun lightGainsBreakChanceWithEachHitOrBreakUpToTheCap() {
-        val game = DuelGame(fighter(skill = PetSkillsCatalog.flash, damage = 0.0), harmless(), Random(1))
-        game.shootRival(PetSkillsCatalog.flash)
-        game.shootRival(PetSkillsCatalog.lightSpear)
-        assertEquals(DuelBalance.LIGHT_BREAK_BASE_CHANCE + 2 * DuelBalance.LIGHT_BREAK_CHANCE_PER_HIT, game.player.lightBreakChance, 1e-9)
-        repeat(40) { game.shootRival(PetSkillsCatalog.flash) }
-        assertEquals(DuelBalance.LIGHT_BREAK_MAX_CHANCE, game.player.lightBreakChance, 1e-9)
+    fun lightHitsRaiseConfidenceByGrowingStepsAndTheExtraIsSpentAsACritical() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.flash), harmless(), Random(1))
+        val rival = game.opponent
+        rival.health = 10_000.0
+        fun hit(): Double {
+            val before = rival.health
+            game.shootRival(PetSkillsCatalog.flash)
+            return before - rival.health
+        }
+        val base = DuelBalance.HIT_DAMAGE
+        // 1.º acierto: daño normal y la confianza sube 5 (105: 5 % de extra).
+        assertEquals(base, hit(), 1e-9)
+        assertEquals(105.0, game.player.confidence, 1e-9)
+        assertEquals(0.05, game.player.lightExtra, 1e-9)
+        // 2.º: crítico × 1,05; gasta el extra (100) y vuelve a subir, ahora +10 → 110.
+        assertEquals(base * 1.05, hit(), 1e-9)
+        assertEquals(110.0, game.player.confidence, 1e-9)
+        // 3.º: crítico × 1,10 → 100 + 15 = 115; 4.º: × 1,15 → 120. Sin tope.
+        assertEquals(base * 1.10, hit(), 1e-9)
+        assertEquals(115.0, game.player.confidence, 1e-9)
+        assertEquals(base * 1.15, hit(), 1e-9)
+        assertEquals(120.0, game.player.confidence, 1e-9)
+        // La próxima subida será de +25.
+        assertEquals(DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN + 4 * DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP, game.player.lightGain, 1e-9)
+        // Lo que no es de luz no sube la confianza.
+        val other = DuelGame(fighter(skill = PetSkillsCatalog.earthRock), harmless(), Random(1))
+        other.shootRival(PetSkillsCatalog.earthRock)
+        assertEquals(100.0, other.player.confidence, 1e-9)
     }
 
     @Test
@@ -706,19 +802,68 @@ class DuelGameTest {
     }
 
     @Test
-    fun waterSlowsForTwoSecondsAndAlsoForGoodAndItStacks() {
+    fun waterSoaksInTicksGainingATickPerHitAndAddsUpWhatWasLeft() {
         val game = DuelGame(fighter(skill = PetSkillsCatalog.waterShot, damage = 0.0), harmless(), Random(1))
+        for (f in game.flyers) f.bumpCooldown = 1e9
         game.shootRival(PetSkillsCatalog.waterShot)
-        // Un golpe: −25 % 2 s y −2,5 % para siempre.
-        assertEquals(1 - 0.25 - 0.025, game.opponent.flightFactor, 1e-9)
-        repeat(9) { game.shootRival(PetSkillsCatalog.waterSlow) }
-        // Diez golpes: 25 % temporal + 25 % permanente.
-        assertEquals(0.5, game.opponent.flightFactor, 1e-9)
-        game.opponent.slowLeft = 0.0
-        assertEquals(0.75, game.opponent.flightFactor, 1e-9)
-        // Nunca se para del todo.
-        repeat(100) { game.shootRival(PetSkillsCatalog.waterSlow) }
-        assertEquals(DuelBalance.MIN_FLIGHT_FACTOR, game.opponent.flightFactor, 1e-9)
+        val o = game.opponent
+        // Un golpe: −30 % de vuelo y de ataque, 12 ticks (3 s).
+        assertEquals(0.7, o.flightFactor, 1e-9)
+        assertEquals(3.0, o.slowSeconds, 1e-9)
+        val ratio = o.attackSpeedRatio
+        // Se pasa a ticks de 0,25 s: tras un tick le queda 11/12.
+        o.slowLeft = 3.0 - 0.25
+        assertEquals(1 - 0.3 * 11 / 12, o.flightFactor, 1e-9)
+        assertTrue(o.attackSpeedRatio > ratio, "el ataque también se recupera")
+        o.slowLeft = 0.0
+        assertEquals(1.0, o.flightFactor, 1e-9, "sin parte permanente")
+        // Los frenos se suman: con el primero a medias (−15 %), otro golpe lo deja en −45 %.
+        game.player.waterHits = 0 // 12 ticks: a la mitad le quedan 6
+        game.shootRival(PetSkillsCatalog.waterSlow)
+        o.slowLeft = o.slowSeconds / 2
+        assertEquals(0.85, o.flightFactor, 1e-9)
+        game.shootRival(PetSkillsCatalog.waterSlow)
+        assertEquals(0.55, o.flightFactor, 1e-9)
+        // Con más, el freno se queda en el tope (−50 %). Cada acierto anterior suma un tick al
+        // siguiente, y sus ticks se suman a los que quedaban (13 + 14 + … + 20 = 132 ticks, 33 s).
+        o.slowLeft = 0.0
+        repeat(6) { game.shootRival(PetSkillsCatalog.waterSlow) }
+        assertEquals(1 - DuelBalance.WATER_MAX_SLOW, o.flightFactor, 1e-9)
+        o.slowLeft = 0.0
+        game.player.waterHits = 1 // como tras el primer golpe
+        repeat(8) { game.shootRival(PetSkillsCatalog.waterSlow) }
+        assertEquals((13..20).sum() * DuelBalance.DOT_TICK_SECONDS, o.slowSeconds, 1e-9)
+        assertEquals(9, game.player.waterHits)
+    }
+
+    @Test
+    fun airHitsSpeedUpOnlyTheAirShots() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.airGust, damage = 0.0), harmless(), Random(1))
+        game.player.bumpCooldown = 1e9
+        repeat(4) { game.shootRival(PetSkillsCatalog.airGust) }
+        // Cuatro golpes de aire: +20 % de vuelo y +20 % de proyectil.
+        assertEquals(0.2, game.player.projectileHaste, 1e-9)
+        assertEquals(game.player.flightHaste, game.player.projectileHaste, 1e-9)
+        game.shots.clear()
+        game.player.cooldown = 0.0
+        game.update(1e-4)
+        val air = game.shots.first { it.owner == DuelSide.Player }
+        assertEquals(DuelBalance.PROJECTILE_SPEED * 1.2, hypot(air.vx, air.vy), 1e-6)
+    }
+
+    @Test
+    fun whenTimeRunsOutTheOneWithMoreHealthWins() {
+        val game = DuelGame(harmless(), harmless(), Random(1))
+        game.opponent.health = 40.0
+        game.player.health = 60.0
+        game.update(DuelBalance.FIGHT_TIME_LIMIT_SECONDS - 1.0)
+        assertTrue(!game.finished, "aún queda tiempo")
+        game.update(1.0)
+        assertEquals(DuelSide.Player, game.winner)
+        val other = DuelGame(harmless(), harmless(), Random(1))
+        other.player.health = 30.0
+        other.run(DuelBalance.FIGHT_TIME_LIMIT_SECONDS + 1.0)
+        assertEquals(DuelSide.Opponent, other.winner)
     }
 
     @Test
@@ -727,7 +872,7 @@ class DuelGameTest {
         for (f in game.flyers) f.paralyzedLeft = 100.0
         game.player.x = 50.0; game.player.y = 50.0
         game.opponent.x = game.width / 2; game.opponent.y = game.height / 2
-        game.player.lightBreakChance = 1.0
+        game.player.confidence = 200.0
         // El halo no es un proyectil: no se rompe.
         game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.flash, game.opponent.x - game.birdSize * 0.55, game.opponent.y, 0.0, 0.0)
         game.update(1e-4)
@@ -736,6 +881,7 @@ class DuelGameTest {
         game.shots.clear()
         val meteor = DuelMeteor(DuelSide.Opponent, PetSkillsCatalog.meteorShower, 600.0, 600.0)
         game.meteors += meteor
+        game.player.confidence = 200.0
         val (mx, my) = game.meteorPosition(meteor)
         game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.flash, mx, my, 0.0, 0.0)
         game.update(1e-4)
@@ -803,20 +949,21 @@ class DuelGameTest {
 
         // Con un 0 %, el ataque pasa y le hace daño.
         val r = game.birdSize * DuelBalance.AURA_RADIUS_FRACTION * 0.8
-        me.lightBreakChance = 0.0
+        me.confidence = 100.0
         game.shots += DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, me.x + r, me.y, 0.0, 0.0)
         game.update(1e-4)
         assertEquals(0.0, me.auraCooldown)
         game.shots.clear()
 
         // Con un 100 %, lo para, le cura lo que le habría quitado y se apaga.
-        me.lightBreakChance = 1.0
+        me.confidence = 200.0
         val stopped = DuelShot(DuelSide.Opponent, PetSkillsCatalog.stone, me.x + r, me.y, 0.0, 0.0)
         game.shots += stopped
         game.update(1e-4)
         assertTrue(stopped !in game.shots, "lo para")
         assertEquals(50.0 + DuelBalance.HIT_DAMAGE, me.health, 1e-9)
         assertTrue(me.auraCooldown > 0.0, "y se apaga")
+        assertEquals(100.0, me.confidence, 1e-9, "y gasta el extra de luz")
     }
 
     @Test
@@ -1060,23 +1207,6 @@ class DuelGameTest {
     }
 
     @Test
-    fun twoSkillsOfTheSameLevelShareTheirCooldown() {
-        // Automática y manual de nivel 1: al lanzar la manual, la automática también se recarga.
-        val game = DuelGame(fighter(skill = PetSkillsCatalog.fireball, manual = PetSkillsCatalog.waterShot), harmless(), Random(1))
-        val f = game.player
-        f.manualCooldown = 0.0
-        f.cooldown = 0.1
-        assertTrue(game.tapManual(game.opponent.x, game.opponent.y))
-        assertTrue(f.cooldown >= f.autoInterval!! - 1e-9, "la automática del mismo nivel entra en recarga")
-        // De niveles distintos, no.
-        val other = DuelGame(fighter(skill = PetSkillsCatalog.fireball, manual = PetSkillsCatalog.purgatory), harmless(), Random(1))
-        other.player.manualCooldown = 0.0
-        other.player.cooldown = 0.1
-        assertTrue(other.tapManual(other.opponent.x, other.opponent.y))
-        assertEquals(0.1, other.player.cooldown, 1e-9)
-    }
-
-    @Test
     fun inCombatThePlayerChoosesWhichSkillIsTheManualOne() {
         val game = DuelGame(fighter(skill = PetSkillsCatalog.fireball, manual = PetSkillsCatalog.purgatory), harmless(), Random(1))
         val f = game.player
@@ -1096,6 +1226,24 @@ class DuelGameTest {
         alone.selectManual(PetSkillsCatalog.fireball)
         assertEquals(PetSkillsCatalog.fireball, alone.autoSkill)
         assertNull(alone.manualSkill)
+    }
+
+    @Test
+    fun theSameSkillInBothSlotsIsASingleManualSkillThatCanBeLaunched() {
+        // La básica en el hueco manual y el automático vacío (que también lanza la básica).
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.earthRock, manual = PetSkillsCatalog.earthRock), harmless(), Random(1))
+        val f = game.player
+        assertNull(f.autoSkill)
+        assertEquals(PetSkillsCatalog.earthRock, f.manualSkill)
+        // No se lanza sola, así que la manual se recarga y se puede lanzar.
+        game.run(2.0)
+        assertTrue(game.shots.none { it.owner == DuelSide.Player })
+        assertTrue(game.manualReady(f))
+        assertTrue(game.tapManual(game.opponent.x, game.opponent.y))
+        // Y desde la barra se puede pasar a automática.
+        f.selectManual(PetSkillsCatalog.earthRock)
+        assertEquals(PetSkillsCatalog.earthRock, f.autoSkill)
+        assertNull(f.manualSkill)
     }
 
     @Test

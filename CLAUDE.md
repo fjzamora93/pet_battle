@@ -33,5 +33,8 @@ para comandos de compilación y reglas del juego.
   elemento × alcance) y su diseño; si se añade, cambia o se implementa una, hay que actualizarlo.
 - `docs/exploracion.md` describe el modo exploración (vuelo por habitaciones) y cómo añadir
   habitaciones; si cambian sus reglas o se añade una habitación, hay que actualizarlo.
+- `docs/simulaciones/README.md` explica cómo se simulan los duelos (`SkillMatchupSimulation`,
+  `tools/simulations/`) y lleva el historial de ajustes de balance con sus resultados; al hacer un
+  ajuste a partir de una simulación, añádelo ahí con sus números.
 - `docs/reglas-pendientes.md` recoge lo planeado pero aún no implementado. Al implementar
   algo de ahí, pásalo al documento de reglas que corresponda y quítalo de pendientes.

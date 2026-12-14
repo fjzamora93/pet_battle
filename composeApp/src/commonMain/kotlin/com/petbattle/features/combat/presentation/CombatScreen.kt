@@ -49,6 +49,8 @@ import com.petbattle.features.combat.presentation.game.drawDuel
 import com.petbattle.features.combat.presentation.widgets.DuelResult
 import com.petbattle.features.combat.presentation.widgets.FighterCard
 import com.petbattle.features.combat.presentation.widgets.SkillBar
+import com.petbattle.features.combat.presentation.widgets.FrenzyBanner
+import com.petbattle.features.combat.presentation.widgets.FrenzyTint
 import com.petbattle.features.combat.presentation.widgets.RivalSkillsDialog
 import com.petbattle.features.combat.presentation.widgets.TeamPickerDialog
 import com.petbattle.features.combat.presentation.widgets.CampaignMap
@@ -80,6 +82,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.imageResource
+import kotlin.math.ceil
 import kotlin.math.min
 
 /** Segundos que se ve el cartel del ganador antes de salir solo del combate. */
@@ -290,10 +293,14 @@ private fun DuelContent(
                 game.resize((size.width / size.height).toDouble(), DuelGame.birdSizeFor(scale.toDouble(), BirdSheet.FRAME_SIZE))
                 drawDuel(game, sprites, text, scale = scale)
             }
+            // Tinte de la arena con el frenesí (pico y garras por encima de 100).
+            FrenzyTint(game, frame, Modifier.fillMaxSize())
 
             Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
                 WoodIconButton(GameIcon.Close, "Salir del combate", onExit, Modifier.align(Alignment.TopStart))
                 // Abajo, sus dos habilidades: se elige cuál es la manual (se puede cambiar en todo momento).
+                // Arriba, en el centro: la gracia que queda o el frenesí de ahora.
+                FrenzyBanner(game, frame, Modifier.align(Alignment.TopCenter))
                 if (winner == null) {
                     SkillBar(game, frame, onSelect = { game.player.selectManual(it) }, modifier = Modifier.align(Alignment.BottomCenter))
                 }
@@ -317,6 +324,14 @@ private fun DuelContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             frame // las fichas cambian en cada fotograma
+            // El tiempo que queda (al acabarse, gana el que más vida tenga); en rojo los últimos 10 s.
+            if (winner == null) {
+                val left = ceil(game.timeLeft).toInt()
+                Text(
+                    "Tiempo ${left / 60}:${(left % 60).toString().padStart(2, '0')}",
+                    style = GameUi.text(14.sp, if (left <= 10) Color(0xFFFF7B6B) else Color.White),
+                )
+            }
             // Con oleadas (escenarios intermedios), en cuál vas y cuántos rivales quedan en pie.
             if (game.waveCount > 1 || game.opponents.size > 1) {
                 Text(
@@ -324,8 +339,8 @@ private fun DuelContent(
                     style = GameUi.text(12.sp, GameUi.Gold),
                 )
             }
-            FighterCard(game.opponent, game.hitDamage(game.opponent.fighter), isPlayer = false, referenceModel = referenceModel, frame = frame)
-            FighterCard(game.player, game.hitDamage(game.player.fighter), isPlayer = true, frame = frame)
+            FighterCard(game.opponent, game.hitDamage(game.opponent), isPlayer = false, referenceModel = referenceModel, frame = frame)
+            FighterCard(game.player, game.hitDamage(game.player), isPlayer = true, frame = frame)
             val waiting = game.reservesLeft
             if (waiting.isNotEmpty()) {
                 Text("Esperan: " + waiting.joinToString(", ") { it.name }, style = GameUi.text(11.sp, Color(0xFFE8DCC8)))

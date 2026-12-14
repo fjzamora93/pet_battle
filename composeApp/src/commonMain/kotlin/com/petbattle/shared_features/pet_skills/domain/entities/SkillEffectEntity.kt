@@ -13,11 +13,11 @@ data object DirectDamageEffect : SkillEffectEntity
 data class BurnEffect(val damageMultiplier: Double, val seconds: Double) : SkillEffectEntity
 
 /**
- * Ralentización (agua): se mueve a [speedFactor] de su velocidad durante [seconds] y, en el
- * duelo, pierde además [permanentFraction] de su velocidad de vuelo durante el resto del combate (se acumula).
- * En defensa solo cuenta la parte temporal.
+ * Ralentización (agua): se mueve a [speedFactor] de su velocidad durante [seconds]. En el duelo frena
+ * también el ataque, se va pasando a ticks y dura un tick más por cada acierto de agua anterior
+ * (ver DuelGame.soak); en defensa es fija.
  */
-data class SlowEffect(val speedFactor: Double, val seconds: Double, val permanentFraction: Double = 0.0) : SkillEffectEntity
+data class SlowEffect(val speedFactor: Double, val seconds: Double) : SkillEffectEntity
 
 /** Empujón (aire): lo empuja [distance] px de mapa hacia atrás por su camino. */
 data class KnockbackEffect(val distance: Double) : SkillEffectEntity
@@ -35,8 +35,8 @@ data class ParalyzeEffect(val seconds: Double) : SkillEffectEntity
 data class ConfidenceLossEffect(val points: Double) : SkillEffectEntity
 
 /**
- * Sangre (robo de vida): el daño y, además, le va quitando [fraction] × el daño del golpe a lo
- * largo de [seconds] segundos, que pasan a quien golpea. No se acumula: cada golpe nuevo reinicia
- * la transferencia con el daño de ese último golpe. En defensa es un golpe normal.
+ * Sangre (robo de vida): en el duelo, sin daño instantáneo; el daño del golpe se reparte en ticks
+ * como una quemadura (DuelBalance.DOT_TICK_SECONDS, DuelBalance.DOT_BASE_TICKS) y quien golpea se
+ * cura DuelBalance.BLOOD_HEAL_FRACTION de cada tick. Se acumula. En defensa es un golpe normal.
  */
-data class LifeStealEffect(val fraction: Double, val seconds: Double) : SkillEffectEntity
+data object LifeStealEffect : SkillEffectEntity

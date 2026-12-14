@@ -18,7 +18,7 @@ data class CampaignNode(val index: Int, val level: Int, val isBoss: Boolean, val
  * el anterior, y los ya superados se pueden repetir. Ver docs/reglas-de-combate.md, "Campaña".
  *
  * El orden no es lineal por elemento: empiezan los cuatro clásicos (fuego, aire, agua, tierra),
- * luego entra la electricidad, después la oscuridad y la luz, y la sangre al final de la primera
+ * luego entra la electricidad, después la luz y la oscuridad, y la sangre al final de la primera
  * vuelta; a partir de ahí se intercalan en tramos. Dentro de un elemento, siempre de la columna
  * más baja a la más alta (para aprender una, antes se han superado las de menos nivel).
  */
@@ -38,18 +38,18 @@ object CampaignCatalog {
             f to 0, a to 0, w to 0, e to 0,
             // Nivel 1 de los clásicos y entra la electricidad.
             f to 1, a to 1, w to 1, e to 1, el to 0,
-            // Nivel 2 y entra la oscuridad.
-            f to 2, a to 2, w to 2, e to 2, el to 1, d to 0,
-            // Nivel 3 y entra la luz.
-            f to 3, a to 3, w to 3, e to 3, el to 2, d to 1, l to 0,
+            // Nivel 2 y entra la luz.
+            f to 2, a to 2, w to 2, e to 2, el to 1, l to 0,
+            // Nivel 3 y entra la oscuridad.
+            f to 3, a to 3, w to 3, e to 3, el to 2, l to 1, d to 0,
             // Todas +1 y entra la sangre.
-            f to 4, a to 4, w to 4, e to 4, el to 3, d to 2, l to 1, b to 0,
+            f to 4, a to 4, w to 4, e to 4, el to 3, l to 2, d to 1, b to 0,
             // Tramos intercalados hasta completar la cuadrícula.
-            b to 1, b to 2, d to 3, l to 2, f to 5, a to 5,
-            w to 5, e to 5, el to 4, b to 3, d to 4, l to 3,
-            el to 5, b to 4, l to 4, f to 6, a to 6,
-            w to 6, e to 6, d to 5, b to 5, l to 5, el to 6,
-            d to 6, b to 6, l to 6,
+            b to 1, b to 2, l to 3, d to 2, f to 5, a to 5,
+            w to 5, e to 5, el to 4, b to 3, l to 4, d to 3,
+            el to 5, b to 4, d to 4, f to 6, a to 6,
+            w to 6, e to 6, l to 5, b to 5, d to 5, el to 6,
+            l to 6, b to 6, d to 6,
         )
     }
 

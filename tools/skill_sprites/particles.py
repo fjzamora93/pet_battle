@@ -462,15 +462,13 @@ def water_hit(L, t, rnd):
 
 
 def water_status(L, t, rnd):
-    """Capa de ralentizado: gotas que caen sobre un charco que se ondula."""
-    L.body.ellipse(0, 0.52, 0.6, 0.1, WATER[1])
-    L.over.ellipse(-0.1, 0.5, 0.35, 0.04, WATER[2])
-    ring = (t * 2) % 1
-    L.over.line(ellipse_pts(0.15, 0.52, 0.12 + 0.3 * ring, 0.03 + 0.06 * ring, n=24) + [(0.27 + 0.3 * ring, 0.52)], WATER[3], 0.03, 1 - ring)
-    for k, x in enumerate([-0.42, -0.1, 0.25, 0.5]):
-        u = (t + k * 0.27) % 1
-        y = -0.2 + 0.65 * u * u
-        L.body.poly(rot_pts(flame_pts(x, y, 0.06, 0.12, 0), 0, x, y), WATER[2], 1 - max(0, u - 0.85) / 0.15)
+    """Capa de ralentizado (mojado): solo gotas que le caen por encima y se desvanecen al bajar."""
+    for k, x in enumerate([-0.42, -0.12, 0.18, 0.46, -0.27, 0.32]):
+        u = (t + k * 0.17) % 1
+        y = -0.35 + 0.85 * u * u
+        alpha = min(1.0, u / 0.15) * (1 - max(0, u - 0.7) / 0.3)
+        L.over.poly(rot_pts(flame_pts(x, y, 0.08 + 0.015 * (k % 2), 0.18, 0), 0, x, y), WATER[1], alpha)
+        L.over.ellipse(x - 0.02, y - 0.05, 0.025, 0.035, WATER[3], alpha)
 
 
 def water_shot_proj(L, t, rnd):

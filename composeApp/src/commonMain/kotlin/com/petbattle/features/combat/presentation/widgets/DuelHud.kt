@@ -47,7 +47,10 @@ import com.petbattle.features.combat.presentation.game.DuelFlyer
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.presentation.icon
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.ceil
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Ancho de la barra lateral del duelo (fuera de la arena): estrecha, para que la arena mande. */
@@ -60,7 +63,7 @@ val DuelSidebarWidth = 180.dp
  * - sus **stats de combate** de ahora, con su icono: ataque (daño por golpe, [hitDamage]),
  *   velocidad (ataques por segundo, con lo ganado con la electricidad), confianza, resistencia
  *   (tierra), velocidad de vuelo ganada (aire) y probabilidad de romper ataques de su automática
- *   (la de luz, si es de luz, más sus mejoras de romper; 0 si no tiene);
+ *   (su extra de luz —lo que la confianza pasa de 100—, si es de luz, más sus mejoras de romper; 0 si no tiene);
  * - sus dos **habilidades** (automática y al tocar).
  */
 @Composable
@@ -104,12 +107,28 @@ fun FighterCard(
             )
             // Stats de combate.
             SectionTitle("Stats")
-            StatLine(GameIcon.Damage, "Ataque", hitDamage.format(1))
-            StatLine(GameIcon.Speed, "Velocidad de ataque", "${(fighter.stats.attacksPerSecond * (1 + flyer.attackHaste)).format(2)}/s")
-            StatLine(GameIcon.Confidence, "Confianza", "${flyer.confidence.roundToInt()}")
+            StatLine(GameIcon.Damage, "Ataque", hitDamage.format(1), if (flyer.frenzy > 1.0) frenzyColor(flyer.frenzy) else Color.White)
+            // Pico y garras: se afilan en el duelo; por encima de 100, frenesí.
+            val sharp = flyer.sharpness
+            StatLine(
+                GameIcon.Beak, "Pico y garras", "${sharp.toInt()} %",
+                when {
+                    sharp > DuelBalance.SHARP_FULL -> frenzyColor(flyer.frenzy)
+                    sharp < DuelBalance.SHARP_FULL -> Color(0xFFFF7B6B)
+                    else -> Color.White
+                },
+            )
+            // Todo con el valor de ahora: dorado si está por encima de lo normal y rojo si por debajo (p. ej. mojado).
+            val attacks = flyer.currentAttacksPerSecond
+            StatLine(GameIcon.Speed, "Velocidad de ataque", "${attacks.format(2)}/s", changedColor(attacks, fighter.stats.attacksPerSecond))
+            StatLine(GameIcon.Confidence, "Confianza", "${flyer.confidence.roundToInt()}", changedColor(flyer.confidence, fighter.stats.confidence))
             // Siempre a la vista, aunque estén a 0 (empiezan así y suben en el duelo).
             StatLine(GameIcon.Earth, "Resistencia", "${(flyer.resistance * 100).roundToInt()} %", if (flyer.resistance > 0.0) GameUi.Gold else Color.White)
-            StatLine(GameIcon.Air, "Velocidad de vuelo", "+${(flyer.flightHaste * 100).roundToInt()} %", if (flyer.flightHaste > 0.0) GameUi.Gold else Color.White)
+            val flight = flyer.currentFlightFactor
+            StatLine(GameIcon.Air, "Velocidad de vuelo", "${(flight * 100).roundToInt()} %", changedColor(flight, fighter.speedFactor))
+            // Velocidad de sus disparos de aire, en % de la normal (sube con cada golpe de aire).
+            val projectile = 1 + flyer.projectileHaste
+            StatLine(GameIcon.Air, "Vel. de proyectil", "${(projectile * 100).roundToInt()} %", changedColor(projectile, 1.0))
             StatLine(GameIcon.Light, "Romper", "${(flyer.autoBreakChance * 100).roundToInt()} %", if (flyer.autoBreakChance > 0.0) GameUi.Gold else Color.White)
             // Habilidades.
             SectionTitle("Habilidades")
@@ -118,6 +137,97 @@ fun FighterCard(
             flyer.manualSkill?.let { SkillLine(it) }
         }
     }
+}
+
+/**
+ * Color del frenesí según su multiplicador: dorado hasta ×2, naranja hasta ×3, rojo hasta ×5 y
+ * carmesí desde ×5 (los umbrales de DuelBalance.FRENZY_ALERT_MULTIPLIERS).
+ */
+fun frenzyColor(multiplier: Double): Color {
+    val (two, three, five) = DuelBalance.FRENZY_ALERT_MULTIPLIERS
+    return when {
+        multiplier >= five -> Color(0xFFFF2D6F)
+        multiplier >= three -> Color(0xFFFF5A3C)
+        multiplier >= two -> Color(0xFFFF9F43)
+        else -> GameUi.Gold
+    }
+}
+
+/** Cuántos umbrales de aviso del frenesí ha pasado [multiplier] (0 a 3). */
+private fun frenzyLevel(multiplier: Double) = DuelBalance.FRENZY_ALERT_MULTIPLIERS.count { multiplier >= it }
+
+/** Segundos que dura el pulso al pasar un umbral del frenesí. */
+private const val FRENZY_PULSE_SECONDS = 0.6
+
+/**
+ * Recuerda el último umbral del frenesí y cuándo se pasó: devuelve la fuerza del pulso (1 justo
+ * al pasarlo, 0 pasados [FRENZY_PULSE_SECONDS]). Al volver la gracia (oleada nueva) se olvida.
+ */
+private class FrenzyPulse {
+    private var level = 0
+    private var at = -10.0
+
+    fun strength(game: DuelGame): Float {
+        val now = frenzyLevel(game.arenaFrenzy)
+        if (now < level) level = now
+        if (now > level) {
+            level = now
+            at = game.time
+        }
+        val age = game.time - at
+        return if (age in 0.0..FRENZY_PULSE_SECONDS) (1 - age / FRENZY_PULSE_SECONDS).toFloat() else 0f
+    }
+}
+
+/**
+ * Tinte rojizo de toda la arena con el frenesí: más intenso cuanto más alto (hasta un tope) y con un
+ * destello al pasar cada umbral (×2, ×3, ×5). Sin frenesí no se ve.
+ */
+@Composable
+fun FrenzyTint(game: DuelGame, frame: Long, modifier: Modifier = Modifier) {
+    frame // se vuelve a pintar en cada fotograma
+    val pulse = remember { FrenzyPulse() }.strength(game)
+    val frenzy = game.arenaFrenzy
+    if (game.finished || frenzy <= 1.0) return
+    val alpha = (min(0.22, (frenzy - 1) * 0.04) + 0.18 * pulse).toFloat()
+    Box(modifier.background(frenzyColor(frenzy).copy(alpha = alpha)))
+}
+
+/**
+ * Aviso del frenesí, arriba en el centro de la arena:
+ * - durante la **gracia**, *"Afilando picos y garras · 7 s"* (los segundos que faltan);
+ * - después, *"¡Frenesí! ×2,3"* con el mayor multiplicador de los que vuelan, del color de su
+ *   umbral ([frenzyColor]) y un pulso al pasar cada uno (×2, ×3, ×5).
+ */
+@Composable
+fun FrenzyBanner(game: DuelGame, frame: Long, modifier: Modifier = Modifier) {
+    frame // se vuelve a pintar en cada fotograma
+    val pulse = remember { FrenzyPulse() }.strength(game)
+    if (game.finished) return
+    val grace = game.graceLeft
+    val frenzy = game.arenaFrenzy
+    val (text, color) = when {
+        grace > 0.0 -> "Afilando picos y garras · ${ceil(grace).toInt()} s" to Color.White
+        frenzy > 1.0 -> "¡Frenesí! ×${frenzy.format(1)}" to frenzyColor(frenzy)
+        else -> "¡Frenesí!" to GameUi.Gold
+    }
+    Box(
+        modifier
+            .graphicsLayer { scaleX = 1f + 0.25f * pulse; scaleY = 1f + 0.25f * pulse }
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xCC2A1B10))
+            .border(1.5.dp, color.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+    ) {
+        Text(text, style = GameUi.text(if (grace > 0.0) 14.sp else 18.sp, color))
+    }
+}
+
+/** Color de un stat según su valor de ahora frente al de partida: dorado si ha subido, rojo si ha bajado. */
+private fun changedColor(now: Double, start: Double): Color = when {
+    now > start + 1e-6 -> GameUi.Gold
+    now < start - 1e-6 -> Color(0xFFFF7B6B)
+    else -> Color.White
 }
 
 /** Título pequeño de una sección de la ficha. */

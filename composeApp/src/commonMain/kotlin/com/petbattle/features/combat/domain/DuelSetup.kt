@@ -68,6 +68,11 @@ data class DuelFighter(
     val sizeFactor: Double = 1.0,
     /** Su velocidad de vuelo respecto a la normal (oleadas de la campaña). */
     val speedFactor: Double = 1.0,
+    /**
+     * Su necesidad de pico y garras al empezar (0..100; el rival, a 100). Ya cuenta en [stats]; en
+     * el duelo se va afilando (ver DuelBalance.SHARPEN_PER_SECOND y DuelFlyer.sharpness).
+     */
+    val beakAndClaws: Double = DuelBalance.SHARP_FULL,
 ) {
     /** Sus habilidades: la automática y, si tiene, la manual. */
     val skills: List<PetSkillEntity> get() = listOfNotNull(autoSkill, manualSkill)
@@ -122,12 +127,15 @@ object DuelSetup {
             species = pet.species,
             level = p.level,
             autoSkill = auto,
-            manualSkill = usable(PetSkillsCatalog.manualSkillFor(p)),
+            // Una por nivel: la manual no puede ser de otro nivel igual que la automática (si es la
+            // misma, es una sola habilidad: ver DuelFlyer.autoSkill).
+            manualSkill = usable(PetSkillsCatalog.manualSkillFor(p))?.takeIf { it == auto || it.range != auto.range },
             element = p.element,
             stats = PetCombatStatsRules.statsFor(pet),
             health = PetDerivedNeeds.satisfaction(pet, gameState).coerceIn(0.0, DuelBalance.MAX_HEALTH),
             upgrades = p.upgradesFor(gameState.gameMode),
             petId = pet.id,
+            beakAndClaws = pet.needs.beakAndClaws,
         )
     }
 

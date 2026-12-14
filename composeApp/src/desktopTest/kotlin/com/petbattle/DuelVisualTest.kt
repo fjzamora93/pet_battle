@@ -19,6 +19,7 @@ import androidx.compose.ui.use
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.features.combat.presentation.game.DuelGame
+import com.petbattle.features.combat.presentation.game.DuelBurn
 import com.petbattle.features.combat.presentation.game.DuelShot
 import com.petbattle.features.combat.presentation.game.DuelSide
 import com.petbattle.features.combat.presentation.game.DuelSprites
@@ -75,8 +76,7 @@ class DuelVisualTest {
         game.opponent.x = 900.0; game.opponent.y = 380.0
         game.update(0.3)
         // Al rival le están robando vida (se ven las gotitas) y le golpea un disparo de sangre.
-        game.opponent.lifeStealPerSecond = 1.0
-        game.opponent.lifeStealLeft = 3.0
+        game.opponent.bleed = DuelBurn(0.25, DuelBalance.DOT_BASE_TICKS)
         game.shots += DuelShot(
             DuelSide.Player, PetSkillsCatalog.bloodDart, 700.0, 300.0, 1.0, 0.0,
         )

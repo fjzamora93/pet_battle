@@ -38,6 +38,8 @@ import kotlin.random.Random
  * 4. Si aun así sobran puntos (no tiene nivel para más), se quedan sin repartir. Si la habilidad
  *    del escenario ya pasa de tus puntos, el jefe sale con ella igualmente.
  *
+ * **Una habilidad por nivel**: sus dos habilidades son de niveles distintos.
+ *
  * Los **escenarios intermedios** son **oleadas** de rivales ([stageWaves]): 1 más el nivel de la
  * habilidad del jefe que viene después (con un jefe de nivel 2, 3 oleadas). Cada oleada, de un
  * tipo al azar ([WaveKind]): un rival, dos o tres a la vez (más pequeños y con menos vida) o uno
@@ -160,7 +162,8 @@ object CampaignBoss {
         // La segunda: al azar entre las que dejan menos puntos sin repartir (contando el sitio que
         // queda en los árboles de mejoras): solo sobran si no tiene nivel para más.
         fun room(skill: PetSkillEntity) = if (SkillUpgradeTree.upgradable(skill)) SkillUpgradeTree.levelsFor(skill).size else 0
-        val options = (own - first).filter { it.column <= left }
+        // Una por nivel: la segunda no puede ser del mismo nivel que la primera.
+        val options = (own - first).filter { it.column <= left && it.column != first.column }
         val second = options.groupBy { (left - it.column - room(first) - room(it)).coerceAtLeast(0) }
             .minByOrNull { it.key }?.value?.random(random)
         second?.let { left -= it.column }

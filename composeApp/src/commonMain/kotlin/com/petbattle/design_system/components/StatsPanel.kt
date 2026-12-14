@@ -204,6 +204,13 @@ private fun CombatInfo() {
     InfoLine(GameIcon.Confidence, "Confianza", "total ${PetCombatBalance.MAX_CONFIDENCE.format(0)} % de acierto · diversión, higiene")
     InfoLine(GameIcon.Range, "Rango", "alcance fijo de su especie: cuanto más grande el pájaro, más lejos llega")
     Text("Sin descanso ataca a la mitad de velocidad.", style = GameUi.text(11.sp, Color(0xFFE8DCC8)), modifier = Modifier.padding(top = 4.dp))
+    // La luz puede pasar la confianza de 100 en el duelo (DuelGame.gainLightConfidence).
+    InfoLine(
+        GameIcon.Light, "Luz en el duelo",
+        "cada acierto de luz sube la confianza (+5, luego +10, +15…). Lo que pase de 100 es su extra: " +
+            "probabilidad de romper el ataque enemigo con el que choca y daño crítico del siguiente golpe de luz " +
+            "(105 → ×1,05). Romper o dar el crítico lo gasta (vuelve a 100), pero el golpe crítico la vuelve a subir. Sin tope.",
+    )
 }
 
 @Composable

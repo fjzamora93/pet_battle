@@ -35,6 +35,7 @@ import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -57,8 +58,10 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     /**
      * Su habilidad **automática** ahora (null: ninguna). Empieza siendo la de su hueco 1, pero el
      * jugador puede cambiar en pleno combate cuál es la automática y cuál la manual ([selectManual]).
+     * Si es la misma que la manual (p. ej. la básica en el hueco manual con el automático vacío, que
+     * también lanza la básica), cuenta como **una sola** habilidad: empieza como manual.
      */
-    var autoSkill: PetSkillEntity? = fighter.autoSkill
+    var autoSkill: PetSkillEntity? = fighter.autoSkill.takeIf { it != fighter.manualSkill }
         private set
 
     /** Su habilidad **manual** ahora (la que se lanza tocando; null: ninguna). */
@@ -110,22 +113,47 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     /** Segundos que quedan de parpadeo tras un golpe. */
     var flash = 0.0
 
-    /** Quemaduras activas: cada golpe de fuego añade una y se suman (se acumulan). */
+    /** Su quemadura activa (como mucho una: la nueva se queda con lo que le faltaba a la anterior; ver DuelGame.burn). */
     val burns = mutableListOf<DuelBurn>()
 
-    /** Ralentización temporal del agua: factor de velocidad y segundos que le quedan. */
-    var slowFactor = 1.0
-    var slowLeft = 0.0
-
-    /** Velocidad de vuelo perdida durante el resto del combate por golpes de agua (fracción; se acumula). */
-    var permanentSlow = 0.0
+    /**
+     * Robo de vida que sufre (sangre): ticks de daño como los de una quemadura; de cada tick, el
+     * rival se cura DuelBalance.BLOOD_HEAL_FRACTION. Se acumula como el fuego (ver DuelGame.bleed).
+     * Con [lifeStealAnchored] (Vampirismo), los ticks no se gastan mientras esté dentro del
+     * círculo del Vampirismo del rival.
+     */
+    var bleed: DuelBurn? = null
+    var lifeStealAnchored = false
 
     /**
-     * Fracción de su velocidad de vuelo con la que vuela ahora: 1 menos lo perdido durante el resto del combate y
-     * lo de la ralentización temporal (se suman), nunca menos de DuelBalance.MIN_FLIGHT_FACTOR.
+     * Ralentización del agua (mojado): lo que frena al recibir el golpe (1 − [slowFactor]), segundos
+     * que dura entera ([slowSeconds]: sus ticks × DuelBalance.DOT_TICK_SECONDS) y segundos que
+     * le quedan. Se va pasando por ticks, ver [temporarySlow]. No hay parte permanente.
+     */
+    var slowFactor = 1.0
+    var slowSeconds = 0.0
+    var slowLeft = 0.0
+
+    /**
+     * Lo que frena ahora el agua (fracción): la entera (1 − [slowFactor], la suma de los mojados al
+     * recibir el último) por los ticks que le quedan sobre los que tenía. Con 30 % y 12 ticks: 30 %
+     * los primeros 0,25 s, luego 27,5 %, 25 %... y 0 a los 3 s; con más ticks, baja más despacio.
+     */
+    val temporarySlow: Double
+        get() {
+            if (!isSlowed || slowSeconds <= 0.0) return 0.0
+            val tick = DuelBalance.DOT_TICK_SECONDS
+            val total = ceil(slowSeconds / tick - 1e-9)
+            val left = ceil(slowLeft / tick - 1e-9)
+            return (1 - slowFactor) * (left / total).coerceIn(0.0, 1.0)
+        }
+
+    /**
+     * Fracción de su velocidad (de vuelo y de ataque, las dos por igual) que le deja el agua ahora:
+     * 1 menos [temporarySlow].
      */
     val flightFactor: Double
-        get() = max(DuelBalance.MIN_FLIGHT_FACTOR, 1 - permanentSlow - (if (isSlowed) 1 - slowFactor else 0.0))
+        get() = 1 - temporarySlow
 
     /** Parálisis (electrocutado): mientras dura no se mueve ni ataca. */
     var paralyzedLeft = 0.0
@@ -168,10 +196,28 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     var resistance = 0.0
 
     /**
+     * Pico y garras en el duelo: empieza en su necesidad (DuelFighter.beakAndClaws) y se afila
+     * DuelBalance.SHARPEN_PER_SECOND por segundo; durante la gracia no pasa de
+     * DuelBalance.SHARP_FULL, y después sigue sin tope (lo que pasa de 100 es frenesí). Solo dura
+     * el duelo: no cambia la necesidad guardada.
+     */
+    var sharpness = fighter.beakAndClaws
+
+    /** Multiplicador de daño del frenesí: afilado / 100 por encima de 100 (200 → ×2); si no, ×1. */
+    val frenzy: Double get() = max(1.0, sharpness / DuelBalance.SHARP_FULL)
+
+    /**
      * Velocidad de vuelo ganada golpeando con habilidades de aire (fracción, durante el resto del
      * combate): vuela × (1 + flightHaste). Ver DuelBalance.AIR_FLIGHT_PER_HIT.
      */
     var flightHaste = 0.0
+
+    /**
+     * Velocidad de proyectil ganada golpeando con habilidades de aire (fracción, durante el resto del
+     * combate): sus disparos de aire van × (1 + projectileHaste). Sube igual que [flightHaste]
+     * (DuelBalance.AIR_PROJECTILE_PER_HIT, hasta DuelBalance.AIR_PROJECTILE_MAX).
+     */
+    var projectileHaste = 0.0
 
     /**
      * Velocidad de ataque ganada golpeando con habilidades de electricidad (fracción, durante el
@@ -179,16 +225,7 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
      */
     var attackHaste = 0.0
 
-    /**
-     * Robo de vida que sufre (sangre): le quita [lifeStealPerSecond] de vida por segundo, que pasan
-     * al rival, durante los [lifeStealLeft] segundos que quedan. Un golpe nuevo lo reinicia (no se
-     * suma). Con [lifeStealAnchored] (Vampirismo), los segundos no corren mientras esté dentro
-     * del círculo del Vampirismo del rival.
-     */
-    var lifeStealPerSecond = 0.0
-    var lifeStealLeft = 0.0
-    var lifeStealAnchored = false
-    val isBleeding get() = lifeStealLeft > 0.0
+    val isBleeding get() = bleed != null
 
     /** Segundos que aún se ve la capa de oscuridad tras perder confianza. */
     var darkMark = 0.0
@@ -197,17 +234,27 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     var auraCooldown = 0.0
 
     /**
-     * Probabilidad de que sus ataques de luz (y su Aura sagrada) rompan un ataque enemigo con el
-     * que chocan. Solo la tienen los que llevan alguna habilidad de luz (empieza en
-     * DuelBalance.LIGHT_BREAK_BASE_CHANCE; los demás, 0) y sube con cada acierto o rotura de luz.
-     * Las mejoras de romper de cada habilidad se suman aparte, por proyectil (DuelShot.breakBonus).
+     * Luz: puntos de confianza que le dará la próxima subida (un acierto de luz o un choque siendo
+     * de luz). Empieza en DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN y cada subida la aumenta en
+     * DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP (+5, +10, +15…). Gastar el extra no la cambia.
      */
-    var lightBreakChance = if (fighter.skills.any { it.element == PetElement.light }) DuelBalance.LIGHT_BREAK_BASE_CHANCE else 0.0
+    var lightGain = DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN
 
-    /** Probabilidad de romper de su automática, la que se ve en la barra lateral: la de luz (si es de luz) más sus mejoras. */
+    /**
+     * Extra de luz (fracción): lo que su confianza pasa de la máxima (105 → 0,05). Es la
+     * probabilidad de que un ataque de luz suyo rompa el ataque enemigo con el que choca y el daño
+     * crítico de su siguiente golpe de luz (× 1 + extra). Solo lo consigue la luz.
+     */
+    val lightExtra: Double
+        get() = max(0.0, confidence - fighter.stats.maxConfidence) / fighter.stats.maxConfidence
+
+    /**
+     * Probabilidad de romper de su automática, la que se ve en la barra lateral: el extra de luz
+     * (si es de luz) más sus mejoras de romper.
+     */
     val autoBreakChance: Double
         get() = autoSkill?.let { skill ->
-            (if (skill.element == PetElement.light) lightBreakChance else 0.0) + SkillUpgradeTree.breakChance(fighter.upgrades[skill.id].orEmpty())
+            (if (skill.element == PetElement.light) lightExtra else 0.0) + SkillUpgradeTree.breakChance(fighter.upgrades[skill.id].orEmpty())
         } ?: 0.0
 
     /**
@@ -237,8 +284,26 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
      */
     val attackSpeedRatio: Double
         get() = fighter.stats.let {
-            if (it.maxAttacksPerSecond <= 0.0) 0.0 else it.attacksPerSecond * (1 + attackHaste) / it.maxAttacksPerSecond
+            // El agua frena también el ataque (lo mismo que el vuelo: ver [flightFactor]).
+            if (it.maxAttacksPerSecond <= 0.0) 0.0 else it.attacksPerSecond * (1 + attackHaste) * flightFactor / it.maxAttacksPerSecond
         }
+
+    /** Ataques por segundo de ahora: los de sus stats, con lo ganado con la electricidad y lo que frena el agua. */
+    val currentAttacksPerSecond: Double
+        get() = fighter.stats.attacksPerSecond * (1 + attackHaste) * flightFactor
+
+    /** Velocidad de vuelo de ahora sobre la normal (1 = 100 %): con el aire, lo que frena el agua y su tamaño. */
+    val currentFlightFactor: Double
+        get() = flightFactor * (1 + flightHaste) * fighter.speedFactor
+
+    /** Aciertos de fuego que lleva: cada uno añade un tick a sus quemaduras siguientes. */
+    var fireHits = 0
+
+    /** Aciertos de agua que lleva: cada uno añade un tick a sus mojados siguientes (ver DuelGame.soak). */
+    var waterHits = 0
+
+    /** Aciertos de sangre que lleva: cada uno añade un tick a sus robos de vida siguientes (ver DuelGame.bleed). */
+    var bloodHits = 0
 
     /**
      * Recarga de [skill]: la de su columna (DuelBalance.SKILL_COOLDOWN_SECONDS) dividida por
@@ -268,8 +333,17 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
         }
 }
 
-/** Una quemadura: [dps] de daño por segundo durante los [left] segundos que le quedan. */
-class DuelBurn(val dps: Double, var left: Double)
+/**
+ * Daño por ticks (quemadura del fuego o robo de vida de la sangre): [perTick] de daño en cada
+ * tick, uno cada DuelBalance.DOT_TICK_SECONDS, durante los [ticksLeft] ticks que le quedan.
+ */
+class DuelBurn(val perTick: Double, var ticksLeft: Int) {
+    /** Segundos hasta el siguiente tick. */
+    var nextTickIn = DuelBalance.DOT_TICK_SECONDS
+
+    /** Daño que le queda por hacer. */
+    val remaining get() = perTick * ticksLeft
+}
 
 /**
  * Un cono (columna 2) que lanza [owner] con [skill] hacia [angle] (radianes): sale de su pájaro y
@@ -451,6 +525,17 @@ class DuelGame(
 
     val finished get() = winner != null
 
+    /**
+     * Segundos de lucha de la oleada de ahora (todo el duelo, si no hay oleadas): al llegar a
+     * DuelBalance.FIGHT_TIME_LIMIT_SECONDS se acaba el combate y gana el que más vida tenga. También
+     * es el reloj del frenesí (la gracia, ver [graceLeft]).
+     */
+    var fightClock = 0.0
+        private set
+
+    /** Segundos que quedan antes de que se acabe el tiempo. */
+    val timeLeft: Double get() = max(0.0, DuelBalance.FIGHT_TIME_LIMIT_SECONDS - fightClock)
+
     init {
         // Salen hacia el centro, en una diagonal al azar, cada uno a su velocidad.
         launch(this.player, towardsRight = true)
@@ -512,7 +597,9 @@ class DuelGame(
         effects.forEach { it.age += dt }
         effects.removeAll { it.age >= it.life }
         if (finished) return
+        fightClock += dt
 
+        sharpen(dt)
         for (f in flyers) {
             // Paralizado, lanzando un cono o justo después de chocar, se queda quieto.
             if (!f.isParalyzed && !f.isCasting && f.bumpLeft <= 0.0) fly(f, dt)
@@ -532,8 +619,6 @@ class DuelGame(
                     val target = other(f)
                     attack(f, auto, target.x, target.y)
                     f.cooldown = interval
-                    // La de su mismo nivel (la manual) entra también en recarga: no se lanzan las dos a la vez.
-                    if (f.manualSkill?.range == auto.range) f.manualCooldown = max(f.manualCooldown, f.manualInterval ?: 0.0)
                 }
             }
         }
@@ -578,7 +663,7 @@ class DuelGame(
     private fun fly(f: DuelFlyer, dt: Double) {
         // La prisa del aire le hace volar más rápido (sin tocar la velocidad guardada, que sigue
         // acotada en los rebotes).
-        val factor = f.flightFactor * (1 + f.flightHaste) * f.fighter.speedFactor
+        val factor = f.currentFlightFactor
         f.x += f.vx * factor * dt
         f.y += f.vy * factor * dt
         val m = edgeMargin
@@ -644,10 +729,14 @@ class DuelGame(
         val burns = f.burns.iterator()
         while (burns.hasNext()) {
             val b = burns.next()
-            val step = min(dt, b.left)
-            hurt(f, b.dps * step)
-            b.left -= step
-            if (b.left <= 0.0) burns.remove()
+            // Un tick cada DuelBalance.DOT_TICK_SECONDS (varios, si el paso es largo).
+            b.nextTickIn -= dt
+            while (b.nextTickIn <= 0.0 && b.ticksLeft > 0) {
+                hurt(f, b.perTick)
+                b.ticksLeft--
+                b.nextTickIn += DuelBalance.DOT_TICK_SECONDS
+            }
+            if (b.ticksLeft <= 0) burns.remove()
         }
     }
 
@@ -677,8 +766,6 @@ class DuelGame(
         val delay = if (f.side == DuelSide.Opponent) random.nextDouble(0.0, DuelBalance.OPPONENT_MANUAL_MAX_DELAY) else 0.0
         // El Vampirismo no tiene recarga: se lanza cuando hay virotes (los que haya).
         f.manualCooldown = if (skill.special is VampirismSkill) delay else interval + delay
-        // La de su mismo nivel (la automática) entra también en recarga.
-        if (f.autoSkill?.range == skill.range) f.cooldown = max(f.cooldown, f.autoInterval ?: 0.0)
         return true
     }
 
@@ -798,7 +885,9 @@ class DuelGame(
         val upgrades = f.fighter.upgrades[skill.id].orEmpty()
         val sizeFactor = SkillUpgradeTree.sizeFactor(upgrades)
         val (angle, hits) = aimFrom(f, f.x, f.y, x, y, extra = hitRadius * (sizeFactor - 1))
-        val speed = DuelBalance.PROJECTILE_SPEED * SkillUpgradeTree.speedFactor(upgrades)
+        // Los disparos de aire van más rápido con lo ganado con el aire ([DuelFlyer.projectileHaste]).
+        val haste = if (skill.element == PetElement.air) 1 + f.projectileHaste else 1.0
+        val speed = DuelBalance.PROJECTILE_SPEED * SkillUpgradeTree.speedFactor(upgrades) * haste
         shots += DuelShot(
             f.side, skill, f.x, f.y, cos(angle) * speed, sin(angle) * speed,
             sizeFactor = sizeFactor,
@@ -867,11 +956,43 @@ class DuelGame(
         shots += reflected
     }
 
-    /** Daño de un golpe de [attacker]: el de un golpe a tope escalado por su daño actual. */
+    /** Daño de un golpe de [attacker] al empezar el duelo: el de un golpe a tope escalado por su daño actual. */
     fun hitDamage(attacker: DuelFighter): Double {
         val stats = attacker.stats
         val fraction = if (stats.maxDamage <= 0.0) 1.0 else (stats.damage / stats.maxDamage).coerceIn(0.0, 1.0)
         return DuelBalance.HIT_DAMAGE * fraction
+    }
+
+    /**
+     * Daño de un golpe de [attacker] ahora: el de [hitDamage] con el pico y las garras de ahora
+     * (el daño sale de la media de hambre, plumaje y pico y garras, así que cada punto afilado hasta
+     * 100 suma un tercio de punto porcentual) y por su frenesí (DuelFlyer.frenzy).
+     */
+    fun hitDamage(attacker: DuelFlyer): Double {
+        val fighter = attacker.fighter
+        val stats = fighter.stats
+        val base = if (stats.maxDamage <= 0.0) 1.0 else stats.damage / stats.maxDamage
+        val sharpened = (min(attacker.sharpness, DuelBalance.SHARP_FULL) - fighter.beakAndClaws) / (3 * DuelBalance.SHARP_FULL)
+        return DuelBalance.HIT_DAMAGE * (base + sharpened).coerceIn(0.0, 1.0) * attacker.frenzy
+    }
+
+    /** Segundos de gracia que quedan antes de que el pico y las garras puedan pasar de 100. */
+    val graceLeft: Double get() = max(0.0, DuelBalance.FRENZY_GRACE_SECONDS - fightClock)
+
+    /** El mayor frenesí de los que están en la arena (el que muestra el aviso de arriba). */
+    val arenaFrenzy: Double get() = flyers.filter { it.alive }.maxOfOrNull { it.frenzy } ?: 1.0
+
+    /** Afila el pico y las garras de todos los que vuelan ([dt] segundos): sin pasar de 100 durante la gracia. */
+    private fun sharpen(dt: Double) {
+        // El reloj es el del combate ([fightClock], que avanza en [update]).
+        val inGrace = fightClock < DuelBalance.FRENZY_GRACE_SECONDS
+        // En la gracia, más rápido: todos llegan a 100 al acabarla (ver DuelBalance.SHARPEN_PER_SECOND_IN_GRACE).
+        val rate = if (inGrace) DuelBalance.SHARPEN_PER_SECOND_IN_GRACE else DuelBalance.SHARPEN_PER_SECOND
+        for (f in flyers) {
+            if (!f.alive) continue
+            val sharper = f.sharpness + rate * dt
+            f.sharpness = if (inGrace) min(sharper, max(f.sharpness, DuelBalance.SHARP_FULL)) else sharper
+        }
     }
 
     /**
@@ -897,15 +1018,25 @@ class DuelGame(
         }
         val attacker = flyer(by)
         attacker.hitsLanded++
-        // El daño, menos lo que ahorra la resistencia del que lo recibe.
-        val damage = hitDamage(attacker.fighter) * damageFactor * (1 - target.resistance)
+        // Luz: con extra de confianza, el golpe es crítico (× 1 + extra) y lo gasta (vuelve a 100);
+        // después, todo acierto de luz (crítico o no) le sube la confianza (ver gainLightConfidence).
+        var critical = 1.0
+        if (skill.element == PetElement.light) {
+            val extra = attacker.lightExtra
+            if (extra > 0.0) {
+                critical = 1 + extra
+                spendLightExtra(attacker)
+            }
+            gainLightConfidence(attacker)
+        }
+        // El daño (con el crítico de luz), menos lo que ahorra la resistencia del que lo recibe.
+        val damage = hitDamage(attacker) * damageFactor * critical * (1 - target.resistance)
         target.flash = DuelBalance.HURT_FLASH
         // Aire: cada golpe le da velocidad de vuelo a quien lo lanza (hasta el tope).
         if (skill.element == PetElement.air) {
             attacker.flightHaste = min(DuelBalance.AIR_FLIGHT_MAX, attacker.flightHaste + DuelBalance.AIR_FLIGHT_PER_HIT)
+            attacker.projectileHaste = min(DuelBalance.AIR_PROJECTILE_MAX, attacker.projectileHaste + DuelBalance.AIR_PROJECTILE_PER_HIT)
         }
-        // Luz: cada acierto sube su probabilidad de romper ataques (hasta el tope).
-        if (skill.element == PetElement.light) gainLightBreak(attacker)
         // Electricidad: cada golpe le da velocidad de ataque a quien lo lanza (hasta el tope).
         if (skill.element == PetElement.electric) {
             attacker.attackHaste = min(DuelBalance.ELECTRIC_ATTACK_MAX, attacker.attackHaste + DuelBalance.ELECTRIC_ATTACK_PER_HIT)
@@ -919,17 +1050,16 @@ class DuelGame(
         when (effect) {
             DirectDamageEffect -> target.health -= damage
             is BurnEffect -> {
-                // Sin daño instantáneo: todo se reparte en una quemadura nueva, que se suma a las
-                // que ya tuviera (la resistencia se aplica al quemar, en [hurt]).
+                // Sin daño instantáneo: el daño del golpe se reparte en una quemadura (la
+                // resistencia se aplica al quemar, en [hurt]). Ver [burn].
                 val raw = damage / (1 - target.resistance).coerceAtLeast(1e-9)
-                target.burns += DuelBurn(raw * effect.damageMultiplier / effect.seconds, effect.seconds)
+                burn(target, attacker, raw * effect.damageMultiplier)
+                attacker.fireHits++
             }
             is SlowEffect -> {
                 target.health -= damage
-                // La temporal se renueva; la permanente se acumula.
-                target.slowFactor = effect.speedFactor
-                target.slowLeft = effect.seconds
-                target.permanentSlow += effect.permanentFraction
+                soak(target, attacker, effect)
+                attacker.waterHits++
             }
             is KnockbackEffect -> {
                 target.health -= damage
@@ -948,11 +1078,12 @@ class DuelGame(
                 target.health -= damage
                 paralyze(target, effect.seconds, DuelParalysis.Shocked)
             }
-            is LifeStealEffect -> {
-                target.health -= damage
-                // Sin resistencia: se aplica al ir quitando la vida, en [tickStatus].
+            LifeStealEffect -> {
+                // Sin daño instantáneo, como el fuego: el daño del golpe se reparte en ticks que
+                // le roban vida (la resistencia se aplica en cada tick, en [hurt]). Ver [bleed].
                 val raw = damage / (1 - target.resistance).coerceAtLeast(1e-9)
-                stealLife(target, raw * effect.fraction, effect.seconds, vampiric = skill.special is VampirismSkill)
+                bleed(target, attacker, raw, vampiric = skill.special is VampirismSkill)
+                attacker.bloodHits++
             }
         }
         // Amarre: el que le alcanza con un ataque recibe la mitad de su daño (sin robo de vida).
@@ -995,6 +1126,9 @@ class DuelGame(
         val p = player.alive
         val o = opponents.any { it.alive }
         winner = when {
+            // Se acaba el tiempo: gana el que más vida tenga (tu pájaro contra los rivales en pie, sumados).
+            p && o && timeLeft <= 0.0 ->
+                if (player.health >= opponents.filter { it.alive }.sumOf { it.health }) DuelSide.Player else DuelSide.Opponent
             p && o -> null
             p -> DuelSide.Player
             o -> DuelSide.Opponent
@@ -1072,6 +1206,57 @@ class DuelGame(
     }
 
     /**
+     * Quemadura de [by] sobre [target] con el daño de [hit] (un golpe): ver [dot]. Sigue habiendo
+     * una sola quemadura, pero lo que le quedaba a la anterior se suma a la nueva.
+     */
+    private fun burn(target: DuelFlyer, by: DuelFlyer, hit: Double) {
+        val next = dot(target.burns.sumOf { it.remaining }, hit, by.fireHits)
+        target.burns.clear()
+        target.burns += next
+    }
+
+    /**
+     * Robo de vida de [by] sobre [target] con el daño de [hit] (un golpe): los mismos ticks que una
+     * quemadura (ver [dot]); de cada tick, [by] se cura DuelBalance.BLOOD_HEAL_FRACTION (ver
+     * [drainLife]). Se acumula con el que le quedaba. Con [vampiric] (o si ya lo era el que tenía),
+     * no se gasta mientras esté dentro del círculo del Vampirismo del rival.
+     */
+    private fun bleed(target: DuelFlyer, by: DuelFlyer, hit: Double, vampiric: Boolean) {
+        target.lifeStealAnchored = vampiric || (target.isBleeding && target.lifeStealAnchored)
+        target.bleed = dot(target.bleed?.remaining ?: 0.0, hit, by.bloodHits)
+    }
+
+    /**
+     * Sistema de ticks común a fuego y sangre: el daño de [hit] se reparte en ticks de
+     * DuelBalance.DOT_TICK_SECONDS; cada tick quita 1/12 del golpe (DuelBalance.DOT_BASE_TICKS).
+     * Tiene 12 ticks más uno por cada acierto ([hits]) del mismo elemento que ya lleve el que
+     * golpea (con 4 aciertos, 16 ticks: 16/12 del golpe en 4 s). **Se acumula**: lo que quedaba
+     * por hacer ([leftover]) se suma y se reparte en los ticks nuevos (pega más fuerte, en el mismo tiempo).
+     */
+    private fun dot(leftover: Double, hit: Double, hits: Int): DuelBurn {
+        val ticks = DuelBalance.DOT_BASE_TICKS + hits
+        return DuelBurn(hit / DuelBalance.DOT_BASE_TICKS + leftover / ticks, ticks)
+    }
+
+    /**
+     * Mojado de [by] sobre [target]: lo frena (vuelo y ataque) lo que diga [effect] y se le va pasando
+     * a ticks de DuelBalance.DOT_TICK_SECONDS. Trae DuelBalance.DOT_BASE_TICKS (3 s) más uno por
+     * cada acierto de agua que ya lleve [by]. **Se acumula** en las dos cosas: el freno nuevo se suma
+     * al que le quedaba ahora (con −30 % y −30 %, hasta DuelBalance.WATER_MAX_SLOW, −50 %)
+     * y sus ticks se suman a los que le quedaban; desde ahí baja a partes iguales en cada tick.
+     */
+    private fun soak(target: DuelFlyer, by: DuelFlyer, effect: SlowEffect) {
+        val tick = DuelBalance.DOT_TICK_SECONDS
+        val ticks = DuelBalance.DOT_BASE_TICKS + by.waterHits
+        // Los ticks enteros que le quedaban (el que está en curso cuenta entero).
+        val leftTicks = if (target.isSlowed) ceil(target.slowLeft / tick - 1e-9) else 0.0
+        val slow = min(DuelBalance.WATER_MAX_SLOW, target.temporarySlow + (1 - effect.speedFactor))
+        target.slowFactor = 1 - slow
+        target.slowSeconds = (leftTicks + ticks) * tick
+        target.slowLeft = target.slowSeconds
+    }
+
+    /**
      * Al chocar, [from] le aplica a [to] el efecto de su elemento, sin daño (salvo el fuego, que
      * prende: una quemadura como la de un golpe): el agua lo frena, la electricidad lo paraliza, la
      * oscuridad le quita confianza (y lo silencia); la sangre, que solo roba vida, no hace nada. Las
@@ -1082,24 +1267,21 @@ class DuelGame(
         val element = from.fighter.element
         val basic = PetSkillsCatalog.byElement[element]?.firstOrNull() ?: return
         when (val effect = basic.effect) {
-            is BurnEffect -> {
-                val hit = hitDamage(from.fighter)
-                to.burns += DuelBurn(hit * effect.damageMultiplier / effect.seconds, effect.seconds)
-            }
-            is SlowEffect -> {
-                to.slowFactor = effect.speedFactor
-                to.slowLeft = effect.seconds
-                to.permanentSlow += effect.permanentFraction
-            }
+            is BurnEffect -> burn(to, from, hitDamage(from) * effect.damageMultiplier)
+            is SlowEffect -> soak(to, from, effect)
             is ConfidenceLossEffect -> loseConfidence(to, effect.points)
             is ParalyzeEffect -> paralyze(to, effect.seconds, DuelParalysis.Shocked)
             else -> Unit
         }
         when (element) {
-            PetElement.air -> from.flightHaste = min(DuelBalance.AIR_FLIGHT_MAX, from.flightHaste + DuelBalance.AIR_FLIGHT_PER_HIT)
+            PetElement.air -> {
+                from.flightHaste = min(DuelBalance.AIR_FLIGHT_MAX, from.flightHaste + DuelBalance.AIR_FLIGHT_PER_HIT)
+                from.projectileHaste = min(DuelBalance.AIR_PROJECTILE_MAX, from.projectileHaste + DuelBalance.AIR_PROJECTILE_PER_HIT)
+            }
             PetElement.electric -> from.attackHaste = min(DuelBalance.ELECTRIC_ATTACK_MAX, from.attackHaste + DuelBalance.ELECTRIC_ATTACK_PER_HIT)
             PetElement.earth -> from.resistance = min(DuelBalance.MAX_RESISTANCE, from.resistance + DuelBalance.RESISTANCE_PER_EARTH_HIT)
-            PetElement.light -> gainLightBreak(from)
+            // Luz: chocar con el rival le sube la confianza, como un acierto (no hay golpe que gaste el extra).
+            PetElement.light -> gainLightConfidence(from)
             else -> Unit
         }
     }
@@ -1124,6 +1306,10 @@ class DuelGame(
         opponents.clear()
         opponents += spawn(pendingWaves.removeFirst())
         wave++
+        // Cada oleada tiene su propio tiempo y es un combate nuevo para el frenesí: vuelve la gracia
+        // y tu pájaro se queda con el pico y las garras llenos, sin lo que tuviera de frenesí.
+        fightClock = 0.0
+        player.sharpness = min(player.sharpness, DuelBalance.SHARP_FULL)
         for (o in opponents) {
             clampInside(o)
             startOpponent(o)
@@ -1151,7 +1337,11 @@ class DuelGame(
         tornadoes.removeAll { it.owner == mine }
         blasts.removeAll { it.owner == mine }
         cones.removeAll { it.owner == mine }
+        val fallenSharpness = player.sharpness
         player = DuelFlyer(waiting.removeFirst(), mine, width * 0.25, height * 0.5)
+        // Sale con el pico y las garras de la que ha caído, si los tenía más afilados: el frenesí
+        // del duelo sigue (como la vida del rival), y no llega en desventaja frente al rival.
+        player.sharpness = max(player.sharpness, fallenSharpness)
         player.fighter.petId?.let { fought += it }
         clampInside(player)
         launch(player, towardsRight = true)
@@ -1382,7 +1572,9 @@ class DuelGame(
      * combate y lo silencia (ver [silence]); devuelve la confianza que perdió.
      */
     private fun loseConfidence(target: DuelFlyer, points: Double): Double {
-        val lost = min(points, target.confidence)
+        // Como mucho le deja en DuelBalance.MIN_CONFIDENCE_FRACTION de su confianza máxima (−80 %).
+        val floor = target.fighter.stats.maxConfidence * DuelBalance.MIN_CONFIDENCE_FRACTION
+        val lost = min(points, max(0.0, target.confidence - floor))
         target.confidence -= lost
         target.darkMark = DuelBalance.STATUS_MARK_SECONDS
         silence(target, DuelBalance.DARK_SILENCE_SECONDS)
@@ -1403,17 +1595,6 @@ class DuelGame(
 
     // --- Sangre --------------------------------------------------------------------------------
 
-    /**
-     * Empieza (o reinicia: no se suma) el robo de vida sobre [target]: [amount] de vida repartida
-     * en [seconds] segundos. Con [vampiric] (o si ya lo era el que tenía), no se agota mientras
-     * esté dentro del círculo del Vampirismo del rival.
-     */
-    private fun stealLife(target: DuelFlyer, amount: Double, seconds: Double, vampiric: Boolean) {
-        target.lifeStealAnchored = vampiric || (target.isBleeding && target.lifeStealAnchored)
-        target.lifeStealPerSecond = amount / seconds
-        target.lifeStealLeft = seconds
-    }
-
     /** Si [target] está dentro del círculo del Vampirismo de su rival. */
     fun inVampirismRange(target: DuelFlyer): Boolean {
         val owner = other(target)
@@ -1431,19 +1612,27 @@ class DuelGame(
     }
 
     /**
-     * Un paso del robo de vida de [f]: pierde la vida de [dt] segundos (menos lo que ahorre su
-     * resistencia; nada con la piel de piedra) y el rival se la queda, sin pasar de la que tenía
-     * al empezar el duelo. Los segundos no corren si está anclado dentro del círculo del Vampirismo.
+     * Un paso del robo de vida de [f]: en cada tick (uno cada DuelBalance.DOT_TICK_SECONDS) pierde
+     * su daño (menos lo que ahorre su resistencia; nada con la piel de piedra) y el rival se cura
+     * DuelBalance.BLOOD_HEAL_FRACTION de lo que le ha quitado, sin pasar de la vida que tenía al
+     * empezar el duelo. Los ticks no se gastan si está anclado dentro del círculo del Vampirismo.
      */
     private fun drainLife(f: DuelFlyer, dt: Double) {
-        val anchored = f.lifeStealAnchored && inVampirismRange(f)
-        val step = if (anchored) dt else min(dt, f.lifeStealLeft)
-        val before = f.health
-        hurt(f, f.lifeStealPerSecond * step)
-        val thief = other(f)
-        thief.health = min(max(thief.health, thief.fighter.health), thief.health + (before - f.health))
-        if (!anchored) f.lifeStealLeft -= step
-        if (!f.isBleeding) f.lifeStealAnchored = false
+        val b = f.bleed ?: return
+        b.nextTickIn -= dt
+        while (b.nextTickIn <= 0.0 && b.ticksLeft > 0) {
+            val before = f.health
+            hurt(f, b.perTick)
+            val thief = other(f)
+            val healed = (before - f.health) * DuelBalance.BLOOD_HEAL_FRACTION
+            thief.health = min(max(thief.health, thief.fighter.health), thief.health + healed)
+            if (!(f.lifeStealAnchored && inVampirismRange(f))) b.ticksLeft--
+            b.nextTickIn += DuelBalance.DOT_TICK_SECONDS
+        }
+        if (b.ticksLeft <= 0) {
+            f.bleed = null
+            f.lifeStealAnchored = false
+        }
     }
 
     /** [thief] le roba [points] de confianza a [target] y se los suma a la suya, tal cual. */
@@ -1475,9 +1664,9 @@ class DuelGame(
 
     /**
      * Aura sagrada: con cada ataque del rival que le llega (proyectiles, orbes, virotes, llamas,
-     * copias, meteoritos) tira una vez con su probabilidad de rotura (DuelFlyer.lightBreakChance).
-     * Si sale, lo para, le cura lo que le habría quitado, gana probabilidad y se apaga durante su
-     * recarga; si no, no hace nada y el ataque sigue.
+     * copias, meteoritos) tira una vez con su extra de luz (DuelFlyer.lightExtra: lo que su
+     * confianza pasa de 100). Si sale, lo para, le cura lo que le habría quitado, gasta el extra
+     * (la confianza vuelve a 100) y se apaga durante su recarga; si no, no hace nada y el ataque sigue.
      */
     private fun sacredAuraBlocks() {
         for (f in flyers) {
@@ -1485,11 +1674,11 @@ class DuelGame(
             val enemy = other(f)
             for (thing in enemyAttacksNear(enemy.side, f.x, f.y, birdSize * DuelBalance.AURA_RADIUS_FRACTION)) {
                 if (!f.auraRolled.add(thing.ref)) continue
-                if (random.nextDouble() >= f.lightBreakChance) continue
+                if (random.nextDouble() >= f.lightExtra) continue
                 thing.remove()
                 effects += DuelEffect(DuelEffect.Kind.Impact, thing.x, thing.y, skill = auraOf(f), side = f.side)
                 heal(f, thing.damage * (1 - f.resistance))
-                gainLightBreak(f)
+                spendLightExtra(f)
                 breakAura(f)
                 break
             }
@@ -1534,16 +1723,16 @@ class DuelGame(
         }
     }
 
-    /** Probabilidad de romper de [s]: la de luz de su dueño (si es de luz) más la de sus mejoras de romper. */
+    /** Probabilidad de romper de [s]: el extra de luz de su dueño (si es de luz) más la de sus mejoras de romper. */
     private fun breakChanceOf(s: DuelShot): Double =
-        (if (s.skill.element == PetElement.light) flyer(s.owner).lightBreakChance else 0.0) + s.breakBonus
+        (if (s.skill.element == PetElement.light) flyer(s.owner).lightExtra else 0.0) + s.breakBonus
 
     /**
      * Los proyectiles que pueden romper (los de luz y los que tienen mejoras de romper), con cada
      * ataque del rival con el que chocan (proyectiles, orbes del relámpago en cadena, virotes,
      * llamas del purgatorio, copias del Espectro, meteoritos que caen), tiran una vez con su
-     * probabilidad de romper ([breakChanceOf]): si sale, lo rompen (y, si es de luz, su dueño gana
-     * probabilidad de luz). El proyectil que rompe nunca se rompe: sigue su camino.
+     * probabilidad de romper ([breakChanceOf]): si sale, lo rompen (y, si es de luz, su dueño gasta
+     * el extra de luz: la confianza vuelve a 100). El proyectil que rompe nunca se rompe: sigue su camino.
      */
     private fun breakWithShots() {
         val reach = birdSize * DuelBalance.LIGHT_BREAK_RADIUS_FRACTION
@@ -1557,14 +1746,24 @@ class DuelGame(
                 if (random.nextDouble() >= breakChanceOf(breaker)) continue
                 thing.remove()
                 effects += DuelEffect(DuelEffect.Kind.Impact, thing.x, thing.y, skill = breaker.skill, side = breaker.owner)
-                if (breaker.skill.element == PetElement.light) gainLightBreak(owner)
+                if (breaker.skill.element == PetElement.light) spendLightExtra(owner)
             }
         }
     }
 
-    /** [f] gana probabilidad de rotura de luz (un acierto o una rotura de luz), hasta el tope. */
-    private fun gainLightBreak(f: DuelFlyer) {
-        f.lightBreakChance = min(DuelBalance.LIGHT_BREAK_MAX_CHANCE, f.lightBreakChance + DuelBalance.LIGHT_BREAK_CHANCE_PER_HIT)
+    /**
+     * Luz: [f] acierta (también con un crítico, ya gastado el extra) o choca con el rival: sube su
+     * confianza lo que toque (DuelFlyer.lightGain), sin tope, y la próxima subida será
+     * DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP mayor. Lo que pase de 100 es su extra de luz.
+     */
+    private fun gainLightConfidence(f: DuelFlyer) {
+        f.confidence += f.lightGain
+        f.lightGain += DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP
+    }
+
+    /** Luz: [f] gasta su extra (un crítico o una rotura): la confianza vuelve a la máxima. No cambia la próxima subida. */
+    private fun spendLightExtra(f: DuelFlyer) {
+        f.confidence = min(f.confidence, f.fighter.stats.maxConfidence)
     }
 
     /**
@@ -1580,7 +1779,7 @@ class DuelGame(
      */
     private fun enemyAttacksNear(enemy: DuelSide, x: Double, y: Double, reach: Double): List<EnemyAttack> {
         fun touches(ox: Double, oy: Double, extra: Double = 0.0) = hypot(ox - x, oy - y) <= reach + extra
-        val hit = hitDamage(flyer(enemy).fighter)
+        val hit = hitDamage(flyer(enemy))
         fun burn(skill: PetSkillEntity) = (skill.effect as? BurnEffect)?.damageMultiplier ?: 1.0
         val found = mutableListOf<EnemyAttack>()
         shots.filter { it.owner == enemy && touches(it.x, it.y) }

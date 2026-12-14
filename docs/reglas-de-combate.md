@@ -7,7 +7,7 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-03.
+Última actualización: 2026-12-14 (frenesí: gracia de 10 s y +5/s; luz: confianza extra; silencio de oscuridad 0,75 s; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
 
 Fuentes en el código:
 - Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
@@ -80,8 +80,7 @@ un **play grande** para empezar. En los **dos entrenamientos**, el **rival** se 
 **modelo de referencia** (`BirdSheet.sheet`, en la arena y en la barra lateral); tu mascota
 sigue con el de su especie. El oro y la XP se ganan igual en los tres modos.
 
-**Efectos que duran el resto del combate** (confianza perdida, ralentización permanente del
-agua, velocidad ganada, resistencia…): duran solo **hasta que acaba ese duelo**. Al salir, la mascota está
+**Efectos que duran el resto del combate** (confianza perdida, velocidad ganada, resistencia, pico y garras afilados…): duran solo **hasta que acaba ese duelo**. Al salir, la mascota está
 como entró; no se guarda nada de eso en la partida.
 
 **Desarrollo:**
@@ -111,8 +110,9 @@ como entró; no se guarda nada de eso en la partida.
     ("Automática"). **En cualquier momento** se puede tocar la automática para hacerla manual: se
     cambian (cada una con lo que le quedaba de recarga; `DuelFlyer.selectManual`). Con **una sola
     habilidad**, tocarla la **alterna** entre manual y automática (como manual, nada se lanza solo).
-  - **Recarga compartida:** si las dos son del **mismo nivel** (columna), al lanzar una la otra
-    entra también en recarga (desde cero), para que no se lancen las dos a la vez.
+    Si la manual es **la misma** que la automática (p. ej. la básica en el hueco manual con el
+    automático vacío, que también lanza la básica), cuenta como una sola habilidad y **empieza
+    como manual**.
   - El **rival** (la máquina) lanza su activa con reglas simples: en cuanto la tiene lista (más
     un retraso al azar de hasta **1 s**), **apuntando a donde está tu pájaro**; el **cono**, solo
     cuando tu pájaro está **a su alcance** (a menos de su largo, 3 lados, más el radio de golpe).
@@ -129,22 +129,46 @@ como entró; no se guarda nada de eso en la partida.
   (si falla, salen desviados), pero como rebotan pueden acabar dándole.
 - **Daño de un golpe:** **5 × daño / daño máximo**, menos la **resistencia** de quien lo recibe.
   Como los dos tienen el mismo nivel, lo único que cuenta es cuánto le restan las necesidades (el
-  rival, nada) y la resistencia ganada en el duelo.
+  rival, nada), el **pico y las garras** de ahora y su **frenesí** (abajo) y la resistencia ganada en el duelo.
+- **Pico y garras y frenesí** (`DuelBalance.SHARPEN_PER_SECOND`, `FRENZY_GRACE_SECONDS`;
+  `DuelFlyer.sharpness`, `DuelFlyer.frenzy`): en el duelo el pico y las garras de cada pájaro
+  **se afilan solos**, empezando en su necesidad de pico y garras (el rival, a 100): **+10 por segundo** durante la gracia y **+5 por segundo** en el frenesí (`SHARPEN_PER_SECOND_IN_GRACE`, `SHARPEN_PER_SECOND`).
+  - **Gracia (los primeros 10 s):** no pasan de **100**. Como hasta 100 cuentan para el daño (la
+    media de hambre, plumaje y pico y garras), el que venía con el pico gastado lo recupera; a
+    10/s, uno que empiece a 0 llega justo a 100 a los 10 s: **al acabar la gracia todos están igual
+    de afilados** y el que venía afilado no tiene ventaja.
+  - **Frenesí (después):** siguen afilándose **sin tope**, y todo su daño se multiplica por
+    **afilado / 100** (a los 30 s, 200 → **×2**; a los 50 s, ×3; a los 90 s, ×5; al límite de 120 s, ×6,5):
+    **+5 % de daño por segundo**. Multiplica todo lo que sale del daño de un golpe (golpes, conos, áreas, halos,
+    especiales, quemaduras, robo de vida, reflejo del Amarre…) y va **antes de la resistencia**
+    de quien lo recibe.
+  - **Oleadas:** cada oleada vuelve a empezar: 10 s de gracia otra vez y tu pájaro se queda con el
+    pico y las garras a 100 (sin el frenesí que llevara); los nuevos rivales salen a 100.
+  - **Equipo:** la mascota que sale cuando cae otra lleva el pico y las garras de la que ha caído si
+    estaban más afilados que los suyos (el frenesí sigue, como la vida del rival).
+  - Solo dura el duelo: **la necesidad guardada no cambia**.
+  - **En pantalla:** arriba, en el centro de la arena, un cartel: durante la gracia, *"Afilando
+    picos y garras · 7 s"* (los segundos que quedan); después, *"¡Frenesí! ×2,3"* con el mayor
+    multiplicador de los que vuelan, en **dorado** hasta ×2, **naranja** desde ×2, **rojo** desde
+    ×3 y **carmesí** desde ×5, con un **pulso** al pasar cada umbral. La arena se tiñe de ese color,
+    más cuanto más alto (hasta un tope) y con un destello en cada umbral. En la ficha de cada uno,
+    **Pico y garras** en % (rojo por debajo de 100; del color del frenesí por encima) y el
+    **ataque** ya con el frenesí.
 - **Efecto de la habilidad** (el de su elemento): **tierra**, el daño de una
   vez, y +5 % de **resistencia** durante el resto del combate a quien golpea (hasta 80 %: un nuevo stat de
-  combate que empieza en 0 y reduce todo el daño que recibe); **agua**, el daño, −25 % de velocidad de vuelo 2 s y −2,5 % durante el resto del combate (se acumula);
+  combate que empieza en 0 y reduce todo el daño que recibe); **agua**, el daño y −30 % de velocidad de vuelo **y de ataque** que se va pasando a ticks de 0,25 s en 3 s, +0,25 s por cada acierto de agua anterior; **se acumula** en freno y en tiempo: un mojado nuevo **suma su −30 % al freno que le quedaba** (con un tope de −50 %: dos golpes seguidos ya lo dejan en −50 %) y sus ticks a los que le quedaban, y desde ahí se va pasando a partes iguales en cada tick (sin parte permanente);
   **aire**, el daño, un empujón de **90** unidades (30 × 3) en la dirección del proyectil y +5 %
-  de velocidad de **vuelo** para quien golpea (tope +80 %); **electricidad**, el daño, parálisis
+  de velocidad de **vuelo** y +5 % de **velocidad de proyectil** de sus disparos de aire para quien golpea (tope +200 % cada una); **electricidad**, el daño, parálisis
   de 0,2 s y +5 % de velocidad de **ataque** para quien golpea (tope +80 %); **fuego**, sin
-  daño instantáneo:
-  **1,2 × el daño** repartido en 3 s, y las quemaduras **se suman**; **sangre**, el daño y
-  **robo de vida**: la mitad del daño pasa del enemigo a quien golpea a lo largo de 5 s (no se
-  acumula: cada golpe lo reinicia con el daño del último); **oscuridad**, el daño,
-  −5 de confianza, sin límite, y un **silencio** de 1 s (suma 1 s a la recarga en curso de todas
-  sus habilidades; un halo encendido se apaga ese segundo); **luz**, el daño, y sus proyectiles pueden romper los ataques
-  enemigos con los que chocan, con una probabilidad que empieza en 10 % (solo los pájaros que
-  llevan alguna habilidad de luz; los demás, 0) y sube con cada acierto o rotura de luz (nunca se
-  rompen ellos). Las **mejoras de romper** del árbol dan esa capacidad a cualquier proyectil.
+  daño instantáneo: el daño del golpe en una quemadura de **12 ticks** de 0,25 s (3 s; cada uno, 1/12 del golpe), con un
+  tick más por cada acierto de fuego anterior de ese pájaro, y una quemadura nueva **suma lo que le quedaba**
+  a la anterior (sigue habiendo una sola, que reparte todo en sus ticks: no se pierde daño); **sangre**, con los
+  mismos ticks que el fuego: sin daño instantáneo, **robo de vida** del daño del golpe en 12 ticks
+  de 0,25 s (+1 tick por cada acierto de sangre anterior), y quien golpea se cura el **50 % de cada
+  tick**; se acumula como la quemadura (un robo nuevo suma lo que le quedaba al anterior); **oscuridad**, el daño,
+  −5 de confianza (como mucho le quita el **80 %**: no baja del 20 % de la suya) y un **silencio** de 0,75 s (suma 0,75 s a la recarga en curso de todas
+  sus habilidades; un halo encendido se apaga ese segundo); **luz**, el daño y la **confianza por encima de 100**: cada acierto de luz (y cada choque con el rival) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un ataque de luz choca con un ataque del rival, **tira una vez** con el extra como **probabilidad de romper**; si lo rompe, la confianza **vuelve a 100**; (2) si no se ha gastado rompiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); romper no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival siempre sube (no hay golpe que gaste el extra). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no rompe nada. Los proyectiles de luz nunca se rompen. Las **mejoras de romper** del árbol dan
+  capacidad de romper a cualquier proyectil.
   Detalle en [habilidades.md](habilidades.md).
 - **Qué hace cada habilidad** (conos de la columna 2, halos de la 4, golpe en área de la 5, especiales,
   sangre, oscuridad y luz), con su daño, recarga, tamaño y efecto: en
@@ -153,13 +177,17 @@ como entró; no se guarda nada de eso en la partida.
   hacen daño**, pero cada uno le aplica al otro el **efecto de su elemento** (el fuego sí prende:
   una quemadura como la de un golpe; el agua frena; la electricidad paraliza; la oscuridad quita
   confianza y silencia; la sangre, que solo roba vida, nada) y se lleva lo que su elemento da a
-  quien golpea (aire: vuelo; electricidad: ataque; tierra: resistencia; luz: romper). Los dos se
+  quien golpea (aire: vuelo; electricidad: ataque; tierra: resistencia; luz: sube la confianza, como un acierto). Los dos se
   **quedan quietos un instante** (0,18 s), con un destello en el punto del choque, y **salen
   rebotados** cada uno hacia su lado; no vuelven a chocar hasta pasados 0,8 s
   (`BUMP_STOP_SECONDS`, `BUMP_COOLDOWN_SECONDS`).
 - **Final:** gana el rival si deja sin vida a **todo tu equipo** (con oleadas, a todos los de todas
   las oleadas: sección 1); ganas tú si tu mascota que lucha lo deja sin vida (esa es **la ganadora**). Si caen los dos a la vez sin más en tu
-  equipo, gana el que menos por debajo de cero ha quedado (con empate, tu mascota). Se anuncia el ganador y se
+  equipo, gana el que menos por debajo de cero ha quedado (con empate, tu mascota). **Tiempo:** cada combate
+  dura como mucho **120 s** (con oleadas, cada oleada tiene sus 120 s; `FIGHT_TIME_LIMIT_SECONDS`); en la
+  barra lateral, arriba, se ve el tiempo que queda ("Tiempo 1:23", en rojo los últimos 10 s). Si se acaba
+  con los dos en pie, **gana el que más vida tenga**: tu pájaro que lucha contra la suma de los rivales en
+  pie (con empate, tú); no cuentan las mascotas que esperan ni las oleadas que faltan. Se anuncia el ganador y se
   vuelve al bioma solo a los **4 s** (o antes, con "Salir"). Una mascota con satisfacción 0
   pierde nada más empezar.
 - **Se puede salir en cualquier momento** (botón de cerrar o atrás).
@@ -174,15 +202,16 @@ como entró; no se guarda nada de eso en la partida.
 - **Pantalla:** la arena ocupa casi todo; a la derecha, fuera de ella, una **barra lateral**
   estrecha (180 dp; las fichas ocupan todo su ancho) con la ficha del rival (arriba) y la tuya (abajo). Cada ficha, de arriba abajo: nombre
   y nivel; **vida** (barra y "actual / máxima", que baja con cada golpe; la máxima es con la que empieza, y la barra es **más corta** si empieza con menos de 100: a la mitad de vida, la mitad de larga); con oleadas, encima, en cuál vas y cuántos rivales quedan; **stats** del
-  momento con su icono (ataque = daño por golpe, velocidad de ataque = ataques por segundo, con lo ganado con la electricidad,
-  confianza, resistencia, velocidad de vuelo ganada con el aire y **Romper**, la probabilidad de romper ataques de su
-  automática (la de luz si es de luz, más sus mejoras de romper; 0 % si no tiene), estas tres siempre visibles aunque estén a 0); y sus dos
+  momento con su icono, **todos con su valor de ahora** (ataque = daño por golpe, con el frenesí; **pico y garras**, en %; velocidad de ataque = ataques por segundo,
+  con lo ganado con la electricidad y lo que frena el agua; confianza, con lo que quita la oscuridad; resistencia; velocidad
+  de vuelo en % de la normal, con el aire, el agua y su tamaño; **velocidad de proyectil** de sus disparos de aire en % de la normal, con lo ganado con el aire; y **Romper**, la probabilidad de romper ataques de su
+  automática (su extra de luz si es de luz, más sus mejoras de romper; 0 % si no tiene); en **dorado** si está por encima de como empezó y en **rojo** si por debajo); y sus dos
   **habilidades** de ahora. En la arena, cada pájaro lleva su **barra de vida** justo debajo
   (verde la tuya, roja la del rival), también **más corta** si empieza con menos de 100 de vida
   (y más larga con más, hasta el doble) y **tu pájaro** lleva encima la **flecha amarilla** de la
   mascota seleccionada, como en el bioma.
 
-Con los mismos stats (medido con el golpe de 12; con el de 8 dura más) un duelo dura de media **~35 s** y cada uno gana la mitad de las veces;
+Con los mismos stats (medido con el golpe de 12; con el de 8 dura más, y **antes del frenesí**) un duelo dura de media **~35 s** y cada uno gana la mitad de las veces;
 con tu mascota algo desmejorada (vida 70, daño y confianza al 70–75 %) pierde casi siempre.
 
 ## 1. Modo de la partida, campaña, elementos y mejoras
@@ -242,7 +271,7 @@ equipo (sección 0).
 
 **Orden de los escenarios.** No van por elemento: empiezan los cuatro clásicos (fuego, aire,
 agua, tierra) al nivel 0; en cada vuelta suben un nivel y entra un elemento nuevo (la
-electricidad, luego la oscuridad, la luz y la sangre); después se intercalan en tramos. Dentro de
+electricidad, luego la luz, la oscuridad y la sangre); después se intercalan en tramos. Dentro de
 un elemento siempre de menos a más nivel, así que para aprender una habilidad antes se han
 superado los jefes de las de menos nivel de ese elemento. "Nivel" es la columna de la cuadrícula.
 
@@ -382,8 +411,8 @@ Las de corto alcance no tienen rebote: se apagan a los 3 lados, antes de llegar 
 - **Rebote:** al llegar al borde de la pantalla rebota en vez de perderse (uno por cada una), y
   vuelve a tirar la confianza para ver si puede dar al rival.
 - **Romper:** **+15 %** de probabilidad de romper los ataques del rival con los que choca el
-  proyectil, como los de luz (`SkillUpgradeTree.BREAK_PER_UPGRADE`). En una de luz se suma a su
-  probabilidad de luz. Romper con una mejora no sube la probabilidad de luz.
+  proyectil (`SkillUpgradeTree.BREAK_PER_UPGRADE`). En una de luz se suma a su extra de luz; si
+  rompe, gasta el extra (la confianza vuelve a 100).
 - Las mejoras son de cada habilidad y de cada mascota, y se guardan en la partida. En el modo de
   pruebas son gratis y se guardan aparte (`testSkillUpgrades`), sin tocar las de la normal.
 - **Reset:** con alguna mejora comprada, el botón "Reset" del árbol las quita todas de esa
@@ -439,7 +468,7 @@ cargar, las adultas toman los elementos actuales de su especie.
 Cada mascota tiene tres **stats de combate**. No se guardan: se calculan en cada momento.
 Tienen un **total** (el máximo, según el nivel) y un valor **actual**, que es el total menos lo
 que restan **sus necesidades** según lo que les falte (todas al 100% = rinde el total). En el
-duelo se suman la resistencia, la velocidad de vuelo ganada y la probabilidad de romper, que
+duelo se suman la resistencia, la velocidad de vuelo ganada, la confianza extra de la luz y la probabilidad de romper, que
 solo existen durante el combate (ver [habilidades.md](habilidades.md)).
 
 | Stat de combate | Total | Necesidades que lo suben o bajan | Por cada punto que le falta a una de ellas |
@@ -474,14 +503,14 @@ y confianza como "actual / total". Su botón **i** explica cómo se calcula cada
 ### Habilidades por elemento (ataque básico, desde el nivel 0)
 | Elemento | Habilidad | Efecto |
 |---|---|---|
-| Fuego | Llamarada | Quema: 120% del daño repartido en 3 s (las quemaduras se acumulan). |
-| Agua | Marea | Golpe normal, ralentiza un 25 % durante 2 s (no se acumula: gana el más fuerte) y −2,5 % de vuelo durante el resto del combate. |
-| Aire | Ráfaga | Golpe normal y empujón; cada golpe de aire da velocidad de vuelo a quien lo da (ver [habilidades.md](habilidades.md)). |
+| Fuego | Llamarada | Quema: el daño de un golpe en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de fuego anterior; una quemadura nueva suma lo que le quedaba a la anterior. |
+| Agua | Marea | Golpe normal y mojado: −30 % de vuelo y de ataque que se va pasando en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de agua anterior; se acumula: un mojado nuevo suma su freno al que quedaba (hasta −50 %) y sus ticks a los que quedaban. |
+| Aire | Ráfaga | Golpe normal y empujón; cada golpe de aire da velocidad de vuelo y de proyectil a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Electricidad | Rayo | Paraliza 0,2 s y cada golpe da velocidad de ataque a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Tierra | Roca | Golpe normal; cada golpe de tierra da resistencia a quien lo da (ver [habilidades.md](habilidades.md)). |
-| Sangre | Sangría | Golpe normal y **robo de vida**: la mitad del daño pasa del enemigo a quien golpea a lo largo de 5 s (no se acumula: cada golpe lo reinicia). Es el elemento primario del cuervo y secundario de la urraca. |
-| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** durante el resto del combate (se acumula) y lo **silencia 1 s** (ver [habilidades.md](habilidades.md)). |
-| Luz | Resplandor | Golpe normal; sus proyectiles pueden romper ataques enemigos (ver [habilidades.md](habilidades.md)). |
+| Sangre | Sangría | **Robo de vida** sin daño al momento: el daño del golpe en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de sangre anterior; quien golpea se cura la mitad de cada tick; se acumula como la quemadura. Es el elemento primario del cuervo y secundario de la urraca. |
+| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** durante el resto del combate (se acumula) y lo **silencia 0,75 s** (ver [habilidades.md](habilidades.md)). |
+| Luz | Resplandor | Golpe normal; cada acierto sube la confianza, y lo que pasa de 100 es crítico y probabilidad de romper (ver [habilidades.md](habilidades.md)). |
 
 
 ### Habilidades equipables
@@ -489,9 +518,13 @@ Cada mascota tiene **2 huecos** para las habilidades de combate de la cuadrícul
 7 columnas, todas llenas; catálogo y diseño en
 [habilidades.md](habilidades.md)), que se equipan desde el libro de habilidades (doble toque o
 el botón Equipar):
-- **Cualquier habilidad puede ir en cualquier hueco** (no la misma en los dos), también **dos del
-  mismo nivel** (columna): en el combate **comparten la recarga** (al lanzar una, la otra también
-  se recarga), para que no se lancen las dos a la vez. Vale igual para los rivales.
+- **Cualquier habilidad puede ir en cualquier hueco** (no la misma en los dos), pero **solo una de
+  cada nivel** (columna): al equipar una del mismo nivel que la del otro hueco, esa se quita (el
+  libro lo avisa). Con el automático vacío se lanza la básica, que cuenta como la de nivel 0: en el
+  manual solo cabe una de nivel 0 si el automático lleva una de otro nivel, o si es esa misma
+  básica (entonces es una sola habilidad). Las partidas con dos del mismo nivel se quedan con la
+  automática (`PetSkillsCatalog.fitsInSlot`, `replacedBy`). **Vale también para los rivales**: sus
+  dos habilidades son siempre de niveles distintos.
 - **Hueco 1, automático:** en el duelo se lanza sola. Vacío, se lanza la básica de su elemento.
 - **Hueco 2, manual:** en el duelo se lanza tocando la pantalla
   (sección 0). Vacío, no hay nada que lanzar.
@@ -522,7 +555,12 @@ el botón Equipar):
   para la satisfacción global, y con ella para la vida con la que empieza el duelo).
 - El **clima** vale siempre 100 (pendiente de reglas).
 
-**Cómo afecta el combate a los cuidados:** el **duelo** no las toca.
+- En el **duelo**, el **pico y las garras** se afilan +10 por segundo hasta 100 durante los
+  primeros 10 s (la gracia: el que venía con el pico gastado recupera ese daño) y luego pasan de
+  100 a +5 por segundo: lo que pasa es el **frenesí**, que multiplica su daño (afilado / 100; sección 0).
+
+**Cómo afecta el combate a los cuidados:** el **duelo** no las toca (el afilado del pico y las
+garras solo dura el duelo).
 
 Cómo sube y baja cada necesidad fuera del combate está en
 [reglas-de-cuidado.md](reglas-de-cuidado.md).

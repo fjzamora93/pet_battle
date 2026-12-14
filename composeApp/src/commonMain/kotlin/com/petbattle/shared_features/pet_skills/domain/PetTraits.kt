@@ -3,7 +3,7 @@ package com.petbattle.shared_features.pet_skills.domain
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 
 /** Elemento clásico de una mascota. Determina las habilidades propias del elemento. */
-enum class PetElement { fire, air, electric, water, earth, blood, darkness, light }
+enum class PetElement { fire, air, electric, water, earth, light, darkness, blood }
 
 /**
  * Elemento de cada especie (determina sus habilidades de elemento). El del polluelo no se usa:
