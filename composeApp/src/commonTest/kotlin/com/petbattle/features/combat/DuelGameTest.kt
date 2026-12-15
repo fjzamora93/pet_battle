@@ -2,9 +2,11 @@ package com.petbattle.features.combat
 
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.features.combat.domain.DuelFighter
+import com.petbattle.features.combat.domain.DuelLoadout
 import com.petbattle.features.combat.domain.DuelSetup
 import com.petbattle.features.combat.presentation.game.DuelChainBolt
 import com.petbattle.features.combat.presentation.game.DuelChainLine
+import com.petbattle.features.combat.presentation.game.DuelEffect
 import com.petbattle.features.combat.presentation.game.DuelGame
 import com.petbattle.features.combat.presentation.game.DuelMeteor
 import com.petbattle.features.combat.presentation.game.DuelParalysis
@@ -48,9 +50,13 @@ class DuelGameTest {
         confidence: Double = 100.0,
         skill: PetSkillEntity = PetSkillsCatalog.earthRock,
         manual: PetSkillEntity? = null,
+        passive: PetSkillEntity? = null,
     ) = DuelFighter(
-        // [skill] va como automática aunque sea de otra columna: así se prueba su lógica sola.
-        name = "Test", species = PetSpecies.crow, level = 5, autoSkill = skill, manualSkill = manual,
+        // [skill] va como automática aunque sea de otra columna: así se prueba su lógica sola. Si
+        // es una pasiva (un halo), va en el hueco pasivo y se queda sin automática.
+        name = "Test", species = PetSpecies.crow, level = 5,
+        autoSkill = skill.takeIf { !PetSkillsCatalog.isPassive(it) }, manualSkill = manual,
+        passiveSkill = skill.takeIf { PetSkillsCatalog.isPassive(it) } ?: passive,
         element = PetElement.earth,
         stats = PetCombatStats(
             damage = damage, maxDamage = 6.0, attacksPerSecond = 1.4, maxAttacksPerSecond = 1.4,
@@ -183,9 +189,11 @@ class DuelGameTest {
             assertEquals(player.health, rival.health, 1e-9)
             // Una especie que comparte algún tipo con el cernícalo (fuego o aire), con habilidades de sus tipos.
             assertTrue(DuelSetup.typesOf(rival.species).any { it in listOf(PetElement.fire, PetElement.air) }, rival.species.name)
-            assertTrue(rival.autoSkill.element in DuelSetup.typesOf(rival.species))
-            // Su automática: la misma columna que la tuya (la 1) o hasta dos automáticas más arriba; nunca por debajo.
-            assertTrue(autos.indexOf(rival.autoSkill.range) in 0..3)
+            assertTrue(rival.autoSkill!!.element in DuelSetup.typesOf(rival.species))
+            // Su automática: la misma columna que la tuya (la de nivel 2) o hasta dos automáticas más arriba; nunca por debajo.
+            assertTrue(autos.indexOf(rival.autoSkill!!.range) in 1..2)
+            // Tu equipo no lleva pasiva: él, la de nivel 1 de su fila.
+            assertEquals(SkillRange.touch, rival.passiveSkill?.range)
             assertNull(rival.manualSkill, "sin activa, como el jugador")
         }
         // Niveles por encima: 0 casi siempre, 1 a veces y 2 rara vez (menos del 10 %).
@@ -228,10 +236,11 @@ class DuelGameTest {
             assertEquals(rival.stats.maxDamage, rival.stats.damage, 1e-9)
             assertEquals(PetNeedsBalance.MAX_STAT, rival.stats.confidence, 1e-9)
             assertTrue(rival.species in DuelSetup.opponentSpecies && rival.species != PetSpecies.chick)
-            // Una automática (columnas 0 a 3) y una manual (4 y 5), de una misma fila de sus tipos.
-            assertTrue(rival.autoSkill.range?.isManual == false, rival.autoSkill.id)
+            // Una pasiva, una automática (activas 1, 2 y 3) y una manual (4, 5 y 6), de una misma fila de sus tipos.
+            assertTrue(rival.passiveSkill?.range?.isPassive == true, rival.passiveSkill?.id)
+            assertTrue(rival.autoSkill?.range?.let { !it.isManual && !it.isPassive } == true, rival.autoSkill?.id)
             assertTrue(rival.manualSkill?.range?.isManual == true, rival.manualSkill?.id)
-            assertTrue(DuelSetup.rowsOf(rival.species).any { row -> row.containsAll(rival.skills) })
+            assertTrue(DuelSetup.rowsOf(rival.species).any { row -> row.containsAll(rival.skills + rival.passiveSkill!!) })
         }
     }
 
@@ -243,14 +252,17 @@ class DuelGameTest {
         // Elegidas en el entrenamiento: la especie sale entre las que las tienen en sus tipos.
         val light = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.light }
         val water = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.water }
-        val skills = light[0] to water.first { it.range?.isManual == true }
-        assertEquals(listOf(PetSpecies.whiteDove), DuelSetup.speciesUsing(listOf(skills.first, skills.second)))
+        val skills = DuelLoadout(passive = null, auto = PetSkillsCatalog.skillAt(light, SkillRange.basic), manual = water.first { it.range?.isManual == true })
+        assertEquals(listOf(PetSpecies.whiteDove), DuelSetup.speciesUsing(skills.skills))
         repeat(10) { seed ->
             assertEquals(PetSpecies.whiteDove, DuelSetup.opponent(pet, nameOf = { it.name }, random = Random(seed), skills = skills).species)
         }
         // Electricidad: la golondrina (primario) y, como secundario, el arrendajo y el abejaruco.
         val electric = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.electric }
         assertEquals(setOf(PetSpecies.blueJay, PetSpecies.beeEater, PetSpecies.swallow), DuelSetup.speciesUsing(listOf(electric[0])).toSet())
+        // Sin pasiva, si así se elige.
+        val bare = DuelSetup.opponent(pet, nameOf = { it.name }, random = Random(1), skills = skills)
+        assertNull(bare.passiveSkill)
     }
 
     @Test
@@ -620,7 +632,7 @@ class DuelGameTest {
     }
 
     @Test
-    fun fireBurnsInTicksAddUpWhatWasLeftAndGainATickPerHit() {
+    fun fireBurnsInTicksAndAHitWhileBurningMakesItAllBurstAtOnce() {
         val game = DuelGame(fighter(skill = PetSkillsCatalog.fireball), harmless(), Random(1))
         game.opponent.paralyzedLeft = 100.0
         game.player.paralyzedLeft = 100.0 // sin más disparos
@@ -630,19 +642,24 @@ class DuelGameTest {
         assertEquals(1, game.opponent.burns.size)
         assertEquals(DuelBalance.DOT_BASE_TICKS, game.opponent.burns.first().ticksLeft)
         assertEquals(DuelBalance.HIT_DAMAGE, game.opponent.burns.first().remaining, 1e-9)
-        // Cuatro aciertos más, seguidos: sigue habiendo una sola quemadura, con 12 + 4 ticks, que suma
-        // lo que les quedaba a las anteriores: 12/12 + 13/12 + 14/12 + 15/12 + 16/12 = 70/12 de un golpe.
-        repeat(4) { game.shootRival(PetSkillsCatalog.fireball) }
-        assertEquals(1, game.opponent.burns.size)
-        val last = game.opponent.burns.first()
-        assertEquals(DuelBalance.DOT_BASE_TICKS + 4, last.ticksLeft)
-        assertEquals(DuelBalance.HIT_DAMAGE * 70 / 12, last.remaining, 1e-9)
-        // Un tick cada 0,25 s: en 16 ticks (4 s), todo hecho.
-        val health = game.opponent.health
+        // Pasa un tick (le quedan 11/12) y le da otro mientras arde: estalla. Le quita de golpe lo que
+        // quedaba más toda la quemadura nueva (13 ticks: 13/12 de un golpe) y deja de arder.
         game.update(0.26)
-        assertEquals(health - DuelBalance.HIT_DAMAGE * 70 / 12 / 16, game.opponent.health, 1e-9)
+        val health = game.opponent.health
+        assertEquals(100.0 - DuelBalance.HIT_DAMAGE / 12, health, 1e-9)
+        game.effects.clear()
+        game.shootRival(PetSkillsCatalog.fireball)
+        assertEquals(health - DuelBalance.HIT_DAMAGE * (11.0 / 12 + 13.0 / 12), game.opponent.health, 1e-9)
+        assertTrue(game.opponent.burns.isEmpty())
+        assertTrue(game.effects.any { it.kind == DuelEffect.Kind.FireBurst }, "con su estallido en llamas")
+        // El estallido suma 2 ticks (no 1): el siguiente vuelve a prenderle con 12 + 1 + 2 = 15 ticks, sin estallar...
+        game.shootRival(PetSkillsCatalog.fireball)
+        assertEquals(DuelBalance.DOT_BASE_TICKS + 3, game.opponent.burns.single().ticksLeft)
+        assertEquals(DuelBalance.HIT_DAMAGE * 15 / 12, game.opponent.burns.single().remaining, 1e-9)
+        // ...y, si nadie le da más, arde entero: un tick cada 0,25 s.
+        val before = game.opponent.health
         repeat(20) { game.update(0.25) }
-        assertEquals(health - DuelBalance.HIT_DAMAGE * 70 / 12, game.opponent.health, 1e-6)
+        assertEquals(before - DuelBalance.HIT_DAMAGE * 15 / 12, game.opponent.health, 1e-6)
         assertTrue(game.opponent.burns.isEmpty())
     }
 
@@ -1151,10 +1168,12 @@ class DuelGameTest {
     fun eachColumnHasItsCooldownScaledByAttackSpeed() {
         val game = DuelGame(fighter(), harmless(), Random(1))
         val f = game.player
-        val expected = listOf(2.0, 1.0, 5.0, 1.5, 5.0, 5.0, 10.0)
+        // Pasivas: la de nivel 1 no tiene recarga; el halo, 5 s. Activas de nivel 1 a 6.
+        val expected = listOf(0.0, 5.0, 2.0, 1.0, 1.5, 5.0, 5.0, 10.0)
         // A toda velocidad, la de su columna.
         for ((column, seconds) in expected.withIndex()) {
-            assertEquals(seconds, f.cooldownOf(PetSkillsCatalog.combatGrid[0][column])!!, 1e-9, "columna $column")
+            val skill = PetSkillsCatalog.combatGrid[0][column]
+            assertEquals(seconds, f.cooldownOf(skill)!!, 1e-9, "columna ${skill.range!!.code}")
         }
         // Con la mitad de velocidad de ataque (cansado), el doble.
         val tired = DuelGame(fighter().let { it.copy(stats = it.stats.copy(attacksPerSecond = 0.7)) }, harmless(), Random(1))
@@ -1341,10 +1360,10 @@ class DuelGameTest {
     }
 
     @Test
-    fun enemiesThatCollideStopBounceApartAndApplyTheirElementWithoutDamage() {
+    fun enemiesThatCollideStopBounceApartAndHitWithTheirTouchPassive() {
         val game = DuelGame(
-            fighter(skill = PetSkillsCatalog.fireBurn).copy(element = PetElement.fire),
-            fighter(skill = PetSkillsCatalog.waterSlow).copy(element = PetElement.water), Random(1),
+            fighter(skill = PetSkillsCatalog.fireBurn, passive = PetSkillsCatalog.fireEmbers).copy(element = PetElement.fire),
+            fighter(skill = PetSkillsCatalog.waterSlow, passive = PetSkillsCatalog.waterDrench).copy(element = PetElement.water), Random(1),
         )
         val p = game.player
         val o = game.opponent
@@ -1353,8 +1372,9 @@ class DuelGameTest {
         val (ph, oh) = p.health to o.health
         p.cooldown = 99.0; o.cooldown = 99.0
         game.update(1e-4)
-        // Sin daño al momento; el fuego prende al otro y el agua frena al jugador.
-        assertEquals(ph, p.health, 1e-9)
+        // Cada uno le da un golpe de su pasiva: el agua hace el daño al momento y frena; el fuego,
+        // sin daño al momento, prende.
+        assertEquals(ph - DuelBalance.HIT_DAMAGE, p.health, 1e-6)
         assertEquals(oh, o.health, 1e-9)
         assertTrue(o.isBurning)
         assertTrue(p.isSlowed)
@@ -1367,6 +1387,64 @@ class DuelGameTest {
         game.update(0.2) // acaba la pausa
         game.update(0.2)
         assertTrue(p.x < x, "y sale rebotado")
+    }
+
+    /** Pone a los dos pájaros de [game] a punto de chocar (y sin disparar) y avanza un instante. */
+    private fun bump(game: DuelGame) {
+        val p = game.player
+        val o = game.opponent
+        p.x = 500.0; p.y = 450.0; p.vx = 200.0; p.vy = 0.0
+        o.x = 500.0 + game.birdSize * 0.5; o.y = 450.0; o.vx = -200.0; o.vy = 0.0
+        p.cooldown = 99.0; o.cooldown = 99.0
+        game.update(1e-4)
+    }
+
+    @Test
+    fun withoutATouchPassiveCollidingDoesNothingButBounce() {
+        // Mismo elemento que antes, pero sin pasiva (o con un halo): el choque no aplica nada.
+        val game = DuelGame(
+            fighter(skill = PetSkillsCatalog.fireBurn).copy(element = PetElement.fire),
+            fighter(skill = PetSkillsCatalog.waterShot, passive = PetSkillsCatalog.healing).copy(element = PetElement.water), Random(1),
+        )
+        game.player.auraCooldown = 1e9; game.opponent.auraCooldown = 1e9
+        bump(game)
+        assertTrue(!game.opponent.isBurning)
+        assertTrue(!game.player.isSlowed)
+        assertTrue(game.player.bumpLeft > 0.0, "pero chocan igual")
+    }
+
+    @Test
+    fun theTouchPassiveUsesItsOwnElementNotTheBirds() {
+        // Un pájaro de tierra con la pasiva de fuego: prende al chocar.
+        val game = DuelGame(fighter(passive = PetSkillsCatalog.fireEmbers), fighter(), Random(1))
+        bump(game)
+        assertTrue(game.opponent.isBurning)
+    }
+
+    @Test
+    fun everyTouchPassiveHitsAndCountsAsAHitOfItsElement() {
+        // La electricidad: daño de un golpe, parálisis y velocidad de ataque para quien choca.
+        val game = DuelGame(fighter(passive = PetSkillsCatalog.electricCharge), fighter(), Random(1))
+        val before = game.opponent.health
+        bump(game)
+        assertEquals(before - DuelBalance.HIT_DAMAGE, game.opponent.health, 1e-6)
+        assertTrue(game.opponent.isParalyzed)
+        assertEquals(DuelBalance.ELECTRIC_ATTACK_PER_HIT, game.player.attackHaste, 1e-9)
+        assertEquals(1, game.player.hitsLanded)
+    }
+
+    @Test
+    fun theBloodTouchPassiveDrainsLifeLikeAHit() {
+        val game = DuelGame(fighter(passive = PetSkillsCatalog.bloodThorns), fighter(), Random(1))
+        val before = game.opponent.health
+        bump(game)
+        assertTrue(game.opponent.isBleeding)
+        assertEquals(before, game.opponent.health, 1e-9, "sin daño al momento")
+        game.player.health = 50.0
+        game.opponent.paralyzedLeft = 1e9; game.player.paralyzedLeft = 1e9
+        game.update(DuelBalance.DOT_TICK_SECONDS + 1e-3)
+        assertTrue(game.opponent.health < before, "le roba vida en ticks")
+        assertTrue(game.player.health > 50.0, "y se cura")
     }
 
     @Test
@@ -1419,7 +1497,7 @@ class DuelGameTest {
         game.update(1e-4)
         assertTrue(game.opponent.isBurning)
         // Tras chocar se apaga en el acto: no vuelve a golpear hasta su recarga.
-        assertEquals(DuelBalance.SKILL_COOLDOWN_SECONDS[SkillRange.defensive.slot], game.player.auraCooldown, 1e-6)
+        assertEquals(DuelBalance.cooldownFor(SkillRange.defensive), game.player.auraCooldown, 1e-6)
         game.opponent.burns.clear()
         game.update(1e-4)
         assertTrue(!game.opponent.isBurning)

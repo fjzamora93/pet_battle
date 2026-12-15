@@ -1,9 +1,9 @@
-# Mapa de calor de los duelos de un nivel (docs/simulaciones/duelos-nivel-<n>.pdf), a partir de
-# composeApp/build/sim/level<n>.csv (lo generan SkillMatchupSimulation.simulateLevel0 y simulateLevel1;
-# ver docs/habilidades.md).
+# Mapa de calor de los duelos de una columna de la cuadrícula (docs/simulaciones/duelos-pasiva-<n>.pdf
+# duelos-activa-<n>.pdf o duelos-pasiva-1-activa-<n>.pdf), a partir de composeApp/build/sim/level_<código>.csv (lo genera
+# SkillMatchupSimulation.simulateColumns o simulateTouchWithActives; ver docs/simulaciones/README.md).
 # Cada pareja se simula una sola vez (alternando lados) y se pinta en las dos mitades, simétricas:
 # la casilla dice cuánto gana el elemento de la FILA; la casilla opuesta es el resto hasta 100.
-# Uso: python3 tools/simulations/duelos_nivel_0.py <raíz del proyecto> <pdf de salida> [nivel, 0 por defecto]
+# Uso: python3 tools/simulations/duelos_nivel.py <raíz del proyecto> <pdf de salida> <código: P1, P2, 1 a 6, o P1_1, P1_2 y P1_3>
 import csv, sys
 import numpy as np
 import matplotlib
@@ -12,9 +12,16 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
 root = sys.argv[1]; out = sys.argv[2]
-level = int(sys.argv[3]) if len(sys.argv) > 3 else 0
-# Qué habilidad de cada elemento lucha en cada nivel (columna de la cuadrícula).
-kind = {0: "habilidad básica", 1: "habilidad de corto alcance", 2: "cono", 3: "habilidad de largo alcance"}.get(level, f"habilidad de la columna {level}")
+code = sys.argv[3] if len(sys.argv) > 3 else "1"
+# Qué habilidad de cada elemento lucha en cada columna de la cuadrícula (sola: sin nada más).
+kind = {"P1": "solo la pasiva al chocar", "P2": "solo el halo", "1": "solo la básica", "2": "solo la de corto alcance",
+        "3": "solo la de largo alcance", "4": "solo el cono", "5": "solo la de área", "6": "solo la especial",
+        # La pasiva de nivel 1 combinada con una activa automática (SkillMatchupSimulation.simulateTouchWithActives).
+        "P1_1": "la pasiva al chocar y la básica", "P1_2": "la pasiva al chocar y la de corto alcance",
+        "P1_3": "la pasiva al chocar y la de largo alcance"}[code]
+if "_" in code: title = f"pasiva 1 + activa {code.split('_')[1]}"
+elif code.startswith("P"): title = f"pasiva de nivel {code[1:]}"
+else: title = f"activa de nivel {code}"
 els = ["fire","air","electric","water","earth","light","darkness","blood"]
 es = {"fire":"Fuego","air":"Aire","electric":"Electricidad","water":"Agua","earth":"Tierra","blood":"Sangre","darkness":"Oscuridad","light":"Luz"}
 
@@ -22,7 +29,7 @@ es = {"fire":"Fuego","air":"Aire","electric":"Electricidad","water":"Agua","eart
 rate = {}; draws = {}; total = 0
 # Duelos que acabaron por el límite de tiempo (120 s: gana quien tenga más vida).
 timeouts = {}
-for r in csv.DictReader(open(root + f"/composeApp/build/sim/level{level}.csv")):
+for r in csv.DictReader(open(root + f"/composeApp/build/sim/level_{code}.csv")):
     a, b = r["a"], r["b"]; wa, wb, d = int(r["winsA"]), int(r["winsB"]), int(r["draws"])
     n = wa + wb + d; total += n
     rate[(a, b)] = (wa + 0.5 * d) / n * 100; rate[(b, a)] = 100 - rate[(a, b)]
@@ -54,7 +61,7 @@ for s in ax.spines.values(): s.set_visible(False)
 ax.tick_params(length=0)
 ax.set_ylabel("GANA (fila)", fontsize=11, fontweight="bold", color="#1e6b3a")
 ax.set_xlabel("CONTRA (columna)", fontsize=11, fontweight="bold", color="#8e2a1e")
-fig.suptitle(f"Duelos de nivel {level} ({kind} de cada elemento)\n{per_pair} duelos por pareja, {total} en total · "
+fig.suptitle(f"Duelos de {title} ({kind} de cada elemento)\n{per_pair} duelos por pareja, {total} en total · "
              f"llegan a 120 s: {sum(timeouts.values()) // 2} (se acaba el tiempo y gana quien tenga más vida)",
              fontsize=13, fontweight="bold")
 ex = rate[("water", "fire")]

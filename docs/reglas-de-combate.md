@@ -7,7 +7,7 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-14 (aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
+Última actualización: 2026-12-15 (fuego: un acierto mientras arde hace estallar la quemadura; largo alcance pasa a ser la activa 3 y el cono la 4; cuadrícula en dos tablas: pasivas P1 al chocar y P2 halos, activas 1 a 6; tres huecos: pasiva, automática y manual; el choque solo golpea con la pasiva al chocar (un golpe entero de su elemento); campaña: primero pasivas y luego activas, en escalera; modo de pruebas: necesidades siempre al máximo y rival con o sin pasiva; aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
 
 Fuentes en el código:
 - Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
@@ -51,7 +51,7 @@ quede**. En la barra lateral, debajo de tu ficha, se ve quién espera.
 |---|---|---|
 | Especie | La suya | Una al azar de las **adultas** (todas tienen hoja de frames); puede repetir la tuya. En la partida normal, solo las que comparten algún elemento con tu equipo (sección 1) |
 | Nivel | El suyo | **El mismo** que tu mascota de más nivel |
-| Habilidades | Sus **dos huecos**: la automática equipada (columnas 0, 1, 3 y 4; sin ella, la básica de su elemento) y la activa (columnas 2, 5 y 6), si tiene | Una automática al azar (0, 1, 3 y 4) y una activa al azar (2, 5 y 6), **de una misma fila** de la cuadrícula, de uno de los **elementos de su especie** (sección 2: una paloma, solo luz y agua). En los entrenamientos las eliges tú y la especie sale entre las que tienen esos elementos |
+| Habilidades | Sus **tres huecos**: la pasiva equipada (sin ella, la de nivel 1 de su elemento), la automática equipada (activas de niveles 1, 2 y 3; sin ella, la básica de su elemento) y la manual (activas de niveles 4, 5 y 6), si tiene | Una pasiva al azar (P1 o P2), una automática al azar (activas 1, 2 y 3) y una manual al azar (4, 5 y 6), **de una misma fila** de la cuadrícula, de uno de los **elementos de su especie** (sección 2: una paloma, solo luz y agua). En los entrenamientos las eliges tú (también **sin pasiva**) y la especie sale entre las que tienen esos elementos |
 | Stats de combate | Los de **ahora**, con lo que le resten sus necesidades (sección 3) | Al **máximo**: todas sus necesidades a 100 |
 | Vida inicial | Su **satisfacción global** (0..100) | **100** (en la partida normal, algo más contra un equipo: sección 1) |
 
@@ -63,18 +63,21 @@ jefes que enseñan habilidades; sección 1). En el **modo de pruebas**, estos tr
 
 | Modo | Tu mascota | Habilidades | Rival |
 |---|---|---|---|
-| **Combate normal** | Sus stats de ahora | Sus dos huecos | Al azar |
-| **Entrenamiento básico** | Vida 100 y stats al máximo | Solo las automáticas (columnas 0, 1, 3 y 4): **nadie** tiene activa | Eliges su automática |
-| **Entrenamiento completo** | Vida 100 y stats al máximo | Sus dos huecos | Eliges sus dos habilidades |
+| **Combate normal** | Vida 100 y stats al máximo | Sus tres huecos | Al azar |
+| **Entrenamiento básico** | Vida 100 y stats al máximo | Pasiva y automática: **nadie** tiene manual | Eliges su pasiva (o ninguna) y su automática |
+| **Entrenamiento completo** | Vida 100 y stats al máximo | Sus tres huecos | Eliges su pasiva (o ninguna), su automática y su manual |
 
-"Stats al máximo" es como si tuviera todas sus necesidades a 100 (los de su nivel), igual que el
-rival; la partida guardada no cambia (`DuelSetup.player`, parámetro `testMode`). Al elegir las
-habilidades del rival (`RivalSkillsDialog`, `DuelSetup.opponent` con `skills`) se elige una
-automática (columnas 0, 1, 3 y 4) y, si el modo lo permite, una activa (2, 5 y 6); sale
-una elección al azar. Como el rival solo usa habilidades de los elementos de su especie, la manual
-tiene que ser de un elemento que alguna especie lleve junto al de la automática (las demás se ven
-apagadas, y si al cambiar la automática la manual deja de valer, se quita); la especie del rival
-sale entre las que tienen los dos (`DuelSetup.speciesUsing`). A la derecha de la cuadrícula están
+En el modo de pruebas tus mascotas tienen **siempre** los stats al máximo, también en el combate
+normal: sus necesidades están siempre a 100 (`GameRules.withTestNeeds`, también en el modo
+cuidado; ver [reglas-de-cuidado.md](reglas-de-cuidado.md)) y salen al duelo como si las tuvieran
+a 100 (`DuelSetup.player`, parámetro `testMode`). "Stats al máximo" son los de su nivel, igual
+que el rival. Al elegir las habilidades del rival (`RivalSkillsDialog`, `DuelSetup.opponent` con
+`skills`, un `DuelLoadout`) se elige una **pasiva** (tocar la elegida la quita: el rival sale **sin
+pasiva**), una automática (activas 1, 2 y 3) y, si el modo lo permite, una manual (4, 5 y 6); sale
+una elección al azar. Como el rival solo usa habilidades de los elementos de su especie, la pasiva
+y la manual tienen que ser de un elemento que alguna especie lleve junto con las demás (las otras
+se ven apagadas, y si al cambiar la automática dejan de valer, se quitan); la especie del rival
+sale entre las que tienen todas (`DuelSetup.speciesUsing`). A la derecha de la cuadrícula están
 la X (regresa a elegir el modo), lo elegido, qué especies pueden salir, "Al azar" (sortea otra) y
 un **play grande** para empezar. En los **dos entrenamientos**, el **rival** se dibuja con el
 **modelo de referencia** (`BirdSheet.sheet`, en la arena y en la barra lateral); tu mascota
@@ -90,21 +93,25 @@ como entró; no se guarda nada de eso en la partida.
   su velocidad se multiplica por un valor al azar entre **0,75 y 1,3** (sube o baja), siempre
   entre **170 y 400** unidades/s, y la dirección se desvía hasta **±0,3 rad** (sin quedarse casi
   horizontal o vertical). Salen hacia el centro en una diagonal al azar.
-- **Dos huecos de habilidad:**
-  - **Cualquier habilidad puede ir en cualquiera de los dos huecos.** La del hueco 1,
+- **Tres huecos de habilidad** (catálogo en [habilidades.md](habilidades.md)):
+  - La del hueco 1, **pasiva** (solo pasivas), no se lanza: la de **nivel 1** actúa **al
+    chocar** con el rival (le aplica el efecto de su elemento: ver "Choques" abajo) y la de
+    **nivel 2** es un **halo** que rodea al pájaro y golpea al rival que lo toca (se apaga al
+    golpear durante su recarga, 5 s). Sin nada equipado lleva la de nivel 1 de su elemento.
+  - **Cualquier activa puede ir en cualquiera de los otros dos huecos.** La del hueco 2,
     **automática**, se lanza sola cada vez que se recarga, hacia **donde está el otro en ese
-    momento**. Los disparos (columnas 0, 1 y 3) van en línea recta a **600** unidades/s: como el
+    momento**. Los disparos (activas 1, 2 y 3) van en línea recta a **600** unidades/s: como el
     otro sigue volando, se pueden esquivar. El proyectil golpea si pasa a menos del **radio de
     golpe** del rival (**0,45 lados**, unas 67 unidades: casi todo su dibujo), contando **todo el
     recorrido** que ha hecho en el último fotograma (no solo dónde ha acabado: así no se cuelan
     los rápidos ni los que pasan rozando); si sale de la pantalla, se pierde.
-  - La del hueco 2, **manual**, la lanza el jugador **tocando la pantalla**, hacia el punto
+  - La del hueco 3, **manual**, la lanza el jugador **tocando la pantalla**, hacia el punto
     tocado (en cuanto baja el dedo); el **cono** se lanza hacia ahí (el pájaro se para 0,6 s y
-    lo lanza delante de sí) y un **halo** manual se vuelve a encender al tocar (ver
-    [habilidades.md](habilidades.md)). Tiene la recarga de su columna (5 s las columnas 2 y 5 y 10 s la 6,
+    lo lanza delante de sí; ver [habilidades.md](habilidades.md)). Tiene la recarga de su columna
+    (5 s las activas 4 y 5 y 10 s la 6,
     con la velocidad de ataque al máximo). Paralizado no se puede lanzar. Al empezar está lista
     a los **1 s**.
-  - **Barra de habilidades** (`SkillBar`, abajo, en el centro): se ven **las dos** habilidades,
+  - **Barra de habilidades** (`SkillBar`, abajo, en el centro): se ven **las dos** activas,
     cada una con un aro que se llena mientras se recarga. La **manual** sale seleccionada (aro
     dorado, "Manual"; cuando está lista, *"¡Toca la pantalla!"*) y la otra, sin seleccionar
     ("Automática"). **En cualquier momento** se puede tocar la automática para hacerla manual: se
@@ -113,11 +120,12 @@ como entró; no se guarda nada de eso en la partida.
     Si la manual es **la misma** que la automática (p. ej. la básica en el hueco manual con el
     automático vacío, que también lanza la básica), cuenta como una sola habilidad y **empieza
     como manual**.
-  - El **rival** (la máquina) lanza su activa con reglas simples: en cuanto la tiene lista (más
+  - El **rival** (la máquina) lanza su manual con reglas simples: en cuanto la tiene lista (más
     un retraso al azar de hasta **1 s**), **apuntando a donde está tu pájaro**; el **cono**, solo
     cuando tu pájaro está **a su alcance** (a menos de su largo, 3 lados, más el radio de golpe).
-- **Recargas:** cada columna tiene la suya con la velocidad de ataque al máximo (**2 s** la
-  básica, **1 s** la 1, **5 s** la 2 (el cono), **1,5 s** la 3, **5 s** la 4 y la 5, **10 s** la 6), dividida por la
+- **Recargas:** cada columna tiene la suya con la velocidad de ataque al máximo (**5 s** el halo,
+  P2; **2 s** la básica, activa 1; **1 s** la 2; **1,5 s** la 3; **5 s** la 4 (el cono); **5 s** la 5;
+  **10 s** la 6; la pasiva al chocar no tiene), dividida por la
   velocidad de ataque actual / la máxima: más lento, más recarga. Detalle por habilidad en
   [habilidades.md](habilidades.md). El primer ataque automático, a los **1–1,6 s**. Sin
   velocidad de ataque (agotado) no atacaría (hoy no ocurre: la velocidad nunca baja de 0).
@@ -162,24 +170,29 @@ como entró; no se guarda nada de eso en la partida.
   de velocidad de **vuelo** y +5 % de **velocidad de proyectil** de sus disparos de aire para quien golpea (tope +200 % cada una); **electricidad**, el daño, parálisis
   de 0,2 s y +8 % de velocidad de **ataque** para quien golpea (tope +80 %); **fuego**, sin
   daño instantáneo: el daño del golpe en una quemadura de **12 ticks** de 0,25 s (3 s; cada uno, 1/12 del golpe), con un
-  tick más por cada acierto de fuego anterior de ese pájaro, y una quemadura nueva **suma lo que le quedaba**
-  a la anterior (sigue habiendo una sola, que reparte todo en sus ticks: no se pierde daño); **sangre**, con los
+  tick más por cada acierto de fuego anterior de ese pájaro; si le da otro acierto de fuego **mientras
+  arde**, la quemadura **estalla en llamas**: le quita de golpe lo que le quedaba más toda la quemadura
+  nueva y deja de arder (mismo daño total, todo a la vez; el siguiente acierto le vuelve a prender); un
+  acierto que estalla suma **2 ticks** en vez de 1 a sus quemaduras siguientes; **sangre**, con los
   mismos ticks que el fuego: sin daño instantáneo, **robo de vida** del daño del golpe en 12 ticks
   de 0,25 s (+1 tick por cada acierto de sangre anterior), y quien golpea se cura el **50 % de cada
   tick** con su primer acierto de sangre, **+5 % con cada acierto siguiente** (55 %, 60 %…; sin tope,
-  puede pasar del 100 %); se acumula como la quemadura (un robo nuevo suma lo que le quedaba al anterior); **oscuridad**, el daño,
+  puede pasar del 100 %); se acumula (un robo nuevo suma lo que le quedaba al anterior y lo reparte en sus ticks); **oscuridad**, el daño,
   −5 de confianza (como mucho le quita el **80 %**: no baja del 20 % de la suya) y un **silencio** de 0,5 s (suma 0,5 s a la recarga en curso de todas
-  sus habilidades; un halo encendido se apaga ese segundo); **luz**, el daño y la **confianza por encima de 100**: cada acierto de luz (y cada choque con el rival) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un proyectil de luz choca con un ataque del rival, **tira una vez** con el extra como probabilidad de **absorberlo**: no lo rompe, lo **absorbe** (desaparece de la arena), la confianza **vuelve a 100** y el proyectil queda **cargado**: suma **el 50 % del daño de lo absorbido** (antes de resistencia; se acumula si absorbe más) al golpe que dará si acierta, y se hace **un 50 % más grande** (hitbox de impacto y alcance para absorber; no crece más con nuevas absorciones), con una partícula auxiliar de luz cargada que lo rodea (`LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`); (2) si no se ha gastado absorbiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); absorber no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival siempre sube (no hay golpe que gaste el extra). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no absorbe nada. Los proyectiles de luz nunca se rompen. Las **mejoras de romper** del árbol dan
+  sus habilidades; un halo encendido se apaga ese segundo); **luz**, el daño y la **confianza por encima de 100**: cada acierto de luz (también el golpe al chocar de la pasiva Fulgor) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un proyectil de luz choca con un ataque del rival, **tira una vez** con el extra como probabilidad de **absorberlo**: no lo rompe, lo **absorbe** (desaparece de la arena), la confianza **vuelve a 100** y el proyectil queda **cargado**: suma **el 50 % del daño de lo absorbido** (antes de resistencia; se acumula si absorbe más) al golpe que dará si acierta, y se hace **un 50 % más grande** (hitbox de impacto y alcance para absorber; no crece más con nuevas absorciones), con una partícula auxiliar de luz cargada que lo rodea (`LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`); (2) si no se ha gastado absorbiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); absorber no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival con Fulgor es un golpe de luz más (crítico con el extra, y vuelve a subir). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no absorbe nada. Los proyectiles de luz nunca se rompen. Las **mejoras de romper** del árbol dan
   capacidad de romper a cualquier proyectil.
   Detalle en [habilidades.md](habilidades.md).
-- **Qué hace cada habilidad** (conos de la columna 2, halos de la 4, golpe en área de la 5, especiales,
+- **Qué hace cada habilidad** (pasivas al chocar y halos, conos, golpes en área, especiales,
   sangre, oscuridad y luz), con su daño, recarga, tamaño y efecto: en
   [habilidades.md](habilidades.md), sección "Qué hace cada habilidad en el duelo".
 - **Choques:** cuando tu pájaro y un rival se tocan (sus radios de golpe se juntan), **no se
-  hacen daño**, pero cada uno le aplica al otro el **efecto de su elemento** (el fuego sí prende:
-  una quemadura como la de un golpe; el agua frena; la electricidad paraliza; la oscuridad quita
-  confianza y silencia; la sangre, que solo roba vida, nada) y se lleva lo que su elemento da a
-  quien golpea (aire: vuelo; electricidad: ataque; tierra: resistencia; luz: sube la confianza, como un acierto). Los dos se
+  hacen daño** por chocar. Pero cada uno que lleve una **pasiva de nivel 1** (P1, "al chocar") le
+  da al otro **un golpe del elemento de esa pasiva**, como un acierto de una habilidad de ese
+  elemento: 1 golpe de daño (el fuego, en quemadura; la sangre, robo de vida en ticks) con su
+  efecto (el agua frena, la electricidad paraliza, la oscuridad quita confianza y silencia), y se
+  lleva lo que ese elemento da a quien golpea (aire: vuelo y proyectil; electricidad: ataque;
+  tierra: resistencia; luz: confianza y crítico). Siempre acierta y cuenta como acierto de su
+  elemento (`DuelGame.touchEffect`). Con un halo (P2) o sin pasiva, el choque no hace nada. Los dos se
   **quedan quietos un instante** (0,18 s), con un destello en el punto del choque, y **salen
   rebotados** cada uno hacia su lado; no vuelven a chocar hasta pasados 0,8 s
   (`BUMP_STOP_SECONDS`, `BUMP_COOLDOWN_SECONDS`).
@@ -207,8 +220,8 @@ como entró; no se guarda nada de eso en la partida.
   momento con su icono, **todos con su valor de ahora** (ataque = daño por golpe, con el frenesí; **pico y garras**, en %; velocidad de ataque = ataques por segundo,
   con lo ganado con la electricidad y lo que frena el agua; confianza, con lo que quita la oscuridad; resistencia; velocidad
   de vuelo en % de la normal, con el aire, el agua y su tamaño; **velocidad de proyectil** de sus disparos de aire en % de la normal, con lo ganado con el aire; y **Romper**, la probabilidad de romper ataques de su
-  automática (su extra de luz si es de luz, más sus mejoras de romper; 0 % si no tiene); en **dorado** si está por encima de como empezó y en **rojo** si por debajo); y sus dos
-  **habilidades** de ahora. En la arena, cada pájaro lleva su **barra de vida** justo debajo
+  automática (su extra de luz si es de luz, más sus mejoras de romper; 0 % si no tiene); en **dorado** si está por encima de como empezó y en **rojo** si por debajo); y sus
+  **habilidades** de ahora (la pasiva, si lleva, y las dos activas). En la arena, cada pájaro lleva su **barra de vida** justo debajo
   (verde la tuya, roja la del rival), también **más corta** si empieza con menos de 100 de vida
   (y más larga con más, hasta el doble) y **tu pájaro** lleva encima la **flecha amarilla** de la
   mascota seleccionada, como en el bioma.
@@ -243,10 +256,10 @@ aprende ninguna habilidad** (`GameRules.trainingOutcome`).
 
 ### Campaña (partida normal)
 
-Al empezar, cada mascota solo conoce la **básica de su elemento primario**. Las demás se aprenden en
-la **campaña** (`CampaignCatalog`): un **jefe** por cada habilidad de la cuadrícula (56) y, entre
-un jefe y el siguiente, **dos escenarios intermedios** que hay que superar para seguir (en total,
-166 puntos de recorrido: `CampaignCatalog.nodes`). Los intermedios solo dan oro, experiencia y
+Al empezar, cada mascota solo conoce la **pasiva de nivel 1 y la básica de su elemento
+primario**. Las demás se aprenden en la **campaña** (`CampaignCatalog`): un **jefe** por cada
+habilidad de la cuadrícula (64) y, entre un jefe y el siguiente, **dos escenarios intermedios**
+que hay que superar para seguir (en total, 190 puntos de recorrido: `CampaignCatalog.nodes`). Los intermedios solo dan oro, experiencia y
 **puntos de habilidad** (como el entrenamiento) y son **oleadas** de rivales (abajo). Al
 vencer a un jefe:
 - Se **aprende su habilidad** al momento: solo puede aprenderla una mascota que **haya luchado**
@@ -271,90 +284,107 @@ dorado, el siguiente resaltado en blanco, los demás oscurecidos. La X (o atrás
 Perdiendo, solo el oro. Antes de luchar se ve al jefe en la misma pantalla en que se elige el
 equipo (sección 0).
 
-**Orden de los escenarios.** No van por elemento: empiezan los cuatro clásicos (fuego, aire,
-agua, tierra) al nivel 0; en cada vuelta suben un nivel y entra un elemento nuevo (la
-electricidad, luego la luz, la oscuridad y la sangre); después se intercalan en tramos. Dentro de
-un elemento siempre de menos a más nivel, así que para aprender una habilidad antes se han
-superado los jefes de las de menos nivel de ese elemento. "Nivel" es la columna de la cuadrícula.
+**Orden de los escenarios.** Dentro de cada elemento se aprenden **primero las pasivas y luego
+las activas**, de menos a más nivel: pasiva 1, pasiva 2 y las activas 1 a 6 (así, para aprender
+una habilidad antes se han superado los jefes de las anteriores de ese elemento). Los elementos
+van **en escalera**: en cada vuelta, cada elemento que ya ha entrado enseña la siguiente de las
+suyas, en el orden fuego, aire, agua, tierra, electricidad, luz, oscuridad y sangre. Empiezan los
+cuatro clásicos; en la 2.ª vuelta entra la electricidad, en la 3.ª la luz, en la 4.ª la
+oscuridad y en la 5.ª la sangre.
 
 | Escenario | Habilidad que enseña | Elemento · nivel | Jefe (especie) |
 |---|---|---|---|
-| 1 | Llamarada | Fuego · 0 | Cernícalo |
-| 2 | Ráfaga | Aire · 0 | Abejaruco o lavandera |
-| 3 | Marea | Agua · 0 | Arrendajo o martín pescador |
-| 4 | Roca | Tierra · 0 | Urraca o abubilla |
-| 5 | Bola de fuego | Fuego · 1 | Cernícalo |
-| 6 | Ventisca | Aire · 1 | Abejaruco o lavandera |
-| 7 | Disparo de agua | Agua · 1 | Arrendajo o martín pescador |
-| 8 | Roca (corto alcance) | Tierra · 1 | Urraca o abubilla |
-| 9 | Rayo | Electricidad · 0 | Golondrina |
-| 10 | Aliento de fuego | Fuego · 2 | Cernícalo |
-| 11 | Soplido | Aire · 2 | Abejaruco o lavandera |
-| 12 | Rociada | Agua · 2 | Arrendajo o martín pescador |
-| 13 | Esquirlas | Tierra · 2 | Urraca o abubilla |
-| 14 | Chispazo | Electricidad · 1 | Golondrina |
-| 15 | Sombra | Oscuridad · 0 | Mochuelo |
-| 16 | Láser de calor | Fuego · 3 | Cernícalo |
-| 17 | Vendaval | Aire · 3 | Abejaruco o lavandera |
-| 18 | Aguja de hielo | Agua · 3 | Arrendajo o martín pescador |
-| 19 | Enraizar | Tierra · 3 | Urraca o abubilla |
-| 20 | Abanico eléctrico | Electricidad · 2 | Golondrina |
-| 21 | Orbe oscuro | Oscuridad · 1 | Mochuelo |
-| 22 | Resplandor | Luz · 0 | Paloma blanca |
-| 23 | Antorcha | Fuego · 4 | Cernícalo |
-| 24 | Céfiro | Aire · 4 | Abejaruco o lavandera |
-| 25 | Enfriar | Agua · 4 | Arrendajo o martín pescador |
-| 26 | Piel de piedra | Tierra · 4 | Urraca o abubilla |
-| 27 | Megalochispa | Electricidad · 3 | Golondrina |
-| 28 | Aliento sombrío | Oscuridad · 2 | Mochuelo |
-| 29 | Destello | Luz · 1 | Paloma blanca |
-| 30 | Sangría | Sangre · 0 | Cuervo |
-| 31 | Colmillo | Sangre · 1 | Cuervo |
-| 32 | Salpicadura | Sangre · 2 | Cuervo |
-| 33 | Pesadilla | Oscuridad · 3 | Mochuelo |
-| 34 | Abanico de luz | Luz · 2 | Paloma blanca |
-| 35 | Torre de fuego | Fuego · 5 | Cernícalo |
-| 36 | Ciclón | Aire · 5 | Abejaruco o lavandera |
-| 37 | Glaciación | Agua · 5 | Arrendajo o martín pescador |
-| 38 | Bicho | Tierra · 5 | Urraca o abubilla |
-| 39 | Electricidad estática | Electricidad · 4 | Golondrina |
-| 40 | Dardo de sangre | Sangre · 3 | Cuervo |
-| 41 | Drenar | Oscuridad · 4 | Mochuelo |
-| 42 | Lanza de luz | Luz · 3 | Paloma blanca |
-| 43 | Tormenta eléctrica | Electricidad · 5 | Golondrina |
-| 44 | Amarre | Sangre · 4 | Cuervo |
-| 45 | Aura sagrada | Luz · 4 | Paloma blanca |
-| 46 | Purgatorio | Fuego · 6 | Cernícalo |
-| 47 | Tornado | Aire · 6 | Abejaruco o lavandera |
-| 48 | Toque helado | Agua · 6 | Arrendajo o martín pescador |
-| 49 | Lluvia de meteoros | Tierra · 6 | Urraca o abubilla |
-| 50 | Tinieblas | Oscuridad · 5 | Mochuelo |
-| 51 | Hemorragia | Sangre · 5 | Cuervo |
-| 52 | Juicio | Luz · 5 | Paloma blanca |
-| 53 | Relámpago en cadena | Electricidad · 6 | Golondrina |
-| 54 | Espectro | Oscuridad · 6 | Mochuelo |
-| 55 | Vampirismo | Sangre · 6 | Cuervo |
-| 56 | Prisma | Luz · 6 | Paloma blanca |
+| 1 | Brasas | Fuego · pasiva 1 | Cernícalo |
+| 2 | Viento a favor | Aire · pasiva 1 | Abejaruco o lavandera |
+| 3 | Calado | Agua · pasiva 1 | Arrendajo o martín pescador |
+| 4 | Caparazón | Tierra · pasiva 1 | Urraca o abubilla |
+| 5 | Antorcha | Fuego · pasiva 2 | Cernícalo |
+| 6 | Céfiro | Aire · pasiva 2 | Abejaruco o lavandera |
+| 7 | Enfriar | Agua · pasiva 2 | Arrendajo o martín pescador |
+| 8 | Piel de piedra | Tierra · pasiva 2 | Urraca o abubilla |
+| 9 | Descarga | Electricidad · pasiva 1 | Golondrina |
+| 10 | Llamarada | Fuego · activa 1 | Cernícalo |
+| 11 | Ráfaga | Aire · activa 1 | Abejaruco o lavandera |
+| 12 | Marea | Agua · activa 1 | Arrendajo o martín pescador |
+| 13 | Roca | Tierra · activa 1 | Urraca o abubilla |
+| 14 | Electricidad estática | Electricidad · pasiva 2 | Golondrina |
+| 15 | Fulgor | Luz · pasiva 1 | Paloma blanca |
+| 16 | Bola de fuego | Fuego · activa 2 | Cernícalo |
+| 17 | Ventisca | Aire · activa 2 | Abejaruco o lavandera |
+| 18 | Disparo de agua | Agua · activa 2 | Arrendajo o martín pescador |
+| 19 | Roca (corto alcance) | Tierra · activa 2 | Urraca o abubilla |
+| 20 | Rayo | Electricidad · activa 1 | Golondrina |
+| 21 | Aura sagrada | Luz · pasiva 2 | Paloma blanca |
+| 22 | Penumbra | Oscuridad · pasiva 1 | Mochuelo |
+| 23 | Láser de calor | Fuego · activa 3 | Cernícalo |
+| 24 | Vendaval | Aire · activa 3 | Abejaruco o lavandera |
+| 25 | Aguja de hielo | Agua · activa 3 | Arrendajo o martín pescador |
+| 26 | Enraizar | Tierra · activa 3 | Urraca o abubilla |
+| 27 | Chispazo | Electricidad · activa 2 | Golondrina |
+| 28 | Resplandor | Luz · activa 1 | Paloma blanca |
+| 29 | Drenar | Oscuridad · pasiva 2 | Mochuelo |
+| 30 | Espinas | Sangre · pasiva 1 | Cuervo |
+| 31 | Aliento de fuego | Fuego · activa 4 | Cernícalo |
+| 32 | Soplido | Aire · activa 4 | Abejaruco o lavandera |
+| 33 | Rociada | Agua · activa 4 | Arrendajo o martín pescador |
+| 34 | Esquirlas | Tierra · activa 4 | Urraca o abubilla |
+| 35 | Megalochispa | Electricidad · activa 3 | Golondrina |
+| 36 | Destello | Luz · activa 2 | Paloma blanca |
+| 37 | Sombra | Oscuridad · activa 1 | Mochuelo |
+| 38 | Amarre | Sangre · pasiva 2 | Cuervo |
+| 39 | Torre de fuego | Fuego · activa 5 | Cernícalo |
+| 40 | Ciclón | Aire · activa 5 | Abejaruco o lavandera |
+| 41 | Glaciación | Agua · activa 5 | Arrendajo o martín pescador |
+| 42 | Bicho | Tierra · activa 5 | Urraca o abubilla |
+| 43 | Abanico eléctrico | Electricidad · activa 4 | Golondrina |
+| 44 | Lanza de luz | Luz · activa 3 | Paloma blanca |
+| 45 | Orbe oscuro | Oscuridad · activa 2 | Mochuelo |
+| 46 | Sangría | Sangre · activa 1 | Cuervo |
+| 47 | Purgatorio | Fuego · activa 6 | Cernícalo |
+| 48 | Tornado | Aire · activa 6 | Abejaruco o lavandera |
+| 49 | Toque helado | Agua · activa 6 | Arrendajo o martín pescador |
+| 50 | Lluvia de meteoros | Tierra · activa 6 | Urraca o abubilla |
+| 51 | Tormenta eléctrica | Electricidad · activa 5 | Golondrina |
+| 52 | Abanico de luz | Luz · activa 4 | Paloma blanca |
+| 53 | Pesadilla | Oscuridad · activa 3 | Mochuelo |
+| 54 | Colmillo | Sangre · activa 2 | Cuervo |
+| 55 | Relámpago en cadena | Electricidad · activa 6 | Golondrina |
+| 56 | Juicio | Luz · activa 5 | Paloma blanca |
+| 57 | Aliento sombrío | Oscuridad · activa 4 | Mochuelo |
+| 58 | Dardo de sangre | Sangre · activa 3 | Cuervo |
+| 59 | Prisma | Luz · activa 6 | Paloma blanca |
+| 60 | Tinieblas | Oscuridad · activa 5 | Mochuelo |
+| 61 | Salpicadura | Sangre · activa 4 | Cuervo |
+| 62 | Espectro | Oscuridad · activa 6 | Mochuelo |
+| 63 | Hemorragia | Sangre · activa 5 | Cuervo |
+| 64 | Vampirismo | Sangre · activa 6 | Cuervo |
 
 **El jefe** (`CampaignBoss`): de una especie cuyo **elemento primario** es el de la
 habilidad del escenario (si hay varias, se reparten entre los escenarios de ese elemento), y **lleva equipada esa habilidad**. Su fuerza se
 calibra con **puntos de dificultad**, ocultos al jugador:
-- Cada habilidad aprendida vale **su nivel** (la de la columna 4, 4 puntos; la básica, 0). Cada
-  **mejora** de una habilidad, **1 punto**.
-- La referencia son las **2 habilidades de nivel más alto** entre todas tus mascotas (pueden ser
-  de la misma o de dos distintas) más las mejoras de las **2 habilidades más mejoradas** (que no
-  tienen por qué ser esas dos). Por ejemplo, una habilidad de nivel 4 y otra de nivel 3, y dos con
-  3 y 2 mejoras: 4 + 3 + 3 + 2 = 12 puntos.
-- **Tope de nivel:** el jefe **no puede usar habilidades de más nivel que la que enseña** (un
-  jefe de nivel 1 no lleva nada de nivel 2). Sí puede llevar mejoras.
-- Con esos puntos se monta su arsenal: primero la habilidad del escenario (cuesta su nivel), en
-  su hueco (el manual si es de las columnas 2, 5 o 6; si no, el automático); con lo que quede, la
-  **otra habilidad** (en el otro hueco), de su elemento primario o del secundario, de un nivel que
-  quepa, no pase del tope y **no sea del mismo nivel** que la primera (al azar entre las que, contando las mejoras que caben después, dejan
-  menos puntos sin repartir); lo que quede, en **mejoras** de sus habilidades de proyectil, de una
-  en una y al azar, hasta llenar sus árboles. Si aun así sobran (no tiene nivel para más), se
-  quedan **sin repartir**. Si la habilidad del escenario ya vale más que tus puntos (lo normal al
-  aprender una de un nivel nuevo), el jefe sale con ella igualmente.
+- Cada habilidad aprendida vale **su nivel** dentro de su tabla (la pasiva de nivel 1 o la
+  básica, 1 punto; un halo, 2; la activa de nivel 4, 4). Cada **mejora** de una habilidad,
+  **1 punto**.
+- La referencia, entre todas tus mascotas (pueden ser de la misma o de varias), es la **pasiva de
+  nivel más alto**, las **2 activas de nivel más alto** y las mejoras de las **2 habilidades más
+  mejoradas** (que no tienen por qué ser esas). Por ejemplo, un halo, una activa de nivel 4 y otra
+  de nivel 2, y dos con 3 y 2 mejoras: 2 + 4 + 2 + 3 + 2 = 13 puntos. Al empezar (la pasiva de
+  nivel 1 y la básica), 2 puntos.
+- **Tope de nivel:** el jefe **no puede usar habilidades de más nivel que la que enseña** (se
+  compara el número, sea pasiva o activa: el jefe de un halo, nivel 2, no lleva activas de nivel
+  3). Sí puede llevar mejoras.
+- Con esos puntos se monta su arsenal (`CampaignBoss.build`): primero la habilidad del escenario
+  (cuesta su nivel), en su hueco (pasivo, manual si es de las activas 3, 5 o 6, o automático);
+  si no es pasiva, una **pasiva**, la de más nivel que quepa (si no cabe ninguna, la de nivel 1 de
+  su elemento, gratis); con lo que quede, la **otra activa** (en el otro hueco), de su elemento
+  primario o del secundario, de un nivel que quepa, no pase del tope y **no sea del mismo nivel**
+  que la primera (al azar entre las que, contando las mejoras que caben después, dejan menos
+  puntos sin repartir). Si la del escenario es pasiva, sus dos activas: la primera, la de más
+  nivel que quepa (o la básica de su elemento, gratis), y la segunda como antes. Lo que quede, en
+  **mejoras** de sus habilidades de proyectil, de una en una y al azar, hasta llenar sus árboles.
+  Si aun así sobran (no tiene nivel para más), se quedan **sin repartir**. Si la habilidad del
+  escenario ya vale más que tus puntos (lo normal al aprender una de un nivel nuevo), el jefe sale
+  con ella igualmente.
 - Su **nivel** es el de tu mascota de más nivel, con todas sus necesidades al máximo (vida 100).
   No cambia con el número de mascotas de tu equipo.
 
@@ -372,8 +402,8 @@ luchan en un fondo según el elemento de la habilidad que enseña (se ve ya al e
 
 Fuera de la campaña, el combate es en el bioma de tu mascota.
 
-**Escenarios intermedios: oleadas** (`CampaignBoss.stageWaves`). Hay **1 oleada + el nivel de la
-habilidad del jefe que viene después** (con un jefe de nivel 2, 3 oleadas). Cada oleada es de un
+**Escenarios intermedios: oleadas** (`CampaignBoss.stageWaves`). Hay **tantas oleadas como el
+nivel de la habilidad del jefe que viene después** (con un jefe de nivel 2, 2 oleadas; de 1 a 6). Cada oleada es de un
 tipo al azar (`WaveKind`); "tu vida" es la de tu mascota con más vida:
 
 | Tipo | Rivales a la vez | Vida de cada uno | Tamaño | Otros |
@@ -387,20 +417,20 @@ El tamaño cambia su dibujo y su radio de golpe. Al acabar con todos los de una 
 siguiente por la derecha (lo que habían dejado en la arena los anteriores desaparece; tu pájaro
 sigue como estaba); se gana al acabar con la última. Cada rival se monta como el jefe que viene
 después con **la mitad de sus puntos de dificultad** (redondeando hacia abajo;
-`STAGE_POINTS_FACTOR`) y **el mismo tope de nivel**: es de una especie al azar y lleva dos
-habilidades cualesquiera de sus elementos (la primera, la de más nivel que quepa; luego la segunda
-y las mejoras, como el jefe), **sin conos ni especiales** (columnas 2 y 6). Al elegir el equipo se
+`STAGE_POINTS_FACTOR`) y **el mismo tope de nivel**: es de una especie al azar y lleva una pasiva y
+dos activas cualesquiera de sus elementos (la pasiva y la primera activa, las de más nivel que
+quepan; luego la segunda y las mejoras, como el jefe), **sin conos ni especiales** (activas 4 y 6). Al elegir el equipo se
 ve uno de la primera oleada y cuántas oleadas y rivales hay.
 
 **Puntos de habilidad (partida normal).** Cada **entrenamiento** ganado da **1 punto de
 habilidad**, siempre a la mascota ganadora (`GameRules.SKILL_POINTS_PER_WIN`); sale en el cartel del final. Sirven para
 comprar mejoras.
 
-**Árbol de mejoras.** Las habilidades **de proyectil** (columnas 0, 1 y 3; el cono no) tienen un árbol de
+**Árbol de mejoras.** Las habilidades **de proyectil** (activas 1, 2 y 3; el cono no) tienen un árbol de
 mejoras en el detalle del libro de habilidades. Va por niveles, con coste creciente; en cada
 nivel se elige **una** de dos mejoras. Cada columna tiene el suyo (`SkillUpgradeTree.levelsFor`):
 
-| Nivel | Coste | Columna 0 (básica) | Columna 1 (corto alcance) | Columna 3 (largo alcance) |
+| Nivel | Coste | Activa 1 (básica) | Activa 2 (corto alcance) | Activa 3 (largo alcance) |
 |---|---|---|---|---|
 | 1 | 1 punto | Velocidad · Tamaño | Velocidad · Tamaño | Velocidad · Tamaño |
 | 2 | 2 puntos | +1 rebote · Velocidad | Romper · Velocidad | +1 rebote · Velocidad |
@@ -438,8 +468,9 @@ En lo que sigue, "tu equipo" son esas mascotas más fuertes.
 - Se sortea cuántos **niveles por encima** sale (`DuelSetup.rollRivalSteps`): **igualado**
   (62 %), **uno por encima** (30 %) o, más raro, **dos por encima** (8 %).
 - **Automática**: la columna automática **más alta** de tu equipo, subida esos niveles por las
-  columnas automáticas (0 → 1 → 3 → 4).
-- **Activa**: si alguna de tu equipo lleva una, de la columna activa más alta del equipo.
+  columnas automáticas (activas 1 → 2 → 4).
+- **Pasiva**: la del nivel de pasiva más alto que lleve tu equipo (P1 o P2), de su fila.
+- **Manual**: si alguna de tu equipo lleva una, de la columna manual más alta del equipo.
 - **Mejoras** de su automática (si es de proyectil): las que lleve la automática más mejorada
   de tu equipo, **más una por cada nivel por encima**, y con un **25 %** una más
   (`RIVAL_EXTRA_UPGRADE_CHANCE`). Se eligen al azar en cada nivel del árbol.
@@ -502,10 +533,16 @@ descanso a 0 (y el clima lleno) ataca a la **mitad**; no hay corte.
 En el juego, el panel de la mascota tiene una pestaña **Combate** con daño, velocidad de ataque
 y confianza como "actual / total". Su botón **i** explica cómo se calcula cada stat.
 
-### Habilidades por elemento (ataque básico, desde el nivel 0)
+### Habilidades por elemento (con las que nace)
+
+Toda mascota nace conociendo dos habilidades de su elemento primario: su **pasiva al chocar**
+(pasiva de nivel 1: Brasas, Viento a favor, Descarga, Calado, Caparazón, Espinas, Penumbra o
+Fulgor; al chocar con el rival le da un golpe con el efecto de abajo; ver sección 0, "Choques") y
+su **ataque básico** (activa de nivel 1):
+
 | Elemento | Habilidad | Efecto |
 |---|---|---|
-| Fuego | Llamarada | Quema: el daño de un golpe en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de fuego anterior; una quemadura nueva suma lo que le quedaba a la anterior. |
+| Fuego | Llamarada | Quema: el daño de un golpe en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de fuego anterior; si ya ardía, la quemadura estalla: le quita de golpe lo que le quedaba más toda la nueva (y suma 2 ticks en vez de 1). |
 | Agua | Marea | Golpe normal y mojado: −30 % de vuelo y de ataque que se va pasando en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de agua anterior; se acumula: un mojado nuevo suma su freno al que quedaba (hasta −50 %) y sus ticks a los que quedaban. |
 | Aire | Ráfaga | Golpe normal (en el duelo no empuja: al disparar, el que dispara sale despedido hacia atrás); cada golpe de aire da velocidad de vuelo y de proyectil a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Electricidad | Rayo | Paraliza 0,2 s y cada golpe da velocidad de ataque a quien lo da (ver [habilidades.md](habilidades.md)). |
@@ -516,32 +553,36 @@ y confianza como "actual / total". Su botón **i** explica cómo se calcula cada
 
 
 ### Habilidades equipables
-Cada mascota tiene **2 huecos** para las habilidades de combate de la cuadrícula (8 elementos ×
-7 columnas, todas llenas; catálogo y diseño en
+Cada mascota tiene **3 huecos** para las habilidades de combate de la cuadrícula (8 elementos ×
+8 columnas en dos tablas, pasivas P1 y P2 y activas 1 a 6, todas llenas; catálogo y diseño en
 [habilidades.md](habilidades.md)), que se equipan desde el libro de habilidades (doble toque o
-el botón Equipar):
-- **Cualquier habilidad puede ir en cualquier hueco** (no la misma en los dos), pero **solo una de
-  cada nivel** (columna): al equipar una del mismo nivel que la del otro hueco, esa se quita (el
-  libro lo avisa). Con el automático vacío se lanza la básica, que cuenta como la de nivel 0: en el
-  manual solo cabe una de nivel 0 si el automático lleva una de otro nivel, o si es esa misma
+los botones de cada hueco):
+- **Hueco 1, pasivo:** solo pasivas (una al chocar, P1, o un halo, P2). En el duelo no se lanza:
+  actúa sola. Vacío, lleva la pasiva de nivel 1 de su elemento.
+- **Hueco 2, automático:** en el duelo se lanza sola. Vacío, se lanza la básica de su elemento.
+- **Hueco 3, manual:** en el duelo se lanza tocando la pantalla (sección 0). Vacío, no hay nada
+  que lanzar.
+- Las pasivas **solo** van en el hueco pasivo y las activas **solo** en los otros dos, pero
+  **cualquier activa puede ir en cualquiera de ellos** (no la misma en los dos). **Solo una activa
+  de cada nivel**: al equipar una del mismo nivel que la del otro hueco de activas, esa se quita (el
+  libro lo avisa). Con el automático vacío se lanza la básica, que cuenta como la de nivel 1: en el
+  manual solo cabe una de nivel 1 si el automático lleva una de otro nivel, o si es esa misma
   básica (entonces es una sola habilidad). Las partidas con dos del mismo nivel se quedan con la
   automática (`PetSkillsCatalog.fitsInSlot`, `replacedBy`). **Vale también para los rivales**: sus
-  dos habilidades son siempre de niveles distintos.
-- **Hueco 1, automático:** en el duelo se lanza sola. Vacío, se lanza la básica de su elemento.
-- **Hueco 2, manual:** en el duelo se lanza tocando la pantalla
-  (sección 0). Vacío, no hay nada que lanzar.
-- En el detalle hay un botón para cada hueco (y "Quitar"); el doble toque la pone en el hueco
-  pensado para su columna (el manual para las columnas 2, 5 y 6; el automático para las demás).
-  La nueva **sustituye** a la que hubiera en él. Se guardan en `autoSkillId` y `manualSkillId`;
-  las partidas anteriores pasan cada una al hueco de su columna.
-- Los **rivales** y los jefes siguen la idea de las columnas: automática de las 0, 1, 3 y 4, y
-  manual de las 2, 5 y 6.
+  dos activas son siempre de niveles distintos.
+- En el detalle hay un botón para cada hueco donde cabe (y "Quitar"); el doble toque la pone en el
+  hueco pensado para su columna (el pasivo para las pasivas, el manual para las activas 4, 5 y 6 y
+  el automático para las demás). La nueva **sustituye** a la que hubiera en él. Se guardan en
+  `passiveSkillId`, `autoSkillId` y `manualSkillId`; las partidas anteriores pasan cada una al hueco
+  de su columna (los halos que estuvieran en el automático o el manual, al pasivo).
+- Los **rivales** y los jefes siguen la idea de las columnas: una pasiva, una automática de las
+  activas 1, 2 y 3 y una manual de las 4, 5 y 6.
 - **Cuáles se pueden equipar** depende del modo de la partida (sección 1): en el de pruebas,
   todas; en la normal, solo las que conoce (las demás se ven oscurecidas).
-- Las equipadas se guardan en la partida (en orden de hueco). Las partidas antiguas con más de
-  una por hueco se quedan con la primera de cada uno.
-- **Provisional:** a algunas de las columnas 4 y 5 les falta su lógica propia: hacen lo de su
-  columna (halo o golpe en área) con el efecto básico de su elemento (ver habilidades.md).
+- En el **modo defensa** solo atacan las activas equipadas (`PetSkillsCatalog.attacksFor`); las
+  pasivas no se usan.
+- **Provisional:** a algunos halos (P2) y áreas (activa 5) les falta su lógica propia: hacen lo de
+  su columna (halo o golpe en área) con el efecto básico de su elemento (ver habilidades.md).
 
 ## 4. Cuidados y combate (compartido con reglas-de-cuidado.md)
 
@@ -556,6 +597,8 @@ el botón Equipar):
 - La **socialización no influye en el combate**: estar sola no baja la confianza (solo cuenta
   para la satisfacción global, y con ella para la vida con la que empieza el duelo).
 - El **clima** vale siempre 100 (pendiente de reglas).
+- En el **modo de pruebas** las necesidades están **siempre al máximo**, también en el modo
+  cuidado (`GameRules.withTestNeeds`): sus stats de combate están siempre a tope.
 
 - En el **duelo**, el **pico y las garras** se afilan +10 por segundo hasta 100 durante los
   primeros 10 s (la gracia: el que venía con el pico gastado recupera ese daño) y luego pasan de

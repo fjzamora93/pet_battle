@@ -4,7 +4,7 @@ import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import kotlin.math.atan2
 
-// Lo que dejan en la arena las habilidades especiales (columna 5 de la cuadrícula). Sus reglas
+// Lo que dejan en la arena las habilidades especiales (activas de nivel 6 de la cuadrícula). Sus reglas
 // están en DuelGame; aquí solo su estado.
 
 /** Por qué está paralizado un pájaro (cambia cómo se dibuja). */
@@ -93,7 +93,7 @@ class DuelClone(
 }
 
 /**
- * Golpe en área (columna 4 sin lógica propia: Torre de fuego, Glaciación, Tornado, Bicho): se
+ * Golpe en área (activas de nivel 5 sin lógica propia: Torre de fuego, Glaciación, Tornado, Bicho): se
  * ve el aro donde caerá y, al cabo de DuelBalance.AREA_DELAY_SECONDS, golpea al rival si está
  * dentro del círculo de ([x], [y]).
  */

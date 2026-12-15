@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-14.
+Última actualización: 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -42,6 +42,12 @@ Los porcentajes son sobre el **total** del stat (ver la sección 2).
 Las **ambientales** no dependen de la interacción del jugador y no se guardan.
 
 ### Reglas de detalle
+- **Modo de pruebas** (ver [reglas-de-combate.md](reglas-de-combate.md), sección 1): todas las
+  mascotas tienen **siempre** sus necesidades al **máximo** (hambre, descanso, diversión, higiene,
+  plumaje y pico y garras a 100), también en el modo cuidado: cada vez que cambia la partida se
+  vuelven a poner a 100 (`GameRules.withTestNeeds`, desde `PetController`). Dormir no se toca.
+  Así sus stats de combate están siempre a tope. En la partida normal todo funciona como se
+  describe aquí.
 - **Descansando** (dormida o de noche) todo lo que baja con el tiempo baja al **40%**, y el
   descanso se recupera en vez de bajar.
 - **Descuido**: hambre, descanso o higiene por debajo de **20** cuentan como descuidadas;
@@ -87,7 +93,9 @@ come. Los biomas en los que podría vivir no se muestran de momento (siguen en `
 
 **Cómo afectan los cuidados al combate.** Cada mascota tiene cuatro stats de combate. Daño,
 velocidad y confianza rinden su **total** (según el nivel) menos lo que restan sus
-necesidades (todas al 100% = rinde el total). El rango es fijo por especie.
+necesidades (todas al 100% = rinde el total). El rango es fijo por especie. En el **modo de
+pruebas** las necesidades están siempre al máximo, así que sus stats están siempre a tope (y en
+el duelo sale con vida 100).
 
 | Stat de combate | Necesidades que lo suben o bajan | Por cada punto que le falta a una de ellas |
 |---|---|---|

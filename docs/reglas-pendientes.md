@@ -79,10 +79,10 @@ Por definir:
 
 ## 4. Lógica de las habilidades de combate
 
-En el duelo, las de las columnas 1 y 3 (corto y largo alcance), los conos (columna 2), los halos
-(columna 4) y los golpes en área (columna 5) ya funcionan con el efecto de su elemento (ver
-[habilidades.md](habilidades.md)). Falta la lógica propia que describen las de las columnas 4
-y 5 de fuego y aire (arrastrar, subir la velocidad de ataque de los cercanos…) y que Enraizar sujete al enemigo, además de decidir si se
+En el duelo, los disparos (activas 1, 2 y 3: básica, corto y largo alcance), los conos (activa 4),
+los halos (pasiva 2) y los golpes en área (activa 5) ya funcionan con el efecto de su elemento (ver
+[habilidades.md](habilidades.md)). Falta la lógica propia que describen los halos y las áreas
+de fuego y aire (arrastrar, subir la velocidad de ataque de los cercanos…) y que Enraizar sujete al enemigo, además de decidir si se
 desbloquean por nivel.
 
 Las **especiales** (columna 6: purgatorio, relámpago en cadena, toque helado y lluvia de

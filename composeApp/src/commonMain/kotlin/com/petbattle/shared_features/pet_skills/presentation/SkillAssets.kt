@@ -126,7 +126,7 @@ val PetSkillEntity.icon: DrawableResource?
         "earth_roots" -> Res.drawable.skill_icon_earth_roots
         "earth_petrify" -> Res.drawable.skill_icon_earth_petrify
         "earth_bugs" -> Res.drawable.skill_icon_earth_bugs
-        // Las básicas (columna 0) llevan el icono de su elemento.
+        // Las básicas (activas de nivel 1) y las pasivas de nivel 1 llevan el icono de su elemento.
         "fire_burn" -> Res.drawable.ui_element_fire
         "water_slow" -> Res.drawable.ui_element_water
         "air_gust" -> Res.drawable.ui_element_air
@@ -135,6 +135,14 @@ val PetSkillEntity.icon: DrawableResource?
         "blood_leech" -> Res.drawable.ui_element_blood
         "darkness_shade" -> Res.drawable.ui_type_darkness
         "light_glare" -> Res.drawable.ui_type_light
+        "fire_embers" -> Res.drawable.ui_element_fire
+        "water_drench" -> Res.drawable.ui_element_water
+        "air_tailwind" -> Res.drawable.ui_element_air
+        "electric_charge" -> Res.drawable.ui_element_electric
+        "earth_shell" -> Res.drawable.ui_element_earth
+        "blood_thorns" -> Res.drawable.ui_element_blood
+        "darkness_gloom" -> Res.drawable.ui_type_darkness
+        "light_gleam" -> Res.drawable.ui_type_light
         "fire_purgatory" -> Res.drawable.skill_icon_fire_purgatory
         "air_chain_lightning" -> Res.drawable.skill_icon_air_chain_lightning
         "water_frost_touch" -> Res.drawable.skill_icon_water_frost_touch
@@ -154,7 +162,7 @@ val PetSkillEntity.icon: DrawableResource?
         "light_sacred_aura" -> Res.drawable.skill_icon_light_sacred_aura
         "light_judgment" -> Res.drawable.skill_icon_light_judgment
         "light_prism" -> Res.drawable.skill_icon_light_prism
-        // Conos (columna 2): usan la partícula de su elemento.
+        // Conos (activas de nivel 4): usan la partícula de su elemento.
         "fire_cone" -> Res.drawable.skill_icon_fire_cone
         "water_cone" -> Res.drawable.skill_icon_water_cone
         "air_cone" -> Res.drawable.skill_icon_air_cone
@@ -227,11 +235,12 @@ val PetSkillEntity.absorbSheet: DrawableResource?
 /** Nombre visible de cada alcance (columna de la cuadrícula). */
 val SkillRange.label: String
     get() = when (this) {
+        SkillRange.touch -> "Al chocar"
+        SkillRange.defensive -> "Halo"
         SkillRange.basic -> "Básica"
         SkillRange.short -> "Corto alcance"
         SkillRange.cone -> "Cono"
         SkillRange.long -> "Largo alcance"
-        SkillRange.defensive -> "Defensiva"
         SkillRange.area -> "En área"
         SkillRange.special -> "Especial"
     }
@@ -239,11 +248,12 @@ val SkillRange.label: String
 /** Explicación de cada alcance (el botón "i" de la cuadrícula). */
 val SkillRange.explanation: String
     get() = when (this) {
+        SkillRange.touch -> "Pasiva: al chocar con el rival, le aplica el efecto de su elemento (sin golpe). Nace con la de su elemento: si el hueco pasivo está vacío, lleva esa."
+        SkillRange.defensive -> "Pasiva: un halo que rodea al pájaro y golpea a quien lo toca; al golpear se apaga hasta su recarga."
         SkillRange.basic -> "Disparo de su elemento, con el que nace. Si el hueco automático está vacío, se lanza ella."
         SkillRange.short -> "Disparo que se apaga a poca distancia del pájaro (3 lados); recarga rápida."
         SkillRange.cone -> "El pájaro se para y lanza un cono hacia donde apunta: golpea al rival que esté dentro. Pensada como manual."
         SkillRange.long -> "Disparo que cruza la pantalla hasta el borde."
-        SkillRange.defensive -> "Un halo que rodea al pájaro y golpea a quien lo toca; al golpear se apaga hasta su recarga. Como manual, tocar lo vuelve a encender."
         SkillRange.area -> "Golpe en una zona (un círculo) donde apunta. Pensada como manual."
         SkillRange.special -> "Única de cada elemento, con su propia forma de funcionar. Pensada como manual."
     }

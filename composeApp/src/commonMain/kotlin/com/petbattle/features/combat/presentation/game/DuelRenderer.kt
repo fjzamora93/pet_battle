@@ -145,6 +145,7 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
                     at - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,
                 )
             }
+            DuelEffect.Kind.FireBurst -> drawFireBurst(fx, at, game.birdSize.toFloat() * scale, sprites)
             DuelEffect.Kind.DamageText, DuelEffect.Kind.HealText -> {
                 val rise = (fx.age * 60).toFloat() * scale
                 val alpha = (1 - fx.age / fx.life).toFloat().coerceIn(0f, 1f)
@@ -165,6 +166,47 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
             }
         }
     }
+}
+
+/**
+ * Estallido en llamas (una quemadura que se colapsa, ver DuelGame.burn): un fogonazo que se
+ * abre y se apaga, un aro de fuego que se expande, lenguas de llama hacia fuera y el impacto de
+ * la partícula de fuego en grande. [bird] es el lado del pájaro en píxeles.
+ */
+private fun DrawScope.drawFireBurst(fx: DuelEffect, at: Offset, bird: Float, sprites: DuelSprites) {
+    val t = (fx.age / fx.life).toFloat().coerceIn(0f, 1f)
+    val fade = 1f - t
+    val radius = bird * (0.35f + 0.75f * t)
+    // Fogonazo: amarillo en el centro, naranja y luego nada.
+    drawCircle(
+        Brush.radialGradient(
+            listOf(Color(0xFFFFF3B0).copy(alpha = fade), Color(0xFFFF8A1E).copy(alpha = 0.8f * fade), Color.Transparent),
+            center = at, radius = radius,
+        ),
+        radius = radius, center = at,
+    )
+    // Aro que se expande.
+    drawCircle(Color(0xFFFF5A1E).copy(alpha = fade), radius = radius * 1.05f, center = at, style = Stroke(width = bird * 0.06f * fade + 1f))
+    // Ocho lenguas de llama que salen hacia fuera.
+    for (k in 0 until 8) {
+        val angle = k * PI / 4 + 0.3
+        val from = radius * 0.5f
+        val to = radius * (0.9f + 0.35f * fade)
+        val dx = kotlin.math.cos(angle).toFloat()
+        val dy = kotlin.math.sin(angle).toFloat()
+        drawLine(
+            Color(0xFFFFB13B).copy(alpha = fade), at + Offset(dx * from, dy * from), at + Offset(dx * to, dy * to),
+            strokeWidth = bird * 0.07f * fade + 1f, cap = StrokeCap.Round,
+        )
+    }
+    // El impacto de la partícula de fuego, en grande.
+    val image = sprites.sheetOf(fx.skill) ?: return
+    val size = bird * 1.4f
+    val frame = (t * ParticleSheet.COLUMNS).toInt().coerceIn(0, ParticleSheet.COLUMNS - 1)
+    drawSpriteFrame(
+        image, ParticleSheet.frameOf(image), frame, ParticleSheet.IMPACT_ROW,
+        at - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,
+    )
 }
 
 /** La imagen llenando toda la pantalla, centrada (lo que sobra queda fuera). */
@@ -385,7 +427,7 @@ private fun DrawScope.drawZonesAndAuras(game: DuelGame, sprites: DuelSprites, sc
 }
 
 /**
- * El halo de la columna 3 que rodea a [f] (si lo lleva), centrado en el pájaro con el mismo
+ * El halo (pasiva de nivel 2) que rodea a [f] (si lo lleva), centrado en el pájaro con el mismo
  * vaivén. Se pinta en dos pasadas para que parezca rodearlo: la mitad de arriba ([front] =
  * false) por debajo del pájaro y la de abajo ([front] = true) por encima.
  */
@@ -438,7 +480,7 @@ private fun DrawScope.drawBlasts(game: DuelGame, sprites: DuelSprites, scale: Fl
 }
 
 /**
- * Conos (columna 2): un abanico del color de su elemento que sale del pájaro hacia donde
+ * Conos (activas de nivel 4): un abanico del color de su elemento que sale del pájaro hacia donde
  * apunta, más claro en el centro y que se desvanece al final, con la partícula de su elemento
  * saliendo en oleadas desde el pico hasta el borde.
  */

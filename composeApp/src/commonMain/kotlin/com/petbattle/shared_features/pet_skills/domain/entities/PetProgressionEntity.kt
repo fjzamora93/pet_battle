@@ -21,8 +21,8 @@ data class PetProgressionEntity(
     /** Elementos secundarios (de momento, uno; ver PetSpecies.secondaryElements). */
     val secondaryElements: List<PetElement> = emptyList(),
     /**
-     * Partida normal: habilidades aprendidas (ids). La básica de su elemento primario la conoce
-     * siempre, aunque no esté aquí. Se aprenden en la campaña (ver GameRules.campaignOutcome).
+     * Partida normal: habilidades aprendidas (ids). La básica y la pasiva de nivel 1 de su
+     * elemento primario las conoce siempre, aunque no estén aquí. Se aprenden en la campaña (ver GameRules.campaignOutcome).
      */
     val learnedSkillIds: List<String> = emptyList(),
     /** Partida normal: puntos de habilidad (se ganan con cada victoria; mejoran habilidades). */
@@ -35,12 +35,17 @@ data class PetProgressionEntity(
     /** Experiencia acumulada hacia el siguiente nivel (se reinicia al subir de nivel). */
     val xp: Int = 0,
     /**
-     * Hueco 1, **automático** (id de PetSkillsCatalog.combatSkills): se lanza sola en el duelo.
-     * Cualquier habilidad puede ir aquí. Null: ataca con la básica de su elemento.
+     * Hueco 1, **pasivo** (id de PetSkillsCatalog.combatSkills): solo pasivas (al chocar o halo).
+     * Null: lleva la pasiva de nivel 1 de su elemento.
+     */
+    val passiveSkillId: String? = null,
+    /**
+     * Hueco 2, **automático**: se lanza sola en el duelo. Cualquier activa puede ir aquí. Null:
+     * ataca con la básica de su elemento.
      */
     val autoSkillId: String? = null,
     /**
-     * Hueco 2, **manual**: se lanza tocando la pantalla. Cualquier habilidad puede ir aquí (no la
+     * Hueco 3, **manual**: se lanza tocando la pantalla. Cualquier activa puede ir aquí (no la
      * misma que en el automático). Null: vacío.
      */
     val manualSkillId: String? = null,

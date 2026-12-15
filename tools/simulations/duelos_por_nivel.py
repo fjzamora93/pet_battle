@@ -12,7 +12,9 @@ from matplotlib.colors import LinearSegmentedColormap
 root = sys.argv[1]; out = sys.argv[2]
 els = ["fire","air","electric","water","earth","light","darkness","blood"]
 es = {"fire":"Fuego","air":"Aire","electric":"Electricidad","water":"Agua","earth":"Tierra","blood":"Sangre","darkness":"Oscuridad","light":"Luz"}
-cols = ["Básica","Corto alcance","Cono","Largo alcance","Halo (defensiva)","En área","Especial"]
+# Columnas de la cuadrícula, en orden: las pasivas (P1, P2) y las activas (1 a 6).
+codes = ["P1","P2","1","2","3","4","5","6"]
+cols = ["Pasiva al chocar","Pasiva: halo","Básica","Corto alcance","Largo alcance","Cono","En área","Especial"]
 
 # Nombres de cada habilidad, sacados del catálogo.
 src = open(root+"/composeApp/src/commonMain/kotlin/com/petbattle/shared_features/pet_skills/domain/PetSkillsCatalog.kt").read()
@@ -22,14 +24,14 @@ for m in re.finditer(r'val (\w+) = (?:combat\(\s*"[^"]+",\s*"([^"]+)"|PetSkillEn
 grid = src[src.index("val combatGrid"):]
 grid = grid[grid.index("= listOf(")+len("= listOf("):grid.index("\n    )\n")]
 rows = [re.findall(r'\w+', r) for r in re.findall(r'listOf\(([^)]*)\)', grid)]
-first = {"fireBurn":"fire","airGust":"air","electricBolt":"electric","waterSlow":"water","earthRock":"earth","bloodLeech":"blood","darkShade":"darkness","lightGlare":"light"}
+first = {"fireEmbers":"fire","airTailwind":"air","electricCharge":"electric","waterDrench":"water","earthShell":"earth","bloodThorns":"blood","darkGloom":"darkness","lightGleam":"light"}
 skill = {first[r[0]]: [names[x] for x in r] for r in rows}
 
 data = {}
 # Duelos que acabaron por el límite de tiempo (120 s: gana quien tenga más vida), por casilla.
 timeouts = {}
 for r in csv.DictReader(open(root+"/composeApp/build/sim/matchups.csv")):
-    key = (int(r["level"]), r["element"], r["rival"])
+    key = (codes.index(r["level"]), r["element"], r["rival"])
     data[key] = (int(r["wins"]), int(r["losses"]), int(r["draws"]))
     timeouts[key] = int(r.get("timeouts") or 0)
 
@@ -38,7 +40,7 @@ def rate(w, l, d): return (w + 0.5 * d) / (w + l + d)
 
 with PdfPages(out) as pdf:
     # Una página por nivel.
-    for lv in range(7):
+    for lv in range(len(codes)):
         m = np.zeros((8, 8)); draws = np.zeros((8, 8), dtype=int)
         for i, a in enumerate(els):
             for j, b in enumerate(els):
@@ -65,7 +67,7 @@ with PdfPages(out) as pdf:
                 ax.text(j, i, txt, ha="center", va="center", fontsize=8.5, fontweight="bold")
         avg = [np.mean([m[i, j] for j in range(8) if j != i]) for i in range(8)]
         best = els[int(np.argmax(avg))]; worst = els[int(np.argmin(avg))]
-        ax.set_title(f"NIVEL {lv} · {cols[lv].upper()}\nCada casilla: % de veces que TU ELEMENTO (fila) gana al ELEMENTO RIVAL (columna)\n"
+        ax.set_title(f"COLUMNA {codes[lv]} · {cols[lv].upper()}\nCada casilla: % de veces que TU ELEMENTO (fila) gana al ELEMENTO RIVAL (columna)\n"
                      f"Mejor media: {es[best]} ({max(avg):.0f} %) · peor: {es[worst]} ({min(avg):.0f} %) · "
                      f"duelos que llegan a 120 s: {sum(v for k, v in timeouts.items() if k[0] == lv and k[1] != k[2])}", fontsize=11)
         fig.colorbar(im, ax=ax, fraction=0.04, label="% de victorias de tu elemento (verde: gana; rojo: pierde)")
@@ -74,17 +76,17 @@ with PdfPages(out) as pdf:
                  "20 duelos por pareja, mismos stats, sin mejoras, la habilidad lanzada como automática. A los 120 s se acaba el tiempo y gana quien tenga más vida: «N a 120 s» dice cuántos duelos de la casilla acabaron así.", fontsize=8)
         pdf.savefig(fig); plt.close(fig)
     # Última página: resumen por niveles.
-    summary = np.zeros((8, 7))
+    summary = np.zeros((8, len(codes)))
     for i, e in enumerate(els):
-        for lv in range(7):
+        for lv in range(len(codes)):
             vals = [rate(*data[(lv, e, r)]) for r in els if r != e]
             summary[i, lv] = np.mean(vals) * 100
     fig, ax = plt.subplots(figsize=(11.7, 8.3))
     im = ax.imshow(summary, cmap=cmap, vmin=0, vmax=100, aspect="auto")
-    ax.set_xticks(range(7), [f"Nivel {i}\n{cols[i]}" for i in range(7)], fontsize=9)
+    ax.set_xticks(range(len(codes)), [f"{codes[i]}\n{cols[i]}" for i in range(len(codes))], fontsize=9)
     ax.set_yticks(range(8), [es[e] for e in els], fontsize=11)
     for i in range(8):
-        for j in range(7):
+        for j in range(len(codes)):
             ax.text(j, i, f"{summary[i,j]:.0f} %", ha="center", va="center", fontsize=11, fontweight="bold")
     ax.set_title("RESUMEN · Media de victorias de cada elemento contra los otros 7, en cada nivel\n(fila = elemento · columna = nivel de la habilidad)", fontsize=13, fontweight="bold")
     ax.set_ylabel("ELEMENTO", fontsize=12, fontweight="bold")

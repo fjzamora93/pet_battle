@@ -65,7 +65,7 @@ fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit, normalGame: B
                 ) { onPick(DuelMode.Normal) }
                 ModeOption(
                     "Entrenamiento básico",
-                    "Solo las habilidades automáticas (columnas 0, 1, 3 y 4), sin las activas (2, 5 y 6). Stats al máximo; eliges la del rival.",
+                    "Sin habilidades manuales: la pasiva y la automática (activas de niveles 1, 2 y 3). Stats al máximo; eliges las del rival.",
                 ) { onPick(DuelMode.BasicsOnly) }
                 ModeOption(
                     "Entrenamiento completo",

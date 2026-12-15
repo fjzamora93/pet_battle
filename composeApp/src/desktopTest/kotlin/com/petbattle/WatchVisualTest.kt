@@ -117,12 +117,11 @@ class WatchVisualTest {
         }
     }
 
-    /** La cuadrícula de habilidades con una de su elemento equipada y otra tocada (detalle). */
+    /** La cuadrícula de habilidades con un halo y una activa de su elemento equipadas y otra tocada (detalle). */
     @Test
     fun rendersTheSkillsGrid() {
         val pet = PetEntity.newborn("Urraca", PetSpecies.magpie, 0, id = "urraca").let {
-            val own = PetSkillsCatalog.combatSkills.first { s -> s.element == it.progression.element }
-            it.copy(progression = it.progression.copy(autoSkillId = own.id))
+            it.copy(progression = it.progression.copy(passiveSkillId = PetSkillsCatalog.petrify.id, autoSkillId = PetSkillsCatalog.stone.id))
         }
         val touched = PetSkillsCatalog.combatSkills.last { it.element == pet.progression.element }
         val out = File("build/visual").apply { mkdirs() }

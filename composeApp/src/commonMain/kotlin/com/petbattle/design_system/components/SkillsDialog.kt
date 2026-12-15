@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -68,18 +70,18 @@ private val WideLayout = 720.dp
 
 /**
  * Habilidades de combate de [pet] (el "libro de habilidades"), a **pantalla completa** con un
- * botón para volver ([onDismiss]; también atrás). La cuadrícula de 8 x 7 (filas fuego, aire,
- * electricidad, agua, tierra, sangre, oscuridad y luz; columnas: la 0, la básica del elemento, y
- * las de alcance 1 a 6) y sus dos huecos: el **1, automático** (se lanza sola en el duelo) y el
- * **2, manual** (se lanza tocando la pantalla). **Cualquier habilidad puede ir en cualquiera de
- * los dos** ([onEquip] con el hueco); [onUnequip] vacía uno.
+ * botón para volver ([onDismiss]; también atrás). La cuadrícula (ver SkillGrid: una fila por
+ * elemento, con la tabla de pasivas, P1 y P2, y la de activas, 1 a 6) y sus tres huecos: el **1,
+ * pasivo** (solo pasivas), el **2, automático** (se lanza sola en el duelo) y el **3, manual** (se
+ * lanza tocando la pantalla). **Cualquier activa puede ir en cualquiera de los dos de activas**
+ * ([onEquip] con el hueco); [onUnequip] vacía uno.
  *
  * Qué se puede equipar depende del modo de la partida ([gameMode]): en el de pruebas, todas; en la
  * normal, solo las que conoce (las demás se ven oscurecidas, aunque se puede consultar su
- * descripción). Las de proyectil (columnas 0, 1 y 3) tienen además un árbol de mejoras en el panel
+ * descripción). Las de proyectil (activas de niveles 1, 2 y 3) tienen además un árbol de mejoras en el panel
  * de detalle ([onUpgrade]). Un toque en una casilla muestra su descripción completa y los botones
  * para ponerla en cada hueco; un **doble toque** la pone en el hueco pensado para su columna (el
- * manual para las columnas 2, 5 y 6; el automático para el resto). El botón "i" explica cómo
+ * pasivo para las pasivas, el manual para las activas de niveles 4, 5 y 6; el automático para el resto). El botón "i" explica cómo
  * funcionan los huecos y qué hace cada columna.
  */
 @Composable
@@ -100,7 +102,7 @@ fun SkillsDialog(
     onUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
     /** Resetea las mejoras de una habilidad (por id) y devuelve sus puntos. */
     onResetUpgrades: (String) -> Unit = {},
-    /** Vacía un hueco (PetSkillsCatalog.AUTO_SLOT o MANUAL_SLOT). */
+    /** Vacía un hueco (PetSkillsCatalog.PASSIVE_SLOT, AUTO_SLOT o MANUAL_SLOT). */
     onUnequip: (Int) -> Unit = {},
 ) {
     var selected by remember { mutableStateOf(initialSelected) }
@@ -120,8 +122,9 @@ fun SkillsDialog(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().background(GameUi.Wood).safeDrawingPadding()) {
             val wide = maxWidth >= WideLayout
-            // En estrecho, 7 casillas de 34 dp (más los iconos de las filas) caben en un móvil de 360 dp.
-            val tile = if (wide) 54.dp else 34.dp
+            // En estrecho, 8 casillas de 32 dp (más los iconos de las filas y la separación de las
+            // dos tablas) caben en un móvil de 360 dp.
+            val tile = if (wide) 50.dp else 32.dp
             val grid = @Composable {
                 SkillGrid(
                     tile = tile,
@@ -194,19 +197,30 @@ private fun SkillPoints(pet: PetEntity, gameMode: GameMode?, modifier: Modifier 
 }
 
 /**
- * Los dos huecos de habilidad, con su nombre: el 1, automático (la equipada o, atenuada, la
- * básica con la que ataca si no hay ninguna) y el 2, manual (la equipada o vacío). Tocar uno con
+ * Los tres huecos de habilidad, con su nombre: el 1, pasivo (la equipada o, atenuada, la pasiva
+ * de nivel 1 de su elemento si no hay ninguna), el 2, automático (la equipada o, atenuada, la
+ * básica con la que ataca si no hay ninguna) y el 3, manual (la equipada o vacío). Tocar uno con
  * habilidad la muestra en el detalle ([onSelect]).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EquippedSlots(pet: PetEntity, tile: Dp, onSelect: (PetSkillEntity) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    // Si los tres no caben en una fila, pasan a la siguiente.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val shape = RoundedCornerShape(8.dp)
         for (slot in 0 until PetSkillsCatalog.MAX_EQUIPPED) {
-            val skill = if (slot == PetSkillsCatalog.AUTO_SLOT) PetSkillsCatalog.combatSkill(pet.progression.autoSkillId)
-            else PetSkillsCatalog.manualSkillFor(pet.progression)
-            // Sin automática equipada, se lanza sola la básica: se ve atenuada.
-            val shown = skill ?: PetSkillsCatalog.basicAttackFor(pet.progression).takeIf { slot == PetSkillsCatalog.AUTO_SLOT }
+            val p = pet.progression
+            val skill = when (slot) {
+                PetSkillsCatalog.PASSIVE_SLOT -> PetSkillsCatalog.combatSkill(p.passiveSkillId)
+                PetSkillsCatalog.AUTO_SLOT -> PetSkillsCatalog.combatSkill(p.autoSkillId)
+                else -> PetSkillsCatalog.manualSkillFor(p)
+            }
+            // Sin pasiva o automática equipada, lleva las de su elemento: se ven atenuadas.
+            val shown = skill ?: when (slot) {
+                PetSkillsCatalog.PASSIVE_SLOT -> PetSkillsCatalog.basicPassiveFor(p)
+                PetSkillsCatalog.AUTO_SLOT -> PetSkillsCatalog.basicAttackFor(p)
+                else -> null
+            }
             Row(
                 Modifier.clip(shape).clickable(enabled = shown != null) { shown?.let(onSelect) },
                 verticalAlignment = Alignment.CenterVertically,
@@ -307,7 +321,11 @@ private fun upgradeLabel(upgrade: SkillUpgrade) = when (upgrade) {
 }
 
 /** Nombre de cada hueco. */
-private fun slotLabel(slot: Int) = if (slot == PetSkillsCatalog.MANUAL_SLOT) "Manual" else "Automática"
+private fun slotLabel(slot: Int) = when (slot) {
+    PetSkillsCatalog.PASSIVE_SLOT -> "Pasiva"
+    PetSkillsCatalog.MANUAL_SLOT -> "Manual"
+    else -> "Automática"
+}
 
 /** Panel de detalle: cómo funcionan los huecos y las columnas, el detalle de la habilidad o una pista. */
 @Composable
@@ -334,15 +352,17 @@ private fun DetailPanel(
     ) {
         when {
             showInfo -> {
-                Text("Huecos: automática y manual", style = GameUi.text(16.sp))
+                Text("Huecos: pasiva, automática y manual", style = GameUi.text(16.sp))
                 Spacer(Modifier.height(6.dp))
                 Text(
                     buildAnnotatedString {
-                        withStyle(SpanStyle(color = GameUi.Gold)) { append("1. Automática: ") }
+                        withStyle(SpanStyle(color = GameUi.Gold)) { append("1. Pasiva: ") }
+                        append("siempre activa en el combate: la de nivel 1 hace el efecto de su elemento al chocar con el rival; la de nivel 2 es un halo. Si el hueco está vacío, lleva la pasiva de nivel 1 de su elemento.\n")
+                        withStyle(SpanStyle(color = GameUi.Gold)) { append("2. Automática: ") }
                         append("se lanza sola en el combate cada vez que se recarga, siempre hacia donde está el rival. Si el hueco está vacío, lanza la básica de su elemento.\n")
-                        withStyle(SpanStyle(color = GameUi.Gold)) { append("2. Manual: ") }
+                        withStyle(SpanStyle(color = GameUi.Gold)) { append("3. Manual: ") }
                         append("la lanzas tú tocando la pantalla, hacia el punto que tocas; luego se recarga (abajo se ve cuándo está lista).\n")
-                        append("Cualquier habilidad puede ir en cualquiera de los dos huecos, pero solo una de cada nivel (columna): no dos de la misma columna. Con el automático vacío se lanza la básica, que cuenta como la de nivel 0. En el combate, abajo, se elige cuál es la manual; se puede cambiar en cualquier momento. Las de las columnas 2, 5 y 6 están pensadas como manuales y el doble toque las pone en el hueco 2; las demás, en el 1. La recarga es la de su columna, vaya en el hueco que vaya. En las descripciones, «donde apunta» es el punto que tocas si es manual, o donde está el rival si es automática.")
+                        append("Cualquier activa puede ir en cualquiera de sus dos huecos, pero solo una de cada nivel: no dos de la misma columna. Con el automático vacío se lanza la básica, que cuenta como la de nivel 1. En el combate, abajo, se elige cuál es la manual; se puede cambiar en cualquier momento. Las activas de niveles 4, 5 y 6 están pensadas como manuales y el doble toque las pone en el hueco 3; las demás, en el 2 (y las pasivas, en el 1). La recarga es la de su columna, vaya en el hueco que vaya. En las descripciones, «donde apunta» es el punto que tocas si es manual, o donde está el rival si es automática.")
                     },
                     style = GameUi.text(13.sp),
                 )
@@ -352,7 +372,7 @@ private fun DetailPanel(
                 for (range in SkillRange.entries) {
                     Text(
                         buildAnnotatedString {
-                            withStyle(SpanStyle(color = GameUi.Gold)) { append("${range.slot}. ${range.label}: ") }
+                            withStyle(SpanStyle(color = GameUi.Gold)) { append("${range.code}. ${range.label}: ") }
                             append(range.explanation)
                         },
                         style = GameUi.text(13.sp),
@@ -371,7 +391,7 @@ private fun DetailPanel(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             GameIconImage(element.gameIcon, 18.dp)
                             Text(
-                                " ${element.label} · ${selected.range!!.slot}. ${selected.range.label}",
+                                " ${element.label} · ${selected.range!!.code}. ${selected.range.label}",
                                 style = GameUi.text(12.sp, GameUi.Gold),
                             )
                         }
@@ -395,8 +415,11 @@ private fun DetailPanel(
                         style = GameUi.text(12.sp, GameUi.Gold),
                     )
                     Spacer(Modifier.height(6.dp))
+                    // Las pasivas, solo en el hueco pasivo; las activas, en cualquiera de los de activas.
+                    val slots = if (PetSkillsCatalog.isPassive(selected)) listOf(PetSkillsCatalog.PASSIVE_SLOT)
+                    else listOf(PetSkillsCatalog.AUTO_SLOT, PetSkillsCatalog.MANUAL_SLOT)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (slot in 0 until PetSkillsCatalog.MAX_EQUIPPED) {
+                        for (slot in slots) {
                             val fits = PetSkillsCatalog.fitsInSlot(pet.progression, selected, slot)
                             WoodButton(
                                 "${slot + 1}. ${slotLabel(slot)}",
@@ -405,13 +428,13 @@ private fun DetailPanel(
                         }
                     }
                     // Una habilidad por nivel: avisa de lo que se quitaría o de por qué no cabe.
-                    for (slot in 0 until PetSkillsCatalog.MAX_EQUIPPED) {
+                    for (slot in slots) {
                         if (inSlot == slot) continue
                         val note = when {
                             !PetSkillsCatalog.fitsInSlot(pet.progression, selected, slot) ->
-                                "No cabe en el hueco ${slot + 1}: ya lleva una de nivel 0 (con el automático vacío lanza la básica)."
+                                "No cabe en el hueco ${slot + 1}: ya lleva una activa de nivel 1 (con el automático vacío lanza la básica)."
                             else -> PetSkillsCatalog.replacedBy(pet.progression, selected, slot)?.let {
-                                "En el hueco ${slot + 1} quitaría ${it.name} del otro hueco: solo se lleva una de cada nivel."
+                                "En el hueco ${slot + 1} quitaría ${it.name} del otro hueco: solo se lleva una activa de cada nivel."
                             }
                         }
                         note?.let { Text(it, style = GameUi.text(11.sp, Color(0xFFFFB4A8)), modifier = Modifier.padding(top = 4.dp)) }
@@ -441,7 +464,7 @@ private fun DetailPanel(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     (if (gameMode == GameMode.normal) "${pet.name} puede equipar las que conoce" else "${pet.name} puede equipar cualquiera") +
-                        ": una en el hueco automático y otra en el manual. La i explica cómo funcionan.",
+                        ": una pasiva, una en el hueco automático y otra en el manual. La i explica cómo funcionan.",
                     style = GameUi.text(12.sp, GameUi.Gold),
                 )
             }

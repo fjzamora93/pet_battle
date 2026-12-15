@@ -1,6 +1,6 @@
 # Simulaciones de equilibrio del duelo 1v1
 
-Última actualización: 2026-12-14.
+Última actualización: 2026-12-15.
 
 Este documento explica cómo se simulan los duelos para medir el equilibrio entre elementos, qué
 genera cada herramienta y el **historial de ajustes** de balance que se han hecho a partir de las
@@ -14,24 +14,38 @@ La simulación es `composeApp/src/desktopTest/kotlin/com/petbattle/SkillMatchupS
 un test normal: cada parte solo corre si existe su fichero «disparador» en `composeApp/build/sim/`.
 
 - Cada duelo enfrenta a dos pájaros con **los mismos stats** (un pájaro sano de nivel 5, 100 de
-  vida) y **una sola habilidad**, la de ese nivel de su elemento, como automática y sin mejoras.
+  vida) y **una sola habilidad**, la de esa columna de su elemento, sin mejoras y **nada más**:
+  - una **activa** va como automática (aunque sea de las pensadas como manuales) y **sin pasiva**:
+    chocar no hace nada;
+  - una **pasiva** va en el hueco pasivo y **sin ninguna activa**: solo cuenta lo que hace al
+    chocar (P1) o su halo (P2).
 - Se usa el mismo `DuelGame` que el juego, en pasos de 1/30 s, con el límite de tiempo del duelo
-  (`FIGHT_TIME_LIMIT_SECONDS` = 120 s: gana quien tenga más vida).
+  (`FIGHT_TIME_LIMIT_SECONDS` = 120 s: gana quien tenga más vida; con la misma vida, el
+  «jugador», así que entre dos que no se pueden hacer daño sale un 50 %).
 - Se alterna quién es «jugador» y quién «rival», para que el lado no cuente.
 - Se anotan los duelos que **llegan a los 120 s** (columna `timeouts`), y las gráficas los muestran.
 
 | Disparador | Qué simula | Resultado (`composeApp/build/sim/`) |
 |---|---|---|
-| `RUN` | Todos los niveles (columnas 0–6), cada elemento contra cada rival, 20 duelos por pareja | `matchups.csv` |
-| `RUN_LEVEL0` | Nivel 0 (básicas), cada pareja de elementos distintos, 100 duelos | `level0.csv` |
-| `RUN_LEVEL1` | Nivel 1 (corto alcance), 100 duelos por pareja | `level1.csv` |
-| `RUN_LEVEL2` | Nivel 2 (conos), 100 duelos por pareja | `level2.csv` |
-| `RUN_LEVEL3` | Nivel 3 (largo alcance), 100 duelos por pareja | `level3.csv` |
+| `RUN` | Todas las columnas (P1, P2 y 1–6), cada elemento contra cada rival, 20 duelos por pareja | `matchups.csv` |
+| `RUN_P1`, `RUN_P2` | Solo la pasiva de nivel 1 (al chocar) o de nivel 2 (halo), cada pareja de elementos distintos, 100 duelos | `level_P1.csv`, `level_P2.csv` |
+| `RUN_1` … `RUN_6` | Solo la activa de ese nivel (1 básica, 2 corto alcance, 3 largo alcance, 4 cono, 5 área, 6 especial), 100 duelos por pareja | `level_1.csv` … `level_6.csv` |
+| `RUN_P1_1`, `RUN_P1_2`, `RUN_P1_3` | La pasiva de nivel 1 (al chocar) **y** la activa 1, 2 o 3 como automática (`simulateTouchWithActives`; el cono no), 100 duelos por pareja | `level_P1_1.csv` … `level_P1_3.csv` |
 
-Para lanzarla (no la ejecutes a la vez que otros tests: comparten `build/`):
+Lo más cómodo es el script `tools/simulations/simular.sh`, que lo hace todo en local (Gradle para
+simular, Python para los PDF; unos 20 s): guarda los CSV anteriores en `composeApp/build/sim/antes/`,
+simula las columnas pedidas, enseña la tabla de victorias comparada con la anterior
+(`tools/simulations/resumen.py`) y regenera sus PDF:
 
 ```sh
-touch composeApp/build/sim/RUN_LEVEL0   # o los que se quieran
+tools/simulations/simular.sh P1 1 2 3 P1_1 P1_2 P1_3                  # todos los elementos
+tools/simulations/simular.sh --elemento fire P1 1 2 3 P1_1 P1_2 P1_3  # la tabla, solo del fuego
+```
+
+A mano (no la ejecutes a la vez que otros tests: comparten `build/`):
+
+```sh
+touch composeApp/build/sim/RUN_P1 composeApp/build/sim/RUN_1   # o los que se quieran
 ./gradlew :composeApp:desktopTest --tests 'com.petbattle.SkillMatchupSimulation' --rerun
 rm composeApp/build/sim/RUN*            # para que la suite normal no la repita
 ```
@@ -40,16 +54,20 @@ Gráficas (PDF, en esta carpeta):
 
 ```sh
 python3 tools/simulations/duelos_por_nivel.py . docs/simulaciones/duelos-por-nivel.pdf   # de matchups.csv
-python3 tools/simulations/duelos_nivel_0.py . docs/simulaciones/duelos-nivel-<n>.pdf <n>  # de level<n>.csv
-python3 tools/simulations/duelos_sin_oscuridad.py . docs/simulaciones/duelos-sin-oscuridad.pdf  # niveles 0-3 sin oscuridad
+python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-pasiva-1.pdf P1      # de level_P1.csv
+python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-activa-2.pdf 2       # de level_2.csv
+python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-pasiva-1-activa-3.pdf P1_3  # de level_P1_3.csv
+python3 tools/simulations/duelos_sin_oscuridad.py . docs/simulaciones/duelos-sin-oscuridad.pdf  # las columnas simuladas, sin oscuridad
 ```
 
 | PDF | Qué muestra |
 |---|---|
 | `combate-mas-intenso.pdf` | Informe inicial: cómo acortar los combates (propuesta del frenesí) |
-| `duelos-por-nivel.pdf` | Mapas de calor de `matchups.csv`, una página por nivel |
-| `duelos-nivel-<n>.pdf` | Mapa de calor del nivel *n* (100 duelos por pareja) y % de victorias por elemento |
-| `duelos-sin-oscuridad.pdf` | Los niveles 0–3 sin los duelos de la oscuridad (no se vuelve a simular): resumen de medias con y sin ella, y un mapa 7 × 7 por nivel. Sirve para ver el equilibrio de los demás sin que la oscuridad hunda sus medias. Con un 3.er argumento se puede quitar otro elemento |
+| `duelos-por-nivel.pdf` | Mapas de calor de `matchups.csv`, una página por columna (de antes de las pasivas: está por regenerar) |
+| `duelos-pasiva-<n>.pdf` | Mapa de calor de la pasiva de nivel *n* sola (100 duelos por pareja) y % de victorias por elemento |
+| `duelos-activa-<n>.pdf` | Lo mismo con la activa de nivel *n* sola |
+| `duelos-pasiva-1-activa-<n>.pdf` | Lo mismo con la pasiva 1 y la activa *n* (1, 2 o 3) juntas |
+| `duelos-sin-oscuridad.pdf` | Las columnas simuladas sin los duelos de la oscuridad (no se vuelve a simular): resumen de medias con y sin ella, y un mapa 7 × 7 por columna. Sirve para ver el equilibrio de los demás sin que la oscuridad hunda sus medias. Con un 3.er argumento se puede quitar otro elemento |
 
 Los elementos van siempre en el orden de `PetElement`: fuego, aire, electricidad, agua, tierra,
 luz, oscuridad y sangre.
@@ -57,7 +75,11 @@ luz, oscuridad y sangre.
 ## Historial de ajustes
 
 Cada ajuste, por orden. Los porcentajes son de victorias de cada elemento en ese nivel (100 duelos
-por pareja); el 50 % es el equilibrio.
+por pareja); el 50 % es el equilibrio. **Hasta el ajuste 12**, la cuadrícula no tenía pasivas: el
+«nivel 0» era la básica (hoy activa 1), el 1 el corto alcance (activa 2), el 2 el cono (hoy activa 4)
+y el 3 el largo alcance (hoy activa 3), y **todo pájaro aplicaba el efecto de su elemento al chocar**.
+En los ajustes 13 y 14 la activa 3 era aún el **cono** y la 4 el **largo alcance**; desde el 15
+es al revés (largo alcance, 3; cono, 4).
 
 ### 1. Frenesí (pico y garras se afilan en el duelo)
 
@@ -272,9 +294,157 @@ Duelos que llegan a 120 s: 1 en el nivel 0, 3 en el 1, 5 en el 2 y 1 en el 3.
 
 Con menos retroceso, el aire baja: 44 % (básica), 54 % (corto alcance) y 40 % (largo alcance).
 
+### 13. Cuadrícula en dos tablas: pasivas y activas
+
+**Cambio** (no de balance, pero cambia lo que se mide): la cuadrícula se separa en **pasivas**
+(P1: al chocar, una nueva por elemento; P2: los halos, antes columna 4) y **activas** (1 a 6:
+básica, corto alcance, cono, largo alcance, área y especial). Cada pájaro lleva tres huecos:
+pasiva, automática y manual. El efecto al chocar **ya no es automático por elemento**: solo lo
+aplica quien lleva una pasiva de nivel 1 (y la de sangre, Espinas, ahora roba vida al chocar;
+antes la sangre no hacía nada al chocar). La simulación pasa a medir **cada habilidad sola**: las
+activas, sin pasiva (sin efecto al chocar), y las pasivas, sin ninguna activa.
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| **P1** (solo al chocar) | **86** | 36 | 36 | 36 | 36 | 36 | 36 | **100** | 1.891 |
+| **P2** (solo el halo) | 57 | 42 | 47 | 48 | 46 | **7** | 66 | **86** | 959 |
+| 1 antes (básica + choque) | 48 | 44 | 47 | 48 | 44 | 54 | 65 | 50 | 1 |
+| **1 ahora** (solo básica) | **29** | 54 | 54 | 44 | 42 | 51 | 57 | **69** | 0 |
+| 2 antes | 37 | 54 | 63 | 44 | 41 | 46 | 72 | 43 | 3 |
+| **2 ahora** | **25** | **65** | 61 | 46 | 35 | 42 | 65 | **61** | 0 |
+| 3 antes | 70 | 14 | 64 | 27 | 56 | 54 | 38 | 76 | 5 |
+| **3 ahora** | **34** | **31** | 64 | 25 | 60 | 51 | 42 | **92** | 10 |
+| 4 antes | 39 | 40 | 52 | 56 | 41 | 56 | 67 | 49 | 1 |
+| **4 ahora** | **28** | 51 | 54 | 54 | 40 | 52 | 59 | **62** | 0 |
+
+Lectura:
+
+- **P1**: solo el fuego y la sangre hacen daño al chocar; los otros seis no pueden ganar (solo
+  empatan entre ellos, que el desempate por lado deja en 50 %: de ahí su 36 %). La sangre gana
+  incluso al fuego (se cura de lo que roba).
+- **P2**: el Aura sagrada (luz) no golpea, solo protege: 7 %. Amarre (sangre) devuelve daño y roba
+  vida: 86 %. Más de un tercio de los duelos llegan a los 120 s (los halos solo golpean si el
+  rival los toca).
+- **Activas**: sin el efecto al chocar, el **fuego cae** en todas (25–34 %: su quemadura al
+  chocar le daba mucho) y la **sangre sube** (61–92 %: ya no sufre las quemaduras y frenos al
+  chocar de los demás). La oscuridad baja algo (57–65 % en 1, 2 y 4). El aire mejora con el cono
+  (14 → 31 %).
+
+### 14. La pasiva al chocar da un golpe entero
+
+**Problema:** con la P1 sola, solo el fuego y la sangre hacían daño; los demás no podían ganar.
+**Cambio:** el choque con una P1 es **un golpe de su elemento**, como un acierto (`strike`): 1
+golpe de daño con su efecto, lo que el elemento da a quien golpea, siempre acierta y cuenta como
+acierto de su elemento (más ticks, curación de la sangre, crítico de la luz).
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P1 antes (solo efecto) | 86 | 36 | 36 | 36 | 36 | 36 | 36 | 100 | 1.891 |
+| **P1 ahora** (golpe entero) | 51 | **25** | **25** | **23** | **86** | 66 | **25** | **100** | 452 |
+| P2 (sin cambios) | 57 | 42 | 47 | 48 | 46 | 7 | 66 | 86 | 959 |
+
+Lectura: **el choque es mutuo**, así que dos pasivas que solo hacen daño se quitan lo mismo y
+acaban empatadas a vida (aire, electricidad, agua y oscuridad entre sí: 50 % por el desempate de
+lado; de ahí su ~25 %). Ganan las que crecen con cada choque: la **sangre** (se cura, 100 %), la
+**tierra** (acumula resistencia: gana a todos menos a la sangre, 86 %), la **luz** (críticos, 66 %)
+y el **fuego** (las quemaduras se acumulan y añaden ticks, 51 %). Los efectos de ritmo (velocidad
+de ataque, de vuelo, freno, silencio) no sirven sin activas, como se esperaba. Siguen 452 duelos
+de 2.800 llegando a los 120 s: con los choques espaciados (0,8 s mínimo) el daño es lento.
+
+### 15. Largo alcance pasa a activa 3 y cono a activa 4; pasiva 1 + activa
+
+**Cambio** (no de balance): se cambian de columna el largo alcance (ahora **activa 3**, automática,
+recarga 1,5 s, cuesta 3 puntos en la campaña) y el cono (ahora **activa 4**, manual, 5 s, cuesta
+4). Los resultados de cada una sola no cambian (solo su número). Además se simula por primera vez
+**cómo se juega**: la **pasiva 1** (al chocar) **con una activa** automática (1, 2 o 3; el cono se
+deja fuera), cada pájaro con la de su elemento.
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 sola (básica) | 29 | 54 | 54 | 44 | 42 | 51 | 57 | 69 | 0 |
+| **P1 + 1** | **28** | 44 | 47 | 47 | 49 | 55 | 55 | **76** | 0 |
+| 2 sola (corto alcance) | 25 | 65 | 61 | 46 | 35 | 42 | 65 | 61 | 0 |
+| **P1 + 2** | **24** | 53 | 61 | 43 | 46 | 45 | 64 | **64** | 0 |
+| 3 sola (largo alcance) | 28 | 51 | 54 | 54 | 40 | 52 | 59 | 62 | 0 |
+| **P1 + 3** | **22** | 40 | 50 | 57 | 48 | 53 | 60 | **69** | 0 |
+| 4 sola (cono; antes 3) | 34 | 31 | 64 | 25 | 60 | 51 | 42 | 92 | 10 |
+
+Lectura:
+
+- La pasiva **no salva al fuego** (22–28 %): las Brasas al chocar no compensan lo que pierde con
+  los disparos.
+- La **sangre** sube aún más (64–76 %): Espinas le cura en cada choque, además de sus aciertos.
+- La **tierra** gana 7–11 puntos (46–49 %): el Caparazón le acumula resistencia en los choques.
+- El **aire** pierde 10–12 puntos (40–53 %): Viento a favor le da vuelo y proyectil al chocar, pero
+  el choque es mutuo y se lleva el golpe del rival.
+- La **oscuridad** sigue alta (55–64 %); electricidad, agua y luz, cerca del 50 %.
+- Ningún duelo llega a los 120 s: con una activa, el daño ya no depende solo de los choques.
+
+### 16. El fuego estalla
+
+**Problema:** el fuego era el más flojo en todo (22–35 %). Por golpe quitaba algo más que los
+demás (los ticks de más), pero **acertaba menos** (6–7 aciertos por duelo frente a 9: el agua lo
+frena, la electricidad lo paraliza, la oscuridad le hace fallar y el aire lo esquiva; su efecto no
+estorba al rival) y su daño **llegaba tarde**: al perder, le quedaban 5–20 puntos de quemadura sin
+hacer (contra la tierra, además, la resistencia acumulada recorta los ticks que van llegando).
+**Cambio:** un acierto de fuego sobre un rival que **ya arde** hace **estallar** la quemadura
+(`DuelGame.burn`): le quita de golpe lo que le quedaba más toda la quemadura nueva (con sus ticks de
+más) y deja de arder, con una animación de estallido en llamas. El daño total es el mismo, pero
+con más *burst*.
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P1 antes | 51 | 25 | 25 | 23 | 86 | 66 | 25 | 100 | 452 |
+| **P1 ahora** | **54** | 24 | 24 | 23 | 86 | 65 | 24 | 100 | 452 |
+| 1 antes | 29 | 54 | 54 | 44 | 42 | 51 | 57 | 69 | 0 |
+| **1 ahora** | **35** | 53 | 52 | 43 | 41 | 50 | 57 | 67 | 0 |
+| 2 antes | 25 | 65 | 61 | 46 | 35 | 42 | 65 | 61 | 0 |
+| **2 ahora** | **32** | 63 | 61 | 46 | 34 | 42 | 64 | 59 | 0 |
+| 3 antes | 28 | 51 | 54 | 54 | 40 | 52 | 59 | 62 | 0 |
+| **3 ahora** | **32** | 50 | 53 | 54 | 39 | 52 | 59 | 61 | 0 |
+| P1 + 1 antes | 28 | 44 | 47 | 47 | 49 | 55 | 55 | 76 | 0 |
+| **P1 + 1 ahora** | **38** | 43 | 45 | 45 | 48 | 53 | 53 | 74 | 0 |
+| P1 + 2 antes | 24 | 53 | 61 | 43 | 46 | 45 | 64 | 64 | 0 |
+| **P1 + 2 ahora** | **38** | 51 | 59 | 40 | 44 | 43 | 63 | 61 | 0 |
+| P1 + 3 antes | 22 | 40 | 50 | 57 | 48 | 53 | 60 | 69 | 0 |
+| **P1 + 3 ahora** | **35** | 38 | 48 | 56 | 46 | 51 | 59 | 67 | 0 |
+
+La P2 (halos) y la activa 4 (cono) no cambian: con 5 s de recarga, la quemadura (3 s) ya se ha
+apagado cuando llega el siguiente golpe, así que nunca estalla.
+
+Lectura: el fuego sube **4–7 puntos con una activa sola** y **10–14 con la pasiva 1 + activa**
+(Brasas al chocar más los disparos encadenan prendidas y estallidos). Sigue por debajo del 50 %
+(32–38 %) y sigue siendo el último, pero ya cerca del siguiente: en P1 + 2 está a 2 puntos del
+agua (40 %) y en P1 + 3, a 3 del aire (38 %).
+
+### 17. El estallido suma 2 ticks
+
+**Cambio:** un acierto de fuego que hace estallar una quemadura suma **2 ticks** (no 1) a las
+quemaduras siguientes de ese pájaro (`FIRE_BURST_EXTRA_TICKS`). Solo cambian los duelos del fuego
+(los demás dan lo mismo: mismas semillas).
+
+| Columna | Fuego antes | Fuego ahora |
+|---|---|---|
+| P1 | 54 | **55** |
+| 1 | 35 | **38** |
+| 2 | 32 | **37** |
+| 3 | 32 | **39** |
+| P1 + 1 | 38 | **48** |
+| P1 + 2 | 38 | **45** |
+| P1 + 3 | 35 | **44** |
+
+Lectura: con la pasiva 1 + activa (como se juega) el fuego queda casi en el equilibrio (44–48 %);
+con una activa sola, aún bajo (37–39 %).
+
 ## Pendiente
 
-- **Oscuridad**: aún alta en los niveles 0, 1 y 3 (65–72 %) con el silencio de 0,5 s.
-- **Aire**: hundido con el cono (14 %); algo bajo con la básica y el largo alcance (40–44 %).
-- **Electricidad**: alta en los niveles 1 y 2 (63–64 %).
-- **Nivel 2**: la sangre (76 %) y el fuego (70 %) por encima; el aire (14 %) y el agua (27 %) por debajo.
+- **Sangre**: dominante en todas las columnas que se miden solas (61–100 %) y aún más con la
+  pasiva 1 (64–76 %).
+- **Fuego**: casi en el equilibrio con la pasiva 1 + activa (44–48 %), aún bajo con una activa sola (37–39 %).
+- **Tierra P1** (Caparazón, 86 %): la resistencia acumulada en choques mutuos la hace casi
+  imbatible sola.
+- **Luz P2** (Aura sagrada, 7 %): solo protege; sola no puede ganar.
+- **Oscuridad**: aún por encima en las activas 1, 2 y 3 (57–65 %; 55–64 % con la pasiva 1).
+- **Aire**: bajo con el cono (activa 4, 31 %) y con la pasiva 1 + largo alcance (40 %).
+- **Electricidad**: alta con el corto alcance y el cono (activas 2 y 4, 61–64 %).
+- Falta simular las activas 5 y 6 solas, la pasiva 2 con activas y combinaciones con manual.

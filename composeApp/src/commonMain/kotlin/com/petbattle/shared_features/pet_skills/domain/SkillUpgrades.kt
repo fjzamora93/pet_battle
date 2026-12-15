@@ -5,7 +5,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import kotlinx.serialization.Serializable
 
-/** Una mejora de una habilidad de proyectil (columnas 0, 1 y 3). */
+/** Una mejora de una habilidad de proyectil (activas de niveles 1, 2 y 3). */
 @Serializable
 enum class SkillUpgrade {
     /** El proyectil va más rápido. */
@@ -28,13 +28,13 @@ enum class SkillUpgrade {
 data class SkillUpgradeLevel(val cost: Int, val options: List<SkillUpgrade>)
 
 /**
- * El árbol de mejoras de las habilidades de proyectil (columnas 0, 1 y 3). Va por niveles, con
+ * El árbol de mejoras de las habilidades de proyectil (activas de niveles 1, 2 y 3). Va por niveles, con
  * un coste creciente en puntos de habilidad (1, 2 y 3); en cada nivel se elige una de dos
  * mejoras. Cada columna tiene el suyo ([levelsFor]):
- * - columna 0 (básica): velocidad o tamaño · rebote o velocidad · tamaño o romper;
- * - columna 1 (corto alcance, se apaga antes de llegar al borde: sin rebotes): velocidad o
+ * - nivel 1 (básica): velocidad o tamaño · rebote o velocidad · tamaño o romper;
+ * - nivel 2 (corto alcance, se apaga antes de llegar al borde: sin rebotes): velocidad o
  *   tamaño · romper o velocidad · tamaño o romper;
- * - columna 3 (largo alcance): velocidad o tamaño · rebote o velocidad · rebote o romper.
+ * - nivel 3 (largo alcance): velocidad o tamaño · rebote o velocidad · rebote o romper.
  * Ver docs/habilidades.md.
  */
 object SkillUpgradeTree {
@@ -70,7 +70,7 @@ object SkillUpgradeTree {
     /** Tamaño del proyectil por cada mejora de tamaño (+30 %; el impacto crece igual). */
     const val SIZE_PER_UPGRADE = 0.30
 
-    /** Si [skill] tiene árbol de mejoras: las de proyectil (columnas 0, 1 y 3; el cono no). */
+    /** Si [skill] tiene árbol de mejoras: las de proyectil (activas de niveles 1, 2 y 3; el cono no). */
     fun upgradable(skill: PetSkillEntity): Boolean =
         skill.range in listOf(SkillRange.basic, SkillRange.short, SkillRange.long) && skill.special == null
 

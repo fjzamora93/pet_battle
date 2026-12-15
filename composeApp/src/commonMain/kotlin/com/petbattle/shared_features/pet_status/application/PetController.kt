@@ -288,7 +288,9 @@ class PetController(
     private fun advanceAll(gameState: GameStateEntity, now: Long) =
         GameRules.advanceAll(gameState, now, isNightAt)
 
-    private fun set(next: GameStateEntity, saveNow: Boolean = false) {
+    private fun set(state: GameStateEntity, saveNow: Boolean = false) {
+        // En el modo de pruebas, las necesidades siempre al máximo (ver GameRules.withTestNeeds).
+        val next = GameRules.withTestNeeds(state)
         if (next == _gameState.value) return
         _gameState.value = next
         if (saveNow) flush() else scheduleSave()

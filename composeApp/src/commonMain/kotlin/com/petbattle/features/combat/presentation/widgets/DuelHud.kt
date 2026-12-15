@@ -133,7 +133,8 @@ fun FighterCard(
             StatLine(GameIcon.Light, if (flyer.fighter.autoSkill?.element == PetElement.light) "Absorber" else "Romper", "${(flyer.autoBreakChance * 100).roundToInt()} %", if (flyer.autoBreakChance > 0.0) GameUi.Gold else Color.White)
             // Habilidades.
             SectionTitle("Habilidades")
-            // Las de ahora (el jugador puede cambiar en pleno combate cuál es la manual).
+            // La pasiva y las de ahora (el jugador puede cambiar en pleno combate cuál es la manual).
+            fighter.passiveSkill?.let { SkillLine(it) }
             flyer.autoSkill?.let { SkillLine(it) }
             flyer.manualSkill?.let { SkillLine(it) }
         }

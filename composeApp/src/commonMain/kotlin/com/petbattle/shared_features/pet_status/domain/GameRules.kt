@@ -213,27 +213,42 @@ object GameRules {
     }
 
     /**
-     * [pet] con sus habilidades equipadas en los dos huecos. Las partidas anteriores las guardaban
+     * [pet] con sus habilidades equipadas en sus tres huecos. Las partidas anteriores las guardaban
      * en una lista (o una sola, en un campo aún más antiguo) con el hueco decidido por la columna:
-     * pasan a su hueco por defecto (PetSkillsCatalog.slotOf), la primera de cada uno. Se quitan las
-     * que ya no existen.
+     * pasan a su hueco por defecto (PetSkillsCatalog.slotOf), la primera de cada uno. Antes de
+     * existir el hueco pasivo, los halos iban en el automático o el manual: pasan al pasivo (si
+     * estaba vacío). Se quitan las que ya no existen o no caben en su hueco.
      */
     private fun withValidEquipped(pet: PetEntity): PetEntity {
         val old = pet.progression
-        var auto = old.autoSkillId?.takeIf { PetSkillsCatalog.combatSkill(it) != null }
-        var manual = old.manualSkillId?.takeIf { PetSkillsCatalog.combatSkill(it) != null && it != auto }
+        fun valid(id: String?) = id?.takeIf { PetSkillsCatalog.combatSkill(it) != null }
+        var passive = valid(old.passiveSkillId)
+        var auto = valid(old.autoSkillId)
+        var manual = valid(old.manualSkillId)?.takeIf { it != auto }
         val legacy = old.equippedSkillIds.ifEmpty { listOfNotNull(old.equippedSkillId) }.mapNotNull(PetSkillsCatalog::combatSkill)
         if (auto == null && manual == null && legacy.isNotEmpty()) {
             auto = legacy.firstOrNull { PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.AUTO_SLOT }?.id
             manual = legacy.firstOrNull { PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.MANUAL_SLOT }?.id
+            if (passive == null) passive = legacy.firstOrNull { PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.PASSIVE_SLOT }?.id
         }
+        // Las pasivas que estuvieran en los huecos de activas pasan al pasivo (o se quitan).
+        for (id in listOfNotNull(auto, manual)) {
+            if (!PetSkillsCatalog.isPassive(PetSkillsCatalog.combatSkill(id)!!)) continue
+            if (passive == null) passive = id
+            if (auto == id) auto = null
+            if (manual == id) manual = null
+        }
+        if (passive != null && !PetSkillsCatalog.isPassive(PetSkillsCatalog.combatSkill(passive)!!)) passive = null
         // Una por nivel: si la manual es del mismo nivel que la automática (con el automático vacío,
         // la básica) y no es esa misma, se quita la manual.
         val autoSkill = PetSkillsCatalog.combatSkill(auto)
         val manualSkill = PetSkillsCatalog.combatSkill(manual)
         val effectiveAuto = autoSkill ?: PetSkillsCatalog.basicAttackFor(old)
         if (manualSkill != null && manualSkill != effectiveAuto && manualSkill.range == effectiveAuto.range) manual = null
-        val next = old.copy(autoSkillId = auto, manualSkillId = manual, equippedSkillIds = emptyList(), equippedSkillId = null)
+        val next = old.copy(
+            passiveSkillId = passive, autoSkillId = auto, manualSkillId = manual,
+            equippedSkillIds = emptyList(), equippedSkillId = null,
+        )
         return if (next == old) pet else pet.copy(progression = next)
     }
 
@@ -285,12 +300,13 @@ object GameRules {
 
     /**
      * Equipa la habilidad de combate [skillId] a la mascota [petId] en el hueco [slot]
-     * (PetSkillsCatalog.AUTO_SLOT o MANUAL_SLOT; por defecto, el de su columna:
-     * PetSkillsCatalog.slotOf), sustituyendo a la que hubiera en él. Cualquier habilidad puede ir
-     * en cualquier hueco; si ya la llevaba en el otro, se cambia de hueco. **Solo una de cada
-     * nivel** (columna): si la del otro hueco es del mismo nivel, se quita. No hace nada si no
-     * existe, no la puede usar en el modo de la partida (PetSkillsCatalog.canEquip: en la normal,
-     * solo las que conoce), no cabe en ese hueco (PetSkillsCatalog.fitsInSlot) o ya está en ese hueco.
+     * (PetSkillsCatalog.PASSIVE_SLOT, AUTO_SLOT o MANUAL_SLOT; por defecto, el de su columna:
+     * PetSkillsCatalog.slotOf), sustituyendo a la que hubiera en él. Las pasivas solo van en el
+     * pasivo; cualquier activa puede ir en cualquiera de los dos de activas, y si ya la llevaba en
+     * el otro, se cambia de hueco. **Solo una activa de cada nivel**: si la del otro hueco es del
+     * mismo nivel, se quita. No hace nada si no existe, no la puede usar en el modo de la partida
+     * (PetSkillsCatalog.canEquip: en la normal, solo las que conoce), no cabe en ese hueco
+     * (PetSkillsCatalog.fitsInSlot) o ya está en ese hueco.
      */
     fun equipSkill(
         gameState: GameStateEntity,
@@ -306,20 +322,41 @@ object GameRules {
         if (!PetSkillsCatalog.fitsInSlot(p, skill, target)) return gameState
         val replaced = PetSkillsCatalog.replacedBy(p, skill, target)?.id
         fun keep(id: String?) = id.takeIf { it != skill.id && it != replaced }
-        val next = if (target == PetSkillsCatalog.AUTO_SLOT) {
-            p.copy(autoSkillId = skill.id, manualSkillId = keep(p.manualSkillId))
-        } else {
-            p.copy(manualSkillId = skill.id, autoSkillId = keep(p.autoSkillId))
+        val next = when (target) {
+            PetSkillsCatalog.PASSIVE_SLOT -> p.copy(passiveSkillId = skill.id)
+            PetSkillsCatalog.AUTO_SLOT -> p.copy(autoSkillId = skill.id, manualSkillId = keep(p.manualSkillId))
+            else -> p.copy(manualSkillId = skill.id, autoSkillId = keep(p.autoSkillId))
         }
         return if (next == p) gameState else gameState.replace(pet.copy(progression = next))
     }
 
-    /** Vacía el hueco [slot] de la mascota [petId] (el automático vuelve a la básica). */
+    /** Vacía el hueco [slot] de la mascota [petId] (el pasivo vuelve a la pasiva de nivel 1 y el automático, a la básica). */
     fun unequipSlot(gameState: GameStateEntity, petId: String, slot: Int): GameStateEntity {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
         val p = pet.progression
-        val next = if (slot == PetSkillsCatalog.AUTO_SLOT) p.copy(autoSkillId = null) else p.copy(manualSkillId = null)
+        val next = when (slot) {
+            PetSkillsCatalog.PASSIVE_SLOT -> p.copy(passiveSkillId = null)
+            PetSkillsCatalog.AUTO_SLOT -> p.copy(autoSkillId = null)
+            else -> p.copy(manualSkillId = null)
+        }
         return if (next == p) gameState else gameState.replace(pet.copy(progression = next))
+    }
+
+    /**
+     * En el **modo de pruebas** las mascotas tienen siempre todas sus necesidades al máximo (también
+     * en el modo cuidado): se aplica cada vez que cambia la partida (PetController). Los huevos y
+     * si duerme no se tocan. En la partida normal no hace nada.
+     */
+    fun withTestNeeds(gameState: GameStateEntity): GameStateEntity {
+        if (gameState.gameMode != GameMode.test) return gameState
+        val max = PetNeedsBalance.MAX_STAT
+        val pets = gameState.pets.map { pet ->
+            if (pet.isEgg) return@map pet
+            val n = pet.needs
+            val full = n.copy(satiety = max, energy = max, happiness = max, hygiene = max, beakAndClaws = max, plumage = max)
+            if (full == n) pet else pet.copy(needs = full)
+        }
+        return if (pets == gameState.pets) gameState else gameState.copy(pets = pets)
     }
 
     // --- Modo de la partida, aprendizaje y mejoras de habilidades ---------------------------
@@ -339,7 +376,13 @@ object GameRules {
                 pets = next.pets.map { pet ->
                     val p = pet.progression
                     fun known(id: String?) = id?.takeIf { s -> PetSkillsCatalog.combatSkill(s)?.let { PetSkillsCatalog.knows(p, it) } == true }
-                    pet.copy(progression = p.copy(autoSkillId = known(p.autoSkillId), manualSkillId = known(p.manualSkillId)))
+                    pet.copy(
+                        progression = p.copy(
+                            passiveSkillId = known(p.passiveSkillId),
+                            autoSkillId = known(p.autoSkillId),
+                            manualSkillId = known(p.manualSkillId),
+                        ),
+                    )
                 },
             )
         }

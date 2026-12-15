@@ -40,8 +40,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
     val damageRatio = if (stats.maxDamage <= 0.0) 1.0 else (stats.damage / stats.maxDamage).coerceIn(0.0, 1.0)
     val hit = DuelBalance.HIT_DAMAGE * damageRatio
     val speed = if (stats.maxAttacksPerSecond <= 0.0) 0.0 else stats.attacksPerSecond / stats.maxAttacksPerSecond
-    val column = skill.range?.slot ?: 0
-    val cooldown = if (speed <= 0.0) null else DuelBalance.SKILL_COOLDOWN_SECONDS[column] / speed
+    val cooldown = if (speed <= 0.0) null else DuelBalance.cooldownFor(skill.range) / speed
     val element = skill.element
 
     return buildAnnotatedString {
@@ -55,7 +54,7 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
             if (element == PetElement.fire) {
                 append("quema ")
                 v(hit * golpes)
-                append(" de daño en 12 ticks de 0,25 s (3 s); cada acierto de fuego añade un tick más a tus quemaduras (una quemadura nueva suma lo que le quedaba a la anterior)")
+                append(" de daño en 12 ticks de 0,25 s (3 s); cada acierto de fuego añade un tick más a tus quemaduras; si ya estaba ardiendo, estalla: le quita de golpe lo que le quedaba más toda la quemadura nueva, y suma 2 ticks en vez de 1")
             } else if (element == PetElement.blood) {
                 append("le roba ")
                 v(hit * golpes)
@@ -157,6 +156,14 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                 append("Levanta un prisma durante ${special.seconds.fmt()} s que devuelve hasta ${special.reflections} proyectiles del rival (no los de las especiales).")
             }
             else -> when (skill.range) {
+                SkillRange.touch -> {
+                    // Pasiva al chocar: un golpe de su elemento, como un acierto.
+                    append("Pasiva: al chocar con el rival le das un golpe: ")
+                    damage(1.0)
+                    elementEffect()
+                    append(". Cuenta como un acierto de su elemento.")
+                    return@buildAnnotatedString
+                }
                 SkillRange.defensive -> {
                     append("Halo a tu alrededor: al tocarlo el rival, ")
                     damage(DuelBalance.AURA_DAMAGE_FACTOR)

@@ -1,5 +1,7 @@
 package com.petbattle.features.combat.domain
 
+import com.petbattle.shared_features.pet_skills.domain.SkillRange
+
 /**
  * Valores de equilibrio del combate 1 contra 1 (duelo). Solo datos: modifícalos con libertad.
  * Las distancias van en unidades de arena: la arena mide siempre [ARENA_HEIGHT] de alto y su
@@ -44,7 +46,7 @@ object DuelBalance {
     const val BOUNCE_ANGLE_JITTER = 0.3
 
     /**
-     * Alcance de los proyectiles de corto alcance (columna 1), en lados de pájaro desde donde
+     * Alcance de los proyectiles de corto alcance (activas de nivel 2), en lados de pájaro desde donde
      * salen: al recorrerlo se apagan. Los demás llegan hasta el borde de la pantalla.
      */
     const val SHORT_RANGE_FRACTION = 3.0
@@ -97,14 +99,26 @@ object DuelBalance {
     val FRENZY_ALERT_MULTIPLIERS = listOf(2.0, 3.0, 5.0)
 
     /**
-     * Recarga de cada habilidad según su columna de la cuadrícula (índice = SkillRange.slot), en
-     * segundos, con la velocidad de ataque al máximo. Se divide por la velocidad de ataque
-     * actual / la máxima: más lenta, más recarga (ver DuelFlyer.cooldownOf). En la columna 4 es
-     * lo que el halo tarda en volver tras golpear.
+     * Recarga de cada habilidad según su columna de la cuadrícula, en segundos, con la velocidad
+     * de ataque al máximo. Se divide por la velocidad de ataque actual / la máxima: más lenta, más
+     * recarga (ver DuelFlyer.cooldownOf). En la pasiva de nivel 2 (los halos) es lo que el halo
+     * tarda en volver tras golpear; la pasiva de nivel 1 (al chocar) no tiene recarga.
      */
-    val SKILL_COOLDOWN_SECONDS = listOf(2.0, 1.0, 5.0, 1.5, 5.0, 5.0, 10.0)
+    val SKILL_COOLDOWN_SECONDS: Map<SkillRange, Double> = mapOf(
+        SkillRange.touch to 0.0,
+        SkillRange.defensive to 5.0,
+        SkillRange.basic to 2.0,
+        SkillRange.short to 1.0,
+        SkillRange.cone to 5.0,
+        SkillRange.long to 1.5,
+        SkillRange.area to 5.0,
+        SkillRange.special to 10.0,
+    )
 
-    // --- Conos (columna 2) ------------------------------------------------------------------
+    /** Recarga base (con la velocidad de ataque al máximo) de una habilidad de la columna [range]. */
+    fun cooldownFor(range: SkillRange?): Double = SKILL_COOLDOWN_SECONDS.getValue(range ?: SkillRange.basic)
+
+    // --- Conos (activas de nivel 4) ---------------------------------------------------------------
 
     /** Segundos que el pájaro se queda parado lanzando el cono (lo que dura el cono). */
     const val CONE_SECONDS = 0.6
@@ -219,11 +233,18 @@ object DuelBalance {
 
     /**
      * Ticks de un efecto al empezar el combate (12 × 0,25 s = 3 s). Cada acierto anterior del mismo
-     * elemento añade un tick más (0,25 s más), y **se acumulan**: un golpe nuevo suma lo que le
-     * quedaba al anterior. Fuego y sangre reparten el daño de un golpe entre estos ticks (cada tick,
+     * elemento añade un tick más (0,25 s más). La sangre **se acumula** (un golpe nuevo suma lo que
+     * le quedaba al anterior); el fuego **estalla**: un golpe sobre alguien que ya arde le quita de
+     * golpe lo que quedaba más la quemadura nueva entera (DuelGame.burn). Fuego y sangre reparten el daño de un golpe entre estos ticks (cada tick,
      * 1/12); el agua frena entero al empezar y lo pierde a partes iguales en cada tick.
      */
     const val DOT_BASE_TICKS = 12
+
+    /**
+     * Ticks de más (además del normal) que gana el fuego para sus quemaduras siguientes con un acierto
+     * que hace **estallar** una quemadura (DuelGame.burn): un estallido suma 2 ticks en vez de 1.
+     */
+    const val FIRE_BURST_EXTRA_TICKS = 1
 
     /**
      * Tope del freno del agua (fracción de la velocidad de vuelo y de ataque): los mojados se
@@ -273,15 +294,15 @@ object DuelBalance {
     /** Segundos hasta que una copia recién creada lanza por primera vez la otra habilidad de su dueño. */
     const val CLONE_FIRST_CAST_SECONDS = 0.6
 
-    // --- Hueco manual (activas, columnas 2, 5 y 6: se lanza al tocar la pantalla) -------------------------
+    // --- Hueco manual (activas de niveles 4, 5 y 6: se lanza al tocar la pantalla) -------------------------
 
 
     /** El rival lanza su manual cuando la tiene lista más un retraso al azar de hasta estos segundos. */
     const val OPPONENT_MANUAL_MAX_DELAY = 1.0
 
-    // --- Halos (columna 4) y áreas (columna 5) sin lógica propia ------------------------------
+    // --- Halos (pasivas de nivel 2) y áreas (activas de nivel 5) sin lógica propia ------------------------------
 
-    /** Radio del golpe en área (columna 5), en fracción del lado del pájaro. */
+    /** Radio del golpe en área (activas de nivel 5), en fracción del lado del pájaro. */
     const val AREA_RADIUS_FRACTION = 0.6
 
     /** Segundos desde que se toca hasta que cae el golpe en área (se ve el aro donde caerá). */
@@ -290,7 +311,7 @@ object DuelBalance {
     /** Daño del golpe en área, en golpes (con el efecto de su elemento). */
     const val AREA_DAMAGE_FACTOR = 1.5
 
-    // --- Habilidades especiales (columna 6; sus tiempos y ritmos van en PetSkillsCatalog) ---
+    // --- Habilidades especiales (activas de nivel 6; sus tiempos y ritmos van en PetSkillsCatalog) ---
 
     /** Radio de las llamas del purgatorio (para rebotar y tocar), en fracción del lado del pájaro. */
     const val PURGATORY_RADIUS_FRACTION = 0.35
@@ -333,10 +354,10 @@ object DuelBalance {
      */
     const val DARK_SILENCE_SECONDS = 0.5
 
-    /** Radio de los halos (columna 4: Drenar, Aura sagrada y los demás), en fracción del lado del pájaro. */
+    /** Radio de los halos (pasivas de nivel 2: Drenar, Aura sagrada y los demás), en fracción del lado del pájaro. */
     const val AURA_RADIUS_FRACTION = 0.6
 
-    /** Daño de un halo (columna 4) al tocar al rival, en golpes (lo que cura el Aura sagrada). */
+    /** Daño de un halo (pasiva de nivel 2) al tocar al rival, en golpes (lo que cura el Aura sagrada). */
     const val AURA_DAMAGE_FACTOR = 1.0
 
     /** Distancia a la que la copia del Espectro golpea al rival, en fracción del lado del pájaro. */

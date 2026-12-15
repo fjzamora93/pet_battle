@@ -40,6 +40,7 @@ import com.petbattle.design_system.components.WoodIconButton
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.features.combat.domain.CampaignBoss
+import com.petbattle.features.combat.domain.DuelLoadout
 import com.petbattle.features.combat.domain.DuelSetup
 import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
 import com.petbattle.features.combat.presentation.game.DuelGame
@@ -68,7 +69,6 @@ import com.petbattle.resources.skill_light
 import com.petbattle.resources.skill_water
 import com.petbattle.shared_features.biomes.presentation.background
 import com.petbattle.shared_features.pet_skills.domain.PetElement
-import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.presentation.absorbSheet
 import com.petbattle.shared_features.pet_skills.presentation.particleSheet
 import com.petbattle.shared_features.pet_species.domain.isChick
@@ -126,7 +126,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
     // Campaña: el punto del recorrido elegido (índice en CampaignCatalog.nodes; null: aún no).
     var campaignNode by remember(pet.id) { mutableStateOf<Int?>(null) }
     // En los modos que lo permiten, las habilidades del rival que elige el jugador (null: aún no).
-    var rivalSkills by remember(pet.id) { mutableStateOf<Pair<PetSkillEntity, PetSkillEntity?>?>(null) }
+    var rivalSkills by remember(pet.id) { mutableStateOf<DuelLoadout?>(null) }
     // El equipo, en orden (null: aún no elegido).
     var team by remember(pet.id) { mutableStateOf<List<PetEntity>?>(null) }
     val chosen = mode
@@ -145,15 +145,18 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
     if (chosen.pickRivalSkills && rivalSkills == null) {
         DuelBackdrop(pet.biome.background)
         RivalSkillsDialog(
-            onStart = { auto, manual -> rivalSkills = auto to manual },
+            onStart = { rivalSkills = it },
             onBack = { mode = null },
             allowManual = chosen.manualSkills,
         )
         return
     }
 
-    /** Tu mascota [it] tal como sale al duelo en este modo (solo básicos: sin activa). */
-    fun fighterOf(it: PetEntity) = DuelSetup.player(it, state, testMode = chosen.maxStats)
+    /**
+     * Tu mascota [it] tal como sale al duelo en este modo (solo básicos: sin manual). En el modo de
+     * pruebas de la partida, siempre con los stats al máximo.
+     */
+    fun fighterOf(it: PetEntity) = DuelSetup.player(it, state, testMode = chosen.maxStats || !normalGame)
         .let { f -> if (chosen.manualSkills) f else f.copy(manualSkill = null) }
 
     // El rival se decide antes de elegir el equipo, para verlo mientras se elige: en la campaña, el

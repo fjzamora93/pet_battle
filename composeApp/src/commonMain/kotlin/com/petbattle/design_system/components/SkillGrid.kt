@@ -35,9 +35,11 @@ import com.petbattle.shared_features.pet_skills.presentation.label
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * La cuadrícula de habilidades de combate (8 filas x 7 columnas): cabecera de columnas (0 a 6)
- * y una fila por elemento con su icono; las casillas vacías dejan su hueco. La usan el libro de habilidades del modo cuidado y la elección de las
- * habilidades del rival en los entrenamientos del combate.
+ * La cuadrícula de habilidades de combate: una fila por elemento (con su icono) y dos tablas
+ * separadas por un hueco: a la izquierda las **pasivas** (P1, al chocar; P2, los halos) y a la
+ * derecha las **activas** (niveles 1 a 6), cada una con su cabecera. Las casillas vacías dejan su
+ * hueco. La usan el libro de habilidades del modo cuidado y la elección de las habilidades del
+ * rival en los entrenamientos del combate.
  *
  * [enabled] decide qué casillas se ven oscurecidas; [slotOf], en qué hueco está cada una (null si
  * no está elegida: aro dorado y el número del hueco si lo está); [selected], la tocada (aro blanco).
@@ -51,36 +53,52 @@ fun SkillGrid(
     onSelect: (PetSkillEntity) -> Unit,
     onDoubleTap: (PetSkillEntity) -> Unit = {},
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+    val gap = 5.dp
+    // Separación entre la tabla de pasivas y la de activas.
+    val tableGap = 14.dp
+
+    /** Una fila de casillas (o de cabeceras) con la separación entre las dos tablas. */
+    @Composable
+    fun Columns(cell: @Composable (SkillRange) -> Unit) {
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            for (range in SkillRange.passive) cell(range)
+        }
+        Spacer(Modifier.width(tableGap))
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            for (range in SkillRange.active) cell(range)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(30.dp))
-            for (range in SkillRange.entries) {
+            Columns { range ->
                 Text(
-                    "${range.slot}", style = GameUi.text(13.sp, GameUi.Gold), textAlign = TextAlign.Center,
-                    modifier = Modifier.width(tile),
+                    range.code, style = GameUi.text(13.sp, if (range.isPassive) GameUi.Gold.copy(alpha = 0.8f) else GameUi.Gold),
+                    textAlign = TextAlign.Center, modifier = Modifier.width(tile),
                 )
             }
         }
         for (row in PetSkillsCatalog.combatGrid) {
             val element = row.first().element!!
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
                 GameIconImage(element.gameIcon, 30.dp, contentDescription = element.label)
-                for (range in SkillRange.entries) {
+                Columns { range ->
                     // Una casilla vacía (hoy no hay ninguna) deja su hueco.
                     val skill = PetSkillsCatalog.skillAt(row, range)
                     if (skill == null) {
                         Spacer(Modifier.size(tile))
-                        continue
+                    } else {
+                        SkillTile(
+                            skill = skill,
+                            size = tile,
+                            enabled = enabled(skill),
+                            slot = slotOf(skill),
+                            selected = skill == selected,
+                            onTap = { onSelect(skill) },
+                            onDoubleTap = { onDoubleTap(skill) },
+                        )
                     }
-                    SkillTile(
-                        skill = skill,
-                        size = tile,
-                        enabled = enabled(skill),
-                        slot = slotOf(skill),
-                        selected = skill == selected,
-                        onTap = { onSelect(skill) },
-                        onDoubleTap = { onDoubleTap(skill) },
-                    )
                 }
             }
         }

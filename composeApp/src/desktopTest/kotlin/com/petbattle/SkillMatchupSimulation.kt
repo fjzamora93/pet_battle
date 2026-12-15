@@ -16,12 +16,17 @@ import kotlin.random.Random
 import kotlin.test.Test
 
 /**
- * Simulación de equilibrio (no es un test normal: solo corre si existe build/sim/RUN). Para cada
- * nivel (columna) enfrenta las habilidades de ese nivel de cada pareja de elementos, una contra
- * otra: cada pájaro con solo esa habilidad (la base, sin mejoras), como automática, con los mismos
- * stats (los de un pájaro sano de nivel 5) y 100 de vida. [DUELS] duelos por pareja; si nadie gana
- * en [MAX_SECONDS], es empate. Guarda build/sim/matchups.csv (nivel, elemento, rival, victorias,
- * derrotas, empates y duelos que acabaron por el límite de tiempo, ver [endedByTime]).
+ * Simulación de equilibrio (no es un test normal: solo corre si existe su fichero de disparo en
+ * build/sim). Enfrenta, columna a columna de la cuadrícula, la habilidad de esa columna de cada
+ * pareja de elementos: cada pájaro **solo con esa habilidad** (la base, sin mejoras) y nada más
+ * (o, en [simulateTouchWithActives], con la pasiva de nivel 1 y una activa),
+ * con los mismos stats (los de un pájaro sano de nivel 5) y 100 de vida:
+ * - una **activa** va como automática (aunque sea de las pensadas como manuales) y sin pasiva:
+ *   chocar no hace nada;
+ * - una **pasiva** va en el hueco pasivo y sin ninguna activa: solo cuenta lo que hace al chocar
+ *   (nivel 1) o su halo (nivel 2).
+ * Si nadie gana en [MAX_SECONDS], decide el juego (gana quien tenga más vida; si están igual, empate).
+ * Ver docs/simulaciones/README.md.
  */
 class SkillMatchupSimulation {
     private val DUELS = 20
@@ -29,11 +34,14 @@ class SkillMatchupSimulation {
     private val MAX_SECONDS = DuelBalance.FIGHT_TIME_LIMIT_SECONDS + 1.0
     private val STEP = 1.0 / 30
 
-    private fun fighter(skill: PetSkillEntity): DuelFighter {
-        val element = skill.element!!
+    /** Un pájaro con solo [skills] (una pasiva, una activa o una de cada): la pasiva en su hueco y la activa como automática. */
+    private fun fighter(skills: List<PetSkillEntity>): DuelFighter {
+        val element = skills.first().element!!
         val species = PetSpecies.adults.first { it.element == element }
         return DuelFighter(
-            name = species.name, species = species, level = 5, autoSkill = skill, manualSkill = null,
+            name = species.name, species = species, level = 5,
+            autoSkill = skills.firstOrNull { !PetSkillsCatalog.isPassive(it) }, manualSkill = null,
+            passiveSkill = skills.firstOrNull { PetSkillsCatalog.isPassive(it) },
             element = element,
             stats = PetCombatStats(damage = 6.0, maxDamage = 6.0, attacksPerSecond = 1.4, maxAttacksPerSecond = 1.4, confidence = 100.0),
             health = 100.0,
@@ -41,47 +49,42 @@ class SkillMatchupSimulation {
     }
 
     /**
-     * Solo nivel 0 (las básicas), si existe build/sim/RUN_LEVEL0: ver [simulateColumn]. Guarda
-     * build/sim/level0.csv.
+     * Una columna por disparo: para cada columna de la cuadrícula cuyo fichero build/sim/RUN_<código>
+     * exista (RUN_P1 y RUN_P2 las pasivas; RUN_1 a RUN_6 las activas; ver SkillRange.code), la
+     * simula ([simulateColumn]) y guarda build/sim/level_<código>.csv.
      */
     @Test
-    fun simulateLevel0() = simulateColumn(SkillRange.basic, "RUN_LEVEL0", "level0.csv")
+    fun simulateColumns() {
+        for (range in SkillRange.entries) simulateColumn(listOf(range), "RUN_${range.code}", "level_${range.code}.csv")
+    }
 
     /**
-     * Solo nivel 1 (las de corto alcance), si existe build/sim/RUN_LEVEL1: ver [simulateColumn].
-     * Guarda build/sim/level1.csv.
+     * La pasiva de nivel 1 (al chocar) combinada con una activa automática: con la básica (activa 1),
+     * la de corto alcance (2) y la de largo alcance (3); el cono (4) se deja fuera. Disparos
+     * build/sim/RUN_P1_<código de la activa>; guarda build/sim/level_P1_<código>.csv.
      */
     @Test
-    fun simulateLevel1() = simulateColumn(SkillRange.short, "RUN_LEVEL1", "level1.csv")
-
-    /**
-     * Solo nivel 2 (los conos), si existe build/sim/RUN_LEVEL2: ver [simulateColumn]. Guarda
-     * build/sim/level2.csv.
-     */
-    @Test
-    fun simulateLevel2() = simulateColumn(SkillRange.cone, "RUN_LEVEL2", "level2.csv")
-
-    /**
-     * Solo nivel 3 (las de largo alcance), si existe build/sim/RUN_LEVEL3: ver [simulateColumn].
-     * Guarda build/sim/level3.csv.
-     */
-    @Test
-    fun simulateLevel3() = simulateColumn(SkillRange.long, "RUN_LEVEL3", "level3.csv")
+    fun simulateTouchWithActives() {
+        for (active in listOf(SkillRange.basic, SkillRange.short, SkillRange.long)) {
+            simulateColumn(listOf(SkillRange.touch, active), "RUN_P1_${active.code}", "level_P1_${active.code}.csv")
+        }
+    }
 
     /** El duelo acabó porque se agotó el tiempo (DuelBalance.FIGHT_TIME_LIMIT_SECONDS): ganó quien tenía más vida. */
     private fun endedByTime(game: DuelGame) = game.finished && game.timeLeft <= 0.0
 
     /**
-     * Las habilidades de una columna ([range]) de cada pareja de elementos distintos, una sola vez,
+     * Las habilidades de unas columnas ([ranges]: una sola, o una pasiva y una activa) de cada pareja de elementos distintos, una sola vez,
      * [LEVEL_DUELS] duelos, alternando en cada uno quién es el "jugador" y quién el "rival" (así el
      * lado no cuenta). Solo corre si existe build/sim/[trigger]. Guarda build/sim/[csvName] (a, b,
      * victorias de a, de b, empates y duelos que acabaron por tiempo).
      */
-    private fun simulateColumn(range: SkillRange, trigger: String, csvName: String) {
+    private fun simulateColumn(ranges: List<SkillRange>, trigger: String, csvName: String) {
         val out = File("build/sim").apply { mkdirs() }
         if (!File(out, trigger).exists()) return
         val skills = PetElement.entries.associateWith { e ->
-            PetSkillsCatalog.skillAt(PetSkillsCatalog.combatGrid.first { it.first().element == e }, range)!!
+            val row = PetSkillsCatalog.combatGrid.first { it.first().element == e }
+            ranges.map { PetSkillsCatalog.skillAt(row, it)!! }
         }
         val lines = mutableListOf("a,b,winsA,winsB,draws,timeouts")
         var seed = 1
@@ -124,7 +127,7 @@ class SkillMatchupSimulation {
         var seed = 1
         for (range in SkillRange.entries) {
             val skills = PetElement.entries.associateWith { e ->
-                PetSkillsCatalog.skillAt(PetSkillsCatalog.combatGrid.first { it.first().element == e }, range)!!
+                listOf(PetSkillsCatalog.skillAt(PetSkillsCatalog.combatGrid.first { it.first().element == e }, range)!!)
             }
             for (a in PetElement.entries) for (b in PetElement.entries) {
                 var wins = 0
@@ -145,7 +148,7 @@ class SkillMatchupSimulation {
                         null -> draws++
                     }
                 }
-                lines += "${range.slot},${a.name},${b.name},$wins,$losses,$draws,$timeouts"
+                lines += "${range.code},${a.name},${b.name},$wins,$losses,$draws,$timeouts"
             }
         }
         File(out, "matchups.csv").writeText(lines.joinToString("\n"))

@@ -23,9 +23,11 @@ import kotlin.random.Random
  * - [Normal] ("Combate normal" en el modo de pruebas; "Entrenamiento" en la partida normal): tu
  *   equipo con sus stats de ahora; rival al azar (o ajustado a tu equipo en la partida normal).
  * - [Campaign] (solo en la partida normal): un escenario de la campaña, contra su jefe.
- * - [BasicsOnly] ("Entrenamiento básico", modo de pruebas): solo las automáticas (columnas 0, 1, 3
- *   y 4), sin activas en ninguno de los dos; tu mascota con los stats al máximo y eliges la del rival.
- * - [Test] ("Entrenamiento completo"): tu mascota con los stats al máximo y eliges las dos del rival.
+ * - [BasicsOnly] ("Entrenamiento básico", modo de pruebas): sin manuales en ninguno de los dos
+ *   (pasiva y automática: activas de niveles 1, 2 y 3); tu mascota con los stats al máximo y eliges
+ *   las del rival.
+ * - [Test] ("Entrenamiento completo"): tu mascota con los stats al máximo y eliges las del rival
+ *   (también si lleva pasiva o no).
  * En los dos entrenamientos, el rival se dibuja con el modelo de referencia (tu mascota, con el suyo).
  */
 enum class DuelMode {
@@ -40,22 +42,22 @@ enum class DuelMode {
     /** Se eligen las habilidades del rival. */
     val pickRivalSkills: Boolean get() = this == BasicsOnly || this == Test
 
-    /** Hay habilidad al tocar (las activas: columnas 2, 5 y 6). */
+    /** Hay habilidad al tocar (las activas de niveles 4, 5 y 6). */
     val manualSkills: Boolean get() = this != BasicsOnly
 }
 
 /**
- * Uno de los dos pájaros de un duelo, tal como sale al combate: quién es, sus dos habilidades
- * ([autoSkill], que se lanza sola cada vez que se recarga, y [manualSkill], que se lanza al tocar
- * la pantalla o, en el rival, cuando decide su IA), sus stats de combate y con cuánta vida
- * empieza ([health], su satisfacción global). [element] decide la partícula de las que no
- * tienen hoja propia (las básicas).
+ * Uno de los dos pájaros de un duelo, tal como sale al combate: quién es, sus habilidades
+ * ([passiveSkill], la pasiva: al chocar o un halo; [autoSkill], que se lanza sola cada vez que se
+ * recarga, y [manualSkill], que se lanza al tocar la pantalla o, en el rival, cuando decide su
+ * IA; cualquiera puede faltar), sus stats de combate y con cuánta vida empieza ([health], su
+ * satisfacción global). [element] decide la partícula de las que no tienen hoja propia (las básicas).
  */
 data class DuelFighter(
     val name: String,
     val species: PetSpecies,
     val level: Int,
-    val autoSkill: PetSkillEntity,
+    val autoSkill: PetSkillEntity?,
     val manualSkill: PetSkillEntity?,
     val element: PetElement,
     val stats: PetCombatStats,
@@ -73,27 +75,39 @@ data class DuelFighter(
      * el duelo se va afilando (ver DuelBalance.SHARPEN_PER_SECOND y DuelFlyer.sharpness).
      */
     val beakAndClaws: Double = DuelBalance.SHARP_FULL,
+    /** Su pasiva (hueco pasivo): una al chocar (nivel 1) o un halo (nivel 2); null, ninguna. */
+    val passiveSkill: PetSkillEntity? = null,
 ) {
-    /** Sus habilidades: la automática y, si tiene, la manual. */
+    /** Sus habilidades activas: la automática y la manual, las que tenga. */
     val skills: List<PetSkillEntity> get() = listOfNotNull(autoSkill, manualSkill)
+}
+
+/**
+ * Las tres habilidades con las que sale un pájaro: [passive] (hueco pasivo), [auto] (automática) y
+ * [manual]; null, ese hueco vacío. La eligen el jugador para el rival en los entrenamientos y
+ * las simulaciones.
+ */
+data class DuelLoadout(val passive: PetSkillEntity?, val auto: PetSkillEntity?, val manual: PetSkillEntity?) {
+    val skills: List<PetSkillEntity> get() = listOfNotNull(passive, auto, manual)
 }
 
 /**
  * Cómo se preparan los dos pájaros de un duelo:
  *
  * - **Tu mascota** lucha con sus stats de ahora (con lo que le resten sus necesidades), con sus
- *   dos huecos (la automática equipada o la básica de su elemento, y la manual si tiene) y con
- *   tanta vida como su satisfacción global.
+ *   tres huecos (la pasiva equipada o la de nivel 1 de su elemento, la automática equipada o la
+ *   básica de su elemento, y la manual si tiene) y con tanta vida como su satisfacción global.
  * - En los **entrenamientos** ([player] con `testMode`), tu mascota sale como si tuviera todas sus
  *   necesidades al máximo: vida 100 y stats completos (los de su nivel), igual que el rival. No
  *   cambia la partida guardada.
- * - En los entrenamientos el jugador puede elegir también las dos habilidades del rival
- *   ([opponent] con `skills`); la especie del rival sale entre las que tienen esos tipos.
+ * - En los entrenamientos el jugador puede elegir también las habilidades del rival
+ *   ([opponent] con `skills`), con pasiva o sin ella; la especie del rival sale entre las que
+ *   tienen esos tipos.
  * - **El rival** solo usa habilidades de los tipos de su especie ([typesOf]: una paloma, luz y
  *   agua). Es un pájaro de una especie al azar de [opponentSpecies], del mismo nivel, con todas
- *   sus necesidades al máximo (vida llena, stats completos) y, como tus huecos, una automática al
- *   azar de las automáticas (0, 1, 3 y 4) y una activa al azar (2, 5 y 6), las dos de una misma fila
- *   (uno de sus tipos) de la cuadrícula.
+ *   sus necesidades al máximo (vida llena, stats completos) y, como tus huecos, una pasiva al
+ *   azar, una automática al azar de las automáticas (niveles 1, 2 y 3) y una manual al azar (4, 5
+ *   y 6), las tres de una misma fila (uno de sus tipos) de la cuadrícula.
  */
 object DuelSetup {
     /** Especies con las que puede tocar el rival: las adultas (todas tienen su hoja de frames). */
@@ -126,6 +140,7 @@ object DuelSetup {
             name = pet.name,
             species = pet.species,
             level = p.level,
+            passiveSkill = usable(PetSkillsCatalog.passiveSkillFor(p)) ?: PetSkillsCatalog.basicPassiveFor(p),
             autoSkill = auto,
             // Una por nivel: la manual no puede ser de otro nivel igual que la automática (si es la
             // misma, es una sola habilidad: ver DuelFlyer.autoSkill).
@@ -176,7 +191,8 @@ object DuelSetup {
      *   haya algo que aprender); sus habilidades, de una fila de **sus** tipos, al azar.
      * - Se sortea cuántos niveles está por encima ([rollRivalSteps]: 0, 1 o 2).
      * - **Automática**: la columna automática más alta de tu equipo, subida esos niveles (por las
-     *   columnas automáticas: 0, 1, 3 y 4).
+     *   columnas automáticas: niveles 1, 2 y 3).
+     * - **Pasiva**: del nivel de pasiva más alto que lleve tu equipo (1 o 2).
      * - **Activa**: si alguna de tu equipo lleva una, de la columna activa más alta del equipo.
      * - **Mejoras** de su automática (si es de proyectil): las más que lleve una automática de tu
      *   equipo, más los niveles de arriba, más una con un [RIVAL_EXTRA_UPGRADE_CHANCE] (al azar en
@@ -201,15 +217,18 @@ object DuelSetup {
 
         val steps = rollRivalSteps(random)
         val autoColumns = SkillRange.auto
-        val highestAuto = fighters.maxOf { autoColumns.indexOf(it.autoSkill.range ?: SkillRange.basic).coerceAtLeast(0) }
-        val auto = pick(autoColumns, highestAuto + steps) ?: row.first()
+        val highestAuto = fighters.maxOf { autoColumns.indexOf(it.autoSkill?.range ?: SkillRange.basic).coerceAtLeast(0) }
+        val auto = pick(autoColumns, highestAuto + steps) ?: PetSkillsCatalog.skillAt(row, SkillRange.basic)!!
+        val passiveColumns = SkillRange.passive
+        val highestPassive = fighters.mapNotNull { f -> f.passiveSkill?.range?.let { passiveColumns.indexOf(it) } }.maxOrNull() ?: 0
+        val passive = pick(passiveColumns, highestPassive)
         val manualColumns = SkillRange.manual
         val highestManual = fighters.mapNotNull { f -> f.manualSkill?.range?.let { manualColumns.indexOf(it) } }.maxOrNull()
         val manual = highestManual?.let { pick(manualColumns, it) }
 
         // Mejoras: las más que lleve una automática del equipo, más los niveles de arriba y, a veces, una más.
         val upgrades = if (SkillUpgradeTree.upgradable(auto)) {
-            val base = fighters.maxOf { it.upgrades[it.autoSkill.id].orEmpty().size }
+            val base = fighters.maxOf { f -> f.autoSkill?.let { f.upgrades[it.id] }.orEmpty().size }
             val extra = if (random.nextDouble() < RIVAL_EXTRA_UPGRADE_CHANCE) 1 else 0
             val levels = SkillUpgradeTree.levelsFor(auto)
             val chosen = levels.take((base + steps + extra).coerceIn(0, levels.size)).map { it.options.random(random) }
@@ -223,6 +242,7 @@ object DuelSetup {
             name = nameOf(species),
             species = species,
             level = lead.level,
+            passiveSkill = passive,
             autoSkill = auto,
             manualSkill = manual,
             element = auto.element ?: species.element,
@@ -233,20 +253,20 @@ object DuelSetup {
     }
 
     /**
-     * Un rival para [pet]; [nameOf] da el nombre visible de su especie. [skills] fija sus dos
-     * habilidades (automática, manual): las elige el jugador en los entrenamientos, y la especie
-     * sale entre las que las tienen en sus tipos ([speciesUsing]). Si es null, especie al azar y
-     * habilidades al azar de una de sus filas ([randomOpponentSkills]).
+     * Un rival para [pet]; [nameOf] da el nombre visible de su especie. [skills] fija sus
+     * habilidades (pasiva, automática, manual; cualquiera puede faltar): las elige el jugador en los
+     * entrenamientos, y la especie sale entre las que las tienen en sus tipos ([speciesUsing]). Si
+     * es null, especie al azar y habilidades al azar de una de sus filas ([randomOpponentSkills]).
      */
     fun opponent(
         pet: PetEntity,
         nameOf: (PetSpecies) -> String,
         random: Random = Random.Default,
-        skills: Pair<PetSkillEntity, PetSkillEntity?>? = null,
+        skills: DuelLoadout? = null,
     ): DuelFighter {
         val species = if (skills == null) opponentSpecies.random(random)
-        else speciesUsing(listOfNotNull(skills.first, skills.second)).ifEmpty { opponentSpecies }.random(random)
-        val (auto, manual) = skills ?: randomOpponentSkills(species, random)
+        else speciesUsing(skills.skills).ifEmpty { opponentSpecies }.random(random)
+        val (passive, auto, manual) = skills ?: randomOpponentSkills(species, random)
         // Un pájaro del mismo nivel y con todas las necesidades al máximo.
         val rival = PetEntity.newborn(nameOf(species), species, now = 0L, id = "duel-rival").let {
             withMaxNeeds(it.copy(progression = it.progression.copy(level = pet.progression.level)))
@@ -255,26 +275,30 @@ object DuelSetup {
             name = rival.name,
             species = species,
             level = rival.progression.level,
+            passiveSkill = passive,
             autoSkill = auto,
             manualSkill = manual,
-            element = auto.element ?: species.element,
+            element = (auto ?: manual ?: passive)?.element ?: species.element,
             stats = PetCombatStatsRules.statsFor(rival),
             health = DuelBalance.MAX_HEALTH,
         )
     }
 
     /**
-     * Dos habilidades al azar para un rival de [species]: una automática y una manual de una
-     * misma fila de sus tipos (sin especie, la de una especie rival al azar).
+     * Habilidades al azar para un rival de [species]: una pasiva, una automática y una manual de
+     * una misma fila de sus tipos (sin especie, la de una especie rival al azar).
      */
     fun randomOpponentSkills(
         species: PetSpecies? = null,
         random: Random = Random.Default,
-    ): Pair<PetSkillEntity, PetSkillEntity> {
+    ): DuelLoadout {
         val row = rowsOf(species ?: opponentSpecies.random(random)).random(random)
-        val auto = row.filter { PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.AUTO_SLOT }.random(random)
-        val manual = row.filter { PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.MANUAL_SLOT }.random(random)
-        return auto to manual
+        fun inSlot(slot: Int) = row.filter { PetSkillsCatalog.slotOf(it) == slot }.random(random)
+        return DuelLoadout(
+            passive = inSlot(PetSkillsCatalog.PASSIVE_SLOT),
+            auto = inSlot(PetSkillsCatalog.AUTO_SLOT),
+            manual = inSlot(PetSkillsCatalog.MANUAL_SLOT),
+        )
     }
 
     /** [pet] con todas sus necesidades al máximo y despierto (para el rival y los entrenamientos). */
