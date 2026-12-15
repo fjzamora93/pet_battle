@@ -7,7 +7,7 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-15 (fuego: un acierto mientras arde hace estallar la quemadura; largo alcance pasa a ser la activa 3 y el cono la 4; cuadrícula en dos tablas: pasivas P1 al chocar y P2 halos, activas 1 a 6; tres huecos: pasiva, automática y manual; el choque solo golpea con la pasiva al chocar (un golpe entero de su elemento); campaña: primero pasivas y luego activas, en escalera; modo de pruebas: necesidades siempre al máximo y rival con o sin pasiva; aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
+Última actualización: 2026-12-15 (auras: placas que giran, golpe de la pasiva 1 y rebote al tocar al rival, segundo efecto al tocar ataques y árbol de mejoras propio; Caparazón → Piel de piedra, Piel de piedra → Geomancia, Drenar → Velo; las pasivas no vienen de base: se aprenden en los jefes de nivel 1, que llevan la pasiva 1 y la básica de su elemento; fuego: un acierto mientras arde hace estallar la quemadura; largo alcance pasa a ser la activa 3 y el cono la 4; cuadrícula en dos tablas: pasivas P1 al chocar y P2 halos, activas 1 a 6; tres huecos: pasiva, automática y manual; el choque solo golpea con la pasiva al chocar (un golpe entero de su elemento); campaña: primero pasivas y luego activas, en escalera; modo de pruebas: necesidades siempre al máximo y rival con o sin pasiva; aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
 
 Fuentes en el código:
 - Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
@@ -51,7 +51,7 @@ quede**. En la barra lateral, debajo de tu ficha, se ve quién espera.
 |---|---|---|
 | Especie | La suya | Una al azar de las **adultas** (todas tienen hoja de frames); puede repetir la tuya. En la partida normal, solo las que comparten algún elemento con tu equipo (sección 1) |
 | Nivel | El suyo | **El mismo** que tu mascota de más nivel |
-| Habilidades | Sus **tres huecos**: la pasiva equipada (sin ella, la de nivel 1 de su elemento), la automática equipada (activas de niveles 1, 2 y 3; sin ella, la básica de su elemento) y la manual (activas de niveles 4, 5 y 6), si tiene | Una pasiva al azar (P1 o P2), una automática al azar (activas 1, 2 y 3) y una manual al azar (4, 5 y 6), **de una misma fila** de la cuadrícula, de uno de los **elementos de su especie** (sección 2: una paloma, solo luz y agua). En los entrenamientos las eliges tú (también **sin pasiva**) y la especie sale entre las que tienen esos elementos |
+| Habilidades | Sus **tres huecos**: la pasiva equipada (sin ella, ninguna), la automática equipada (activas de niveles 1, 2 y 3; sin ella, la básica de su elemento) y la manual (activas de niveles 4, 5 y 6), si tiene | Una pasiva al azar (P1 o P2), una automática al azar (activas 1, 2 y 3) y una manual al azar (4, 5 y 6), **de una misma fila** de la cuadrícula, de uno de los **elementos de su especie** (sección 2: una paloma, solo luz y agua). En los entrenamientos las eliges tú (también **sin pasiva**) y la especie sale entre las que tienen esos elementos |
 | Stats de combate | Los de **ahora**, con lo que le resten sus necesidades (sección 3) | Al **máximo**: todas sus necesidades a 100 |
 | Vida inicial | Su **satisfacción global** (0..100) | **100** (en la partida normal, algo más contra un equipo: sección 1) |
 
@@ -96,8 +96,12 @@ como entró; no se guarda nada de eso en la partida.
 - **Tres huecos de habilidad** (catálogo en [habilidades.md](habilidades.md)):
   - La del hueco 1, **pasiva** (solo pasivas), no se lanza: la de **nivel 1** actúa **al
     chocar** con el rival (le aplica el efecto de su elemento: ver "Choques" abajo) y la de
-    **nivel 2** es un **halo** que rodea al pájaro y golpea al rival que lo toca (se apaga al
-    golpear durante su recarga, 5 s). Sin nada equipado lleva la de nivel 1 de su elemento.
+    **nivel 2** es un **aura**: placas que giran alrededor del pájaro (1 de base, hasta 4 con
+    mejoras). Si una toca al rival, le da el golpe de la pasiva 1 de su elemento, **los dos
+    rebotan** y el aura se apaga durante su recarga (5 s); si toca un ataque del rival, tiene un
+    **33 %** (hasta 100 % con mejoras) de su **segundo efecto** propio (bloquear, absorber,
+    devolver un rayo…; ver [habilidades.md](habilidades.md)), que también la apaga salvo con la
+    mejora de no apagarse. Sin nada equipado no tiene pasiva.
   - **Cualquier activa puede ir en cualquiera de los otros dos huecos.** La del hueco 2,
     **automática**, se lanza sola cada vez que se recarga, hacia **donde está el otro en ese
     momento**. Los disparos (activas 1, 2 y 3) van en línea recta a **600** unidades/s: como el
@@ -123,7 +127,7 @@ como entró; no se guarda nada de eso en la partida.
   - El **rival** (la máquina) lanza su manual con reglas simples: en cuanto la tiene lista (más
     un retraso al azar de hasta **1 s**), **apuntando a donde está tu pájaro**; el **cono**, solo
     cuando tu pájaro está **a su alcance** (a menos de su largo, 3 lados, más el radio de golpe).
-- **Recargas:** cada columna tiene la suya con la velocidad de ataque al máximo (**5 s** el halo,
+- **Recargas:** cada columna tiene la suya con la velocidad de ataque al máximo (**5 s** el aura,
   P2; **2 s** la básica, activa 1; **1 s** la 2; **1,5 s** la 3; **5 s** la 4 (el cono); **5 s** la 5;
   **10 s** la 6; la pasiva al chocar no tiene), dividida por la
   velocidad de ataque actual / la máxima: más lento, más recarga. Detalle por habilidad en
@@ -147,7 +151,7 @@ como entró; no se guarda nada de eso en la partida.
     de afilados** y el que venía afilado no tiene ventaja.
   - **Frenesí (después):** siguen afilándose **sin tope**, y todo su daño se multiplica por
     **afilado / 100** (a los 30 s, 200 → **×2**; a los 50 s, ×3; a los 90 s, ×5; al límite de 120 s, ×6,5):
-    **+5 % de daño por segundo**. Multiplica todo lo que sale del daño de un golpe (golpes, conos, áreas, halos,
+    **+5 % de daño por segundo**. Multiplica todo lo que sale del daño de un golpe (golpes, conos, áreas, auras,
     especiales, quemaduras, robo de vida, reflejo del Amarre…) y va **antes de la resistencia**
     de quien lo recibe.
   - **Oleadas:** cada oleada vuelve a empezar: 10 s de gracia otra vez y tu pájaro se queda con el
@@ -179,10 +183,10 @@ como entró; no se guarda nada de eso en la partida.
   tick** con su primer acierto de sangre, **+5 % con cada acierto siguiente** (55 %, 60 %…; sin tope,
   puede pasar del 100 %); se acumula (un robo nuevo suma lo que le quedaba al anterior y lo reparte en sus ticks); **oscuridad**, el daño,
   −5 de confianza (como mucho le quita el **80 %**: no baja del 20 % de la suya) y un **silencio** de 0,5 s (suma 0,5 s a la recarga en curso de todas
-  sus habilidades; un halo encendido se apaga ese segundo); **luz**, el daño y la **confianza por encima de 100**: cada acierto de luz (también el golpe al chocar de la pasiva Fulgor) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un proyectil de luz choca con un ataque del rival, **tira una vez** con el extra como probabilidad de **absorberlo**: no lo rompe, lo **absorbe** (desaparece de la arena), la confianza **vuelve a 100** y el proyectil queda **cargado**: suma **el 50 % del daño de lo absorbido** (antes de resistencia; se acumula si absorbe más) al golpe que dará si acierta, y se hace **un 50 % más grande** (hitbox de impacto y alcance para absorber; no crece más con nuevas absorciones), con una partícula auxiliar de luz cargada que lo rodea (`LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`); (2) si no se ha gastado absorbiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); absorber no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival con Fulgor es un golpe de luz más (crítico con el extra, y vuelve a subir). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no absorbe nada. Los proyectiles de luz nunca se rompen. Las **mejoras de romper** del árbol dan
+  sus habilidades; un aura encendida se apaga ese rato); **luz**, el daño y la **confianza por encima de 100**: cada acierto de luz (también el golpe al chocar de la pasiva Fulgor) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un proyectil de luz choca con un ataque del rival, **tira una vez** con el extra como probabilidad de **absorberlo**: no lo rompe, lo **absorbe** (desaparece de la arena), la confianza **vuelve a 100** y el proyectil queda **cargado**: suma **el 50 % del daño de lo absorbido** (antes de resistencia; se acumula si absorbe más) al golpe que dará si acierta, y se hace **un 50 % más grande** (hitbox de impacto y alcance para absorber; no crece más con nuevas absorciones), con una partícula auxiliar de luz cargada que lo rodea (`LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`); (2) si no se ha gastado absorbiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); absorber no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival con Fulgor es un golpe de luz más (crítico con el extra, y vuelve a subir). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no absorbe nada. Los proyectiles de luz nunca se rompen. Las **mejoras de romper** del árbol dan
   capacidad de romper a cualquier proyectil.
   Detalle en [habilidades.md](habilidades.md).
-- **Qué hace cada habilidad** (pasivas al chocar y halos, conos, golpes en área, especiales,
+- **Qué hace cada habilidad** (pasivas al chocar y auras, conos, golpes en área, especiales,
   sangre, oscuridad y luz), con su daño, recarga, tamaño y efecto: en
   [habilidades.md](habilidades.md), sección "Qué hace cada habilidad en el duelo".
 - **Choques:** cuando tu pájaro y un rival se tocan (sus radios de golpe se juntan), **no se
@@ -192,7 +196,7 @@ como entró; no se guarda nada de eso en la partida.
   efecto (el agua frena, la electricidad paraliza, la oscuridad quita confianza y silencia), y se
   lleva lo que ese elemento da a quien golpea (aire: vuelo y proyectil; electricidad: ataque;
   tierra: resistencia; luz: confianza y crítico). Siempre acierta y cuenta como acierto de su
-  elemento (`DuelGame.touchEffect`). Con un halo (P2) o sin pasiva, el choque no hace nada. Los dos se
+  elemento (`DuelGame.touchEffect`). Con un aura (P2) o sin pasiva, el choque no hace nada. Los dos se
   **quedan quietos un instante** (0,18 s), con un destello en el punto del choque, y **salen
   rebotados** cada uno hacia su lado; no vuelven a chocar hasta pasados 0,8 s
   (`BUMP_STOP_SECONDS`, `BUMP_COOLDOWN_SECONDS`).
@@ -256,8 +260,8 @@ aprende ninguna habilidad** (`GameRules.trainingOutcome`).
 
 ### Campaña (partida normal)
 
-Al empezar, cada mascota solo conoce la **pasiva de nivel 1 y la básica de su elemento
-primario**. Las demás se aprenden en la **campaña** (`CampaignCatalog`): un **jefe** por cada
+Al empezar, cada mascota solo conoce la **básica de su elemento primario**: **ninguna pasiva**
+viene de base. Las demás se aprenden en la **campaña** (`CampaignCatalog`): un **jefe** por cada
 habilidad de la cuadrícula (64) y, entre un jefe y el siguiente, **dos escenarios intermedios**
 que hay que superar para seguir (en total, 190 puntos de recorrido: `CampaignCatalog.nodes`). Los intermedios solo dan oro, experiencia y
 **puntos de habilidad** (como el entrenamiento) y son **oleadas** de rivales (abajo). Al
@@ -266,7 +270,12 @@ vencer a un jefe:
   contra él (que haya salido a la arena), que sea de sus elementos y que aún no la conozca. Si varias
   pueden, la aprende **una sola**: la ganadora si puede y, si no, la primera que salió
   (`GameRules.campaignOutcome`). El cartel del final dice quién (*"¡X ha aprendido Y!"*) o, si
-  ninguna podía, *"¡Ups! Parece que ninguno de tus pájaros podía aprender la habilidad de Y"*.
+  ninguna podía, *"¡Ups! Parece que ninguno de tus pájaros podía aprender Y"* (en los jefes de nivel 1, *"…Brasas ni Llamarada"*).
+- Los **jefes de nivel 1** (los de la pasiva 1 y la activa 1 de cada elemento, 16) llevan
+  **siempre la pasiva 1 y la básica del elemento del escenario** (nunca de su elemento
+  secundario), y se puede aprender **cualquiera de las dos** (`CampaignCatalog.teaches`): sin
+  ninguna, una al azar; con una, la que falta; con las dos, nada. Los demás jefes enseñan solo la
+  suya y ya pueden mezclar habilidades de sus elementos.
 - Se **desbloquea el siguiente punto del recorrido** (`GameStateEntity.campaignProgress`, que
   cuenta los puntos superados, intermedios incluidos). Solo se puede jugar el siguiente al
   último superado; los ya superados se pueden **repetir** siempre (por ejemplo, para que la
@@ -297,11 +306,11 @@ oscuridad y en la 5.ª la sangre.
 | 1 | Brasas | Fuego · pasiva 1 | Cernícalo |
 | 2 | Viento a favor | Aire · pasiva 1 | Abejaruco o lavandera |
 | 3 | Calado | Agua · pasiva 1 | Arrendajo o martín pescador |
-| 4 | Caparazón | Tierra · pasiva 1 | Urraca o abubilla |
+| 4 | Piel de piedra | Tierra · pasiva 1 | Urraca o abubilla |
 | 5 | Antorcha | Fuego · pasiva 2 | Cernícalo |
 | 6 | Céfiro | Aire · pasiva 2 | Abejaruco o lavandera |
 | 7 | Enfriar | Agua · pasiva 2 | Arrendajo o martín pescador |
-| 8 | Piel de piedra | Tierra · pasiva 2 | Urraca o abubilla |
+| 8 | Geomancia | Tierra · pasiva 2 | Urraca o abubilla |
 | 9 | Descarga | Electricidad · pasiva 1 | Golondrina |
 | 10 | Llamarada | Fuego · activa 1 | Cernícalo |
 | 11 | Ráfaga | Aire · activa 1 | Abejaruco o lavandera |
@@ -322,7 +331,7 @@ oscuridad y en la 5.ª la sangre.
 | 26 | Enraizar | Tierra · activa 3 | Urraca o abubilla |
 | 27 | Chispazo | Electricidad · activa 2 | Golondrina |
 | 28 | Resplandor | Luz · activa 1 | Paloma blanca |
-| 29 | Drenar | Oscuridad · pasiva 2 | Mochuelo |
+| 29 | Velo | Oscuridad · pasiva 2 | Mochuelo |
 | 30 | Espinas | Sangre · pasiva 1 | Cuervo |
 | 31 | Aliento de fuego | Fuego · activa 4 | Cernícalo |
 | 32 | Soplido | Aire · activa 4 | Abejaruco o lavandera |
@@ -363,15 +372,15 @@ oscuridad y en la 5.ª la sangre.
 habilidad del escenario (si hay varias, se reparten entre los escenarios de ese elemento), y **lleva equipada esa habilidad**. Su fuerza se
 calibra con **puntos de dificultad**, ocultos al jugador:
 - Cada habilidad aprendida vale **su nivel** dentro de su tabla (la pasiva de nivel 1 o la
-  básica, 1 punto; un halo, 2; la activa de nivel 4, 4). Cada **mejora** de una habilidad,
+  básica, 1 punto; un aura, 2; la activa de nivel 4, 4). Cada **mejora** de una habilidad,
   **1 punto**.
 - La referencia, entre todas tus mascotas (pueden ser de la misma o de varias), es la **pasiva de
   nivel más alto**, las **2 activas de nivel más alto** y las mejoras de las **2 habilidades más
-  mejoradas** (que no tienen por qué ser esas). Por ejemplo, un halo, una activa de nivel 4 y otra
-  de nivel 2, y dos con 3 y 2 mejoras: 2 + 4 + 2 + 3 + 2 = 13 puntos. Al empezar (la pasiva de
-  nivel 1 y la básica), 2 puntos.
+  mejoradas** (que no tienen por qué ser esas). Por ejemplo, un aura, una activa de nivel 4 y otra
+  de nivel 2, y dos con 3 y 2 mejoras: 2 + 4 + 2 + 3 + 2 = 13 puntos. Al empezar (solo la
+  básica), 1 punto.
 - **Tope de nivel:** el jefe **no puede usar habilidades de más nivel que la que enseña** (se
-  compara el número, sea pasiva o activa: el jefe de un halo, nivel 2, no lleva activas de nivel
+  compara el número, sea pasiva o activa: el jefe de un aura, nivel 2, no lleva activas de nivel
   3). Sí puede llevar mejoras.
 - Con esos puntos se monta su arsenal (`CampaignBoss.build`): primero la habilidad del escenario
   (cuesta su nivel), en su hueco (pasivo, manual si es de las activas 3, 5 o 6, o automático);
@@ -428,7 +437,8 @@ comprar mejoras.
 
 **Árbol de mejoras.** Las habilidades **de proyectil** (activas 1, 2 y 3; el cono no) tienen un árbol de
 mejoras en el detalle del libro de habilidades. Va por niveles, con coste creciente; en cada
-nivel se elige **una** de dos mejoras. Cada columna tiene el suyo (`SkillUpgradeTree.levelsFor`):
+nivel se elige **una** de dos mejoras. Cada columna tiene el suyo (`SkillUpgradeTree.levelsFor`).
+Las **auras** (pasivas de nivel 2) también tienen uno, de 4 niveles (ver más abajo):
 
 | Nivel | Coste | Activa 1 (básica) | Activa 2 (corto alcance) | Activa 3 (largo alcance) |
 |---|---|---|---|---|
@@ -445,10 +455,23 @@ Las de corto alcance no tienen rebote: se apagan a los 3 lados, antes de llegar 
 - **Romper:** **+15 %** de probabilidad de romper los ataques del rival con los que choca el
   proyectil (`SkillUpgradeTree.BREAK_PER_UPGRADE`). En una de luz se suma a su extra de luz; si
   la consigue, no rompe: absorbe (ver el efecto de la luz) y gasta el extra (la confianza vuelve a 100).
+- **Árbol de las auras** (pasiva 2): 4 niveles de 1, 2, 3 y 4 puntos.
+
+  | Nivel | Coste | Aura |
+  |---|---|---|
+  | 1 | 1 punto | No se apaga con ataques · +1 placa |
+  | 2 | 2 puntos | +1 placa · Probabilidad |
+  | 3 | 3 puntos | +1 placa · Probabilidad |
+  | 4 | 4 puntos | Probabilidad · No se apaga con ataques |
+
+  - **+1 placa:** una placa más girando (1 de base; con las 3, las 4: el anillo entero).
+  - **Probabilidad:** la de que salte su segundo efecto al tocar un ataque: 33 → 50 → 75 → 100 %.
+  - **No se apaga con ataques:** al saltar su segundo efecto ya no se apaga; solo la apaga tocar
+    al pájaro rival. Los rivales de la campaña no llevan mejoras de aura.
 - Las mejoras son de cada habilidad y de cada mascota, y se guardan en la partida. En el modo de
   pruebas son gratis y se guardan aparte (`testSkillUpgrades`), sin tocar las de la normal.
 - **Reset:** con alguna mejora comprada, el botón "Reset" del árbol las quita todas de esa
-  habilidad y devuelve los puntos que costaron (1 + 2 + 3), para volver a asignarlos libremente
+  habilidad y devuelve los puntos que costaron (1 + 2 + 3; en las auras, hasta 1 + 2 + 3 + 4), para volver a asignarlos libremente
   (`GameRules.resetSkillUpgrades`). En el modo de pruebas no devuelve nada (no costaron).
 - Los **puntos de habilidad** de la mascota se ven siempre en el libro de habilidades, encima de
   los huecos (en estrecho, arriba a la izquierda).
@@ -469,7 +492,7 @@ En lo que sigue, "tu equipo" son esas mascotas más fuertes.
   (62 %), **uno por encima** (30 %) o, más raro, **dos por encima** (8 %).
 - **Automática**: la columna automática **más alta** de tu equipo, subida esos niveles por las
   columnas automáticas (activas 1 → 2 → 4).
-- **Pasiva**: la del nivel de pasiva más alto que lleve tu equipo (P1 o P2), de su fila.
+- **Pasiva**: la del nivel de pasiva más alto que lleve tu equipo (P1 o P2), de su fila; si nadie de tu equipo lleva pasiva, ninguna.
 - **Manual**: si alguna de tu equipo lleva una, de la columna manual más alta del equipo.
 - **Mejoras** de su automática (si es de proyectil): las que lleve la automática más mejorada
   de tu equipo, **más una por cada nivel por encima**, y con un **25 %** una más
@@ -533,12 +556,13 @@ descanso a 0 (y el clima lleno) ataca a la **mitad**; no hay corte.
 En el juego, el panel de la mascota tiene una pestaña **Combate** con daño, velocidad de ataque
 y confianza como "actual / total". Su botón **i** explica cómo se calcula cada stat.
 
-### Habilidades por elemento (con las que nace)
+### Habilidades por elemento (básica y pasiva 1)
 
-Toda mascota nace conociendo dos habilidades de su elemento primario: su **pasiva al chocar**
-(pasiva de nivel 1: Brasas, Viento a favor, Descarga, Calado, Caparazón, Espinas, Penumbra o
-Fulgor; al chocar con el rival le da un golpe con el efecto de abajo; ver sección 0, "Choques") y
-su **ataque básico** (activa de nivel 1):
+Toda mascota nace conociendo **solo su ataque básico** (activa de nivel 1) de su elemento
+primario. Su **pasiva al chocar** (pasiva de nivel 1: Brasas, Viento a favor, Descarga, Calado,
+Piel de piedra, Espinas, Penumbra o Fulgor; al chocar con el rival le da un golpe con el efecto de
+abajo; ver sección 0, "Choques") **no viene de base**: se aprende en los jefes de nivel 1 de la
+campaña (sección 1):
 
 | Elemento | Habilidad | Efecto |
 |---|---|---|
@@ -557,8 +581,8 @@ Cada mascota tiene **3 huecos** para las habilidades de combate de la cuadrícul
 8 columnas en dos tablas, pasivas P1 y P2 y activas 1 a 6, todas llenas; catálogo y diseño en
 [habilidades.md](habilidades.md)), que se equipan desde el libro de habilidades (doble toque o
 los botones de cada hueco):
-- **Hueco 1, pasivo:** solo pasivas (una al chocar, P1, o un halo, P2). En el duelo no se lanza:
-  actúa sola. Vacío, lleva la pasiva de nivel 1 de su elemento.
+- **Hueco 1, pasivo:** solo pasivas (una al chocar, P1, o un aura, P2). En el duelo no se lanza:
+  actúa sola. Vacío, no lleva ninguna pasiva.
 - **Hueco 2, automático:** en el duelo se lanza sola. Vacío, se lanza la básica de su elemento.
 - **Hueco 3, manual:** en el duelo se lanza tocando la pantalla (sección 0). Vacío, no hay nada
   que lanzar.
@@ -574,15 +598,15 @@ los botones de cada hueco):
   hueco pensado para su columna (el pasivo para las pasivas, el manual para las activas 4, 5 y 6 y
   el automático para las demás). La nueva **sustituye** a la que hubiera en él. Se guardan en
   `passiveSkillId`, `autoSkillId` y `manualSkillId`; las partidas anteriores pasan cada una al hueco
-  de su columna (los halos que estuvieran en el automático o el manual, al pasivo).
+  de su columna (las auras que estuvieran en el automático o el manual, al pasivo).
 - Los **rivales** y los jefes siguen la idea de las columnas: una pasiva, una automática de las
   activas 1, 2 y 3 y una manual de las 4, 5 y 6.
 - **Cuáles se pueden equipar** depende del modo de la partida (sección 1): en el de pruebas,
   todas; en la normal, solo las que conoce (las demás se ven oscurecidas).
 - En el **modo defensa** solo atacan las activas equipadas (`PetSkillsCatalog.attacksFor`); las
   pasivas no se usan.
-- **Provisional:** a algunos halos (P2) y áreas (activa 5) les falta su lógica propia: hacen lo de
-  su columna (halo o golpe en área) con el efecto básico de su elemento (ver habilidades.md).
+- **Provisional:** a algunas áreas (activa 5) les falta su lógica propia: hacen un golpe en área
+  con el efecto básico de su elemento (ver habilidades.md).
 
 ## 4. Cuidados y combate (compartido con reglas-de-cuidado.md)
 

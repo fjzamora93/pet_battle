@@ -167,11 +167,16 @@ object CampaignBoss {
 
         // La del escenario (si la hay) se paga entera, quepa o no.
         fixed?.let { left -= it.column }
+        // Jefe de nivel 1: siempre la pasiva 1 y la básica de su elemento (el del escenario), sin
+        // mezclar con su secundario: son las dos que se pueden aprender (CampaignCatalog.teaches).
+        val firstLevel = fixed != null && maxColumn == 1
         // La pasiva: la del escenario, o la más cara que quepa (si no, la de nivel 1 de su elemento, gratis).
         val passive = if (fixed != null && PetSkillsCatalog.isPassive(fixed)) fixed
+        else if (firstLevel) rowTouch(species)
         else pickBest(ownPassives)?.also { left -= it.column } ?: rowTouch(species)
         // La primera activa: la del escenario, o la más cara que quepa (si no, la básica, gratis).
         val first = if (fixed != null && !PetSkillsCatalog.isPassive(fixed)) fixed
+        else if (firstLevel) rowBasic(species)
         else pickBest(ownActives)?.also { left -= it.column } ?: rowBasic(species)
         // La segunda: al azar entre las que dejan menos puntos sin repartir (contando el sitio que
         // queda en los árboles de mejoras): solo sobran si no tiene nivel para más.

@@ -59,14 +59,18 @@ class SkillMatchupSimulation {
     }
 
     /**
-     * La pasiva de nivel 1 (al chocar) combinada con una activa automática: con la básica (activa 1),
-     * la de corto alcance (2) y la de largo alcance (3); el cono (4) se deja fuera. Disparos
-     * build/sim/RUN_P1_<código de la activa>; guarda build/sim/level_P1_<código>.csv.
+     * Una pasiva combinada con una activa automática: la pasiva 1 (al chocar) con la básica (activa
+     * 1), la de corto alcance (2) y la de largo alcance (3) (el cono, 4, se deja fuera), y el aura
+     * (pasiva 2, sin mejoras: 1 placa y 33 %) con la básica. Disparos
+     * build/sim/RUN_<pasiva>_<activa> (p. ej. RUN_P1_2, RUN_P2_1); guarda build/sim/level_<…>.csv.
      */
     @Test
     fun simulateTouchWithActives() {
-        for (active in listOf(SkillRange.basic, SkillRange.short, SkillRange.long)) {
-            simulateColumn(listOf(SkillRange.touch, active), "RUN_P1_${active.code}", "level_P1_${active.code}.csv")
+        val combos = listOf(SkillRange.basic, SkillRange.short, SkillRange.long).map { SkillRange.touch to it } +
+            (SkillRange.defensive to SkillRange.basic)
+        for ((passive, active) in combos) {
+            val code = "${passive.code}_${active.code}"
+            simulateColumn(listOf(passive, active), "RUN_$code", "level_$code.csv")
         }
     }
 

@@ -1,9 +1,9 @@
 # Habilidades de combate
 
-Última actualización: 2026-12-15 (estallido del fuego; largo alcance pasa a ser la activa 3 y el cono la 4; simulaciones de pasiva 1 + activa).
+Última actualización: 2026-12-15 (las auras, pasivas de nivel 2, pasan a ser placas que giran, golpean como la pasiva 1 y tienen un segundo efecto al tocar ataques, con árbol de mejoras; Caparazón pasa a llamarse Piel de piedra, Piel de piedra Geomancia y Drenar Velo; las pasivas no vienen de base; estallido del fuego; largo alcance pasa a ser la activa 3 y el cono la 4; simulaciones de pasiva 1 + activa).
 
 Catálogo de las 64 habilidades de combate. La cuadrícula son **dos tablas**: las **pasivas**
-(16: la de nivel 1, al chocar, y la de nivel 2, un halo, de cada elemento) y las **activas** (48:
+(16: la de nivel 1, al chocar, y la de nivel 2, un aura, de cada elemento) y las **activas** (48:
 niveles 1 a 6, de la básica a la especial). Cada mascota equipa **tres**: una pasiva, una
 automática y una manual (se lanza tocando la pantalla).
 
@@ -17,9 +17,9 @@ automática y una manual (se lanza tocando la pantalla).
 **Estado:** todas funcionan en el duelo. Las pasivas de nivel 1, las activas de niveles 1, 2 y 3
 (disparos de alcance normal, corto y largo), los conos (activas de nivel 4), las de sangre,
 oscuridad y luz y las especiales (activas de nivel 6) están hechas como se diseñaron, igual que
-las de agua y tierra de pasiva de nivel 2 y activa de nivel 5. A los halos (P2) y áreas (5) de
-fuego y aire les falta su lógica propia: hacen lo de su columna (halo o golpe en área) con el
-efecto de su elemento, y lo que falta está marcado como *pendiente*. A Enraizar le falta sujetar
+las auras (pasivas de nivel 2) y las de agua y tierra de activa de nivel 5. A las áreas (5) de
+fuego y aire les falta su lógica propia: hacen un golpe en área con el efecto de su elemento, y lo
+que falta está marcado como *pendiente*. A Enraizar le falta sujetar
 al enemigo.
 
 ## La cuadrícula
@@ -37,8 +37,8 @@ tablas** separadas por un hueco (se desplaza si no cabe en alto):
 
 | Columna | Nombre | Para qué está pensada |
 |---|---|---|
-| P1 | Pasiva al chocar | Al chocar con el rival, le da un golpe de su elemento (Brasas, Viento a favor, Descarga, Calado, Caparazón, Fulgor, Penumbra, Espinas; llevan el icono del elemento). Toda mascota nace con la de su elemento: con el hueco pasivo vacío, lleva esa. |
-| P2 | Halo | Un halo que rodea al propio pájaro y golpea a quien lo toca. |
+| P1 | Pasiva al chocar | Al chocar con el rival, le da un golpe de su elemento (Brasas, Viento a favor, Descarga, Calado, Piel de piedra, Fulgor, Penumbra, Espinas; llevan el icono del elemento). No vienen de base: se aprenden en los jefes de nivel 1 de la campaña. Con el hueco pasivo vacío, no lleva ninguna. |
+| P2 | Aura | Placas que giran alrededor del pájaro (1 de base, hasta 4): al tocar al rival, el golpe de la pasiva 1 de su elemento y rebote; al tocar un ataque, probabilidad de un segundo efecto propio. |
 | 1 | Básica | La de su elemento, con la que nace (Llamarada, Ráfaga, Rayo, Marea, Roca, Resplandor, Sombra, Sangría; lleva el icono del elemento). Con el hueco automático vacío ataca con ella. |
 | 2 | Corto alcance | Disparo que se apaga a poca distancia del pájaro (3 lados). |
 | 3 | Largo alcance | Disparo que cruza la pantalla hasta chocar con el borde. |
@@ -59,8 +59,8 @@ y el resto como automáticas: el doble toque las pone ahí (y las pasivas, en el
 rivales siguen esa idea. En las descripciones, "donde apunta" es el punto tocado (manual) o donde
 está el rival (automática).
 
-**Una pasiva cada vez:** con un halo (P2) en el hueco pasivo, el pájaro **no** tiene su pasiva al
-chocar (P1): chocar no aplica nada (salvo lo que haga el halo). Sin ninguna pasiva (solo los
+**Una pasiva cada vez:** con un aura (P2) en el hueco pasivo, el pájaro **no** tiene su pasiva al
+chocar (P1): chocar no aplica nada (lo aplica el aura cuando una placa toca al rival). Sin ninguna pasiva (solo los
 rivales elegidos así en los entrenamientos y las simulaciones), chocar tampoco aplica nada.
 
 El botón **"i"** del libro explica cómo funcionan los tres huecos y qué hace cada columna.
@@ -85,12 +85,13 @@ Arriba, "Volver", los puntos de habilidad y la i.
 - **Cuáles se pueden equipar** depende del modo de la partida
   ([reglas-de-combate.md](reglas-de-combate.md), sección 1): en el **modo de pruebas**, todas;
   en la **partida normal**, solo las de sus elementos (primario y secundarios) que ya conoce. Al
-  empezar conoce solo la pasiva de nivel 1 y la básica de su elemento primario; las demás se
-  aprenden en la campaña. Las bloqueadas se ven oscurecidas y el detalle explica por qué
+  empezar conoce solo la básica de su elemento primario (ninguna pasiva); las demás se aprenden
+  en la campaña (la pasiva 1, en los jefes de nivel 1). Las bloqueadas se ven oscurecidas y el detalle explica por qué
   (`PetSkillsCatalog.canEquip`).
 - **Mejoras:** el detalle de las habilidades de proyectil (activas de niveles 1, 2 y 3; el cono
   no tiene) muestra su árbol de mejoras (velocidad, tamaño, rebote y romper, según la columna; 3
-  niveles de coste 1, 2 y 3 puntos de habilidad, gratis en el modo de pruebas), con un botón
+  niveles de coste 1, 2 y 3 puntos de habilidad, gratis en el modo de pruebas), y el de las
+  auras (placas, probabilidad y no apagarse con ataques; 4 niveles de 1 a 4 puntos), con un botón
   **Reset** que las quita y devuelve sus puntos. Los puntos de habilidad se ven siempre arriba,
   encima de los huecos. Detalle en [reglas-de-combate.md](reglas-de-combate.md), sección 1.
 - Sin pasiva equipada, lleva la de nivel 1 de su elemento; sin automática, se lanza sola la
@@ -98,7 +99,7 @@ Arriba, "Volver", los puntos de habilidad y la i.
   al tocar.
 - En el duelo la automática se lanza a su ritmo de ataque y la del hueco 3 al tocar, con una
   recarga mayor (ver [reglas-de-combate.md](reglas-de-combate.md), sección 0). Las pasivas no se
-  lanzan: la de nivel 1 actúa al chocar y el halo, al tocarlo el rival.
+  lanzan: la de nivel 1 actúa al chocar y el aura, cuando sus placas tocan al rival o un ataque.
 
 ## Reglas comunes del duelo
 
@@ -124,12 +125,12 @@ velocidad, el doble). Constante: `DuelBalance.SKILL_COOLDOWN_SECONDS` (por colum
 
 La recarga es la de su **columna**, vaya en el hueco de activas que vaya; empieza a contar al lanzarse sola
 (automática) o al tocar la pantalla (manual), aunque la habilidad no pueda hacer nada en ese
-momento. Un halo, además, solo se apaga cuando golpea.
+momento. Un aura, además, solo se apaga cuando se activa (al tocar al rival o, sin la mejora, al saltar su segundo efecto).
 
 | Columna | Hueco | Recarga (v = 1) |
 |---|---|---|
 | P1 | Pasivo (al chocar) | — (actúa en cada choque) |
-| P2 | Pasivo (halo: se apaga al golpear durante la recarga) | **5 s** |
+| P2 | Pasivo (aura: se apaga al activarse durante la recarga) | **5 s** |
 | 1 | Automático | **2 s** |
 | 2 | Automático | **1 s** |
 | 3 | Automático | **1,5 s** |
@@ -166,13 +167,38 @@ está a su alcance (a menos de 3 lados más el radio de golpe).
   con su efecto (el agua moja, la electricidad paraliza, la oscuridad quita confianza y silencia),
   y lo que es para quien golpea se lo da a él (aire: vuelo y proyectil; electricidad: ataque;
   tierra: resistencia; luz: confianza y crítico). Siempre acierta (no tira la confianza) y **cuenta
-  como acierto** de su elemento (ticks de más, curación de la sangre...). La piel de piedra del
-  rival lo para. Como el choque es mutuo, dos pájaros con pasivas que solo hacen daño se lo hacen
+  como acierto** de su elemento (ticks de más, curación de la sangre...). Como el choque es mutuo, dos pájaros con pasivas que solo hacen daño se lo hacen
   igual. `DuelGame.touchEffect`.
-- **Pasiva 2: halo.** Un anillo que rodea al pájaro, de radio **0,6 lados** + el radio de golpe
-  del rival. Si el rival lo toca: **1 golpe** con el efecto de su elemento, y el halo se apaga
-  durante su recarga (`AURA_RADIUS_FRACTION`, `AURA_DAMAGE_FACTOR`). Un proyectil de luz del
-  rival que entra en el halo también lo apaga.
+- **Pasiva 2: aura.** Un anillo de radio **0,6 lados** alrededor del pájaro, del que solo se ven
+  y cuentan sus **placas**: **1 de base** (un cuarto del anillo, 90°), que **gira** (1,6 rad/s); las
+  mejoras añaden placas hasta **4** (el anillo entero). Se activa de dos formas:
+  - **Si una placa toca al pájaro rival:** le da **1 golpe** de su elemento, **igual que la pasiva
+    1 de ese elemento** (todas las auras lo hacen), solo a él; **los dos rebotan** como en un
+    choque, y el aura **se apaga durante su recarga** (5 s / v). Mientras, el que la gastó no tiene
+    aura y el otro sí: ventaja para el que no la activó.
+  - **Si una placa toca un ataque del rival** (proyectiles, orbes, virotes, llamas, copias,
+    meteoritos y el aura del rival, que cuenta como un ataque): cada ataque **tira una vez** con
+    un **33 %** (50, 75 y 100 % con mejoras; `AURA_CHANCES`). Si sale, salta el **segundo efecto**
+    del aura (tabla de abajo) y el aura **se apaga** durante su recarga, salvo con la mejora **"No
+    se apaga con ataques"** (o si es el Velo, que nunca se apaga así). Si no sale, no pasa nada.
+  - El silencio de la oscuridad suma 0,5 s a su recarga (si está encendida, la apaga ese rato).
+  - Constantes: `AURA_RADIUS_FRACTION`, `AURA_PLATE_BAND_FRACTION`, `AURA_SPIN`, `AURA_MAX_PLATES`,
+    `AURA_DAMAGE_FACTOR`, `AURA_CHANCES` (`DuelGame.updateAuras`, `auraCatches`, `auraCatch`).
+
+  | Aura | Segundo efecto (al tocar un ataque) | Constante |
+  |---|---|---|
+  | **Antorcha** (fuego) | La placa **estalla**: el ataque sigue y te da igual, pero el estallido da un golpe de fuego a los rivales a menos de **1 lado** del punto (si te atacó de muy cerca, se quema). A ti no te quema. | `TORCH_BURST_RADIUS_FRACTION` |
+  | **Céfiro** (aire) | Sales despedido al **doble de velocidad** hacia el lado contrario del ataque, con un ángulo al azar de ese lado (hasta ±80° de la dirección opuesta). El ataque sigue. | `ZEPHYR_LAUNCH_FACTOR`, `ZEPHYR_LAUNCH_SPREAD` |
+  | **Electricidad estática** | Devuelve un **Rayo** (un proyectil de la básica eléctrica, tuyo) hacia donde vino el ataque, desviado al azar hasta **20°** arriba o abajo. El ataque sigue. | `STATIC_RAY_SPREAD` |
+  | **Enfriar** (agua) | El proyectil se queda **helado 0,8 s** en el sitio y luego sigue: da tiempo a apartarse. Solo los proyectiles (lo demás no se para). | `CHILL_FREEZE_SECONDS` |
+  | **Geomancia** (tierra) | **Bloquea** el ataque entero (desaparece). | — |
+  | **Aura sagrada** (luz) | **Absorbe** el ataque (desaparece) y te **cura** el daño que te habría hecho (sin pasar de la vida inicial). | — |
+  | **Velo** (oscuridad) | No para el ataque, pero el anillo **crece 0,1 lados** para el resto del combate (hasta +0,6), con una animación de sombras que crecen: cada vez es más fácil tocar al rival. **Nunca se apaga** al tocar ataques. | `VEIL_GROWTH_PER_CATCH`, `VEIL_MAX_GROWTH` |
+  | **Amarre** (sangre) | Atrapa el ataque: **la mitad de su daño vuelve a quien lo lanzó** y la otra mitad la recibes tú (con la resistencia de cada uno). | `BIND_REFLECT_FRACTION` |
+- **Árbol de mejoras de las auras** (`SkillUpgradeTree.levelsFor`; en cada nivel se elige una):
+  nivel 1 (1 punto) **no se apaga con ataques** · +1 placa; nivel 2 (2) +1 placa · probabilidad;
+  nivel 3 (3) +1 placa · probabilidad; nivel 4 (4) probabilidad · no se apaga con ataques. Con todo,
+  hasta 4 placas (3 mejoras de placa) o 100 % (3 de probabilidad). Los rivales no llevan mejoras de aura.
 - **Activa 5: golpe en área.** Donde se toca aparece un aro que se cierra y, a los **0,4 s**,
   cae: **1,5 golpes** con el efecto de su elemento si el rival está a menos de **0,6 lados** + su
   radio de golpe del punto (`AREA_DELAY_SECONDS`, `AREA_DAMAGE_FACTOR`, `AREA_RADIUS_FRACTION`).
@@ -187,11 +213,11 @@ cosa.
 | Tierra | El daño y **resistencia** para quien golpea: **+5 %** durante el resto del combate, hasta **80 %**. La resistencia es un stat de combate que empieza en 0 y quita ese porcentaje a todo el daño que recibe (golpes, quemaduras y zonas). Se ve en la ficha del luchador. | `RESISTANCE_PER_EARTH_HIT`, `MAX_RESISTANCE` |
 | Agua | El daño y el **mojado**: **−30 % de velocidad de vuelo y de ataque** (las dos por igual) que se va pasando a ticks de **0,25 s** (el mismo sistema de ticks que el fuego y la sangre): empieza entero y cada tick quita una parte igual hasta desaparecer. Dura **12 ticks (3 s) más uno por cada acierto de agua anterior** de quien golpea (con 8 aciertos, el siguiente trae 20 ticks: 5 s), así que cuantos más aciertos, más tarda en volver a su ritmo. **Se acumula en freno y en tiempo**: un golpe nuevo **suma su −30 % al freno que le quedaba** en ese momento (si el anterior ya se había pasado a medias, −15 % + −30 % = −45 %), con un tope de **−50 %** (dos golpes seguidos ya lo dejan ahí), y **suma sus ticks a los que le quedaban** al anterior; desde ahí se va pasando a partes iguales en cada tick. Varios golpes seguidos lo dejan muy frenado y durante mucho más tiempo. No hay ralentización permanente. Con la pasiva Calado, cada choque es un golpe de agua más. | `PetSkillsCatalog.waterSlow` (`SlowEffect`), `DOT_TICK_SECONDS`, `DOT_BASE_TICKS`, `WATER_MAX_SLOW`, `DuelGame.soak` |
 | Fuego | Sin daño al momento: el daño del golpe repartido en una **quemadura** de **12 ticks** (uno cada **0,25 s**: 3 s; cada tick, 1/12 del golpe). Cada acierto de fuego de ese pájaro añade **un tick entero** (otro 1/12 del golpe, 0,25 s más) a sus quemaduras siguientes, durante el resto del combate (con 4 aciertos, la siguiente tiene 16 ticks: 16/12 del golpe en 4 s). Si le da otro acierto de fuego **mientras arde**, la quemadura **estalla en llamas** (`DuelGame.burn`, con su animación de estallido): le quita **de golpe** lo que le quedaba más **toda la quemadura nueva** (con sus ticks de más) y deja de arder; el siguiente acierto le vuelve a prender. Un acierto que estalla suma **2 ticks** (no 1) a las quemaduras siguientes (`FIRE_BURST_EXTRA_TICKS`). El daño total es el mismo, pero llega todo a la vez: cuantos más ticks, más estallido (y no se pierde daño pendiente si el duelo acaba). | `PetSkillsCatalog.fireBurn`, `DOT_TICK_SECONDS`, `DOT_BASE_TICKS` |
-| Aire | El daño (en el duelo **no empuja al rival**; en defensa sí: 30 px en la dirección del golpe) y, para quien golpea, **+5 % de velocidad de vuelo** y **+5 % de velocidad de proyectil** durante el resto del combate, hasta **+200 %** cada una (40 golpes). La de proyectil solo la usan sus **disparos de aire** (Ráfaga, Ventisca y Vendaval); el cono, el halo, el golpe en área y el tornado no tienen proyectil. Las dos se ven en la ficha del luchador. **Retroceso:** al **disparar** un proyectil de aire (Ráfaga, Ventisca, Vendaval), el pájaro que dispara **sale despedido 100 unidades en sentido contrario** al disparo, en 0,25 s (aunque esté parado; un disparo nuevo lo reemplaza). El **cono de aire** (Soplido) **no lo para** (sigue volando mientras dura) ni lo despide. | `airGust`, `AIR_RECOIL_DISTANCE`, `AIR_RECOIL_SECONDS`, `AIR_FLIGHT_PER_HIT`, `AIR_FLIGHT_MAX`, `AIR_PROJECTILE_PER_HIT`, `AIR_PROJECTILE_MAX` |
+| Aire | El daño (en el duelo **no empuja al rival**; en defensa sí: 30 px en la dirección del golpe) y, para quien golpea, **+5 % de velocidad de vuelo** y **+5 % de velocidad de proyectil** durante el resto del combate, hasta **+200 %** cada una (40 golpes). La de proyectil solo la usan sus **disparos de aire** (Ráfaga, Ventisca y Vendaval); el cono, el aura, el golpe en área y el tornado no tienen proyectil. Las dos se ven en la ficha del luchador. **Retroceso:** al **disparar** un proyectil de aire (Ráfaga, Ventisca, Vendaval), el pájaro que dispara **sale despedido 100 unidades en sentido contrario** al disparo, en 0,25 s (aunque esté parado; un disparo nuevo lo reemplaza). El **cono de aire** (Soplido) **no lo para** (sigue volando mientras dura) ni lo despide. | `airGust`, `AIR_RECOIL_DISTANCE`, `AIR_RECOIL_SECONDS`, `AIR_FLIGHT_PER_HIT`, `AIR_FLIGHT_MAX`, `AIR_PROJECTILE_PER_HIT`, `AIR_PROJECTILE_MAX` |
 | Electricidad | El daño, **parálisis de 0,2 s** (no se mueve ni ataca) y, para quien golpea, **+8 % de velocidad de ataque** durante el resto del combate, hasta **+80 %**: ataca y recarga antes. | `electricBolt` (`ParalyzeEffect`), `ELECTRIC_ATTACK_PER_HIT`, `ELECTRIC_ATTACK_MAX` |
 | Sangre | **Robo de vida**, con el mismo sistema de ticks que el fuego: sin daño al momento, el daño del golpe se reparte en **12 ticks** (uno cada **0,25 s**: 3 s; cada tick, 1/12 del golpe; la resistencia se aplica en cada tick), y **quien golpea se cura el 50 % de lo que quita cada tick** con su primer acierto de sangre, y **+5 % más con cada acierto siguiente** (55 %, 60 %, 65 %…; sin tope: con 12 aciertos ya se cura más de lo que quita), sin pasar de la vida que tenía al empezar el duelo. Cada acierto de sangre de ese pájaro añade **un tick más** (otro 1/12 del golpe, 0,25 s más). **Se acumula**: un golpe nuevo suma lo que le quedaba al robo anterior y lo reparte en sus ticks (sigue habiendo uno solo). Mientras dura, se le ven **gotitas de sangre** encima. | `PetSkillsCatalog.bloodLeech` (`LifeStealEffect`), `DOT_TICK_SECONDS`, `DOT_BASE_TICKS`, `BLOOD_HEAL_FRACTION`, `BLOOD_HEAL_PER_HIT`, `DuelFlyer.bloodHeal`, `DuelGame.bleed` |
-| Oscuridad | El daño y **−5 de confianza** durante el resto del combate; se acumula, pero como mucho le quita el **80 %**: no baja del **20 %** de su confianza máxima (la confianza es la probabilidad de acertar). `MIN_CONFIDENCE_FRACTION`. Además, **silencio**: suma **0,5 s** a la recarga en curso de **todas** sus habilidades (la automática, la manual aunque ya estuviera lista, el **halo** —si estaba encendido, se apaga 0,5 s y luego vuelve— y los virotes del Toque helado o del Vampirismo que falten). No es permanente: solo retrasa lo que ya se estaba recargando (una habilidad que se dispara cada 1 s espera 0,5 s más; a una de 10 s a la que le faltaban 7 s le faltan 8 s). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade`, `DARK_SILENCE_SECONDS` |
-| Luz | El daño y la **confianza por encima de 100**: cada acierto de luz (también el golpe al chocar de la pasiva Fulgor) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un proyectil de luz choca con un ataque del rival, **tira una vez** con el extra como probabilidad de **absorberlo**: no lo rompe, lo **absorbe** (desaparece de la arena), la confianza **vuelve a 100** y el proyectil queda **cargado**: suma **el 50 % del daño de lo absorbido** (antes de resistencia; se acumula si absorbe más) al golpe que dará si acierta, y se hace **un 50 % más grande** (hitbox de impacto y alcance para absorber; no crece más con nuevas absorciones), con una partícula auxiliar de luz cargada que lo rodea (`LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`); (2) si no se ha gastado absorbiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); absorber no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival con Fulgor es un golpe de luz más (crítico con el extra, y vuelve a subir). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no absorbe nada. Los **proyectiles** de luz absorben a **0,3 lados** (0,45 si ya están cargados) + el tamaño de lo que tocan: proyectiles, orbes del relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro y **meteoritos** mientras caen; **nunca se rompen**: siguen su camino. No absorben halos ni golpes en área. Cualquier proyectil puede romper con las **mejoras de romper** del árbol (+15 % cada una; en los de luz se suma al extra y absorben en vez de romper). En la ficha del luchador, la confianza (dorada por encima de 100) y "Absorber" ("Romper" si su automática no es de luz: extra + mejoras de su automática). | `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`, `LIGHT_BREAK_RADIUS_FRACTION`, `LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`, `DuelGame.gainLightConfidence`, `DuelGame.breakWithShots` |
+| Oscuridad | El daño y **−5 de confianza** durante el resto del combate; se acumula, pero como mucho le quita el **80 %**: no baja del **20 %** de su confianza máxima (la confianza es la probabilidad de acertar). `MIN_CONFIDENCE_FRACTION`. Además, **silencio**: suma **0,5 s** a la recarga en curso de **todas** sus habilidades (la automática, la manual aunque ya estuviera lista, el **aura** —si estaba encendida, se apaga 0,5 s y luego vuelve— y los virotes del Toque helado o del Vampirismo que falten). No es permanente: solo retrasa lo que ya se estaba recargando (una habilidad que se dispara cada 1 s espera 0,5 s más; a una de 10 s a la que le faltaban 7 s le faltan 8 s). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade`, `DARK_SILENCE_SECONDS` |
+| Luz | El daño y la **confianza por encima de 100**: cada acierto de luz (también el golpe al chocar de la pasiva Fulgor) le **sube la confianza**: la primera vez **+5**, y cada subida **5 más** que la anterior (+10, +15, +20…; `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`). Lo que pase de 100 es el **extra de luz** (105 → 5 %), y sirve para dos cosas: (1) cuando un proyectil de luz choca con un ataque del rival, **tira una vez** con el extra como probabilidad de **absorberlo**: no lo rompe, lo **absorbe** (desaparece de la arena), la confianza **vuelve a 100** y el proyectil queda **cargado**: suma **el 50 % del daño de lo absorbido** (antes de resistencia; se acumula si absorbe más) al golpe que dará si acierta, y se hace **un 50 % más grande** (hitbox de impacto y alcance para absorber; no crece más con nuevas absorciones), con una partícula auxiliar de luz cargada que lo rodea (`LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`); (2) si no se ha gastado absorbiendo, el siguiente **golpe de luz** que acierta es **crítico**: daño × (1 + extra) (105 → ×1,05; 110 → ×1,10) y la confianza **vuelve a 100**. El golpe crítico, ya gastado el extra, **vuelve a subir la confianza** (sin tope); absorber no la sube. Así: 105, crítico ×1,05 → 110, crítico ×1,10 → 115, crítico ×1,15 → 120… Un choque con el rival con Fulgor es un golpe de luz más (crítico con el extra, y vuelve a subir). Ya **no hay probabilidad de romper propia de la luz**: sin extra, un proyectil de luz no absorbe nada. Los **proyectiles** de luz absorben a **0,3 lados** (0,45 si ya están cargados) + el tamaño de lo que tocan: proyectiles, orbes del relámpago en cadena, virotes, llamas del purgatorio, copias del Espectro y **meteoritos** mientras caen; **nunca se rompen**: siguen su camino. No absorben auras ni golpes en área. Cualquier proyectil puede romper con las **mejoras de romper** del árbol (+15 % cada una; en los de luz se suma al extra y absorben en vez de romper). En la ficha del luchador, la confianza (dorada por encima de 100) y "Absorber" ("Romper" si su automática no es de luz: extra + mejoras de su automática). | `LIGHT_CONFIDENCE_FIRST_GAIN`, `LIGHT_CONFIDENCE_GAIN_STEP`, `LIGHT_BREAK_RADIUS_FRACTION`, `LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR`, `DuelGame.gainLightConfidence`, `DuelGame.breakWithShots` |
 
 ## Catálogo
 
@@ -206,7 +232,7 @@ Efecto del elemento: quemaduras en ticks (cada acierto añade un tick); un acier
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Brasas** | — | Pasiva al chocar: un golpe de fuego (quemadura de 1 golpe, 12 ticks) | Hecho. Con la que nace el fuego. |
-| P2 | **Antorcha** | 5 s | Halo: quemadura de 1 golpe (12 ticks) | *Pendiente:* el pájaro se envuelve en llamas y quema a los que pasan cerca. |
+| P2 | **Antorcha** | 5 s | Aura: al tocar al rival, como Brasas; al tocar un ataque, la placa estalla y quema a los rivales cercanos (el ataque sigue) | Hecho. |
 | 1 | **Llamarada** | 2 s | Disparo: quemadura de 1 golpe (12 ticks) | Hecho: la básica del fuego. |
 | 2 | **Bola de fuego** | 1 s | Disparo de corto alcance: quemadura de 1 golpe (12 ticks) | Hecho. |
 | 3 | **Láser de calor** | 1,5 s | Disparo de largo alcance: quemadura de 1 golpe (12 ticks) | Hecho. |
@@ -237,7 +263,7 @@ Efecto del elemento: velocidad de vuelo y de proyectil (la de sus disparos de ai
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Viento a favor** | — | Pasiva al chocar: un golpe de aire (daño, +5 % de vuelo y de proyectil) | Hecho. Con la que nace el aire. |
-| P2 | **Céfiro** | 5 s | Halo: 1 golpe y vuelo | Hecho. |
+| P2 | **Céfiro** | 5 s | Aura: al tocar al rival, como Viento a favor; al tocar un ataque, sales despedido al doble de velocidad hacia el otro lado | Hecho. |
 | 1 | **Ráfaga** | 2 s | Disparo: 1 golpe y vuelo; retroceso al disparar | Hecho: la básica del aire. |
 | 2 | **Ventisca** | 1 s | Disparo de corto alcance (con la partícula de Ráfaga): 1 golpe y vuelo; retroceso al disparar | Hecho. |
 | 3 | **Vendaval** | 1,5 s | Disparo de largo alcance (con la partícula de Ráfaga): 1 golpe y vuelo; retroceso al disparar | Hecho. |
@@ -266,7 +292,7 @@ de la **golondrina**.
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Descarga** | — | Pasiva al chocar: un golpe eléctrico (daño, parálisis de 0,2 s y +8 % de ataque) | Hecho. Con la que nace la electricidad. |
-| P2 | **Electricidad estática** | 5 s | Halo eléctrico: 1 golpe y paraliza a quien lo toca | Hecho. |
+| P2 | **Electricidad estática** | 5 s | Aura: al tocar al rival, como Descarga; al tocar un ataque, devuelve un Rayo hacia donde vino (±20°) | Hecho. |
 | 1 | **Rayo** | 2 s | Disparo (con la partícula de Electricidad estática): 1 golpe, parálisis y velocidad de ataque | Hecho: la básica de la electricidad. |
 | 2 | **Chispazo** | 1 s | Disparo de corto alcance (con la partícula de la electricidad): 1 golpe, parálisis y velocidad de ataque | Hecho: sin diseño propio, un disparo de corto alcance (activa 2). |
 | 3 | **Megalochispa** | 1,5 s | Disparo de largo alcance: 1 golpe, parálisis y velocidad de ataque | Hecho. |
@@ -299,7 +325,7 @@ Efecto del elemento: −30 % de vuelo y de ataque que se pasa a ticks de 0,25 s 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Calado** | — | Pasiva al chocar: un golpe de agua (daño y mojado) | Hecho. Con la que nace el agua. |
-| P2 | **Enfriar** | 5 s | Halo: 1 golpe y ralentiza | Hecho. |
+| P2 | **Enfriar** | 5 s | Aura: al tocar al rival, como Calado; al tocar un proyectil, lo deja helado 0,8 s | Hecho. |
 | 1 | **Marea** | 2 s | Disparo: 1 golpe y ralentiza | Hecho: la básica del agua. |
 | 2 | **Disparo de agua** | 1 s | Disparo de corto alcance: 1 golpe y ralentiza | Hecho. |
 | 3 | **Aguja de hielo** | 1,5 s | Disparo de largo alcance: 1 golpe y ralentiza | Hecho. |
@@ -332,21 +358,14 @@ Efecto del elemento: el daño y **resistencia** para quien golpea.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
-| P1 | **Caparazón** | — | Pasiva al chocar: un golpe de tierra (daño y +5 % de resistencia) | Hecho. Con la que nace la tierra. |
-| P2 | **Piel de piedra** | 5 s | Halo que protege de todo el daño (ficha abajo) | Hecho. |
+| P1 | **Piel de piedra** | — | Pasiva al chocar: un golpe de tierra (daño y +5 % de resistencia) | Hecho. Con la que nace la tierra. |
+| P2 | **Geomancia** | 5 s | Aura: al tocar al rival, como Piel de piedra; al tocar un ataque, lo bloquea | Hecho. |
 | 1 | **Roca** | 2 s | Disparo: 1 golpe y resistencia | Hecho: la básica de la tierra. |
 | 2 | **Roca** (corto alcance) | 1 s | Disparo de corto alcance: 1 golpe y resistencia | Hecho. |
 | 3 | **Enraizar** | 1,5 s | Disparo de largo alcance: 1 golpe y resistencia | Hecho el alcance. *Pendiente:* que las raíces sujeten al enemigo un momento. |
 | 4 | **Esquirlas** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes y resistencia | Hecho. |
 | 5 | **Bicho** | 5 s | Golpe en área donde se toca: 1,5 golpes y resistencia | Hecho. |
 | 6 | **Lluvia de meteoros** | 10 s | 5 s de meteoritos al azar (ficha abajo) | Hecho. |
-
-#### Piel de piedra
-
-- Es un **halo** (pasiva de nivel 2) que rodea al pájaro. Al tocar al rival **no le hace nada** (0 de daño).
-- **Mientras está entera, el pájaro no recibe daño** de nada (golpes, quemaduras, zonas).
-- **El primer golpe** del rival no le hace nada, pero **rompe la piel**: a partir de ahí sí recibe
-  daño, hasta que la piel vuelve al cabo de su recarga (**5 s** / v).
 
 #### Lluvia de meteoros
 
@@ -372,22 +391,13 @@ y daño crítico (ver la tabla de efectos). Es el primario de la **paloma blanca
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Fulgor** | — | Pasiva al chocar: un golpe de luz (daño, crítico con el extra, y sube la confianza) | Hecho. Con la que nace la luz. |
-| P2 | **Aura sagrada** | 5 s | Halo que, con el extra de luz, para un ataque y te cura su daño (ficha abajo) | Hecho. |
+| P2 | **Aura sagrada** | 5 s | Aura: al tocar al rival, como Fulgor; al tocar un ataque, lo absorbe y te cura su daño | Hecho. |
 | 1 | **Resplandor** | 2 s | Disparo: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
 | 2 | **Destello** | 1 s | Disparo de corto alcance: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
 | 3 | **Lanza de luz** | 1,5 s | Disparo de largo alcance: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
 | 4 | **Abanico de luz** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes | Hecho. |
 | 5 | **Juicio** | 5 s | Golpe en área donde se toca: 1,5 golpes; quita los ataques enemigos del círculo | Hecho. |
 | 6 | **Prisma** | 10 s | Devuelve hasta 3 proyectiles del rival (ficha abajo) | Hecho. |
-
-#### Aura sagrada
-
-- Es un **halo** (pasiva de nivel 2) que rodea al pájaro. **Solo actúa sobre los ataques del rival**: al
-  tocar al rival no hace nada.
-- Con cada ataque del rival que le llega **tira una vez** con el **extra de luz** del pájaro (lo
-  que su confianza pasa de 100; sin extra, no para nada). Si sale, **lo para**, le **cura el daño
-  que le habría hecho** (sin pasar de la vida con la que empezó), **gasta el extra** (la confianza
-  vuelve a 100) y **se apaga** hasta su recarga (5 s / v). Si no sale, no hace nada: el ataque sigue.
 
 #### Prisma
 
@@ -402,20 +412,18 @@ y daño crítico (ver la tabla de efectos). Es el primario de la **paloma blanca
 | | Extra (confianza − 100) | Probabilidad de absorber y crítico × (1 + extra); se gasta al absorber o al dar el crítico (y el crítico vuelve a subirla) | `DuelFlyer.lightExtra` |
 | | Proyectil cargado (al absorber) | +50 % del daño de lo absorbido (se acumula) y ×1,5 de tamaño (impacto y alcance para absorber; una vez) | `LIGHT_ABSORB_DAMAGE_FRACTION`, `LIGHT_ABSORB_SIZE_FACTOR` |
 | | Partícula de luz cargada | `skill_light_glare_absorb.png`, `skill_light_flash_absorb.png`, `skill_light_spear_absorb.png` (una fila en bucle, detrás del proyectil) | `particles.ABSORB_SHEETS`, `absorbSheet` |
-| **Aura sagrada** | Radio | 0,6 lados | `AURA_RADIUS_FRACTION` |
-| | Ataques que para | 1 por encendido, con el extra de luz como probabilidad | `DuelFlyer.lightExtra` |
 | **Prisma** | Duración | 3 s | `PrismSkill.seconds` |
 | | Devoluciones | 3 | `PrismSkill.reflections` |
 | | Radio | 0,55 lados | `PRISM_RADIUS_FRACTION` |
 
 ### Oscuridad
 
-Efecto del elemento: −5 de confianza durante el resto del combate (hasta −80 %), y silencio de 0,5 s (+0,5 s a la recarga en curso de todas sus habilidades). Lo aplican todas, también Drenar y Espectro. Es el primario del **mochuelo** (y el secundario del cuervo).
+Efecto del elemento: −5 de confianza durante el resto del combate (hasta −80 %), y silencio de 0,5 s (+0,5 s a la recarga en curso de todas sus habilidades). Lo aplican todas, también Velo y Espectro. Es el primario del **mochuelo** (y el secundario del cuervo).
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Penumbra** | — | Pasiva al chocar: un golpe de oscuridad (daño, −5 de confianza y silencio de 0,5 s) | Hecho. Con la que nace la oscuridad. |
-| P2 | **Drenar** | 5 s | Halo que roba confianza (ficha abajo) | Hecho. |
+| P2 | **Velo** | 5 s | Aura: al tocar al rival, como Penumbra; al tocar un ataque, el anillo crece para el resto del combate (no se apaga) | Hecho. |
 | 1 | **Sombra** | 2 s | Disparo: 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
 | 2 | **Orbe oscuro** | 1 s | Disparo de corto alcance: 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
 | 3 | **Pesadilla** | 1,5 s | Disparo de largo alcance (un murciélago): 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
@@ -423,31 +431,23 @@ Efecto del elemento: −5 de confianza durante el resto del combate (hasta −80
 | 5 | **Tinieblas** | 5 s | Golpe en área donde se toca: 1,5 golpes, −5 de confianza y silencio 0,5 s | Hecho. |
 | 6 | **Espectro** | 10 s | Copias negras que rebotan y roban confianza (ficha abajo) | Hecho. |
 
-#### Drenar
-
-- Es un **halo** (pasiva de nivel 2). Al tocarlo el rival: **1 golpe** y le **roba 5 de confianza**, que
-  pasan tal cual al pájaro, y lo **silencia 0,5 s**. Después se apaga durante su recarga (5 s / v).
-
 #### Espectro
 
 - **Al lanzarlo** crea una copia negra del pájaro que sale hacia el punto tocado y rebota por los
   bordes a su misma velocidad de vuelo. **Sin límite de copias**: cada lanzamiento añade una.
 - **Cada copia dura hasta que toca al rival** (a **0,45 lados**): **1 golpe**, le roba 5 de
-  confianza y lo silencia 0,5 s como Drenar, y desaparece.
+  confianza y lo silencia 0,5 s, y desaparece.
 - **Mientras vive, lanza la otra habilidad de su dueño** (la que lleve en el otro hueco), desde
   donde está y hacia el rival más cercano: la primera vez a los **0,6 s** de salir y después al
-  ritmo de su recarga (`CLONE_FIRST_CAST_SECONDS`). No lanza conos ni halos.
+  ritmo de su recarga (`CLONE_FIRST_CAST_SECONDS`). No lanza conos ni auras.
 
 | Habilidad | Métrica | Valor | Constante |
 |---|---|---|---|
-| **Drenar** | Radio del halo | 0,6 lados + el radio de golpe del rival | `AURA_RADIUS_FRACTION` |
-| | Daño | 1 golpe | `AURA_DAMAGE_FACTOR` |
-| | Confianza robada | 5 puntos | `DrainAuraSkill.confidenceSteal` |
 | **Espectro** | Velocidad | 1 × la del pájaro | `DarkCloneSkill.speedFactor` |
 | | Distancia de golpe | 0,45 lados | `CLONE_HIT_FRACTION` |
 | | Daño | 1 golpe | `CLONE_DAMAGE_FACTOR` |
 | | Confianza robada | 5 puntos | `DarkCloneSkill.confidenceSteal` |
-| **Drenar y Espectro** | Silencio | +0,5 s a las recargas en curso | `DARK_SILENCE_SECONDS` |
+| **Todas** | Silencio | +0,5 s a las recargas en curso | `DARK_SILENCE_SECONDS` |
 
 ### Sangre
 
@@ -457,23 +457,13 @@ acierto de sangre anterior; quien golpea se cura el 50 % de cada tick, +5 % con 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Espinas** | — | Pasiva al chocar: un golpe de sangre (robo de vida de 1 golpe, 12 ticks) | Hecho. Con la que nace la sangre. |
-| P2 | **Amarre** | 5 s | Halo que devuelve la mitad del daño (ficha abajo) | Hecho. |
+| P2 | **Amarre** | 5 s | Aura: al tocar al rival, como Espinas; al tocar un ataque, lo atrapa y devuelve la mitad de su daño | Hecho. |
 | 1 | **Sangría** | 2 s | Disparo: 1 golpe y robo de vida | Hecho: la básica de la sangre. |
 | 2 | **Colmillo** | 1 s | Disparo de corto alcance: 1 golpe y robo de vida | Hecho. |
 | 3 | **Dardo de sangre** | 1,5 s | Disparo de largo alcance: 1 golpe y robo de vida | Hecho. |
 | 4 | **Salpicadura** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes y robo de vida | Hecho. |
 | 5 | **Hemorragia** | 5 s | Golpe en área donde se toca: 1,5 golpes y robo de vida | Hecho. |
 | 6 | **Vampirismo** | Sin recarga | Pasiva: virotes de sangre y círculo de succión (ficha abajo) | Hecho. |
-
-#### Amarre
-
-- Es un **halo** (pasiva de nivel 2). Mientras está encendido, **cada ataque del rival que alcanza al
-  pájaro** le hace todo su daño, pero le **devuelve el 50 %** de ese daño al que lo lanzó (con su
-  resistencia; sin robo de vida). En la quemadura del fuego, el 50 % de toda la quemadura, al
-  momento.
-- **Recibir ataques no lo apaga.** Lo apagan **tocar al rival** (entonces le hace **1 golpe** con
-  el robo de vida normal y se apaga durante su recarga, 5 s / v), los proyectiles de luz (como a
-  todos los halos) y el silencio de la oscuridad (0,5 s).
 
 #### Vampirismo
 
@@ -498,9 +488,6 @@ acierto de sangre anterior; quien golpea se cura el 50 % de cada tick, +5 % con 
 | Habilidad | Métrica | Valor | Constante |
 |---|---|---|---|
 | **Todas** | Robo de vida | El daño del golpe en 12 ticks de 0,25 s; cura el 50 % de cada tick, +5 % por acierto (sin tope) | `LifeStealEffect` (`bloodLeech`) |
-| **Amarre** | Radio del halo | 0,6 lados + el radio de golpe del rival | `AURA_RADIUS_FRACTION` |
-| | Daño devuelto | 50 % | `BindAuraSkill.reflectFraction` |
-| | Daño al tocar | 1 golpe | `AURA_DAMAGE_FACTOR` |
 | **Vampirismo** | Virotes | 2 | `VampirismSkill.bolts` |
 | | Órbita | 0,8 lados del centro, 3 rad/s | `ICE_BOLT_ORBIT_FRACTION`, `ICE_BOLT_ANGULAR_SPEED` |
 | | Círculo de succión | 1,6 lados del centro (al empezar) | `VampirismSkill.rangeFraction` |
@@ -515,7 +502,8 @@ Cómo se simulan los duelos, sus resultados y el historial de ajustes de balance
 columna a columna, la habilidad de esa columna de cada pareja de elementos, **cada pájaro solo con
 ella**: una pasiva sin ninguna activa (`duelos-pasiva-1.pdf`, `duelos-pasiva-2.pdf`) o una activa
 como automática y sin pasiva (`duelos-activa-<n>.pdf`). También se simula la pasiva 1 combinada
-con las activas 1, 2 y 3 (`duelos-pasiva-1-activa-<n>.pdf`; el cono queda fuera).
+con las activas 1, 2 y 3 (`duelos-pasiva-1-activa-<n>.pdf`; el cono queda fuera) y el aura (sin
+mejoras) con la básica (`duelos-pasiva-2-activa-1.pdf`).
 
 ## Simulaciones antiguas
 
@@ -541,7 +529,7 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   `PetProgressionEntity.passiveSkillId`, `autoSkillId` y `manualSkillId` (los tres huecos;
   `PetSkillsCatalog.MAX_EQUIPPED` = 3). Las partidas antiguas tenían una lista
   (`equippedSkillIds`) o una sola (`equippedSkillId`), y las de antes del hueco pasivo podían
-  llevar un halo en el automático o el manual: al cargar (`GameRules.migrate`) cada una pasa a su
+  llevar un aura en el automático o el manual: al cargar (`GameRules.migrate`) cada una pasa a su
   hueco.
 - **Regla de equipar:** `PetSkillsCatalog.canEquip`, `slotOf` (hueco de cada columna,
   `SkillRange.isPassive` y `isManual`), `fitsInSlot` y `GameRules.equipSkill`; en el duelo,
@@ -556,7 +544,7 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   estado que se pinta sobre el enemigo quemado, ralentizado, etc.). Solo necesita Pillow (y numpy
   para la bola de fuego).
 - **Formato de las hojas:** **6 frames por fila**, de **128 px** (o **192 px** las que se dibujan
-  grandes en el duelo: halos, áreas (activas de nivel 5), Purgatorio y Prisma; `particles.LARGE_SHEETS`) (`SkillSheet.COLUMNS` en defensa y
+  grandes en el duelo: auras, áreas (activas de nivel 5), Purgatorio y Prisma; `particles.LARGE_SHEETS`) (`SkillSheet.COLUMNS` en defensa y
   `ParticleSheet.COLUMNS` en el duelo; el lado del frame se deduce del ancho). El proyectil y la
   capa de estado van en bucle; el impacto se reproduce una vez (en defensa, 0,05 s por frame).
   `SkillSheetsTest` comprueba que todas las hojas tienen ese formato y que ningún frame está vacío.
@@ -580,7 +568,7 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   | Tornado | Embudo con bandas que bajan y piedras en órbita | Remolino de polvo que despide piedras |
   | Roca | Pedrusco facetado dando vueltas | Se parte en trozos que caen con gravedad |
   | Enraizar | Raíz que serpentea con espinas y hojas | Brotan raíces que se cierran en una jaula |
-  | Piel de piedra | Anillo de polvo de piedra alrededor del pájaro con esquirlas de granito en órbita | Dos losas se cierran sobre el punto y se agrietan |
+  | Geomancia | Anillo de polvo de piedra alrededor del pájaro con esquirlas de granito en órbita | Dos losas se cierran sobre el punto y se agrietan |
   | Bicho | Enjambre de tres bichos esquemáticos (como el icono `bug_report` de Material: silueta de un color con cabeza, antenas, tres patas por lado y franjas) | De un agujero salen cuatro bichos corriendo y revientan uno tras otro en estallidos tóxicos |
   | Purgatorio | Hoguera errante de llamas carmesí sobre un núcleo oscuro | Corro de llamas carmesí que brota y se apaga en humo morado |
   | Relámpago en cadena | Orbe de plasma violeta con tres nodos en órbita | El nodo se enciende con un anillo violeta (se ve en cada rebote) |
@@ -594,7 +582,7 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   | Vampirismo | Virote de sangre con punta afilada | Gotas absorbidas hacia el centro |
   | Orbe oscuro | Esfera negra con remolino violeta y dos motas en órbita | Salpicadura de tinta oscura |
   | Pesadilla | Murciélago visto desde arriba batiendo las alas | Se deshace en humo y salen murcielaguitos |
-  | Drenar | Halo de niebla oscura con tentáculos hacia dentro | Motas claras absorbidas hacia el centro |
+  | Velo | Halo de niebla oscura con tentáculos hacia dentro | Motas claras absorbidas hacia el centro |
   | Tinieblas | Charco de oscuridad arremolinado con ojos que parpadean | Niebla oscura que se extiende |
   | Espectro | Silueta negra de pájaro con estela de sombra | Se rompe en plumas negras |
   | Destello | Estrella dorada de cuatro puntas que gira | Fogonazo en estrella |
@@ -612,10 +600,10 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   estrellitas que giran).
 
   En el duelo, las especiales usan la fila 0 de su hoja para lo que dejan en la arena (las
-  llamas, los virotes, los meteoritos al caer, el orbe, el halo, la zona, el prisma), y los
+  llamas, los virotes, los meteoritos al caer, el orbe, el aura, la zona, el prisma), y los
   relámpagos entre nodos se dibujan con código (`DuelRenderer`), en el mismo violeta, igual que
   el círculo de succión del Vampirismo (trazo fino rojo). La copia
-  del Espectro es la hoja del propio pájaro teñida de negro. Los halos, zonas y prisma
+  del Espectro es la hoja del propio pájaro teñida de negro. Las auras, zonas y prisma
   dejan el centro libre (van alrededor del pájaro o sobre la zona); en defensa, donde aún no
   tienen su lógica, esa misma fila vuela como proyectil.
 
@@ -629,12 +617,13 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
 - **Duelo (combate 1 contra 1):** la lógica está en `DuelGame` y `DuelSpecials.kt`; los
   valores, en `DuelBalance` y `SpecialSkillEntity.kt`. Lo que hace cada habilidad está en el
   catálogo de arriba.
-- **Halos (pasivas de nivel 2):** la fila 0 de las siete (Antorcha, Enfriar, Céfiro, Piel de piedra,
-  Amarre, Drenar, Aura sagrada) es un anillo con el centro libre. En el duelo se pinta en dos pasadas:
-  la mitad de arriba por debajo del pájaro y la de abajo por encima, para que lo rodee.
+- **Auras (pasivas de nivel 2):** la fila 0 de su hoja es un anillo con el centro libre. En el duelo
+  cada placa es un **cuarto** de ese anillo (un sector de 90° recortado con `clipPath`), girando;
+  con 4 placas se ve entero. El tamaño sigue a `DuelGame.auraRadius` (crece con el Velo). Al crecer
+  el Velo sale el efecto `VeilGrow` (sombras que se expanden). `DuelRenderer.drawAura`.
 - **Defensa:** solo atacan las activas equipadas (las pasivas no se usan allí); todas, también
   las especiales, solo cambian la partícula y aplican el efecto básico de su elemento (sangre, oscuridad y luz son allí un golpe normal: las mascotas de
   defensa no tienen vida que recuperar y los enemigos no tienen confianza ni disparan).
-- **Pendiente:** lo marcado como *pendiente* en el catálogo (halo y área de fuego y aire, y
+- **Pendiente:** lo marcado como *pendiente* en el catálogo (área de fuego y aire, y
   que Enraizar sujete) y el de las especiales en defensa (ver
   [reglas-pendientes.md](reglas-pendientes.md)).

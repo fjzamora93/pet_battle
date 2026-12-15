@@ -131,6 +131,9 @@ private val SkillUpgrade.label: String
         SkillUpgrade.size -> "tamaño"
         SkillUpgrade.bounce -> "rebote"
         SkillUpgrade.breaking -> "romper"
+        SkillUpgrade.plate -> "placa"
+        SkillUpgrade.chance -> "probabilidad"
+        SkillUpgrade.steadfast -> "sin enfriamiento"
     }
 
 /** Una mascota de la lista: su nombre, especie y nivel; si está en el equipo, su puesto ([place]). */

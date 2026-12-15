@@ -183,13 +183,15 @@ object GameRules {
      * que vivían en biomas que aún no se pueden jugar (Biome.isPlayable) se mudan a la pradera,
      * para que no queden abandonadas donde no se puede ir. Las adultas toman el elemento actual
      * de su especie (el cuervo pasó a oscuridad y la paloma blanca a luz); si su habilidad
-     * equipada ya no es de su elemento, se desequipa.
+     * equipada ya no es de su elemento, se desequipa. En la partida normal, se quita la pasiva
+     * equipada que no conozca ([withoutUnknownPassive]).
      */
     fun migrate(gameState: GameStateEntity): GameStateEntity {
         val pets = gameState.pets
             .map { if (it.biome.isPlayable) it else it.copy(biome = Biome.grassland) }
             .map(::withSpeciesElement)
             .map(::withValidEquipped)
+            .map { if (gameState.gameMode == GameMode.normal) withoutUnknownPassive(it) else it }
         val wanted = gameState.currentBiome ?: (gameState.active ?: gameState.pets.firstOrNull())?.biome ?: Biome.grassland
         val current = if (wanted.isPlayable) wanted else Biome.grassland
         val unlocked = (gameState.unlockedBiomes + Biome.grassland + current + gameState.pets.map { it.biome }).distinct()
@@ -199,6 +201,16 @@ object GameRules {
             unlockedBiomes = unlocked,
             freeEggUsed = gameState.freeEggUsed || gameState.pets.isNotEmpty(),
         )
+    }
+
+    /**
+     * Partida normal: si lleva equipada una pasiva que no conoce, se le quita. Antes, toda mascota
+     * nacía sabiendo la pasiva 1 de su elemento; ahora las pasivas se aprenden en la campaña.
+     */
+    private fun withoutUnknownPassive(pet: PetEntity): PetEntity {
+        val passive = PetSkillsCatalog.combatSkill(pet.progression.passiveSkillId) ?: return pet
+        if (PetSkillsCatalog.knows(pet.progression, passive)) return pet
+        return pet.copy(progression = pet.progression.copy(passiveSkillId = null))
     }
 
     /**
@@ -411,10 +423,13 @@ object GameRules {
      * cualquier combate) y, si se ha ganado, el siguiente punto desbloqueado y además:
      * - en un **escenario intermedio**, [SKILL_POINTS_PER_WIN] puntos de habilidad para la
      *   ganadora ([winnerId]), como en el entrenamiento;
-     * - en un **jefe**, su habilidad, aprendida **por una sola mascota**: de las que han salido a
-     *   luchar contra él ([fought], en el orden en que salieron), la ganadora si puede aprenderla
-     *   y si no, la primera que pueda (que sea de sus elementos y aún no la conozca).
-     * Devuelve la partida y quién ha aprendido la habilidad (null si nadie, o si no era un jefe).
+     * - en un **jefe**, una habilidad de las que enseña (CampaignCatalog.teaches: la suya o, en
+     *   los jefes de nivel 1, su pasiva 1 o su básica), aprendida **por una sola mascota**: de las
+     *   que han salido a luchar contra él ([fought], en el orden en que salieron), la ganadora si
+     *   puede aprender alguna y si no, la primera que pueda (que sea de sus elementos y aún no la
+     *   conozca). Si puede aprender varias, una al azar ([random]): sin ninguna de las dos de un
+     *   jefe de nivel 1, cualquiera; con una, la que le falta.
+     * Devuelve la partida y quién ha aprendido qué (null si nadie, o si no era un jefe).
      */
     fun campaignOutcome(
         gameState: GameStateEntity,
@@ -422,7 +437,8 @@ object GameRules {
         won: Boolean,
         fought: List<String>,
         winnerId: String?,
-    ): Pair<GameStateEntity, PetEntity?> {
+        random: Random = Random.Default,
+    ): Pair<GameStateEntity, CampaignLearning?> {
         val withGold = awardGold(gameState, duelGold(won))
         val point = CampaignCatalog.nodes.getOrNull(node)
         if (!won || point == null) return withGold to null
@@ -432,15 +448,17 @@ object GameRules {
             val p = winner.progression
             return progressed.replace(winner.copy(progression = p.copy(skillPoints = p.skillPoints + SKILL_POINTS_PER_WIN))) to null
         }
-        val skill = CampaignCatalog.levels[point.level]
-        fun canLearn(pet: PetEntity) = !pet.isEgg && !pet.species.isChick &&
-            PetSkillsCatalog.isOfItsTypes(pet.progression, skill) && !PetSkillsCatalog.knows(pet.progression, skill)
-        val candidates = fought.distinct().mapNotNull { progressed.byId(it) }.filter(::canLearn)
+        val skills = CampaignCatalog.teaches(point.level)
+        fun learnable(pet: PetEntity): List<PetSkillEntity> =
+            if (pet.isEgg || pet.species.isChick) emptyList()
+            else skills.filter { PetSkillsCatalog.isOfItsTypes(pet.progression, it) && !PetSkillsCatalog.knows(pet.progression, it) }
+        val candidates = fought.distinct().mapNotNull { progressed.byId(it) }.filter { learnable(it).isNotEmpty() }
         val learner = candidates.firstOrNull { it.id == winnerId } ?: candidates.firstOrNull() ?: return progressed to null
+        val skill = learnable(learner).random(random)
         val learned = learner.copy(
             progression = learner.progression.copy(learnedSkillIds = (learner.progression.learnedSkillIds + skill.id).distinct()),
         )
-        return progressed.replace(learned) to learned
+        return progressed.replace(learned) to CampaignLearning(learned, skill)
     }
 
     /**
@@ -454,7 +472,7 @@ object GameRules {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
         val skill = PetSkillsCatalog.combatSkill(skillId) ?: return gameState
         val p = pet.progression
-        if (!SkillUpgradeTree.upgradable(skill) || !PetSkillsCatalog.canEquip(p, skill, gameState.gameMode)) return gameState
+        if (!SkillUpgradeTree.hasTree(skill) || !PetSkillsCatalog.canEquip(p, skill, gameState.gameMode)) return gameState
         val mode = gameState.gameMode
         val upgrades = p.upgradesFor(mode)
         val chosen = upgrades[skillId].orEmpty()
@@ -490,3 +508,6 @@ object GameRules {
         return gameState.replace(pet.copy(needs = PetNeedsRules.spendEnergy(pet.needs, amount)))
     }
 }
+
+/** Lo que se aprende al vencer a un jefe de la campaña: [pet] (ya con ella) ha aprendido [skill]. */
+data class CampaignLearning(val pet: PetEntity, val skill: PetSkillEntity)

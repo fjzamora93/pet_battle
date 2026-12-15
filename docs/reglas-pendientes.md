@@ -5,7 +5,7 @@ Ideas y sistemas **aún no implementados**. A diferencia de
 que describen lo que hace el código, aquí se apunta lo planeado. Cuando algo se implemente,
 se pasa al documento que corresponda y se quita de aquí.
 
-Última actualización: 2026-12-02.
+Última actualización: 2026-12-15.
 
 ---
 
@@ -80,8 +80,8 @@ Por definir:
 ## 4. Lógica de las habilidades de combate
 
 En el duelo, los disparos (activas 1, 2 y 3: básica, corto y largo alcance), los conos (activa 4),
-los halos (pasiva 2) y los golpes en área (activa 5) ya funcionan con el efecto de su elemento (ver
-[habilidades.md](habilidades.md)). Falta la lógica propia que describen los halos y las áreas
+las auras (pasiva 2, con su lógica propia) y los golpes en área (activa 5) ya funcionan (ver
+[habilidades.md](habilidades.md)). Falta la lógica propia que describen las áreas
 de fuego y aire (arrastrar, subir la velocidad de ataque de los cercanos…) y que Enraizar sujete al enemigo, además de decidir si se
 desbloquean por nivel.
 

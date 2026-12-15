@@ -140,7 +140,7 @@ object DuelSetup {
             name = pet.name,
             species = pet.species,
             level = p.level,
-            passiveSkill = usable(PetSkillsCatalog.passiveSkillFor(p)) ?: PetSkillsCatalog.basicPassiveFor(p),
+            passiveSkill = usable(PetSkillsCatalog.passiveSkillFor(p)),
             autoSkill = auto,
             // Una por nivel: la manual no puede ser de otro nivel igual que la automática (si es la
             // misma, es una sola habilidad: ver DuelFlyer.autoSkill).
@@ -192,7 +192,7 @@ object DuelSetup {
      * - Se sortea cuántos niveles está por encima ([rollRivalSteps]: 0, 1 o 2).
      * - **Automática**: la columna automática más alta de tu equipo, subida esos niveles (por las
      *   columnas automáticas: niveles 1, 2 y 3).
-     * - **Pasiva**: del nivel de pasiva más alto que lleve tu equipo (1 o 2).
+     * - **Pasiva**: del nivel de pasiva más alto que lleve tu equipo (1 o 2); si nadie lleva, ninguna.
      * - **Activa**: si alguna de tu equipo lleva una, de la columna activa más alta del equipo.
      * - **Mejoras** de su automática (si es de proyectil): las más que lleve una automática de tu
      *   equipo, más los niveles de arriba, más una con un [RIVAL_EXTRA_UPGRADE_CHANCE] (al azar en
@@ -220,8 +220,9 @@ object DuelSetup {
         val highestAuto = fighters.maxOf { autoColumns.indexOf(it.autoSkill?.range ?: SkillRange.basic).coerceAtLeast(0) }
         val auto = pick(autoColumns, highestAuto + steps) ?: PetSkillsCatalog.skillAt(row, SkillRange.basic)!!
         val passiveColumns = SkillRange.passive
-        val highestPassive = fighters.mapNotNull { f -> f.passiveSkill?.range?.let { passiveColumns.indexOf(it) } }.maxOrNull() ?: 0
-        val passive = pick(passiveColumns, highestPassive)
+        // Si nadie de tu equipo lleva pasiva, el rival tampoco.
+        val highestPassive = fighters.mapNotNull { f -> f.passiveSkill?.range?.let { passiveColumns.indexOf(it) } }.maxOrNull()
+        val passive = highestPassive?.let { pick(passiveColumns, it) }
         val manualColumns = SkillRange.manual
         val highestManual = fighters.mapNotNull { f -> f.manualSkill?.range?.let { manualColumns.indexOf(it) } }.maxOrNull()
         val manual = highestManual?.let { pick(manualColumns, it) }

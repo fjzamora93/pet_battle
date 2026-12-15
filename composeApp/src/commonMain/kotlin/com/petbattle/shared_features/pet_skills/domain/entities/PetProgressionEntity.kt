@@ -21,8 +21,8 @@ data class PetProgressionEntity(
     /** Elementos secundarios (de momento, uno; ver PetSpecies.secondaryElements). */
     val secondaryElements: List<PetElement> = emptyList(),
     /**
-     * Partida normal: habilidades aprendidas (ids). La básica y la pasiva de nivel 1 de su
-     * elemento primario las conoce siempre, aunque no estén aquí. Se aprenden en la campaña (ver GameRules.campaignOutcome).
+     * Partida normal: habilidades aprendidas (ids). La básica de su elemento primario la conoce
+     * siempre, aunque no esté aquí; las pasivas, solo si las ha aprendido. Se aprenden en la campaña (ver GameRules.campaignOutcome).
      */
     val learnedSkillIds: List<String> = emptyList(),
     /** Partida normal: puntos de habilidad (se ganan con cada victoria; mejoran habilidades). */
@@ -36,7 +36,7 @@ data class PetProgressionEntity(
     val xp: Int = 0,
     /**
      * Hueco 1, **pasivo** (id de PetSkillsCatalog.combatSkills): solo pasivas (al chocar o halo).
-     * Null: lleva la pasiva de nivel 1 de su elemento.
+     * Null: no lleva ninguna pasiva.
      */
     val passiveSkillId: String? = null,
     /**

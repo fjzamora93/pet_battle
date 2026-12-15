@@ -347,18 +347,60 @@ object DuelBalance {
     const val STATUS_MARK_SECONDS = 1.0
 
     /**
-     * Silencio de la oscuridad: cada golpe de oscuridad (también Drenar y Espectro) suma estos
+     * Silencio de la oscuridad: cada golpe de oscuridad (también Velo y Espectro) suma estos
      * segundos a la recarga en curso de todas las habilidades del que lo recibe (automática,
      * manual, halo que se esté recargando y virotes del Toque helado que falten). No es
      * permanente: solo retrasa lo que ya estaba recargándose.
      */
     const val DARK_SILENCE_SECONDS = 0.5
 
-    /** Radio de los halos (pasivas de nivel 2: Drenar, Aura sagrada y los demás), en fracción del lado del pájaro. */
+    /** Radio de los halos (pasivas de nivel 2: Velo, Aura sagrada y los demás), en fracción del lado del pájaro. */
     const val AURA_RADIUS_FRACTION = 0.6
 
-    /** Daño de un halo (pasiva de nivel 2) al tocar al rival, en golpes (lo que cura el Aura sagrada). */
+    /** Daño de un halo (pasiva de nivel 2) al tocar al rival, en golpes. */
     const val AURA_DAMAGE_FACTOR = 1.0
+
+    /**
+     * Medio grosor del anillo de placas de un aura, en fracción del lado del pájaro: algo toca una
+     * placa si está a menos de esto del anillo (DuelGame.auraRadius) y dentro de su arco.
+     */
+    const val AURA_PLATE_BAND_FRACTION = 0.15
+
+    /** Velocidad de giro de las placas de un aura (radianes por segundo). */
+    const val AURA_SPIN = 1.6
+
+    /** Máximo de placas de un aura: con 4 cubre todo el anillo (cada una, un cuarto). */
+    const val AURA_MAX_PLATES = 4
+
+    /**
+     * Probabilidad de que el **segundo efecto** de un aura salte cuando un ataque enemigo toca una
+     * placa, según las mejoras de probabilidad que lleve (0, 1, 2 o 3).
+     */
+    val AURA_CHANCES = listOf(0.33, 0.5, 0.75, 1.0)
+
+    /** Antorcha: radio del estallido de la placa (en lados del pájaro): quema a los enemigos dentro. */
+    const val TORCH_BURST_RADIUS_FRACTION = 1.0
+
+    /** Céfiro: veces su velocidad con la que sale despedido. */
+    const val ZEPHYR_LAUNCH_FACTOR = 2.0
+
+    /** Céfiro: desvío máximo (radianes, a cada lado) respecto a la dirección contraria al ataque (~80°). */
+    const val ZEPHYR_LAUNCH_SPREAD = 1.4
+
+    /** Enfriar: segundos que se queda helado (quieto) el proyectil enemigo que toca una placa. */
+    const val CHILL_FREEZE_SECONDS = 0.8
+
+    /** Electricidad estática: desvío máximo del rayo devuelto (radianes, a cada lado: 20°). */
+    const val STATIC_RAY_SPREAD = 0.349
+
+    /** Velo: lo que crece el anillo (en lados del pájaro) con cada ataque que atrapa. */
+    const val VEIL_GROWTH_PER_CATCH = 0.1
+
+    /** Velo: lo más que puede crecer el anillo en un combate (en lados del pájaro). */
+    const val VEIL_MAX_GROWTH = 0.6
+
+    /** Amarre: parte del daño del ataque atrapado que vuelve a quien lo lanzó (el resto lo recibes tú). */
+    const val BIND_REFLECT_FRACTION = 0.5
 
     /** Distancia a la que la copia del Espectro golpea al rival, en fracción del lado del pájaro. */
     const val CLONE_HIT_FRACTION = 0.45

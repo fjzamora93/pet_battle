@@ -2,7 +2,7 @@ package com.petbattle.shared_features.pet_skills.domain.entities
 
 /**
  * Lógica propia de una habilidad en el duelo: la de las especiales (quinta columna de la
- * cuadrícula, una distinta por elemento), Piel de piedra, Drenar, Aura sagrada y Juicio. Solo
+ * cuadrícula, una distinta por elemento), Geomancia, Velo, Aura sagrada y Juicio. Solo
  * datos; el duelo (DuelGame) la interpreta. En defensa todavía se comportan como las demás
  * habilidades equipables (partícula propia y efecto básico del elemento).
  */
@@ -40,11 +40,10 @@ data class MeteorShowerSkill(
 ) : SpecialSkillEntity
 
 /**
- * Piel de piedra (tierra, defensiva): un halo de piedra alrededor del pájaro que no hace daño.
- * Mientras está encendido el pájaro no recibe daño; el primer golpe del rival no le hace nada,
- * pero rompe la piel (se apaga durante su recarga).
+ * Geomancia (tierra, aura): al tocar al rival, golpe de tierra como la pasiva 1 (Piel de piedra).
+ * Segundo efecto (cuando una placa toca un ataque enemigo): lo **bloquea** entero. Ver DuelGame.auraCatch.
  */
-data object StoneSkinSkill : SpecialSkillEntity
+data object GeomancySkill : SpecialSkillEntity
 
 /**
  * Tornado (aire, especial): al lanzarlo desata un tornado en el punto tocado durante [seconds]
@@ -72,10 +71,9 @@ data class ChainLightningSkill(
 // --- Sangre: robo de vida ------------------------------------------------------------------
 
 /**
- * Amarre (sangre, defensiva): un halo de sangre alrededor del pájaro. Mientras está encendido,
- * cada ataque del rival que le alcanza le hace todo su daño, pero devuelve [reflectFraction] de
- * ese daño al que lo lanzó (sin robo de vida). Recibir ataques no lo apaga; tocar al rival sí:
- * entonces le hace un golpe con el robo de vida normal y se apaga durante su recarga.
+ * Amarre (sangre, aura): al tocar al rival, golpe que roba vida como la pasiva 1 (Espinas).
+ * Segundo efecto (cuando una placa toca un ataque enemigo): lo atrapa; [reflectFraction] de su
+ * daño vuelve al que lo lanzó y el resto lo recibe su dueño al momento. Ver DuelGame.auraCatch.
  */
 data class BindAuraSkill(
     val reflectFraction: Double = 0.5,
@@ -105,18 +103,17 @@ val SpecialSkillEntity?.orbitingBolts: Int?
 // --- Oscuridad: roba confianza (la probabilidad de acertar) --------------------------------
 
 /**
- * Drenar (oscuridad, defensiva): un halo de oscuridad alrededor del pájaro. Cuando el rival lo
- * toca (y luego se apaga durante su recarga) le hace daño y le roba [confidenceSteal] puntos de
- * confianza, que pasan tal cual al pájaro. Sus ataques no disparan: el halo es su ataque.
+ * Velo (oscuridad, aura): al tocar al rival, golpe de oscuridad como la pasiva 1 (Penumbra).
+ * Segundo efecto (cuando una placa toca un ataque enemigo): no lo para, pero el anillo **crece**
+ * para el resto del combate (más fácil tocar al rival); atrapar ataques nunca lo apaga. Ver
+ * DuelGame.auraCatch.
  */
-data class DrainAuraSkill(
-    val confidenceSteal: Double = 5.0,
-) : SpecialSkillEntity
+data object VeilSkill : SpecialSkillEntity
 
 /**
  * Espectro (oscuridad, especial): cada vez que se lanza crea una copia negra del pájaro que
  * rebota por los bordes a [speedFactor] de su velocidad, sin límite de copias. Cada una dura
- * hasta que golpea al rival: le hace daño y le roba [confidenceSteal] de confianza como Drenar.
+ * hasta que golpea al rival: le hace daño y le roba [confidenceSteal] de confianza.
  */
 data class DarkCloneSkill(
     val speedFactor: Double = 1.0,
@@ -126,9 +123,9 @@ data class DarkCloneSkill(
 // --- Luz -----------------------------------------------------------------------------------
 
 /**
- * Aura sagrada (luz, defensiva): un halo de luz alrededor del pájaro. Como los proyectiles de
- * luz, para los ataques del rival que le llegan (al segundo, se apaga). Al tocar al rival no le
- * hace daño: cura a su dueño lo que habría quitado el golpe, y se apaga durante su recarga.
+ * Aura sagrada (luz, aura): al tocar al rival, golpe de luz como la pasiva 1 (Fulgor). Segundo
+ * efecto (cuando una placa toca un ataque enemigo): lo **absorbe** y su dueño se cura su daño.
+ * Ver DuelGame.auraCatch.
  */
 data object SacredAuraSkill : SpecialSkillEntity
 

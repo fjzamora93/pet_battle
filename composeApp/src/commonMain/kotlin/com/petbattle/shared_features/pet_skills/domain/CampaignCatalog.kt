@@ -44,6 +44,18 @@ object CampaignCatalog {
         }
     }
 
+    /**
+     * Las habilidades que puede aprender quien vence al jefe del escenario [level]. Los jefes de
+     * **nivel 1** (los de la pasiva 1 y la activa 1 de cada elemento) llevan la pasiva 1 y la
+     * básica de su elemento, y se puede aprender cualquiera de las dos; los demás, solo la suya.
+     */
+    fun teaches(level: Int): List<PetSkillEntity> {
+        val skill = levels[level]
+        if (skill.range?.level != 1) return listOf(skill)
+        val row = PetSkillsCatalog.combatGrid.first { it.first().element == skill.element }
+        return listOfNotNull(PetSkillsCatalog.skillAt(row, SkillRange.touch), PetSkillsCatalog.skillAt(row, SkillRange.basic))
+    }
+
     /** Escenarios intermedios entre un jefe y el siguiente. */
     const val STAGES_BETWEEN_BOSSES = 2
 

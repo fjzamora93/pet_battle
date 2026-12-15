@@ -16,6 +16,7 @@ import com.petbattle.shared_features.pet_status.domain.PetNameError
 import com.petbattle.shared_features.pet_status.domain.PetRepository
 import com.petbattle.shared_features.pet_status.domain.PetNeedsRules
 import com.petbattle.shared_features.pet_status.domain.GameRules
+import com.petbattle.shared_features.pet_status.domain.CampaignLearning
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
@@ -168,10 +169,10 @@ class PetController(
 
     /**
      * Premio de un combate del punto [node] del recorrido de la campaña (ver
-     * GameRules.campaignOutcome); se guarda al momento. Devuelve la mascota que ha aprendido la
-     * habilidad del jefe (null si ninguna o si no era un jefe).
+     * GameRules.campaignOutcome); se guarda al momento. Devuelve quién ha aprendido qué habilidad
+     * del jefe (null si ninguna o si no era un jefe).
      */
-    fun rewardCampaign(node: Int, won: Boolean, fought: List<String>, winnerId: String?): PetEntity? {
+    fun rewardCampaign(node: Int, won: Boolean, fought: List<String>, winnerId: String?): CampaignLearning? {
         val gameState = _gameState.value ?: return null
         val (next, learner) = GameRules.campaignOutcome(gameState, node, won, fought, winnerId)
         set(next, saveNow = true)

@@ -35,6 +35,8 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.io.File
 import kotlin.random.Random
+import com.petbattle.features.combat.presentation.game.DuelEffect
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -57,7 +59,7 @@ class DuelVisualTest {
         background = img("biome_woodland"),
         team = mapOf(game.player.fighter.species to img("pet_${game.player.fighter.species.name}")),
         opponents = game.allOpponentFighters.map { it.species }.distinct().associateWith { img("pet_kestrel") },
-        sheets = (game.player.fighter.skills + game.opponent.fighter.skills)
+        sheets = (game.player.fighter.skills + game.opponent.fighter.skills + listOfNotNull(game.player.fighter.passiveSkill, game.opponent.fighter.passiveSkill))
             .filter { File(res, "skill_${it.id}.png").exists() }
             .associate { it.id to img("skill_${it.id}") },
         elements = PetElement.entries.associateWith { img("skill_${it.name}") },
@@ -108,6 +110,31 @@ class DuelVisualTest {
         }
         val file = render(game, "duel-light-charged")
         assertTrue(file.length() > 0)
+    }
+
+    @Test
+    fun rendersAuraPlates() {
+        // Tu pájaro con el Velo (1 placa) y el rival con la Antorcha (3 placas); dos momentos para
+        // ver que giran, y en el segundo, las sombras del Velo creciendo.
+        val game = DuelGame(
+            fighter(PetSpecies.crow, PetSkillsCatalog.darkShade, null).copy(passiveSkill = PetSkillsCatalog.drain),
+            fighter(PetSpecies.kestrel, PetSkillsCatalog.fireBurn, null).copy(
+                passiveSkill = PetSkillsCatalog.torch,
+                upgrades = mapOf(PetSkillsCatalog.torch.id to listOf(SkillUpgrade.plate, SkillUpgrade.plate)),
+            ),
+            Random(4),
+        )
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 380.0; game.player.y = 400.0
+        game.opponent.x = 900.0; game.opponent.y = 400.0
+        game.update(0.3)
+        assertTrue(render(game, "duel-auras-1").length() > 0)
+        game.update(0.5)
+        game.player.veilGrowth = 0.2
+        game.effects += DuelEffect(DuelEffect.Kind.VeilGrow, game.player.x, game.player.y, skill = PetSkillsCatalog.drain)
+        game.update(0.15)
+        assertTrue(render(game, "duel-auras-2").length() > 0)
     }
 
     private fun render(game: DuelGame, name: String): File {

@@ -5,7 +5,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEf
 import com.petbattle.shared_features.pet_skills.domain.entities.LifeStealEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
-import com.petbattle.shared_features.pet_skills.domain.entities.DrainAuraSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.VeilSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.JudgmentSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SacredAuraSkill
@@ -20,7 +20,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PurgatorySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SlowEffect
-import com.petbattle.shared_features.pet_skills.domain.entities.StoneSkinSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.GeomancySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SpecialSkillEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
@@ -30,9 +30,9 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameMode
  * elemento, su tipo, y una especie concreta *con* un tipo concreto (así un tipo puede
  * desarrollar habilidades distintas según la especie).
  *
- * Toda mascota conoce desde que nace dos habilidades de su elemento: su ataque básico
- * ([basicAttackFor]; activa de nivel 1) y su pasiva al chocar ([basicPassiveFor]; pasiva de
- * nivel 1). Las tablas de tipo y de especie+tipo siguen vacías.
+ * Toda mascota conoce desde que nace **solo** el ataque básico de su elemento ([basicAttackFor];
+ * activa de nivel 1). Las pasivas no vienen de base: se aprenden en la campaña (la pasiva 1, en
+ * los jefes de nivel 1: ver CampaignCatalog.teaches). Las tablas de tipo y de especie+tipo siguen vacías.
  */
 object PetSkillsCatalog {
     /** Fuego: el daño del golpe como quemadura de 3 s; si ya ardía, la quemadura estalla de golpe. */
@@ -152,7 +152,7 @@ object PetSkillsCatalog {
     }
 
     // --- Pasivas de nivel 1 (al chocar): el efecto básico de su elemento al tocar al rival ---
-    // Las aplica DuelGame.touchEffect a quien choca. Toda mascota nace con la de su elemento.
+    // Las aplica DuelGame.touchEffect a quien choca. No vienen de base: se aprenden en la campaña.
     val fireEmbers = combat(
         "fire_embers", "Brasas",
         "Pasiva. Al chocar con el enemigo, le das un golpe de fuego: una quemadura como la de un acierto.",
@@ -174,7 +174,7 @@ object PetSkillsCatalog {
         PetElement.water, SkillRange.touch,
     )
     val earthShell = combat(
-        "earth_shell", "Caparazón",
+        "earth_shell", "Piel de piedra",
         "Pasiva. Al chocar con el enemigo, le das un golpe de tierra: daño, y ganas resistencia.",
         PetElement.earth, SkillRange.touch,
     )
@@ -248,7 +248,7 @@ object PetSkillsCatalog {
     )
     val torch = combat(
         "fire_torch", "Antorcha",
-        "El pájaro se envuelve en llamas y quema a los enemigos que pasan cerca de él.",
+        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de fuego (quemadura) y rebotáis. Si toca un ataque enemigo, puede estallar: el ataque te llega igual, pero el estallido quema a los enemigos cercanos.",
         PetElement.fire, SkillRange.defensive,
     )
     val fireTower = combat(
@@ -268,7 +268,7 @@ object PetSkillsCatalog {
     )
     val healing = combat(
         "water_healing", "Enfriar",
-        "Envuelve al pájaro en un halo de frío: al tocarlo, el enemigo recibe un golpe y la ralentización del agua.",
+        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de agua (ralentiza) y rebotáis. Si toca un proyectil enemigo, puede dejarlo helado un momento.",
         PetElement.water, SkillRange.defensive,
     )
     val glaciation = combat(
@@ -278,7 +278,7 @@ object PetSkillsCatalog {
     )
     val staticShock = combat(
         "air_static", "Electricidad estática",
-        "Un aura eléctrica rodea al pájaro: paraliza al enemigo que la toca.",
+        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe eléctrico (parálisis) y rebotáis. Si toca un ataque enemigo, puede devolver un rayo hacia donde vino.",
         PetElement.electric, SkillRange.defensive,
     )
     val electricSpark = combat(
@@ -293,7 +293,7 @@ object PetSkillsCatalog {
     )
     val zephyr = combat(
         "air_zephyr", "Céfiro",
-        "Un viento a tu alrededor: al tocarlo, el enemigo recibe daño y tú ganas velocidad de vuelo.",
+        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de aire y rebotáis. Si toca un ataque enemigo, puedes salir despedido al doble de velocidad hacia el otro lado.",
         PetElement.air, SkillRange.defensive,
     )
     val blizzard = combat(
@@ -332,9 +332,9 @@ object PetSkillsCatalog {
         PetElement.earth, SkillRange.long,
     )
     val petrify = combat(
-        "earth_petrify", "Piel de piedra",
-        "Una piel de piedra rodea al pájaro: mientras está entera no recibe daño. El primer golpe del enemigo no le hace nada, pero la rompe.",
-        PetElement.earth, SkillRange.defensive, StoneSkinSkill,
+        "earth_petrify", "Geomancia",
+        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de tierra y rebotáis. Si toca un ataque enemigo, puede bloquearlo entero.",
+        PetElement.earth, SkillRange.defensive, GeomancySkill,
     )
     val bugs = combat(
         "earth_bugs", "Bicho",
@@ -381,7 +381,7 @@ object PetSkillsCatalog {
     )
     val bind = combat(
         "blood_bind", "Amarre",
-        "Un halo de sangre rodea al pájaro: cada ataque enemigo que le alcanza le devuelve al que lo lanzó la mitad del daño. Al tocar al enemigo le hace un golpe que le roba vida y se apaga durante su recarga.",
+        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe que roba vida y rebotáis. Si toca un ataque enemigo, puede atraparlo: la mitad de su daño vuelve a quien lo lanzó y la otra mitad la recibes tú.",
         PetElement.blood, SkillRange.defensive, BindAuraSkill(),
     )
     val hemorrhage = combat(
@@ -397,7 +397,7 @@ object PetSkillsCatalog {
 
     // --- Oscuridad: van bajando la confianza del enemigo (acumulable y durante el resto del combate) -------
     // y cada golpe lo silencia: retrasa 0,5 s la recarga de todas sus habilidades.
-    // Sombra, Orbe oscuro, Pesadilla y Tinieblas llevan el efecto básico de la oscuridad; Drenar
+    // Sombra, Orbe oscuro, Pesadilla y Tinieblas llevan el efecto básico de la oscuridad; Velo
     // y Espectro tienen además su propia lógica en el duelo.
 
     val darkOrb = combat(
@@ -411,9 +411,9 @@ object PetSkillsCatalog {
         PetElement.darkness, SkillRange.long,
     )
     val drain = combat(
-        "darkness_drain", "Drenar",
-        "Un halo de oscuridad rodea al pájaro: al tocarlo, el enemigo recibe un golpe, le roba 5 de confianza y retrasa 0,5 s sus habilidades.",
-        PetElement.darkness, SkillRange.defensive, DrainAuraSkill(),
+        "darkness_drain", "Velo",
+        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de oscuridad y rebotáis. Si toca un ataque enemigo, puede hacer crecer el aura el resto del combate (sin apagarse).",
+        PetElement.darkness, SkillRange.defensive, VeilSkill,
     )
     val shadows = combat(
         "darkness_shadows", "Tinieblas",
@@ -440,7 +440,7 @@ object PetSkillsCatalog {
     )
     val sacredAura = combat(
         "light_sacred_aura", "Aura sagrada",
-        "Un halo de luz rodea al pájaro y para los ataques enemigos (al segundo se apaga). Al tocar al enemigo no le hace daño: cura al pájaro lo que habría quitado el golpe.",
+        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de luz y rebotáis. Si toca un ataque enemigo, puede absorberlo y curarte su daño.",
         PetElement.light, SkillRange.defensive, SacredAuraSkill,
     )
     val judgment = combat(
@@ -547,11 +547,11 @@ object PetSkillsCatalog {
     fun isOfItsTypes(skills: PetProgressionEntity, skill: PetSkillEntity): Boolean = skill.element in typesOf(skills)
 
     /**
-     * Partida normal: si la conoce. La básica y la pasiva de nivel 1 de su tipo primario, siempre;
-     * las demás, si las ha aprendido.
+     * Partida normal: si la conoce. La básica de su tipo primario, siempre; las demás (también
+     * las pasivas), si las ha aprendido.
      */
     fun knows(skills: PetProgressionEntity, skill: PetSkillEntity): Boolean =
-        skill == basicAttackFor(skills) || skill == basicPassiveFor(skills) ||
+        skill == basicAttackFor(skills) ||
             (skill.id in skills.learnedSkillIds && isOfItsTypes(skills, skill))
 
     val byElement: Map<PetElement, List<PetSkillEntity>> = mapOf(
@@ -585,16 +585,12 @@ object PetSkillsCatalog {
     /** Pasivas de nivel 1 (al chocar) de cada elemento. */
     val touchByElement: Map<PetElement, PetSkillEntity> = combatGrid.associate { row -> row.first().element!! to row.first() }
 
-    /** La pasiva de nivel 1 (al chocar) del elemento de la mascota: la pasiva si no tiene ninguna equipada. */
-    fun basicPassiveFor(skills: PetProgressionEntity): PetSkillEntity = touchByElement.getValue(skills.element)
-
     /** Sus habilidades activas equipadas, en orden de hueco: la automática (si tiene) y luego la manual (si tiene). */
     fun equippedFor(skills: PetProgressionEntity): List<PetSkillEntity> =
         listOfNotNull(combatSkill(skills.autoSkillId), combatSkill(skills.manualSkillId))
 
-    /** La pasiva que lleva al duelo: la equipada en el hueco pasivo o, si no, la de nivel 1 de su elemento. */
-    fun passiveSkillFor(skills: PetProgressionEntity): PetSkillEntity =
-        combatSkill(skills.passiveSkillId) ?: basicPassiveFor(skills)
+    /** La pasiva que lleva al duelo: la equipada en el hueco pasivo (sin ella, ninguna). */
+    fun passiveSkillFor(skills: PetProgressionEntity): PetSkillEntity? = combatSkill(skills.passiveSkillId)
 
     /** La que se lanza sola en el duelo: la equipada en el hueco automático o, si no, la básica. */
     fun autoSkillFor(skills: PetProgressionEntity): PetSkillEntity =

@@ -12,18 +12,14 @@ import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
-import com.petbattle.shared_features.pet_skills.domain.entities.DrainAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.FrostTouchSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.JudgmentSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.MeteorShowerSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PurgatorySkill
-import com.petbattle.shared_features.pet_skills.domain.entities.SacredAuraSkill
-import com.petbattle.shared_features.pet_skills.domain.entities.StoneSkinSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
-import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import kotlin.math.round
 
 /** Color de los valores que dependen de los stats de la mascota (cambian con ellos). */
@@ -111,15 +107,6 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                 if (speed > 0.0) v(DuelBalance.BOLT_REGROW_SECONDS / speed, " s") else append("—")
                 append(".")
             }
-            is BindAuraSkill -> {
-                append("Halo a tu alrededor: cada ataque del rival que te alcanza te hace todo su daño, pero le devuelve el ${(special.reflectFraction * 100).fmt()} % (sin robo de vida). Recibir ataques no lo apaga. Al tocar al rival le hace ")
-                v(hit * DuelBalance.AURA_DAMAGE_FACTOR)
-                append(" de daño")
-                elementEffect()
-                append(", y se apaga. Vuelve a los ")
-                cooldown?.let { v(it, " s") }
-                append(".")
-            }
             is MeteorShowerSkill -> {
                 append("Durante ${special.seconds.fmt()} s cae un meteorito al azar cada ")
                 if (speed > 0.0) v(special.everySeconds / speed, " s") else append("—")
@@ -127,20 +114,6 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                 damage(DuelBalance.METEOR_DAMAGE_FACTOR)
                 elementEffect()
                 append(".")
-            }
-            StoneSkinSkill -> {
-                append("Mientras la piel está entera no recibes ningún daño; el primer golpe del rival no te hace nada, pero la rompe. Vuelve a los ")
-                cooldown?.let { v(it, " s") }
-                append(".")
-                return@buildAnnotatedString
-            }
-            is DrainAuraSkill -> {
-                append("Halo a tu alrededor: al tocarlo, el rival recibe ")
-                v(hit * DuelBalance.AURA_DAMAGE_FACTOR)
-                append(" de daño, te roba ${special.confidenceSteal.fmt()} de confianza y retrasa 0,5 s la recarga de todas sus habilidades.")
-            }
-            SacredAuraSkill -> {
-                append("Halo a tu alrededor. Con cada ataque enemigo que le llega tira con tu extra de luz (lo que tu confianza pasa de 100: con 110, un 10 %): si sale, lo para, te cura el daño que te habría hecho, gasta el extra (vuelves a 100) y se apaga hasta su recarga; si no, el ataque sigue. Al tocar al rival no hace nada.")
             }
             JudgmentSkill -> {
                 append("Golpe en área donde apunta: a los 0,4 s hace ")
@@ -165,12 +138,27 @@ fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedStr
                     return@buildAnnotatedString
                 }
                 SkillRange.defensive -> {
-                    append("Halo a tu alrededor: al tocarlo el rival, ")
+                    // Aura: la pasiva 1 de su elemento con una placa que gira, más un segundo efecto.
+                    append("Aura: placas que giran a tu alrededor (1 de base, hasta 4 con mejoras; cada una cubre un cuarto). Si una toca al rival, le das un golpe: ")
                     damage(DuelBalance.AURA_DAMAGE_FACTOR)
                     elementEffect()
-                    append(". Después se apaga ")
+                    append("; los dos rebotáis y el aura se apaga ")
                     cooldown?.let { v(it, " s") }
-                    append(".")
+                    append(". Si una placa toca un ataque enemigo, un ${(DuelBalance.AURA_CHANCES.first() * 100).fmt()} % de las veces (hasta el 100 % con mejoras): ")
+                    append(
+                        when (skill.element) {
+                            PetElement.earth -> "lo bloquea entero"
+                            PetElement.fire -> "la placa estalla: el ataque te llega igual, pero el estallido quema a los enemigos que estén cerca"
+                            PetElement.air -> "sales despedido al doble de velocidad hacia el lado contrario del ataque"
+                            PetElement.water -> "el proyectil se queda helado ${DuelBalance.CHILL_FREEZE_SECONDS.fmt()} s (más fácil de esquivar)"
+                            PetElement.electric -> "devuelve un rayo hacia donde vino el ataque (con un desvío de hasta 20°)"
+                            PetElement.light -> "lo absorbe y te curas su daño"
+                            PetElement.darkness -> "no lo para, pero el aura crece para el resto del combate (y atrapar ataques no la apaga)"
+                            PetElement.blood -> "lo atrapa: la mitad de su daño vuelve a quien lo lanzó y la otra mitad la recibes tú"
+                            null -> ""
+                        },
+                    )
+                    append(". Tocar un ataque también apaga el aura, salvo con la mejora de no apagarse.")
                     return@buildAnnotatedString
                 }
                 SkillRange.cone -> {

@@ -2,6 +2,7 @@ package com.petbattle.features.combat.presentation.game
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.TextMeasurer
@@ -146,6 +148,7 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
                 )
             }
             DuelEffect.Kind.FireBurst -> drawFireBurst(fx, at, game.birdSize.toFloat() * scale, sprites)
+            DuelEffect.Kind.VeilGrow -> drawVeilGrow(fx, at, game.birdSize.toFloat() * scale)
             DuelEffect.Kind.DamageText, DuelEffect.Kind.HealText -> {
                 val rise = (fx.age * 60).toFloat() * scale
                 val alpha = (1 - fx.age / fx.life).toFloat().coerceIn(0f, 1f)
@@ -427,21 +430,57 @@ private fun DrawScope.drawZonesAndAuras(game: DuelGame, sprites: DuelSprites, sc
 }
 
 /**
- * El halo (pasiva de nivel 2) que rodea a [f] (si lo lleva), centrado en el pájaro con el mismo
- * vaivén. Se pinta en dos pasadas para que parezca rodearlo: la mitad de arriba ([front] =
- * false) por debajo del pájaro y la de abajo ([front] = true) por encima.
+ * El aura (pasiva de nivel 2) que rodea a [f] (si la lleva), centrada en el pájaro con el mismo
+ * vaivén: sus **placas** girando (DuelGame.auraPlateAngles), cada una un cuarto de la partícula
+ * del aura (un sector de 90°). Se pinta en dos pasadas para que parezca rodearlo: la mitad de
+ * arriba ([front] = false) por debajo del pájaro y la de abajo ([front] = true) por encima.
  */
 private fun DrawScope.drawAura(game: DuelGame, f: DuelFlyer, sprites: DuelSprites, scale: Float, front: Boolean) {
     val aura = game.auraOf(f) ?: return
-    // Tras golpear está apagado: no se ve hasta que se recarga.
+    // Tras golpear está apagada: no se ve hasta que se recarga.
     if (f.auraCooldown > 0.0) return
-    val size = (game.birdSize * DuelBalance.AURA_RADIUS_FRACTION * 2).toFloat() * scale * 1.15f
+    val size = (game.auraRadius(f) * 2).toFloat() * scale * 1.15f
     val center = Offset(f.x.toFloat() * scale, f.y.toFloat() * scale + birdBob(game, f) * scale)
     val alpha = 0.9f
     val top = if (front) center.y else center.y - size
     val bottom = if (front) center.y + size else center.y
+    val box = Rect(center, size)
     clipRect(left = center.x - size, top = top, right = center.x + size, bottom = bottom) {
-        drawOwnSheet(sprites, aura, center, size, game.time, 0.09, alpha)
+        for (angle in game.auraPlateAngles(f)) {
+            // Un sector de 90° centrado en la placa (con 4, todo el anillo).
+            val start = (angle * 180 / PI).toFloat() - 45f
+            val wedge = Path().apply {
+                moveTo(center.x, center.y)
+                arcTo(box, start, 90f, forceMoveTo = false)
+                close()
+            }
+            clipPath(wedge) { drawOwnSheet(sprites, aura, center, size, game.time, 0.09, alpha) }
+        }
+    }
+}
+
+/**
+ * Velo: las sombras del aura crecen al atrapar un ataque. Un anillo oscuro que se abre desde el
+ * aura y unas volutas de sombra que salen hacia fuera y se desvanecen. [bird] es el lado del
+ * pájaro en píxeles.
+ */
+private fun DrawScope.drawVeilGrow(fx: DuelEffect, at: Offset, bird: Float) {
+    val t = (fx.age / fx.life).toFloat().coerceIn(0f, 1f)
+    val fade = 1f - t
+    val radius = bird * (0.6f + 0.5f * t)
+    drawCircle(
+        Brush.radialGradient(
+            listOf(Color.Transparent, Color(0xFF2A1240).copy(alpha = 0.55f * fade), Color.Transparent),
+            center = at, radius = radius * 1.2f,
+        ),
+        radius = radius * 1.2f, center = at,
+    )
+    drawCircle(Color(0xFF5B2D86).copy(alpha = 0.8f * fade), radius = radius, center = at, style = Stroke(width = bird * 0.05f * fade + 1f))
+    for (k in 0 until 10) {
+        val angle = k * PI / 5 + t * 1.5
+        val r = radius * (0.85f + 0.3f * t)
+        val p = at + Offset(kotlin.math.cos(angle).toFloat() * r, kotlin.math.sin(angle).toFloat() * r)
+        drawCircle(Color(0xFF1A0B26).copy(alpha = 0.7f * fade), radius = bird * 0.06f * (1f + t), center = p)
     }
 }
 

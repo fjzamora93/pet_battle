@@ -18,7 +18,7 @@ un test normal: cada parte solo corre si existe su fichero «disparador» en `co
   - una **activa** va como automática (aunque sea de las pensadas como manuales) y **sin pasiva**:
     chocar no hace nada;
   - una **pasiva** va en el hueco pasivo y **sin ninguna activa**: solo cuenta lo que hace al
-    chocar (P1) o su halo (P2).
+    chocar (P1) o su aura (P2, sin mejoras: 1 placa y 33 %).
 - Se usa el mismo `DuelGame` que el juego, en pasos de 1/30 s, con el límite de tiempo del duelo
   (`FIGHT_TIME_LIMIT_SECONDS` = 120 s: gana quien tenga más vida; con la misma vida, el
   «jugador», así que entre dos que no se pueden hacer daño sale un 50 %).
@@ -28,9 +28,10 @@ un test normal: cada parte solo corre si existe su fichero «disparador» en `co
 | Disparador | Qué simula | Resultado (`composeApp/build/sim/`) |
 |---|---|---|
 | `RUN` | Todas las columnas (P1, P2 y 1–6), cada elemento contra cada rival, 20 duelos por pareja | `matchups.csv` |
-| `RUN_P1`, `RUN_P2` | Solo la pasiva de nivel 1 (al chocar) o de nivel 2 (halo), cada pareja de elementos distintos, 100 duelos | `level_P1.csv`, `level_P2.csv` |
+| `RUN_P1`, `RUN_P2` | Solo la pasiva de nivel 1 (al chocar) o de nivel 2 (aura), cada pareja de elementos distintos, 100 duelos | `level_P1.csv`, `level_P2.csv` |
 | `RUN_1` … `RUN_6` | Solo la activa de ese nivel (1 básica, 2 corto alcance, 3 largo alcance, 4 cono, 5 área, 6 especial), 100 duelos por pareja | `level_1.csv` … `level_6.csv` |
 | `RUN_P1_1`, `RUN_P1_2`, `RUN_P1_3` | La pasiva de nivel 1 (al chocar) **y** la activa 1, 2 o 3 como automática (`simulateTouchWithActives`; el cono no), 100 duelos por pareja | `level_P1_1.csv` … `level_P1_3.csv` |
+| `RUN_P2_1` | El aura (pasiva 2, sin mejoras) **y** la básica como automática (`simulateTouchWithActives`), 100 duelos por pareja | `level_P2_1.csv` |
 
 Lo más cómodo es el script `tools/simulations/simular.sh`, que lo hace todo en local (Gradle para
 simular, Python para los PDF; unos 20 s): guarda los CSV anteriores en `composeApp/build/sim/antes/`,
@@ -436,15 +437,48 @@ quemaduras siguientes de ese pájaro (`FIRE_BURST_EXTRA_TICKS`). Solo cambian lo
 Lectura: con la pasiva 1 + activa (como se juega) el fuego queda casi en el equilibrio (44–48 %);
 con una activa sola, aún bajo (37–39 %).
 
+### 18. Las auras nuevas: placas y segundo efecto
+
+**Cambio** (de reglas): las auras (pasiva 2) pasan a ser **placas que giran** (1 sin mejoras, un
+cuarto del anillo). Si una toca al rival, le da el golpe de la pasiva 1 de su elemento, los dos
+rebotan y el aura se apaga 5 s; si toca un ataque, un **33 %** de su segundo efecto (Geomancia
+bloquea, Antorcha estalla, Céfiro despide, Enfriar hiela el proyectil, Electricidad estática
+devuelve un rayo, Aura sagrada absorbe y cura, Velo crece, Amarre devuelve la mitad). Se quitan la
+inmunidad de la antigua Piel de piedra, el robo de confianza de Drenar y el reflejo continuo del
+Amarre. Se simula por primera vez **el aura con la básica** (`RUN_P2_1`,
+`duelos-pasiva-2-activa-1.pdf`), y se repite el aura sola (`RUN_P2`).
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2 sola (halo antiguo) | 57 | 42 | 47 | 48 | 46 | **7** | 66 | **86** | 959 |
+| **P2 sola (aura nueva)** | 48 | 42 | 45 | 43 | 52 | **51** | 46 | 74 | 1569 |
+| 1 sola (básica) | 38 | 53 | 52 | 43 | 41 | 50 | 56 | 67 | 0 |
+| P1 + 1 | 48 | 41 | 44 | 44 | 46 | 52 | 52 | 73 | 0 |
+| **P2 + 1** | 43 | 42 | 47 | 42 | **39** | **60** | **60** | 67 | 0 |
+
+Lectura:
+
+- El aura sola ya no tiene extremos salvo la sangre (74 %): la luz pasa del 7 al 51 % (ahora
+  también golpea al tocar). Más de la mitad de los duelos (1569 de 2800) llegan a los 120 s: sin
+  activas, solo hace daño al tocar con su placa.
+- **P2 + 1** frente a **P1 + 1**: suben la **luz** (52 → 60: absorbe y se cura) y la
+  **oscuridad** (52 → 60: el Velo crece sin apagarse y cada vez toca más); baja la **tierra** (46 →
+  39: Geomancia bloquea, pero un solo bloqueo cada 5 s no compensa la resistencia que acumulaba la
+  Piel de piedra al chocar) y el **fuego** (48 → 43: el estallido solo quema si el rival está
+  cerca, y con la básica casi nunca lo está). Aire, electricidad y agua, casi igual (42–47 %).
+- **Enfriar** (agua, 42 %) queda como Calado con la básica (44 %): en la simulación los pájaros no
+  esquivan a propósito, así que helar el proyectil solo ayuda si el vuelo ya lo saca de la línea.
+- Ningún duelo llega a los 120 s con la básica.
+
 ## Pendiente
 
 - **Sangre**: dominante en todas las columnas que se miden solas (61–100 %) y aún más con la
   pasiva 1 (64–76 %).
 - **Fuego**: casi en el equilibrio con la pasiva 1 + activa (44–48 %), aún bajo con una activa sola (37–39 %).
-- **Tierra P1** (Caparazón, 86 %): la resistencia acumulada en choques mutuos la hace casi
+- **Tierra P1** (Piel de piedra, antes Caparazón, 86 %): la resistencia acumulada en choques mutuos la hace casi
   imbatible sola.
-- **Luz P2** (Aura sagrada, 7 %): solo protege; sola no puede ganar.
+- **Auras con la básica (P2 + 1)**: luz y oscuridad altas (60 %), tierra baja (39 %).
 - **Oscuridad**: aún por encima en las activas 1, 2 y 3 (57–65 %; 55–64 % con la pasiva 1).
 - **Aire**: bajo con el cono (activa 4, 31 %) y con la pasiva 1 + largo alcance (40 %).
 - **Electricidad**: alta con el corto alcance y el cono (activas 2 y 4, 61–64 %).
-- Falta simular las activas 5 y 6 solas, la pasiva 2 con activas y combinaciones con manual.
+- Falta simular las activas 5 y 6 solas, la pasiva 2 con las activas 2 y 3, las auras con mejoras y combinaciones con manual.

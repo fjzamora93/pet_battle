@@ -220,12 +220,13 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
             val xp = if (won) game.teamHits * PetProgression.XP_PER_DUEL_HIT else 0
             if (xp > 0) controller.awardXp(winnerId, xp)
             if (chosen == DuelMode.Campaign && node != null) {
-                val learner = controller.rewardCampaign(node.index, won, game.fought, winnerId)
-                val skill = CampaignCatalog.levels[node.level]
+                val learning = controller.rewardCampaign(node.index, won, game.fought, winnerId)
+                // Los jefes de nivel 1 enseñan dos (su pasiva 1 o su básica): "Brasas ni Llamarada".
+                val taught = CampaignCatalog.teaches(node.level).joinToString(" ni ") { it.name }
                 val message = when {
                     !won || !node.isBoss -> null
-                    learner != null -> "¡${learner.name} ha aprendido ${skill.name}!"
-                    else -> "¡Ups! Parece que ninguno de tus pájaros podía aprender la habilidad de ${skill.name}"
+                    learning != null -> "¡${learning.pet.name} ha aprendido ${learning.skill.name}!"
+                    else -> "¡Ups! Parece que ninguno de tus pájaros podía aprender $taught"
                 }
                 // Los intermedios dan puntos de habilidad, como el entrenamiento.
                 DuelRewards(message, if (won && !node.isBoss) GameRules.SKILL_POINTS_PER_WIN else 0, xp)

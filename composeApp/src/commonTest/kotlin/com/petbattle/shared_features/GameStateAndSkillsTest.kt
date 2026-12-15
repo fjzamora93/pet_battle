@@ -238,10 +238,16 @@ class GameStateAndSkillsTest {
         val (lost, nobody) = GameRules.campaignOutcome(r, 0, won = false, fought = listOf(kestrel), winnerId = kestrel)
         assertNull(nobody)
         assertEquals(0, lost.campaignProgress)
-        // Jefe 1 (Brasas, la pasiva al chocar del fuego): el cernícalo ya la conoce y la golondrina no es de fuego: nadie la aprende.
-        val (first, none) = GameRules.campaignOutcome(r, 0, won = true, fought = listOf(kestrel, swallow), winnerId = swallow)
-        assertNull(none)
+        // Jefe 1 (Brasas, nivel 1 del fuego: enseña Brasas o Llamarada). La golondrina no es de fuego;
+        // el cernícalo nace sabiendo solo Llamarada (sin pasiva): aprende la que le falta, Brasas.
+        assertFalse(PetSkillsCatalog.knows(r.byId(kestrel)!!.progression, PetSkillsCatalog.fireEmbers), "las pasivas no vienen de base")
+        val (first, embers) = GameRules.campaignOutcome(r, 0, won = true, fought = listOf(kestrel, swallow), winnerId = swallow, random = Random(1))
+        assertEquals(kestrel, embers!!.pet.id)
+        assertEquals(PetSkillsCatalog.fireEmbers, embers.skill)
+        assertTrue(PetSkillsCatalog.knows(first.byId(kestrel)!!.progression, PetSkillsCatalog.fireEmbers))
         assertEquals(1, first.campaignProgress)
+        // Repetirlo: el cernícalo ya sabe las dos y la golondrina ninguna puede: nadie aprende nada.
+        assertNull(GameRules.campaignOutcome(first, 0, won = true, fought = listOf(kestrel, swallow), winnerId = kestrel).second)
         // Los dos intermedios: un punto de habilidad para la ganadora, y nada que aprender.
         r = first
         for (node in 1..2) {
@@ -251,34 +257,56 @@ class GameStateAndSkillsTest {
             r = next
         }
         assertEquals(2 * GameRules.SKILL_POINTS_PER_WIN, r.byId(swallow)!!.progression.skillPoints)
-        // Jefe 2 (Viento a favor, aire): las dos podrían; la aprende solo una, la ganadora.
-        val (second, learner) = GameRules.campaignOutcome(r, 3, won = true, fought = listOf(kestrel, swallow), winnerId = swallow)
-        assertEquals(swallow, learner!!.id)
-        assertTrue(PetSkillsCatalog.knows(second.byId(swallow)!!.progression, PetSkillsCatalog.airTailwind))
-        assertFalse(PetSkillsCatalog.knows(second.byId(kestrel)!!.progression, PetSkillsCatalog.airTailwind))
-        // Repetirlo: ahora la aprende el cernícalo (la golondrina ya la sabe).
-        val (again, other) = GameRules.campaignOutcome(second, 3, won = true, fought = listOf(swallow, kestrel), winnerId = swallow)
-        assertEquals(kestrel, other!!.id)
+        // Jefe 2 (Viento a favor, nivel 1 del aire: Viento a favor o Ráfaga). Las dos podrían (el aire es
+        // secundario de ambas y no saben ninguna); aprende solo una, la ganadora, una de las dos al azar.
+        val air = listOf(PetSkillsCatalog.airTailwind, PetSkillsCatalog.airGust)
+        val (second, learner) = GameRules.campaignOutcome(r, 3, won = true, fought = listOf(kestrel, swallow), winnerId = swallow, random = Random(1))
+        assertEquals(swallow, learner!!.pet.id)
+        assertTrue(learner.skill in air)
+        assertTrue(air.none { PetSkillsCatalog.knows(second.byId(kestrel)!!.progression, it) })
+        // Repetirlo: la golondrina aprende la que le falta.
+        val (third, rest) = GameRules.campaignOutcome(second, 3, won = true, fought = listOf(swallow, kestrel), winnerId = swallow)
+        assertEquals(swallow, rest!!.pet.id)
+        assertEquals((air - learner.skill).single(), rest.skill)
+        // Y otra vez: la golondrina ya sabe las dos, así que aprende el cernícalo.
+        val (again, other) = GameRules.campaignOutcome(third, 3, won = true, fought = listOf(swallow, kestrel), winnerId = swallow)
+        assertEquals(kestrel, other!!.pet.id)
         assertEquals(4, again.campaignProgress, "repetir no hace retroceder")
         // Solo las que han luchado: si el cernícalo no salió, no la aprende.
         val (_, onlyFought) = GameRules.campaignOutcome(r, 3, won = true, fought = listOf(swallow), winnerId = swallow)
-        assertEquals(swallow, onlyFought!!.id)
+        assertEquals(swallow, onlyFought!!.pet.id)
+        // Los demás jefes enseñan solo la suya (el 5.º, Antorcha).
+        assertEquals(listOf(PetSkillsCatalog.torch), CampaignCatalog.teaches(4))
         // El jefe de cada escenario es siempre el mismo y de su elemento como primario.
         for (level in CampaignCatalog.levels.indices) {
             assertEquals(CampaignCatalog.levels[level].element, CampaignCatalog.bossSpecies(level).element)
         }
     }
 
+    @Test fun firstLevelBossesAlwaysCarryThePassive1AndTheBasicOfTheirElement() {
+        // Una mascota nueva y otra con más puntos: da igual, nunca mezclan con su elemento secundario.
+        val fresh = PetEntity.newborn("Fuego", PetSpecies.kestrel, now, id = "k")
+        val strong = fresh.copy(progression = fresh.progression.copy(level = 10, learnedSkillIds = listOf(PetSkillsCatalog.fireball.id, PetSkillsCatalog.torch.id)))
+        val firstLevel = CampaignCatalog.levels.indices.filter { CampaignCatalog.levels[it].range?.level == 1 }
+        assertEquals(16, firstLevel.size, "la pasiva 1 y la activa 1 de cada elemento")
+        for (level in firstLevel) for (pets in listOf(listOf(fresh), listOf(strong))) repeat(30) { n ->
+            val boss = CampaignBoss.boss(level, pets, { it.name }, Random(n))
+            val taught = CampaignCatalog.teaches(level)
+            assertEquals(taught, listOf(boss.passiveSkill, boss.autoSkill), "escenario ${level + 1}")
+            assertNull(boss.manualSkill)
+        }
+    }
+
     @Test fun theBossUsesTheSkillToLearnIsOfItsPrimaryElementAndSpendsAllTheDifficultyPoints() {
         // Las activas del fuego (0 básica, 1 corto, 3 cono).
         val fire = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.fire }.filter { !PetSkillsCatalog.isPassive(it) }
-        // Un cernícalo con la pasiva de nivel 1, las activas de niveles 1, 2 y 4 de fuego y 3 y 2
+        // Un cernícalo con la pasiva de nivel 1 (aprendida: no viene de base), las activas de niveles 1, 2 y 4 de fuego y 3 y 2
         // mejoras: puntos = 1 (pasiva) + 4 + 2 (las dos activas de más nivel) + 3 + 2 = 12.
         val pet = PetEntity.newborn("Fuego", PetSpecies.kestrel, now, id = "k").let {
             it.copy(
                 progression = it.progression.copy(
                     level = 4,
-                    learnedSkillIds = listOf(fire[1].id, fire[3].id),
+                    learnedSkillIds = listOf(PetSkillsCatalog.fireEmbers.id, fire[1].id, fire[3].id),
                     skillUpgrades = mapOf(
                         fire[0].id to listOf(SkillUpgrade.speed, SkillUpgrade.bounce, SkillUpgrade.size),
                         fire[1].id to listOf(SkillUpgrade.size, SkillUpgrade.breaking),
@@ -468,14 +496,14 @@ class GameStateAndSkillsTest {
         assertTrue(migrated.equippedSkillIds.isEmpty())
     }
 
-    @Test fun passivesOnlyGoInThePassiveSlotAndEveryPetStartsWithItsTouchPassive() {
+    @Test fun passivesOnlyGoInThePassiveSlotAndPetsAreBornWithoutAny() {
         val r = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
         val id = r.active!!.id
         fun p(state: GameStateEntity) = state.byId(id)!!.progression
-        // Sin nada equipado: la pasiva al chocar de su elemento, que conoce desde que nace.
-        assertEquals(PetSkillsCatalog.fireEmbers, PetSkillsCatalog.passiveSkillFor(p(r)))
-        assertTrue(PetSkillsCatalog.knows(p(r), PetSkillsCatalog.fireEmbers))
-        assertEquals(PetSkillsCatalog.fireEmbers, DuelSetup.player(r.byId(id)!!, r).passiveSkill)
+        // Sin nada equipado, sin pasiva: no vienen de base (se aprenden en la campaña).
+        assertNull(PetSkillsCatalog.passiveSkillFor(p(r)))
+        assertFalse(PetSkillsCatalog.knows(p(r), PetSkillsCatalog.fireEmbers))
+        assertNull(DuelSetup.player(r.byId(id)!!, r).passiveSkill)
         // Un halo va al hueco pasivo (sin decir hueco) y no cabe en los de activas.
         var state = GameRules.equipSkill(r, id, PetSkillsCatalog.torch.id)
         assertEquals(PetSkillsCatalog.torch.id, p(state).passiveSkillId)
@@ -486,10 +514,21 @@ class GameStateAndSkillsTest {
         state = GameRules.equipSkill(state, id, PetSkillsCatalog.fireball.id)
         assertEquals(listOf(PetSkillsCatalog.fireball), PetSkillsCatalog.attacksFor(p(state)))
         assertEquals(PetSkillsCatalog.torch, DuelSetup.player(state.byId(id)!!, state).passiveSkill)
-        // Quitarla: vuelve a la de nivel 1.
+        // Quitarla: se queda sin pasiva.
         state = GameRules.unequipSlot(state, id, PetSkillsCatalog.PASSIVE_SLOT)
         assertNull(p(state).passiveSkillId)
-        assertEquals(PetSkillsCatalog.fireEmbers, PetSkillsCatalog.passiveSkillFor(p(state)))
+        assertNull(PetSkillsCatalog.passiveSkillFor(p(state)))
+    }
+
+    @Test fun inTheNormalGameSavesLoseTheTouchPassiveTheyWereBornWith() {
+        val kestrel = PetEntity.newborn("Fuego", PetSpecies.kestrel, now, id = "k").let {
+            it.copy(progression = it.progression.copy(passiveSkillId = PetSkillsCatalog.fireEmbers.id))
+        }
+        val normal = GameRules.migrate(inGrassland.copy(pets = listOf(kestrel), gameMode = GameMode.normal)).byId("k")!!.progression
+        assertNull(normal.passiveSkillId, "no la ha aprendido")
+        val learned = kestrel.copy(progression = kestrel.progression.copy(learnedSkillIds = listOf(PetSkillsCatalog.fireEmbers.id)))
+        val kept = GameRules.migrate(inGrassland.copy(pets = listOf(learned), gameMode = GameMode.normal)).byId("k")!!.progression
+        assertEquals(PetSkillsCatalog.fireEmbers.id, kept.passiveSkillId)
     }
 
     @Test fun savesFromBeforeThePassiveSlotMoveTheirHaloToIt() {

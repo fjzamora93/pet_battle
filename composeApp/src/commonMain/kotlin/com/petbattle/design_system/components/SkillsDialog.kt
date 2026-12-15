@@ -215,12 +215,8 @@ private fun EquippedSlots(pet: PetEntity, tile: Dp, onSelect: (PetSkillEntity) -
                 PetSkillsCatalog.AUTO_SLOT -> PetSkillsCatalog.combatSkill(p.autoSkillId)
                 else -> PetSkillsCatalog.manualSkillFor(p)
             }
-            // Sin pasiva o automática equipada, lleva las de su elemento: se ven atenuadas.
-            val shown = skill ?: when (slot) {
-                PetSkillsCatalog.PASSIVE_SLOT -> PetSkillsCatalog.basicPassiveFor(p)
-                PetSkillsCatalog.AUTO_SLOT -> PetSkillsCatalog.basicAttackFor(p)
-                else -> null
-            }
+            // Sin automática equipada, lanza la básica de su elemento: se ve atenuada. Sin pasiva, nada.
+            val shown = skill ?: if (slot == PetSkillsCatalog.AUTO_SLOT) PetSkillsCatalog.basicAttackFor(p) else null
             Row(
                 Modifier.clip(shape).clickable(enabled = shown != null) { shown?.let(onSelect) },
                 verticalAlignment = Alignment.CenterVertically,
@@ -318,6 +314,9 @@ private fun upgradeLabel(upgrade: SkillUpgrade) = when (upgrade) {
     SkillUpgrade.size -> "Tamaño +30 %"
     SkillUpgrade.bounce -> "+1 rebote"
     SkillUpgrade.breaking -> "Romper +${(SkillUpgradeTree.BREAK_PER_UPGRADE * 100).toInt()} %"
+    SkillUpgrade.plate -> "+1 placa"
+    SkillUpgrade.chance -> "Probabilidad +"
+    SkillUpgrade.steadfast -> "No se apaga con ataques"
 }
 
 /** Nombre de cada hueco. */
@@ -357,7 +356,7 @@ private fun DetailPanel(
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(color = GameUi.Gold)) { append("1. Pasiva: ") }
-                        append("siempre activa en el combate: la de nivel 1 hace el efecto de su elemento al chocar con el rival; la de nivel 2 es un halo. Si el hueco está vacío, lleva la pasiva de nivel 1 de su elemento.\n")
+                        append("siempre activa en el combate: la de nivel 1 hace el efecto de su elemento al chocar con el rival; la de nivel 2 es un halo. Si el hueco está vacío, no lleva ninguna (las pasivas no vienen de base: se aprenden en la campaña).\n")
                         withStyle(SpanStyle(color = GameUi.Gold)) { append("2. Automática: ") }
                         append("se lanza sola en el combate cada vez que se recarga, siempre hacia donde está el rival. Si el hueco está vacío, lanza la básica de su elemento.\n")
                         withStyle(SpanStyle(color = GameUi.Gold)) { append("3. Manual: ") }
@@ -454,7 +453,7 @@ private fun DetailPanel(
                     )
                 }
                 // Árbol de mejoras de las de proyectil que puede usar.
-                if (canEquip && SkillUpgradeTree.upgradable(selected)) {
+                if (canEquip && SkillUpgradeTree.hasTree(selected)) {
                     Spacer(Modifier.height(10.dp))
                     UpgradeTree(pet, selected, gameMode, onUpgrade, onResetUpgrades)
                 }
