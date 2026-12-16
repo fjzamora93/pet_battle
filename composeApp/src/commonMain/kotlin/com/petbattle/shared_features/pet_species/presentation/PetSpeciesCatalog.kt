@@ -52,6 +52,13 @@ object BirdSheet {
     const val FRAME_SIZE = 176
 
     /**
+     * Cuánto queda el cuerpo del pájaro por debajo del centro de su casilla, en fracción del lado:
+     * en todas las especies el centro de lo que se ve está unos 21 px (de 176) más abajo. Para
+     * pintar el pájaro centrado en un punto (el duelo), la casilla se sube esto.
+     */
+    const val BODY_OFFSET_Y = 21f / FRAME_SIZE
+
+    /**
      * Rejilla lógica de diseño de un frame: las coordenadas de detalles superpuestos (p. ej.
      * las manchas de suciedad) se expresan en esta rejilla de 64 unidades.
      */

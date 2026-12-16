@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,11 +92,8 @@ fun SkillsDialog(
     onDismiss: () -> Unit,
     /** Habilidad tocada al abrir (para tests visuales). */
     initialSelected: PetSkillEntity? = null,
-    /**
-     * Lo que hace cada habilidad con los números reales de esta mascota (los que dependen de sus
-     * stats, resaltados). Null: se muestra la descripción fija de la habilidad.
-     */
-    details: ((PetSkillEntity) -> AnnotatedString)? = null,
+    /** La descripción técnica y los números clave de cada habilidad con los stats de esta mascota. */
+    info: ((PetSkillEntity) -> SkillInfo)? = null,
     /** Modo de la partida: decide qué se puede equipar y si las mejoras cuestan puntos. */
     gameMode: GameMode? = GameMode.test,
     /** Comprar una mejora de una habilidad: (id de la habilidad, mejora elegida). */
@@ -139,10 +137,8 @@ fun SkillsDialog(
                 )
             }
             Column(Modifier.fillMaxSize().padding(12.dp)) {
-                // Arriba: volver, el nombre, los puntos y la i.
+                // Arriba: el nombre, los puntos, la i y la X para volver.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    WoodButton("Volver", onDismiss, icon = GameIcon.Close)
-                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Habilidades de ${pet.name}", style = GameUi.text(18.sp))
                         SkillPoints(pet, gameMode)
@@ -151,11 +147,13 @@ fun SkillsDialog(
                         showInfo = !showInfo
                         if (showInfo) selected = null
                     }, size = 44.dp, selected = showInfo)
+                    Spacer(Modifier.width(8.dp))
+                    WoodIconButton(GameIcon.Close, "Volver", onDismiss, size = 44.dp)
                 }
                 Spacer(Modifier.height(10.dp))
                 val detail = @Composable { mod: Modifier ->
                     DetailPanel(
-                        pet, equipped, selected, showInfo, ::tryEquip, mod, details, gameMode,
+                        pet, equipped, selected, showInfo, ::tryEquip, mod, info, gameMode,
                         onUpgrade, onResetUpgrades, onUnequip,
                     )
                 }
@@ -257,6 +255,7 @@ private fun UpgradeTree(
     pet: PetEntity,
     skill: PetSkillEntity,
     gameMode: GameMode?,
+    info: SkillInfo?,
     onUpgrade: (String, SkillUpgrade) -> Unit,
     onReset: (String) -> Unit,
 ) {
@@ -284,8 +283,37 @@ private fun UpgradeTree(
             for (option in level.options) {
                 val picked = chosen.getOrNull(index) == option
                 val enabled = index == chosen.size && (free || points >= level.cost)
-                UpgradeChip(upgradeLabel(option), picked, enabled) { onUpgrade(skill.id, option) }
+                UpgradeChip(upgradeLabel(option, info), picked, enabled) { onUpgrade(skill.id, option) }
                 Spacer(Modifier.width(4.dp))
+            }
+        }
+    }
+}
+
+/** Un número clave de una habilidad: "Daño" y "5", "Enfriamiento" y "2 s"… */
+data class SkillStat(val label: String, val value: String)
+
+/**
+ * Lo que se enseña de una habilidad: su descripción técnica, sus números clave y, en las auras, el
+ * texto de su mejora ([coolingTouch]).
+ */
+data class SkillInfo(val description: String, val stats: List<SkillStat>, val coolingTouch: String? = null)
+
+/** La columna de números clave de una habilidad, en una caja oscura. */
+@Composable
+private fun SkillStatsColumn(stats: List<SkillStat>) {
+    Column(
+        Modifier
+            .width(170.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(GameUi.Inset)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        for (stat in stats) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stat.label, style = GameUi.text(11.sp, GameUi.Gold), maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+                Text(stat.value, style = GameUi.text(11.sp), maxLines = 1, softWrap = false)
             }
         }
     }
@@ -308,8 +336,8 @@ private fun UpgradeChip(label: String, picked: Boolean, enabled: Boolean, onClic
     }
 }
 
-/** Texto de cada mejora. */
-private fun upgradeLabel(upgrade: SkillUpgrade) = when (upgrade) {
+/** Texto de cada mejora (la de las auras, con lo que hace según su elemento, de [info]). */
+private fun upgradeLabel(upgrade: SkillUpgrade, info: SkillInfo?) = when (upgrade) {
     SkillUpgrade.speed -> "Velocidad +25 %"
     SkillUpgrade.size -> "Tamaño +30 %"
     SkillUpgrade.bounce -> "+1 rebote"
@@ -317,6 +345,7 @@ private fun upgradeLabel(upgrade: SkillUpgrade) = when (upgrade) {
     SkillUpgrade.plate -> "+1 placa"
     SkillUpgrade.chance -> "Probabilidad +"
     SkillUpgrade.steadfast -> "No se apaga con ataques"
+    SkillUpgrade.coolingTouch -> info?.coolingTouch ?: "En enfriamiento, al chocar: pasiva de nivel 1"
 }
 
 /** Nombre de cada hueco. */
@@ -335,7 +364,7 @@ private fun DetailPanel(
     showInfo: Boolean,
     onEquip: (PetSkillEntity, Int) -> Unit,
     modifier: Modifier,
-    details: ((PetSkillEntity) -> AnnotatedString)?,
+    info: ((PetSkillEntity) -> SkillInfo)?,
     gameMode: GameMode?,
     onUpgrade: (String, SkillUpgrade) -> Unit,
     onResetUpgrades: (String) -> Unit,
@@ -355,15 +384,15 @@ private fun DetailPanel(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     buildAnnotatedString {
-                        withStyle(SpanStyle(color = GameUi.Gold)) { append("1. Pasiva: ") }
-                        append("siempre activa en el combate: la de nivel 1 hace el efecto de su elemento al chocar con el rival; la de nivel 2 es un halo. Si el hueco está vacío, no lleva ninguna (las pasivas no vienen de base: se aprenden en la campaña).\n")
-                        withStyle(SpanStyle(color = GameUi.Gold)) { append("2. Automática: ") }
+                        withStyle(SpanStyle(color = GameUi.Gold, fontWeight = FontWeight.Bold)) { append("1. Pasiva: ") }
+                        append("siempre activa en el combate: la de nivel 1 hace el efecto de su elemento al chocar con el rival; la de nivel 2 es un anillo a su alrededor. Si el hueco está vacío, no lleva ninguna (las pasivas no vienen de base: se aprenden en la campaña).\n")
+                        withStyle(SpanStyle(color = GameUi.Gold, fontWeight = FontWeight.Bold)) { append("2. Automática: ") }
                         append("se lanza sola en el combate cada vez que se recarga, siempre hacia donde está el rival. Si el hueco está vacío, lanza la básica de su elemento.\n")
-                        withStyle(SpanStyle(color = GameUi.Gold)) { append("3. Manual: ") }
+                        withStyle(SpanStyle(color = GameUi.Gold, fontWeight = FontWeight.Bold)) { append("3. Manual: ") }
                         append("la lanzas tú tocando la pantalla, hacia el punto que tocas; luego se recarga (abajo se ve cuándo está lista).\n")
-                        append("Cualquier activa puede ir en cualquiera de sus dos huecos, pero solo una de cada nivel: no dos de la misma columna. Con el automático vacío se lanza la básica, que cuenta como la de nivel 1. En el combate, abajo, se elige cuál es la manual; se puede cambiar en cualquier momento. Las activas de niveles 4, 5 y 6 están pensadas como manuales y el doble toque las pone en el hueco 3; las demás, en el 2 (y las pasivas, en el 1). La recarga es la de su columna, vaya en el hueco que vaya. En las descripciones, «donde apunta» es el punto que tocas si es manual, o donde está el rival si es automática.")
+                        append("Cualquier activa puede ir en cualquiera de sus dos huecos, pero solo una de cada nivel: no dos de la misma columna. Con el automático vacío se lanza la básica, que cuenta como la de nivel 1. En el combate, abajo, se elige cuál es la manual; se puede cambiar en cualquier momento. Las activas de niveles 4, 5 y 6 están pensadas como manuales y el doble toque las pone en el hueco 3; las demás, en el 2 (y las pasivas, en el 1). La recarga es la de su columna, vaya en el hueco que vaya. En las descripciones, «el punto elegido» es el que tocas si es manual, o donde está el rival si es automática. Distancias en cuerpos (el lado del pájaro).")
                     },
-                    style = GameUi.text(13.sp),
+                    style = GameUi.bodyText(14.sp),
                 )
                 Spacer(Modifier.height(10.dp))
                 Text("Qué hace cada columna", style = GameUi.text(16.sp))
@@ -371,10 +400,10 @@ private fun DetailPanel(
                 for (range in SkillRange.entries) {
                     Text(
                         buildAnnotatedString {
-                            withStyle(SpanStyle(color = GameUi.Gold)) { append("${range.code}. ${range.label}: ") }
+                            withStyle(SpanStyle(color = GameUi.Gold, fontWeight = FontWeight.Bold)) { append("${range.code}. ${range.label}: ") }
                             append(range.explanation)
                         },
-                        style = GameUi.text(13.sp),
+                        style = GameUi.bodyText(14.sp),
                         modifier = Modifier.padding(bottom = 6.dp),
                     )
                 }
@@ -397,15 +426,12 @@ private fun DetailPanel(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                if (details != null) {
-                    Text(details(selected), style = GameUi.text(13.sp))
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Los valores resaltados son los de ${pet.name} ahora: cambian con sus stats.",
-                        style = GameUi.text(11.sp, Color(0xB3FFFFFF)),
-                    )
-                } else {
-                    Text(selected.description, style = GameUi.text(13.sp))
+                // Qué hace, en breve, y debajo sus números clave.
+                val details = info?.invoke(selected)
+                Text(details?.description ?: selected.description, style = GameUi.bodyText(14.sp))
+                details?.let {
+                    Spacer(Modifier.height(6.dp))
+                    SkillStatsColumn(it.stats)
                 }
                 Spacer(Modifier.height(10.dp))
                 if (canEquip) {
@@ -455,7 +481,7 @@ private fun DetailPanel(
                 // Árbol de mejoras de las de proyectil que puede usar.
                 if (canEquip && SkillUpgradeTree.hasTree(selected)) {
                     Spacer(Modifier.height(10.dp))
-                    UpgradeTree(pet, selected, gameMode, onUpgrade, onResetUpgrades)
+                    UpgradeTree(pet, selected, gameMode, details, onUpgrade, onResetUpgrades)
                 }
             }
             else -> {

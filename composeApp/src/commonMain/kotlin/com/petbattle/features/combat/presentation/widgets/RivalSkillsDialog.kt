@@ -54,8 +54,10 @@ fun RivalSkillsDialog(
     onStart: (DuelLoadout) -> Unit,
     onBack: () -> Unit,
     allowManual: Boolean = true,
+    /** Las elegidas la última vez (se recuerdan de un combate a otro); null: al azar. */
+    previous: DuelLoadout? = null,
 ) {
-    val initial = remember { DuelSetup.randomOpponentSkills() }
+    val initial = remember { previous?.takeIf { it.auto != null } ?: DuelSetup.randomOpponentSkills() }
     var passive by remember { mutableStateOf(initial.passive) }
     var auto by remember { mutableStateOf(initial.auto!!) }
     var manual by remember { mutableStateOf(initial.manual.takeIf { allowManual }) }

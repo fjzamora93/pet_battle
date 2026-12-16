@@ -1,5 +1,7 @@
 package com.petbattle.features.combat.presentation
 
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_status.domain.entities.RivalSkillIds
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -144,10 +146,29 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
     }
     if (chosen.pickRivalSkills && rivalSkills == null) {
         DuelBackdrop(pet.biome.background)
+        // Empieza con las elegidas la última vez (guardadas en la partida).
+        val saved = state.rivalSkillIds
         RivalSkillsDialog(
-            onStart = { rivalSkills = it },
+            onStart = { loadout ->
+                rivalSkills = loadout
+                controller.rememberRivalSkills(
+                    RivalSkillIds(
+                        passive = loadout.passive?.id,
+                        auto = loadout.auto?.id,
+                        // Sin manual en este modo: se guarda la que hubiera para los que sí la llevan.
+                        manual = if (chosen.manualSkills) loadout.manual?.id else saved?.manual,
+                    ),
+                )
+            },
             onBack = { mode = null },
             allowManual = chosen.manualSkills,
+            previous = saved?.let {
+                DuelLoadout(
+                    PetSkillsCatalog.combatSkill(it.passive),
+                    PetSkillsCatalog.combatSkill(it.auto),
+                    PetSkillsCatalog.combatSkill(it.manual),
+                )
+            },
         )
         return
     }
@@ -185,7 +206,8 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
         DuelBackdrop(arena)
         TeamPickerDialog(
             pets = fighters,
-            initial = emptyList(),
+            // La mascota seleccionada ya viene en el equipo, la primera (se puede quitar).
+            initial = fighters.filter { it.id == pet.id },
             rival = rival,
             waveNote = if (waves.size > 1 || waves.first().size > 1) {
                 "${waves.size} oleadas: ${waves.joinToString(" · ") { "${it.size} ${if (it.size == 1) "rival" else "rivales"}" }}. Este es uno de la primera."
@@ -370,10 +392,11 @@ private fun DuelBackdrop(background: DrawableResource) {
 @Composable
 private fun rememberDuelSprites(game: DuelGame, background: DrawableResource, team: List<PetEntity>, referenceModel: Boolean): DuelSprites {
     val elements: Map<PetElement, ImageBitmap> = PetElement.entries.associateWith { imageResource(it.particles) }
-    // Las hojas propias de las habilidades de todos (las básicas usan la de su elemento).
+    // Las hojas propias de las habilidades de todos, también la pasiva (el anillo de las auras);
+    // las básicas usan la de su elemento.
     val rivals = game.allOpponentFighters
     val fighters = listOf(game.player.fighter) + game.reservesLeft + rivals
-    val sheets = fighters.flatMap { it.skills }.distinct()
+    val sheets = fighters.flatMap { listOfNotNull(it.passiveSkill) + it.skills }.distinct()
         .mapNotNull { skill -> skill.particleSheet?.let { skill.id to imageResource(it) } }
         .toMap()
     // Las de luz cargada (absorción) de las habilidades de luz con proyectil.

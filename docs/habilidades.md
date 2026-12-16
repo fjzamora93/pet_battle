@@ -1,6 +1,6 @@
 # Habilidades de combate
 
-Última actualización: 2026-12-15 (las auras, pasivas de nivel 2, pasan a ser placas que giran, golpean como la pasiva 1 y tienen un segundo efecto al tocar ataques, con árbol de mejoras; Caparazón pasa a llamarse Piel de piedra, Piel de piedra Geomancia y Drenar Velo; las pasivas no vienen de base; estallido del fuego; largo alcance pasa a ser la activa 3 y el cono la 4; simulaciones de pasiva 1 + activa).
+Última actualización: 2026-12-16 (Megalochispa: todo el rayo golpea y golpear lo acaba; su recarga no corre hasta que golpea o vuelve al pájaro; Enfriar congela 2 s; Megalochispa: a la velocidad normal y rebota en su dueño; texto de las descripciones legible; Megalochispa es un rayo que va del borde de la pantalla hasta quien lo lanza, con nueva partícula en tramos; el Velo estalla al tocar un ataque (golpe de oscuridad en área) y se apaga, y vuelve más grande; las auras tienen una mejora: en enfriamiento, chocar aplica la pasiva 1 de su elemento; descripciones técnicas generadas con los números del juego; en el juego no se dice «aura» sino «anillo»; X para cerrar el libro; el anillo del aura usa su propia hoja y gira; descripciones breves y ficha de números clave en el detalle; las auras se apagan siempre al tocar un ataque, sin árbol de mejoras; el aura se pinta solo como anillo detrás del pájaro; Aura sagrada: solo absorbe y cura con extra de luz; si no, sube la confianza; el pájaro del duelo se pinta centrado en su cuerpo, para que el aura y lo demás lo rodeen; las auras vuelven a ser el anillo entero y su segundo efecto salta siempre: se quitan las placas y la probabilidad, y su árbol se queda en un nivel, no apagarse con ataques). 2026-12-15 (las auras, pasivas de nivel 2, golpean como la pasiva 1 y tienen un segundo efecto al tocar ataques; Caparazón pasa a llamarse Piel de piedra, Piel de piedra Geomancia y Drenar Velo; las pasivas no vienen de base; estallido del fuego; largo alcance pasa a ser la activa 3 y el cono la 4; simulaciones de pasiva 1 + activa).
 
 Catálogo de las 64 habilidades de combate. La cuadrícula son **dos tablas**: las **pasivas**
 (16: la de nivel 1, al chocar, y la de nivel 2, un aura, de cada elemento) y las **activas** (48:
@@ -38,7 +38,7 @@ tablas** separadas por un hueco (se desplaza si no cabe en alto):
 | Columna | Nombre | Para qué está pensada |
 |---|---|---|
 | P1 | Pasiva al chocar | Al chocar con el rival, le da un golpe de su elemento (Brasas, Viento a favor, Descarga, Calado, Piel de piedra, Fulgor, Penumbra, Espinas; llevan el icono del elemento). No vienen de base: se aprenden en los jefes de nivel 1 de la campaña. Con el hueco pasivo vacío, no lleva ninguna. |
-| P2 | Aura | Placas que giran alrededor del pájaro (1 de base, hasta 4): al tocar al rival, el golpe de la pasiva 1 de su elemento y rebote; al tocar un ataque, probabilidad de un segundo efecto propio. |
+| P2 | Aura | Un anillo alrededor del pájaro: al tocar al rival, el golpe de la pasiva 1 de su elemento y rebote; al tocar un ataque, siempre, un segundo efecto propio. |
 | 1 | Básica | La de su elemento, con la que nace (Llamarada, Ráfaga, Rayo, Marea, Roca, Resplandor, Sombra, Sangría; lleva el icono del elemento). Con el hueco automático vacío ataca con ella. |
 | 2 | Corto alcance | Disparo que se apaga a poca distancia del pájaro (3 lados). |
 | 3 | Largo alcance | Disparo que cruza la pantalla hasta chocar con el borde. |
@@ -60,23 +60,34 @@ rivales siguen esa idea. En las descripciones, "donde apunta" es el punto tocado
 está el rival (automática).
 
 **Una pasiva cada vez:** con un aura (P2) en el hueco pasivo, el pájaro **no** tiene su pasiva al
-chocar (P1): chocar no aplica nada (lo aplica el aura cuando una placa toca al rival). Sin ninguna pasiva (solo los
+chocar (P1): chocar no aplica nada (lo aplica el aura cuando toca al rival), salvo con la mejora del aura mientras se recarga. Sin ninguna pasiva (solo los
 rivales elegidos así en los entrenamientos y las simulaciones), chocar tampoco aplica nada.
 
 El botón **"i"** del libro explica cómo funcionan los tres huecos y qué hace cada columna.
 
-**Detalle de una habilidad (al tocarla):** dice lo que hace en el duelo **con los números reales
-de la mascota** (`duelSkillDetails`, en `features/combat/presentation/SkillDetails.kt`). Los
-valores que dependen de sus stats de ahora se resaltan en azul claro: el **daño** (5 de vida por
-golpe × su daño / daño máximo, por los golpes de la habilidad; el fuego, repartido en ticks),
-el ritmo de los meteoritos y la **recarga** (la de su columna
-÷ su velocidad de ataque). Los valores fijos de la habilidad (tiempos, radios, porcentajes) van
-en el color normal. Si se cambia una regla o un número de una habilidad, hay que cambiarlo
-también ahí.
+**Detalle de una habilidad (al tocarla):** su **descripción técnica** (`duelSkillDescription`, en
+`features/combat/presentation/SkillDetails.kt`), generada con los números del juego
+(`DuelBalance`, los efectos de las básicas y los de su lógica propia) para que no se queden
+atrás: primero cómo se lanza o se activa (proyectil, corto alcance de 3 cuerpos, cono, golpe en
+el punto elegido, anillo y su segundo efecto, o la lógica de la especial) y después el efecto de
+su elemento con sus valores (p. ej. oscuridad: "−5 de confianza (probabilidad de acierto; máx.
+−80 %). +0,5 s a sus recargas en curso"). Las distancias van en **cuerpos** (el lado del pájaro).
+En los textos del juego no se dice "aura": es un **anillo** (la columna P2 se llama "Anillo").
+`PetSkillEntity.description` (catálogo) queda como texto corto de respaldo. Debajo, una ficha con
+sus **números clave** para esa mascota (`duelSkillStats`), solo los que tienen sentido para ella:
+- **Daño:** por golpe (5 × su daño / daño máximo × los golpes de la habilidad); en el fuego y la
+  sangre, "en 3 s" (va en ticks).
+- **Enfriamiento:** el de su columna ÷ su velocidad de ataque (no en la pasiva 1; "sin" en el
+  Vampirismo).
+- **Velocidad:** la del proyectil en % (solo disparos; sube con las mejoras de velocidad).
+- **Rango:** corto, medio o largo en los disparos; contacto (pasivas), cono o zona.
+
+Las descripciones no repiten los números de la ficha (daño, enfriamiento, velocidad, rango) ni
+cosas generales como rebotar al chocar.
 
 **Equipar (3 huecos):** cada mascota tiene **3 huecos**, que se ven a la derecha de la cuadrícula
 (en estrecho, debajo), encima del detalle: **1. Pasiva**, **2. Automática** y **3. Manual**.
-Arriba, "Volver", los puntos de habilidad y la i.
+Arriba, los puntos de habilidad, la i y la X para cerrar.
 - **Un toque** en una casilla muestra su descripción completa y los botones de los huecos donde
   cabe (**1. Pasiva** para una pasiva; **2. Automática** y **3. Manual** para una activa: si ya
   la lleva en el otro, se cambia de hueco), y **Quitar** si ya la lleva. **Doble toque**: al hueco
@@ -89,9 +100,8 @@ Arriba, "Volver", los puntos de habilidad y la i.
   en la campaña (la pasiva 1, en los jefes de nivel 1). Las bloqueadas se ven oscurecidas y el detalle explica por qué
   (`PetSkillsCatalog.canEquip`).
 - **Mejoras:** el detalle de las habilidades de proyectil (activas de niveles 1, 2 y 3; el cono
-  no tiene) muestra su árbol de mejoras (velocidad, tamaño, rebote y romper, según la columna; 3
-  niveles de coste 1, 2 y 3 puntos de habilidad, gratis en el modo de pruebas), y el de las
-  auras (placas, probabilidad y no apagarse con ataques; 4 niveles de 1 a 4 puntos), con un botón
+  no tiene) y de los anillos (P2, una sola mejora) muestra su árbol de mejoras (velocidad, tamaño, rebote y romper, según la columna; 3
+  niveles de coste 1, 2 y 3 puntos de habilidad, gratis en el modo de pruebas), con un botón
   **Reset** que las quita y devuelve sus puntos. Los puntos de habilidad se ven siempre arriba,
   encima de los huecos. Detalle en [reglas-de-combate.md](reglas-de-combate.md), sección 1.
 - Sin pasiva equipada, lleva la de nivel 1 de su elemento; sin automática, se lanza sola la
@@ -99,7 +109,7 @@ Arriba, "Volver", los puntos de habilidad y la i.
   al tocar.
 - En el duelo la automática se lanza a su ritmo de ataque y la del hueco 3 al tocar, con una
   recarga mayor (ver [reglas-de-combate.md](reglas-de-combate.md), sección 0). Las pasivas no se
-  lanzan: la de nivel 1 actúa al chocar y el aura, cuando sus placas tocan al rival o un ataque.
+  lanzan: la de nivel 1 actúa al chocar y el aura, cuando toca al rival o un ataque.
 
 ## Reglas comunes del duelo
 
@@ -169,36 +179,35 @@ está a su alcance (a menos de 3 lados más el radio de golpe).
   tierra: resistencia; luz: confianza y crítico). Siempre acierta (no tira la confianza) y **cuenta
   como acierto** de su elemento (ticks de más, curación de la sangre...). Como el choque es mutuo, dos pájaros con pasivas que solo hacen daño se lo hacen
   igual. `DuelGame.touchEffect`.
-- **Pasiva 2: aura.** Un anillo de radio **0,6 lados** alrededor del pájaro, del que solo se ven
-  y cuentan sus **placas**: **1 de base** (un cuarto del anillo, 90°), que **gira** (1,6 rad/s); las
-  mejoras añaden placas hasta **4** (el anillo entero). Se activa de dos formas:
-  - **Si una placa toca al pájaro rival:** le da **1 golpe** de su elemento, **igual que la pasiva
+- **Pasiva 2: aura.** Un anillo **entero** de radio **0,6 lados** alrededor del pájaro (cuenta lo
+  que esté a menos de **0,15 lados** de él o dentro). Se activa de dos formas:
+  - **Si toca al pájaro rival:** le da **1 golpe** de su elemento, **igual que la pasiva
     1 de ese elemento** (todas las auras lo hacen), solo a él; **los dos rebotan** como en un
     choque, y el aura **se apaga durante su recarga** (5 s / v). Mientras, el que la gastó no tiene
     aura y el otro sí: ventaja para el que no la activó.
-  - **Si una placa toca un ataque del rival** (proyectiles, orbes, virotes, llamas, copias,
-    meteoritos y el aura del rival, que cuenta como un ataque): cada ataque **tira una vez** con
-    un **33 %** (50, 75 y 100 % con mejoras; `AURA_CHANCES`). Si sale, salta el **segundo efecto**
-    del aura (tabla de abajo) y el aura **se apaga** durante su recarga, salvo con la mejora **"No
-    se apaga con ataques"** (o si es el Velo, que nunca se apaga así). Si no sale, no pasa nada.
+  - **Si toca un ataque del rival** (proyectiles, orbes, virotes, llamas, copias, meteoritos y el
+    aura del rival, que cuenta como un ataque): salta **siempre** su **segundo efecto** (tabla de
+    abajo; una vez por ataque) y el aura **se apaga** durante su recarga (todas, también el Velo).
   - El silencio de la oscuridad suma 0,5 s a su recarga (si está encendida, la apaga ese rato).
-  - Constantes: `AURA_RADIUS_FRACTION`, `AURA_PLATE_BAND_FRACTION`, `AURA_SPIN`, `AURA_MAX_PLATES`,
-    `AURA_DAMAGE_FACTOR`, `AURA_CHANCES` (`DuelGame.updateAuras`, `auraCatches`, `auraCatch`).
+  - Constantes: `AURA_RADIUS_FRACTION`, `AURA_BAND_FRACTION`, `AURA_DAMAGE_FACTOR`
+    (`DuelGame.updateAuras`, `auraCatches`, `auraCatch`).
 
   | Aura | Segundo efecto (al tocar un ataque) | Constante |
   |---|---|---|
-  | **Antorcha** (fuego) | La placa **estalla**: el ataque sigue y te da igual, pero el estallido da un golpe de fuego a los rivales a menos de **1 lado** del punto (si te atacó de muy cerca, se quema). A ti no te quema. | `TORCH_BURST_RADIUS_FRACTION` |
+  | **Antorcha** (fuego) | El aura **estalla** donde la toca: el ataque sigue y te da igual, pero el estallido da un golpe de fuego a los rivales a menos de **1 lado** del punto (si te atacó de muy cerca, se quema). A ti no te quema. | `TORCH_BURST_RADIUS_FRACTION` |
   | **Céfiro** (aire) | Sales despedido al **doble de velocidad** hacia el lado contrario del ataque, con un ángulo al azar de ese lado (hasta ±80° de la dirección opuesta). El ataque sigue. | `ZEPHYR_LAUNCH_FACTOR`, `ZEPHYR_LAUNCH_SPREAD` |
   | **Electricidad estática** | Devuelve un **Rayo** (un proyectil de la básica eléctrica, tuyo) hacia donde vino el ataque, desviado al azar hasta **20°** arriba o abajo. El ataque sigue. | `STATIC_RAY_SPREAD` |
-  | **Enfriar** (agua) | El proyectil se queda **helado 0,8 s** en el sitio y luego sigue: da tiempo a apartarse. Solo los proyectiles (lo demás no se para). | `CHILL_FREEZE_SECONDS` |
+  | **Enfriar** (agua) | El proyectil se queda **helado 2 s** en el sitio y luego sigue: da tiempo a apartarse. Solo los proyectiles (lo demás no se para). | `CHILL_FREEZE_SECONDS` |
   | **Geomancia** (tierra) | **Bloquea** el ataque entero (desaparece). | — |
-  | **Aura sagrada** (luz) | **Absorbe** el ataque (desaparece) y te **cura** el daño que te habría hecho (sin pasar de la vida inicial). | — |
-  | **Velo** (oscuridad) | No para el ataque, pero el anillo **crece 0,1 lados** para el resto del combate (hasta +0,6), con una animación de sombras que crecen: cada vez es más fácil tocar al rival. **Nunca se apaga** al tocar ataques. | `VEIL_GROWTH_PER_CATCH`, `VEIL_MAX_GROWTH` |
+  | **Aura sagrada** (luz) | Depende del **extra de luz**. **Con la confianza en 100 o menos** no puede absorberlo: el ataque sigue, y sube la confianza como un acierto de luz (+5, +10, +15…). **Por encima de 100**, lo **absorbe** (desaparece), te **cura** el daño que te habría hecho (sin pasar de la vida inicial) y la confianza **vuelve a 100**; la próxima subida será la siguiente de la escalera. | `LIGHT_CONFIDENCE_*` |
+  | **Velo** (oscuridad) | No para el ataque, pero el anillo **estalla**: se abre un momento hasta **2 veces su radio** y da un **golpe de oscuridad** (1 golpe, con su efecto) a los rivales que alcanza. Luego se apaga como todas, y **cuando vuelve es 0,1 lados más grande** (hasta +0,6 en el combate). | `VEIL_BURST_RADIUS_FACTOR`, `VEIL_GROWTH_PER_CATCH`, `VEIL_MAX_GROWTH` |
   | **Amarre** (sangre) | Atrapa el ataque: **la mitad de su daño vuelve a quien lo lanzó** y la otra mitad la recibes tú (con la resistencia de cada uno). | `BIND_REFLECT_FRACTION` |
-- **Árbol de mejoras de las auras** (`SkillUpgradeTree.levelsFor`; en cada nivel se elige una):
-  nivel 1 (1 punto) **no se apaga con ataques** · +1 placa; nivel 2 (2) +1 placa · probabilidad;
-  nivel 3 (3) +1 placa · probabilidad; nivel 4 (4) probabilidad · no se apaga con ataques. Con todo,
-  hasta 4 placas (3 mejoras de placa) o 100 % (3 de probabilidad). Los rivales no llevan mejoras de aura.
+- **Mejora de las auras (una sola, 2 puntos):** mientras el aura está en **enfriamiento**, al
+  chocar con el rival le aplica la **pasiva 1 de su elemento** (Brasas, Penumbra…; `touchEffect`,
+  `SkillUpgrade.coolingTouch`, `SkillUpgradeTree.AURA_UPGRADE_COST`). El botón de la mejora dice
+  brevemente qué hace según el elemento (p. ej. Velo: "−5 confianza, +0,5 s recargas";
+  `coolingTouchText`). Las partidas que compraron las mejoras antiguas de aura (placas,
+  probabilidad, no apagarse) las pierden al cargar y recuperan sus puntos (`GameRules.migrate`).
 - **Activa 5: golpe en área.** Donde se toca aparece un aro que se cierra y, a los **0,4 s**,
   cae: **1,5 golpes** con el efecto de su elemento si el rival está a menos de **0,6 lados** + su
   radio de golpe del punto (`AREA_DELAY_SECONDS`, `AREA_DAMAGE_FACTOR`, `AREA_RADIUS_FRACTION`).
@@ -232,7 +241,7 @@ Efecto del elemento: quemaduras en ticks (cada acierto añade un tick); un acier
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Brasas** | — | Pasiva al chocar: un golpe de fuego (quemadura de 1 golpe, 12 ticks) | Hecho. Con la que nace el fuego. |
-| P2 | **Antorcha** | 5 s | Aura: al tocar al rival, como Brasas; al tocar un ataque, la placa estalla y quema a los rivales cercanos (el ataque sigue) | Hecho. |
+| P2 | **Antorcha** | 5 s | Aura: al tocar al rival, como Brasas; al tocar un ataque, estalla y quema a los rivales cercanos (el ataque sigue) | Hecho. |
 | 1 | **Llamarada** | 2 s | Disparo: quemadura de 1 golpe (12 ticks) | Hecho: la básica del fuego. |
 | 2 | **Bola de fuego** | 1 s | Disparo de corto alcance: quemadura de 1 golpe (12 ticks) | Hecho. |
 | 3 | **Láser de calor** | 1,5 s | Disparo de largo alcance: quemadura de 1 golpe (12 ticks) | Hecho. |
@@ -295,7 +304,7 @@ de la **golondrina**.
 | P2 | **Electricidad estática** | 5 s | Aura: al tocar al rival, como Descarga; al tocar un ataque, devuelve un Rayo hacia donde vino (±20°) | Hecho. |
 | 1 | **Rayo** | 2 s | Disparo (con la partícula de Electricidad estática): 1 golpe, parálisis y velocidad de ataque | Hecho: la básica de la electricidad. |
 | 2 | **Chispazo** | 1 s | Disparo de corto alcance (con la partícula de la electricidad): 1 golpe, parálisis y velocidad de ataque | Hecho: sin diseño propio, un disparo de corto alcance (activa 2). |
-| 3 | **Megalochispa** | 1,5 s | Disparo de largo alcance: 1 golpe, parálisis y velocidad de ataque | Hecho. |
+| 3 | **Megalochispa** | 1,5 s | **Rayo al revés:** sale del borde de la pantalla (donde acabaría un disparo recto hacia el blanco) y viaja hasta quien lo lanza, a la **velocidad de un proyectil**, siguiéndolo. Golpea al rival que toque **cualquier punto del rayo** (del borde a la cabeza): 1 golpe, parálisis y velocidad de ataque. **Golpear al rival es como llegar a su dueño:** el rayo se acaba. Su **recarga no empieza** hasta que el rayo golpea o llega a su dueño: nunca hay más de uno a la vez. Los **rebotes** (mejoras de largo alcance) no son en el borde sino **en su dueño** (solo si falla): al llegar a él sale disparado hacia el rival más cercano (con su puntería) y, si al llegar al borde le quedan rebotes, vuelve hacia él. El prisma no lo devuelve. `MegasparkSkill`, `DuelGame.moveRay`, `rayOut` | Hecho. |
 | 4 | **Abanico eléctrico** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes, parálisis y velocidad de ataque | Hecho. |
 | 5 | **Tormenta eléctrica** | 5 s | Golpe en área donde tocas: 1,5 golpes y parálisis | Hecho. |
 | 6 | **Relámpago en cadena** | 10 s | Orbe que rebota y deja relámpagos que paralizan (ficha abajo) | Hecho. |
@@ -325,7 +334,7 @@ Efecto del elemento: −30 % de vuelo y de ataque que se pasa a ticks de 0,25 s 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Calado** | — | Pasiva al chocar: un golpe de agua (daño y mojado) | Hecho. Con la que nace el agua. |
-| P2 | **Enfriar** | 5 s | Aura: al tocar al rival, como Calado; al tocar un proyectil, lo deja helado 0,8 s | Hecho. |
+| P2 | **Enfriar** | 5 s | Aura: al tocar al rival, como Calado; al tocar un proyectil, lo deja helado 2 s | Hecho. |
 | 1 | **Marea** | 2 s | Disparo: 1 golpe y ralentiza | Hecho: la básica del agua. |
 | 2 | **Disparo de agua** | 1 s | Disparo de corto alcance: 1 golpe y ralentiza | Hecho. |
 | 3 | **Aguja de hielo** | 1,5 s | Disparo de largo alcance: 1 golpe y ralentiza | Hecho. |
@@ -391,7 +400,7 @@ y daño crítico (ver la tabla de efectos). Es el primario de la **paloma blanca
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Fulgor** | — | Pasiva al chocar: un golpe de luz (daño, crítico con el extra, y sube la confianza) | Hecho. Con la que nace la luz. |
-| P2 | **Aura sagrada** | 5 s | Aura: al tocar al rival, como Fulgor; al tocar un ataque, lo absorbe y te cura su daño | Hecho. |
+| P2 | **Aura sagrada** | 5 s | Aura: al tocar al rival, como Fulgor; al tocar un ataque, con extra de luz lo absorbe y te cura su daño (vuelve a 100); sin extra, sube la confianza | Hecho. |
 | 1 | **Resplandor** | 2 s | Disparo: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
 | 2 | **Destello** | 1 s | Disparo de corto alcance: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
 | 3 | **Lanza de luz** | 1,5 s | Disparo de largo alcance: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
@@ -423,7 +432,7 @@ Efecto del elemento: −5 de confianza durante el resto del combate (hasta −80
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Penumbra** | — | Pasiva al chocar: un golpe de oscuridad (daño, −5 de confianza y silencio de 0,5 s) | Hecho. Con la que nace la oscuridad. |
-| P2 | **Velo** | 5 s | Aura: al tocar al rival, como Penumbra; al tocar un ataque, el anillo crece para el resto del combate (no se apaga) | Hecho. |
+| P2 | **Velo** | 5 s | Aura: al tocar al rival, como Penumbra; al tocar un ataque, estalla (golpe de oscuridad hasta 2 veces su radio), se apaga y vuelve más grande | Hecho. |
 | 1 | **Sombra** | 2 s | Disparo: 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
 | 2 | **Orbe oscuro** | 1 s | Disparo de corto alcance: 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
 | 3 | **Pesadilla** | 1,5 s | Disparo de largo alcance (un murciélago): 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
@@ -563,7 +572,7 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   | Enfriar | Anillo de agua alrededor del pájaro, con burbujas y cruces que lo recorren | Aro en el suelo; burbujas y cruces que suben flotando |
   | Glaciación | Copo de nieve girando | Brotan cristales de hielo en abanico |
   | Electricidad estática | Bola amarilla con arcos cortos que cambian en cada frame | Fogonazo con descargas ramificadas |
-  | Megalochispa | Rayo azul largo y ramificado | Cae un rayo del cielo y deja una onda en el suelo |
+  | Megalochispa | Tramo de rayo azul en zigzag con ramas, que empalma por los dos lados: el duelo lo repite en mosaico del borde a la cabeza (`drawRay`) | Cae un rayo del cielo y deja una onda en el suelo |
   | Céfiro | Tres corrientes de viento girando alrededor del pájaro, con hojas en órbita | Remolino que se abre en espiral y lanza hojas |
   | Tornado | Embudo con bandas que bajan y piedras en órbita | Remolino de polvo que despide piedras |
   | Roca | Pedrusco facetado dando vueltas | Se parte en trozos que caen con gravedad |
@@ -618,9 +627,17 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   valores, en `DuelBalance` y `SpecialSkillEntity.kt`. Lo que hace cada habilidad está en el
   catálogo de arriba.
 - **Auras (pasivas de nivel 2):** la fila 0 de su hoja es un anillo con el centro libre. En el duelo
-  cada placa es un **cuarto** de ese anillo (un sector de 90° recortado con `clipPath`), girando;
-  con 4 placas se ve entero. El tamaño sigue a `DuelGame.auraRadius` (crece con el Velo). Al crecer
-  el Velo sale el efecto `VeilGrow` (sombras que se expanden). `DuelRenderer.drawAura`.
+  se pinta **solo el anillo** (la fila 0 de **su propia** hoja, nunca la del elemento), por
+  detrás del pájaro y **girando** sin parar mientras está activa: nada encima de él. La hoja de la
+  pasiva se carga con las de las activas (`rememberDuelSprites`); si faltara, no se pinta nada. El tamaño sigue a
+  `DuelGame.auraRadius` (crece con el Velo). Al apagarse, el anillo se abre un poco y se
+  desvanece (efecto `AuraBreak`, que va con su dueño); al estallar el Velo, su anillo se abre
+  deprisa hasta el radio del estallido y se desvanece (`VeilBurst`; solo dura el efecto). Tocar un
+  ataque no deja impacto encima del pájaro. `DuelRenderer.drawAura`, `drawAuraBreak`, `drawVeilBurst`.
+- **Centrado en el pájaro:** en las hojas de los pájaros el cuerpo queda unos 21 px (de 176) por
+  debajo del centro de la casilla. En el duelo la casilla se pinta subida esa fracción
+  (`BirdSheet.BODY_OFFSET_Y`), para que el cuerpo quede en la posición del pájaro y lo que va
+  centrado en él (aura, virotes, prisma, capas de estado) lo rodee de verdad.
 - **Defensa:** solo atacan las activas equipadas (las pasivas no se usan allí); todas, también
   las especiales, solo cambian la partícula y aplican el efecto básico de su elemento (sangre, oscuridad y luz son allí un golpe normal: las mascotas de
   defensa no tienen vida que recuperar y los enemigos no tienen confianza ni disparan).

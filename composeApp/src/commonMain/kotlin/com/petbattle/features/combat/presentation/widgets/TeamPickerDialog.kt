@@ -134,6 +134,7 @@ private val SkillUpgrade.label: String
         SkillUpgrade.plate -> "placa"
         SkillUpgrade.chance -> "probabilidad"
         SkillUpgrade.steadfast -> "sin enfriamiento"
+        SkillUpgrade.coolingTouch -> "choque en enfriamiento"
     }
 
 /** Una mascota de la lista: su nombre, especie y nivel; si está en el equipo, su puesto ([place]). */

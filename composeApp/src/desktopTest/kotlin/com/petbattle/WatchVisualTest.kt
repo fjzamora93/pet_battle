@@ -1,5 +1,6 @@
 package com.petbattle
 
+import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ImageComposeScene
@@ -15,7 +16,7 @@ import androidx.compose.ui.use
 import com.petbattle.core.persistence.InMemoryKeyValueStore
 import com.petbattle.core.time.DayPhase
 import com.petbattle.design_system.components.SkillsDialog
-import com.petbattle.features.combat.presentation.duelSkillDetails
+import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.watch.presentation.WatchScreen
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
@@ -123,13 +124,14 @@ class WatchVisualTest {
         val pet = PetEntity.newborn("Urraca", PetSpecies.magpie, 0, id = "urraca").let {
             it.copy(progression = it.progression.copy(passiveSkillId = PetSkillsCatalog.petrify.id, autoSkillId = PetSkillsCatalog.stone.id))
         }
-        val touched = PetSkillsCatalog.combatSkills.last { it.element == pet.progression.element }
+        // Un disparo de largo alcance: su ficha lleva daño, enfriamiento, velocidad y rango.
+        val touched = PetSkillsCatalog.combatSkills.first { it.element == pet.progression.element && it.range == SkillRange.long }
         val out = File("build/visual").apply { mkdirs() }
         ImageComposeScene(1600, 800, Density(2f)).use { scene ->
             scene.setContent {
                 SkillsDialog(
                     pet, onEquip = { _, _ -> }, onDismiss = {}, initialSelected = touched,
-                    details = { duelSkillDetails(it, PetCombatStats(4.8, 6.0, 1.2, 1.4, 90.0)) },
+                    info = { duelSkillInfo(it, PetCombatStats(4.8, 6.0, 1.2, 1.4, 90.0)) },
                 )
             }
             var t = 0L

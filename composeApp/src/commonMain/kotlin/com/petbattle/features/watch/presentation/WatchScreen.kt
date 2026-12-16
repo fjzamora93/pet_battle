@@ -1,5 +1,6 @@
 package com.petbattle.features.watch.presentation
 
+import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,7 +47,7 @@ import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.biome.presentation.cleanRefusedMessage
 import com.petbattle.features.biome.presentation.feedAndDescribe
 import com.petbattle.features.biome.presentation.game.BiomeScene
-import com.petbattle.features.combat.presentation.duelSkillDetails
+import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.biome.presentation.game.GroundFood
 import com.petbattle.features.biome.presentation.game.HandTool
 import com.petbattle.features.biome.presentation.lifeEventMessage
@@ -276,9 +277,12 @@ fun WatchScreen(
                 onUpgrade = { skillId, upgrade -> controller.upgradeSkill(skillsPet.id, skillId, upgrade) },
                 onResetUpgrades = { skillId -> controller.resetSkillUpgrades(skillsPet.id, skillId) },
                 onDismiss = { showingSkills = false },
-                // Con los números reales de la mascota (sus stats de combate de ahora).
-                details = { skill ->
-                    duelSkillDetails(skill, PetCombatStatsRules.statsFor(skillsPet))
+                // Con los números reales de la mascota (sus stats de combate y sus mejoras de ahora).
+                info = { skill ->
+                    duelSkillInfo(
+                        skill, PetCombatStatsRules.statsFor(skillsPet),
+                        skillsPet.progression.upgradesFor(current.gameMode)[skill.id].orEmpty(),
+                    )
                 },
             )
         }

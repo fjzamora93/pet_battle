@@ -236,7 +236,7 @@ val PetSkillEntity.absorbSheet: DrawableResource?
 val SkillRange.label: String
     get() = when (this) {
         SkillRange.touch -> "Al chocar"
-        SkillRange.defensive -> "Halo"
+        SkillRange.defensive -> "Anillo"
         SkillRange.basic -> "Básica"
         SkillRange.short -> "Corto alcance"
         SkillRange.cone -> "Cono"
@@ -248,12 +248,12 @@ val SkillRange.label: String
 /** Explicación de cada alcance (el botón "i" de la cuadrícula). */
 val SkillRange.explanation: String
     get() = when (this) {
-        SkillRange.touch -> "Pasiva: al chocar con el rival, le aplica el efecto de su elemento (sin golpe). Nace con la de su elemento: si el hueco pasivo está vacío, lleva esa."
-        SkillRange.defensive -> "Pasiva: un halo que rodea al pájaro y golpea a quien lo toca; al golpear se apaga hasta su recarga."
-        SkillRange.basic -> "Disparo de su elemento, con el que nace. Si el hueco automático está vacío, se lanza ella."
-        SkillRange.short -> "Disparo que se apaga a poca distancia del pájaro (3 lados); recarga rápida."
-        SkillRange.cone -> "El pájaro se para y lanza un cono hacia donde apunta: golpea al rival que esté dentro. Pensada como manual."
-        SkillRange.long -> "Disparo que cruza la pantalla hasta el borde."
-        SkillRange.area -> "Golpe en una zona (un círculo) donde apunta. Pensada como manual."
-        SkillRange.special -> "Única de cada elemento, con su propia forma de funcionar. Pensada como manual."
+        SkillRange.touch -> "Pasiva: al chocar con el enemigo, le golpea con su elemento."
+        SkillRange.defensive -> "Pasiva: un anillo a tu alrededor. Al tocar al enemigo, lo golpea; al tocar un ataque, aplica su segundo efecto. Después se desactiva durante el enfriamiento."
+        SkillRange.basic -> "Disparo de su elemento. Si el hueco automático está vacío, se lanza esta."
+        SkillRange.short -> "Disparo de corto alcance que recarga rápido."
+        SkillRange.cone -> "Te paras y lanzas un cono hacia donde apuntas."
+        SkillRange.long -> "Disparo que cruza la pantalla."
+        SkillRange.area -> "Golpe en una zona donde apuntas."
+        SkillRange.special -> "Única de cada elemento."
     }

@@ -13,6 +13,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.BurnEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.FrostTouchSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.KnockbackEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.MeteorShowerSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ParalyzeEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
@@ -39,7 +40,7 @@ object PetSkillsCatalog {
     val fireBurn = PetSkillEntity(
         id = "fire_burn",
         name = "Llamarada",
-        description = "Quema al enemigo: el daño de un golpe en 12 ticks de 0,25 s (3 s); cada acierto de fuego añade un tick a las siguientes. Si ya estaba ardiendo, estalla en llamas: le quita de golpe lo que le quedaba más toda la quemadura nueva, y suma 2 ticks en vez de 1.",
+        description = "Disparo de fuego: quema. Si ya ardía, la quemadura estalla de golpe.",
         unlockLevel = 0,
         element = PetElement.fire,
         range = SkillRange.basic,
@@ -50,7 +51,7 @@ object PetSkillsCatalog {
     val waterSlow = PetSkillEntity(
         id = "water_slow",
         name = "Marea",
-        description = "Empapa al enemigo: vuela y ataca un 30% más lento, y se le va pasando poco a poco en 3 s en ticks de 0,25 s (+0,25 s por cada acierto de agua anterior). Se acumula: un mojado nuevo suma su freno al que le quedaba (hasta −50 %) y su tiempo al que faltaba.",
+        description = "Disparo de agua: lo empapa, y vuela y ataca más lento.",
         unlockLevel = 0,
         element = PetElement.water,
         range = SkillRange.basic,
@@ -61,7 +62,7 @@ object PetSkillsCatalog {
     val airGust = PetSkillEntity(
         id = "air_gust",
         name = "Ráfaga",
-        description = "Al disparar, sales despedido hacia atrás (en defensa, empuja al enemigo). Cada golpe sube tu velocidad de vuelo y la de tus disparos de aire durante el resto del combate.",
+        description = "Disparo de viento: te impulsa hacia atrás y ganas velocidad de vuelo y de proyectil.",
         unlockLevel = 0,
         element = PetElement.air,
         range = SkillRange.basic,
@@ -72,7 +73,7 @@ object PetSkillsCatalog {
     val electricBolt = PetSkillEntity(
         id = "electric_bolt",
         name = "Rayo",
-        description = "Descarga que paraliza al enemigo 0,2 s. Cada golpe sube tu velocidad de ataque.",
+        description = "Disparo eléctrico: lo paraliza un instante y ganas velocidad de ataque.",
         unlockLevel = 0,
         element = PetElement.electric,
         range = SkillRange.basic,
@@ -83,7 +84,7 @@ object PetSkillsCatalog {
     val bloodLeech = PetSkillEntity(
         id = "blood_leech",
         name = "Sangría",
-        description = "Le roba vida al enemigo: el daño de un golpe en 12 ticks de 0,25 s (3 s), y te curas el 50 % de cada tick (+5 % con cada acierto siguiente, sin tope). Cada acierto de sangre añade un tick a los siguientes. Se acumula: un robo nuevo suma lo que le quedaba al anterior.",
+        description = "Disparo de sangre: le roba vida poco a poco.",
         unlockLevel = 0,
         element = PetElement.blood,
         range = SkillRange.basic,
@@ -94,7 +95,7 @@ object PetSkillsCatalog {
     val darkShade = PetSkillEntity(
         id = "darkness_shade",
         name = "Sombra",
-        description = "Golpe que le quita al enemigo 5 puntos de confianza durante el resto del combate (se acumula, hasta −80%) y retrasa 0,5 s la recarga de todas sus habilidades.",
+        description = "Disparo de sombra: le quita confianza y retrasa sus recargas.",
         unlockLevel = 0,
         element = PetElement.darkness,
         range = SkillRange.basic,
@@ -105,7 +106,7 @@ object PetSkillsCatalog {
     val lightGlare = PetSkillEntity(
         id = "light_glare",
         name = "Resplandor",
-        description = "Golpe de luz. Cada acierto sube tu confianza; por encima de 100, el siguiente golpe es crítico y puede absorber ataques enemigos: el proyectil suma la mitad de su daño y crece un 50 %.",
+        description = "Disparo de luz: sube tu confianza. Por encima de 100, el golpe es crítico y puede absorber ataques enemigos.",
         unlockLevel = 0,
         element = PetElement.light,
         range = SkillRange.basic,
@@ -115,7 +116,7 @@ object PetSkillsCatalog {
     val earthRock = PetSkillEntity(
         id = "earth_rock",
         name = "Roca",
-        description = "Golpe normal, sin efectos.",
+        description = "Disparo de piedra: ganas resistencia.",
         unlockLevel = 0,
         element = PetElement.earth,
         range = SkillRange.basic,
@@ -155,190 +156,190 @@ object PetSkillsCatalog {
     // Las aplica DuelGame.touchEffect a quien choca. No vienen de base: se aprenden en la campaña.
     val fireEmbers = combat(
         "fire_embers", "Brasas",
-        "Pasiva. Al chocar con el enemigo, le das un golpe de fuego: una quemadura como la de un acierto.",
+        "Al chocar con el enemigo, lo quemas.",
         PetElement.fire, SkillRange.touch,
     )
     val airTailwind = combat(
         "air_tailwind", "Viento a favor",
-        "Pasiva. Al chocar con el enemigo, le das un golpe de aire: daño, y sube tu velocidad de vuelo y la de tus disparos de aire.",
+        "Al chocar con el enemigo, le golpeas y ganas velocidad de vuelo y de proyectil.",
         PetElement.air, SkillRange.touch,
     )
     val electricCharge = combat(
         "electric_charge", "Descarga",
-        "Pasiva. Al chocar con el enemigo, le das un golpe eléctrico: daño, parálisis de 0,2 s y sube tu velocidad de ataque.",
+        "Al chocar con el enemigo, lo paralizas un instante y ganas velocidad de ataque.",
         PetElement.electric, SkillRange.touch,
     )
     val waterDrench = combat(
         "water_drench", "Calado",
-        "Pasiva. Al chocar con el enemigo, le das un golpe de agua: daño y lo empapa (lo frena).",
+        "Al chocar con el enemigo, lo empapas: vuela y ataca más lento.",
         PetElement.water, SkillRange.touch,
     )
     val earthShell = combat(
         "earth_shell", "Piel de piedra",
-        "Pasiva. Al chocar con el enemigo, le das un golpe de tierra: daño, y ganas resistencia.",
+        "Al chocar con el enemigo, le golpeas y ganas resistencia.",
         PetElement.earth, SkillRange.touch,
     )
     val lightGleam = combat(
         "light_gleam", "Fulgor",
-        "Pasiva. Al chocar con el enemigo, le das un golpe de luz: daño (crítico si tienes confianza de más), y sube tu confianza.",
+        "Al chocar con el enemigo, le golpeas con luz y sube tu confianza.",
         PetElement.light, SkillRange.touch,
     )
     val darkGloom = combat(
         "darkness_gloom", "Penumbra",
-        "Pasiva. Al chocar con el enemigo, le das un golpe de oscuridad: daño, le quita 5 puntos de confianza y retrasa 0,5 s sus recargas.",
+        "Al chocar con el enemigo, le quitas confianza y retrasas sus recargas.",
         PetElement.darkness, SkillRange.touch,
     )
     val bloodThorns = combat(
         "blood_thorns", "Espinas",
-        "Pasiva. Al chocar con el enemigo, le das un golpe de sangre: le robas vida como con un acierto (te curas parte de cada tick).",
+        "Al chocar con el enemigo, le robas vida.",
         PetElement.blood, SkillRange.touch,
     )
 
     val fireball = combat(
         "fire_fireball", "Bola de fuego",
-        "Lanza una bola de fuego a un enemigo cercano. Corto alcance: no se aleja mucho del pájaro.",
+        "Bola de fuego de corto alcance: quema.",
         PetElement.fire, SkillRange.short,
     )
     // --- Conos (activas de nivel 4): el pájaro se para y lanza un cono delante de sí, con el efecto de su elemento.
     val fireCone = combat(
         "fire_cone", "Aliento de fuego",
-        "Se para y escupe un cono de fuego delante de sí: quema al enemigo que esté dentro.",
+        "Te paras y escupes un cono de fuego: quema a quien esté dentro.",
         PetElement.fire, SkillRange.cone,
     )
     val waterCone = combat(
         "water_cone", "Rociada",
-        "Se para y lanza un abanico de agua delante de sí: empapa y frena al enemigo que esté dentro.",
+        "Te paras y lanzas un abanico de agua: empapa a quien esté dentro.",
         PetElement.water, SkillRange.cone,
     )
     val airCone = combat(
         "air_cone", "Soplido",
-        "Sopla un cono de viento delante de sí sin dejar de volar: golpea al enemigo que esté dentro.",
+        "Sin pararte, soplas un cono de viento: golpea a quien esté dentro.",
         PetElement.air, SkillRange.cone,
     )
     val electricCone = combat(
         "electric_cone", "Abanico eléctrico",
-        "Se para y suelta un cono de chispas delante de sí: paraliza al enemigo que esté dentro.",
+        "Te paras y sueltas un cono de chispas: paraliza a quien esté dentro.",
         PetElement.electric, SkillRange.cone,
     )
     val earthCone = combat(
         "earth_cone", "Esquirlas",
-        "Se para y lanza un cono de esquirlas de piedra delante de sí: golpea al enemigo que esté dentro.",
+        "Te paras y lanzas un cono de esquirlas: golpea a quien esté dentro.",
         PetElement.earth, SkillRange.cone,
     )
     val bloodCone = combat(
         "blood_cone", "Salpicadura",
-        "Se para y lanza un cono de sangre delante de sí: le roba vida al enemigo que esté dentro.",
+        "Te paras y lanzas un cono de sangre: roba vida a quien esté dentro.",
         PetElement.blood, SkillRange.cone,
     )
     val darkCone = combat(
         "darkness_cone", "Aliento sombrío",
-        "Se para y lanza un cono de sombras delante de sí: le quita confianza al enemigo que esté dentro.",
+        "Te paras y lanzas un cono de sombras: quita confianza a quien esté dentro.",
         PetElement.darkness, SkillRange.cone,
     )
     val lightCone = combat(
         "light_cone", "Abanico de luz",
-        "Se para y lanza un cono de luz delante de sí: golpea al enemigo que esté dentro.",
+        "Te paras y lanzas un abanico de luz: golpea a quien esté dentro.",
         PetElement.light, SkillRange.cone,
     )
 
     val heatLaser = combat(
         "fire_heat_laser", "Láser de calor",
-        "Dispara un rayo de calor concentrado que cruza un buen trozo de la pantalla hasta el enemigo.",
+        "Rayo de calor de largo alcance: quema.",
         PetElement.fire, SkillRange.long,
     )
     val torch = combat(
         "fire_torch", "Antorcha",
-        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de fuego (quemadura) y rebotáis. Si toca un ataque enemigo, puede estallar: el ataque te llega igual, pero el estallido quema a los enemigos cercanos.",
+        "Anillo de fuego. Si toca al enemigo, lo quema. Si toca un ataque, estalla y quema a los enemigos cercanos; el ataque sigue.",
         PetElement.fire, SkillRange.defensive,
     )
     val fireTower = combat(
         "fire_tower", "Torre de fuego",
-        "Levanta una columna de fuego en una zona: daña a todos los enemigos que haya en ese círculo.",
+        "Columna de fuego donde apuntas: quema a quien esté en el círculo.",
         PetElement.fire, SkillRange.area,
     )
     val waterShot = combat(
         "water_shot", "Disparo de agua",
-        "Lanza un chorro de agua a un enemigo cercano. Corto alcance.",
+        "Chorro de agua de corto alcance: empapa.",
         PetElement.water, SkillRange.short,
     )
     val iceNeedle = combat(
         "water_ice_needle", "Aguja de hielo",
-        "Dispara una aguja de hielo afilada que llega muy lejos.",
+        "Aguja de hielo de largo alcance: empapa.",
         PetElement.water, SkillRange.long,
     )
     val healing = combat(
         "water_healing", "Enfriar",
-        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de agua (ralentiza) y rebotáis. Si toca un proyectil enemigo, puede dejarlo helado un momento.",
+        "Anillo de agua. Si toca al enemigo, lo empapa. Si toca un proyectil, lo congela un momento.",
         PetElement.water, SkillRange.defensive,
     )
     val glaciation = combat(
         "water_glaciation", "Glaciación",
-        "Enfría la zona donde se toca: los enemigos que haya en ese círculo reciben un golpe y la ralentización del agua.",
+        "Zona helada donde apuntas: empapa a quien esté en el círculo.",
         PetElement.water, SkillRange.area,
     )
     val staticShock = combat(
         "air_static", "Electricidad estática",
-        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe eléctrico (parálisis) y rebotáis. Si toca un ataque enemigo, puede devolver un rayo hacia donde vino.",
+        "Anillo eléctrico. Si toca al enemigo, lo paraliza un instante. Si toca un ataque, devuelve un rayo hacia donde vino.",
         PetElement.electric, SkillRange.defensive,
     )
     val electricSpark = combat(
         "electric_spark", "Chispazo",
-        "Suelta una chispa a un enemigo cercano. Corto alcance: no se aleja mucho del pájaro.",
+        "Chispa de corto alcance: paraliza un instante.",
         PetElement.electric, SkillRange.short,
     )
     val megaspark = combat(
         "air_megaspark", "Megalochispa",
-        "Lanza un rayo como proyectil, que recorre un largo trecho hasta el enemigo.",
-        PetElement.electric, SkillRange.long,
+        "Rayo que viaja desde el borde de la pantalla hasta ti: golpea a quien toque y paraliza un instante.",
+        PetElement.electric, SkillRange.long, MegasparkSkill,
     )
     val zephyr = combat(
         "air_zephyr", "Céfiro",
-        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de aire y rebotáis. Si toca un ataque enemigo, puedes salir despedido al doble de velocidad hacia el otro lado.",
+        "Anillo de viento. Si toca al enemigo, le golpea y ganas velocidad. Si toca un ataque, sales despedido al doble de velocidad hacia el otro lado.",
         PetElement.air, SkillRange.defensive,
     )
     val blizzard = combat(
         "air_blizzard", "Ventisca",
-        "Ráfaga de corto alcance que recarga más rápido.",
+        "Ráfaga de corto alcance: ganas velocidad.",
         PetElement.air, SkillRange.short,
     )
     val gale = combat(
         "air_gale", "Vendaval",
-        "Ráfaga de largo alcance que cruza la pantalla.",
+        "Ráfaga de largo alcance: ganas velocidad.",
         PetElement.air, SkillRange.long,
     )
     val cyclone = combat(
         "air_cyclone", "Ciclón",
-        "Golpe en área donde se toca (en defensa, empuja hacia fuera a los enemigos del círculo).",
+        "Golpe de viento en una zona donde apuntas.",
         PetElement.air, SkillRange.area,
     )
     val electricStorm = combat(
         "electric_storm", "Tormenta eléctrica",
-        "Desata una tormenta eléctrica donde se toca: los enemigos del círculo reciben un golpe y quedan paralizados.",
+        "Tormenta donde apuntas: paraliza a quien esté en el círculo.",
         PetElement.electric, SkillRange.area,
     )
     val tornado = combat(
         "air_tornado", "Tornado",
-        "Desata un tornado donde se toca que, durante unos segundos, atrae a su centro al enemigo cercano.",
+        "Tornado donde apuntas: atrae al enemigo a su centro.",
         PetElement.air, SkillRange.special, TornadoSkill(),
     )
     val stone = combat(
         "earth_stone", "Roca",
-        "Lanza un proyectil de piedra a corto alcance.",
+        "Piedra de corto alcance: ganas resistencia.",
         PetElement.earth, SkillRange.short,
     )
     val roots = combat(
         "earth_roots", "Enraizar",
-        "Lanza unas raíces a lo lejos que atrapan al enemigo y lo dejan sujeto un momento.",
+        "Raíces de largo alcance: ganas resistencia.",
         PetElement.earth, SkillRange.long,
     )
     val petrify = combat(
         "earth_petrify", "Geomancia",
-        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de tierra y rebotáis. Si toca un ataque enemigo, puede bloquearlo entero.",
+        "Anillo de tierra. Si toca al enemigo, le golpea y ganas resistencia. Si toca un ataque, lo bloquea.",
         PetElement.earth, SkillRange.defensive, GeomancySkill,
     )
     val bugs = combat(
         "earth_bugs", "Bicho",
-        "Golpe en área donde se toca: los enemigos del círculo reciben un golpe.",
+        "Bichos que revientan donde apuntas: golpean a quien esté en el círculo.",
         PetElement.earth, SkillRange.area,
     )
 
@@ -346,22 +347,22 @@ object PetSkillsCatalog {
 
     val purgatory = combat(
         "fire_purgatory", "Purgatorio",
-        "Crea unas llamas que rebotan por los bordes de la pantalla a la mitad de la velocidad del pájaro y queman al enemigo que tocan. No desaparecen y no hay límite de llamas.",
+        "Llamas que rebotan por la arena y queman al enemigo que tocan. Se acumulan.",
         PetElement.fire, SkillRange.special, PurgatorySkill(),
     )
     val chainLightning = combat(
         "air_chain_lightning", "Relámpago en cadena",
-        "Lanza un orbe que rebota hasta 3 veces en los bordes. En cada rebote se enciende la cadena entera de relámpagos: del pájaro al primer rebote y de cada rebote al siguiente. El orbe y cada relámpago hacen un golpe y paralizan un instante al enemigo.",
+        "Orbe que rebota 3 veces y une cada rebote con relámpagos que paralizan.",
         PetElement.electric, SkillRange.special, ChainLightningSkill(),
     )
     val frostTouch = combat(
         "water_frost_touch", "Toque helado",
-        "Habilidad pasiva: dos virotes de hielo giran siempre alrededor del pájaro y golpean al enemigo que tocan, con la ralentización del agua. Al lanzarla, los virotes salen disparados hacia el punto tocado.",
+        "Dos virotes de hielo giran a tu alrededor y empapan al que tocan. Al lanzarla, salen disparados.",
         PetElement.water, SkillRange.special, FrostTouchSkill(),
     )
     val meteorShower = combat(
         "earth_meteor_shower", "Lluvia de meteoros",
-        "Durante 5 s caen meteoritos en puntos al azar de la arena, uno cada 0,5 s (más rápido cuanto más rápido ataca el pájaro). Cada uno hace un golpe.",
+        "Durante unos segundos caen meteoritos al azar por la arena.",
         PetElement.earth, SkillRange.special, MeteorShowerSkill(),
     )
 
@@ -371,27 +372,27 @@ object PetSkillsCatalog {
 
     val bloodFang = combat(
         "blood_fang", "Colmillo",
-        "Lanza un colmillo de sangre de corto alcance que le roba vida al enemigo poco a poco.",
+        "Colmillo de corto alcance: roba vida.",
         PetElement.blood, SkillRange.short,
     )
     val bloodDart = combat(
         "blood_dart", "Dardo de sangre",
-        "Dispara un dardo de sangre de largo alcance que le roba vida al enemigo poco a poco.",
+        "Dardo de largo alcance: roba vida.",
         PetElement.blood, SkillRange.long,
     )
     val bind = combat(
         "blood_bind", "Amarre",
-        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe que roba vida y rebotáis. Si toca un ataque enemigo, puede atraparlo: la mitad de su daño vuelve a quien lo lanzó y la otra mitad la recibes tú.",
+        "Anillo de sangre. Si toca al enemigo, le roba vida. Si toca un ataque, lo atrapa: la mitad del daño vuelve a quien lo lanzó.",
         PetElement.blood, SkillRange.defensive, BindAuraSkill(),
     )
     val hemorrhage = combat(
         "blood_hemorrhage", "Hemorragia",
-        "Golpe en área donde se toca: los enemigos del círculo reciben un golpe y les roba vida poco a poco.",
+        "Charco de sangre donde apuntas: roba vida a quien esté en el círculo.",
         PetElement.blood, SkillRange.area,
     )
     val vampirism = combat(
         "blood_vampirism", "Vampirismo",
-        "Dos virotes de sangre giran alrededor del pájaro y golpean al enemigo que tocan, robándole vida; al lanzarla, salen disparados hacia el punto tocado. Mientras el enemigo siga dentro del círculo rojo, el robo no se agota: los 5 s empiezan a contar cuando sale.",
+        "Dos virotes de sangre giran a tu alrededor y roban vida. Al lanzarlos salen disparados; mientras el enemigo siga en tu círculo, el robo no se agota.",
         PetElement.blood, SkillRange.special, VampirismSkill(),
     )
 
@@ -402,27 +403,27 @@ object PetSkillsCatalog {
 
     val darkOrb = combat(
         "darkness_orb", "Orbe oscuro",
-        "Lanza un orbe oscuro de corto alcance que le quita al enemigo un poco de confianza durante el resto del combate y retrasa 0,5 s sus habilidades.",
+        "Orbe de corto alcance: quita confianza y retrasa sus recargas.",
         PetElement.darkness, SkillRange.short,
     )
     val nightmare = combat(
         "darkness_nightmare", "Pesadilla",
-        "Lanza un murciélago de largo alcance que le quita al enemigo un poco de confianza durante el resto del combate y retrasa 0,5 s sus habilidades.",
+        "Murciélago de largo alcance: quita confianza y retrasa sus recargas.",
         PetElement.darkness, SkillRange.long,
     )
     val drain = combat(
         "darkness_drain", "Velo",
-        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de oscuridad y rebotáis. Si toca un ataque enemigo, puede hacer crecer el aura el resto del combate (sin apagarse).",
+        "Anillo de sombra. Si toca al enemigo, le quita confianza. Si toca un ataque, estalla y golpea a los enemigos cercanos; al volver, es más grande.",
         PetElement.darkness, SkillRange.defensive, VeilSkill,
     )
     val shadows = combat(
         "darkness_shadows", "Tinieblas",
-        "Golpe en área donde se toca: los enemigos del círculo reciben un golpe, pierden confianza y retrasan 0,5 s sus habilidades.",
+        "Tinieblas donde apuntas: quitan confianza a quien esté en el círculo.",
         PetElement.darkness, SkillRange.area,
     )
     val darkClone = combat(
         "darkness_clone", "Espectro",
-        "Crea una copia negra del pájaro que rebota por los bordes hasta que toca al enemigo: le hace un golpe, le roba 5 de confianza y retrasa 0,5 s sus habilidades. Sin límite de copias.",
+        "Una copia de sombra rebota por la arena hasta tocar al enemigo: le quita confianza.",
         PetElement.darkness, SkillRange.special, DarkCloneSkill(),
     )
 
@@ -430,27 +431,27 @@ object PetSkillsCatalog {
 
     val flash = combat(
         "light_flash", "Destello",
-        "Lanza un destello de corto alcance.",
+        "Destello de corto alcance: sube tu confianza.",
         PetElement.light, SkillRange.short,
     )
     val lightSpear = combat(
         "light_spear", "Lanza de luz",
-        "Lanza una lanza de luz de largo alcance.",
+        "Lanza de luz de largo alcance: sube tu confianza.",
         PetElement.light, SkillRange.long,
     )
     val sacredAura = combat(
         "light_sacred_aura", "Aura sagrada",
-        "Aura: una placa que gira a su alrededor (hasta 4 con mejoras). Si toca al enemigo, le das un golpe de luz y rebotáis. Si toca un ataque enemigo, puede absorberlo y curarte su daño.",
+        "Anillo de luz. Si toca al enemigo, le golpea y sube tu confianza. Si toca un ataque con tu confianza por encima de 100, lo absorbe y te cura su daño; si no, sube tu confianza.",
         PetElement.light, SkillRange.defensive, SacredAuraSkill,
     )
     val judgment = combat(
         "light_judgment", "Juicio",
-        "Golpe en área donde se toca que, además, quita los ataques enemigos que haya en el círculo.",
+        "Golpe de luz en una zona donde apuntas; borra los ataques enemigos que haya dentro.",
         PetElement.light, SkillRange.area, JudgmentSkill,
     )
     val prism = combat(
         "light_prism", "Prisma",
-        "Levanta un prisma alrededor del pájaro que devuelve al enemigo hasta 3 de sus proyectiles (no los de las habilidades especiales).",
+        "Un prisma a tu alrededor devuelve hasta 3 proyectiles enemigos.",
         PetElement.light, SkillRange.special, PrismSkill(),
     )
 

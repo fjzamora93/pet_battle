@@ -12,6 +12,7 @@ import com.petbattle.features.combat.presentation.game.DuelMeteor
 import com.petbattle.features.combat.presentation.game.DuelParalysis
 import com.petbattle.features.combat.presentation.game.DuelShot
 import com.petbattle.features.combat.presentation.game.DuelSide
+import com.petbattle.features.combat.presentation.game.DuelBlast
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
@@ -498,11 +499,13 @@ class DuelGameTest {
 
     @Test
     fun darknessSilenceAlsoTurnsOffALitAuraForASecond() {
-        val game = DuelGame(fighter(skill = PetSkillsCatalog.darkOrb), fighter(skill = PetSkillsCatalog.healing), Random(1))
-        game.opponent.paralyzedLeft = 100.0
+        // Con un golpe en área (Tinieblas), que el anillo no atrapa: solo lo apaga el silencio.
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.shadows), fighter(skill = PetSkillsCatalog.drain), Random(1))
+        for (f in game.flyers) f.paralyzedLeft = 100.0
         assertEquals(0.0, game.opponent.auraCooldown)
-        game.shootRival(PetSkillsCatalog.darkOrb)
-        assertEquals(DuelBalance.DARK_SILENCE_SECONDS, game.opponent.auraCooldown, 1e-3, "apagado lo que dura el silencio")
+        game.blasts += DuelBlast(DuelSide.Player, PetSkillsCatalog.shadows, game.opponent.x, game.opponent.y)
+        game.update(DuelBalance.AREA_DELAY_SECONDS + 1e-3)
+        assertEquals(DuelBalance.DARK_SILENCE_SECONDS, game.opponent.auraCooldown, 0.01, "apagado lo que dura el silencio")
         game.run(DuelBalance.DARK_SILENCE_SECONDS + 0.05)
         assertEquals(0.0, game.opponent.auraCooldown, "al cabo de 1 s vuelve a estar encendido")
     }
@@ -782,6 +785,75 @@ class DuelGameTest {
     }
 
     @Test
+    fun megasparkIsARayFromTheEdgeToItsOwnerThatHitsWithItsHead() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.megaspark), harmless(), Random(1))
+        val me = game.player
+        val rival = game.opponent
+        rival.paralyzedLeft = 1e9
+        me.x = game.width * 0.25; me.y = game.height / 2
+        rival.x = game.width * 0.6; rival.y = game.height / 2
+        var ray: DuelShot? = null
+        repeat(600) { if (ray == null) { game.update(1.0 / 60); ray = game.shots.firstOrNull { it.ray } } }
+        val r = ray!!
+        me.paralyzedLeft = 1e9 // quieto: la cabeza va recta hacia él
+        // Sale del borde de la derecha (detrás del rival, en línea con él), hacia su dueño, a la
+        // velocidad de un proyectil.
+        assertTrue(r.startX > game.width - 5.0, "sale del borde: ${r.startX}")
+        assertTrue(r.vx < 0.0)
+        assertEquals(DuelBalance.PROJECTILE_SPEED, hypot(r.vx, r.vy), 1e-6)
+        var steps = 0
+        while (rival.health >= 100.0 && steps++ < 200) game.update(1.0 / 60)
+        assertTrue(rival.health < 100.0, "le golpea")
+        assertTrue(r !in game.shots, "golpear lo acaba")
+    }
+
+    @Test
+    fun megasparkStaysOnCooldownUntilItsRayReachesItsOwner() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.megaspark), harmless(), Random(1))
+        val me = game.player
+        game.opponent.paralyzedLeft = 1e9
+        var ray: DuelShot? = null
+        repeat(600) { if (ray == null) { game.update(1.0 / 60); ray = game.shots.firstOrNull { it.ray } } }
+        val left = me.cooldown
+        // Mientras el rayo viaja, la recarga no corre y no sale otro.
+        while (ray!! in game.shots) {
+            assertEquals(left, me.cooldown, 1e-9)
+            assertEquals(1, game.shots.count { it.ray })
+            game.update(1.0 / 60)
+        }
+        game.update(0.1)
+        assertTrue(me.cooldown < left, "al llegar, empieza a recargarse")
+    }
+
+    @Test
+    fun megasparkTrailHitsEndsTheRayAndItBouncesOffItsOwnerIfItMisses() {
+        val game = DuelGame(
+            fighter(skill = PetSkillsCatalog.megaspark).copy(upgrades = mapOf(PetSkillsCatalog.megaspark.id to listOf(SkillUpgrade.speed, SkillUpgrade.bounce))),
+            harmless(), Random(1),
+        )
+        val me = game.player
+        val rival = game.opponent
+        for (f in game.flyers) f.paralyzedLeft = 1e9
+        me.x = game.width * 0.25; me.y = game.height / 2
+        rival.x = game.width * 0.6; rival.y = game.height / 2
+        // El trazo pasa por el rival aunque la cabeza ya lo haya dejado atrás: le golpea y el rayo se acaba.
+        val hit = DuelShot(DuelSide.Player, PetSkillsCatalog.megaspark, game.width - 2.0, me.y, -600.0, 0.0, bouncesLeft = 1, ray = true)
+        hit.x = game.width * 0.4
+        game.shots += hit
+        game.update(1.0 / 60)
+        assertTrue(rival.health < 100.0, "el trazo golpea")
+        assertTrue(hit !in game.shots, "golpear lo acaba")
+        // Uno que falla llega a su dueño y rebota en él: sale hacia fuera desde el pájaro.
+        val miss = DuelShot(DuelSide.Player, PetSkillsCatalog.megaspark, game.width - 2.0, 100.0, -600.0, 0.0, bouncesLeft = 1, canHit = false, ray = true)
+        game.shots += miss
+        var steps = 0
+        while (miss.inbound && steps++ < 300) game.update(1.0 / 60)
+        assertTrue(!miss.inbound && miss in game.shots, "rebota en su dueño")
+        assertEquals(0, miss.bouncesLeft)
+        assertEquals(me.x, miss.trailX, 1e-6)
+    }
+
+    @Test
     fun airHitsGiveFlightSpeedAndElectricHitsGiveAttackSpeedAndParalyze() {
         // Sin daño, para que el rival no muera antes de llegar al tope.
         val game = DuelGame(fighter(skill = PetSkillsCatalog.megaspark, damage = 0.0), harmless(), Random(1))
@@ -898,17 +970,11 @@ class DuelGameTest {
 
     @Test
     fun lightShotsAlsoBreakFallingMeteorsButNotHalos() {
-        val game = DuelGame(harmless(), fighter(damage = 0.0, skill = PetSkillsCatalog.torch), Random(1))
+        val game = DuelGame(harmless(), fighter(damage = 0.0, skill = PetSkillsCatalog.drain), Random(1))
         for (f in game.flyers) f.paralyzedLeft = 100.0
         game.player.x = 50.0; game.player.y = 50.0
         game.opponent.x = game.width / 2; game.opponent.y = game.height / 2
-        game.player.confidence = 200.0
-        // El halo no es un proyectil: no se rompe.
-        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.flash, game.opponent.x - game.birdSize * 0.55, game.opponent.y, 0.0, 0.0)
-        game.update(1e-4)
-        assertEquals(0.0, game.opponent.auraCooldown, "el halo sigue encendido")
         // Un meteorito que cae: se rompe donde está en ese momento.
-        game.shots.clear()
         val meteor = DuelMeteor(DuelSide.Opponent, PetSkillsCatalog.meteorShower, 600.0, 600.0)
         game.meteors += meteor
         game.player.confidence = 200.0
@@ -1387,11 +1453,8 @@ class DuelGameTest {
 
     // --- Auras (pasivas de nivel 2) ---------------------------------------------------------------
 
-    /** Mejoras de prueba para un aura: 4 placas (todo el anillo) y el 100 % de probabilidad. */
-    private val fullAura = listOf(SkillUpgrade.plate, SkillUpgrade.plate, SkillUpgrade.plate, SkillUpgrade.chance, SkillUpgrade.chance, SkillUpgrade.chance)
-
     /** Un duelo con [aura] en tu pájaro (con [upgrades]) contra un rival quieto y lejos. */
-    private fun auraDuel(aura: PetSkillEntity, upgrades: List<SkillUpgrade> = fullAura, rival: DuelFighter = harmless()): DuelGame {
+    private fun auraDuel(aura: PetSkillEntity, upgrades: List<SkillUpgrade> = emptyList(), rival: DuelFighter = harmless()): DuelGame {
         val game = DuelGame(fighter(skill = aura).copy(upgrades = mapOf(aura.id to upgrades)), rival, Random(3))
         game.player.paralyzedLeft = 1e9
         game.opponent.paralyzedLeft = 1e9
@@ -1402,10 +1465,9 @@ class DuelGameTest {
         return game
     }
 
-    /** Un proyectil del rival justo en la placa [plate] del aura de tu pájaro, volando hacia él. */
-    private fun DuelGame.shotAtPlate(skill: PetSkillEntity = PetSkillsCatalog.waterShot, plate: Int = 0): DuelShot {
+    /** Un proyectil del rival justo en el anillo del aura de tu pájaro (en el ángulo [angle]), volando hacia él. */
+    private fun DuelGame.shotAtAura(skill: PetSkillEntity = PetSkillsCatalog.waterShot, angle: Double = 0.0): DuelShot {
         val me = player
-        val angle = auraPlateAngles(me)[plate]
         val r = auraRadius(me)
         val shot = DuelShot(
             DuelSide.Opponent, skill, me.x + cos(angle) * r, me.y + sin(angle) * r,
@@ -1416,22 +1478,14 @@ class DuelGameTest {
     }
 
     @Test
-    fun anAuraPlateTouchingTheRivalHitsOnlyItWithThePassive1EffectBothBounceAndItGoesOut() {
-        val game = auraDuel(PetSkillsCatalog.torch, upgrades = emptyList())
+    fun anAuraTouchingTheRivalHitsOnlyItWithThePassive1EffectBothBounceAndItGoesOut() {
+        val game = auraDuel(PetSkillsCatalog.torch)
         val (me, rival) = game.player to game.opponent
-        assertEquals(1, game.auraPlates(me), "una placa de base")
-        // Al otro lado de la placa (fuera de su arco) no lo toca: la cobertura es parcial.
-        val angle = game.auraPlateAngles(me)[0]
+        // El anillo es entero: lo toca por cualquier lado.
         val d = game.auraRadius(me)
-        rival.x = me.x - cos(angle) * d; rival.y = me.y - sin(angle) * d
+        rival.x = me.x - d * 0.7; rival.y = me.y + d * 0.7
         game.update(1e-4)
-        assertTrue(!rival.isBurning)
-        assertEquals(0.0, me.auraCooldown)
-        // En la placa: le quema (la pasiva 1 del fuego), solo a él, y rebotan los dos.
-        val a = game.auraPlateAngles(me)[0]
-        rival.x = me.x + cos(a) * d; rival.y = me.y + sin(a) * d
-        game.update(1e-4)
-        assertTrue(rival.isBurning)
+        assertTrue(rival.isBurning, "le quema (la pasiva 1 del fuego)")
         assertTrue(!me.isBurning && me.health == 100.0, "a su dueño no le pasa nada")
         assertTrue(me.bumpLeft > 0.0 && rival.bumpLeft > 0.0, "rebotan los dos")
         assertEquals(DuelBalance.cooldownFor(SkillRange.defensive), me.auraCooldown, 1e-6, "y se apaga")
@@ -1439,34 +1493,21 @@ class DuelGameTest {
     }
 
     @Test
-    fun attacksRollOnceWithTheAuraChanceAndCatchingTurnsItOffUnlessItIsSteadfast() {
-        // De base, un 33 %: de muchos proyectiles, un tercio salta.
-        var caught = 0
-        repeat(300) { n ->
-            val game = DuelGame(fighter(skill = PetSkillsCatalog.petrify).copy(upgrades = mapOf(PetSkillsCatalog.petrify.id to listOf(SkillUpgrade.plate, SkillUpgrade.plate, SkillUpgrade.plate))), harmless(), Random(n))
-            game.player.paralyzedLeft = 1e9; game.opponent.paralyzedLeft = 1e9
-            game.opponent.x = game.width - 1.0; game.opponent.y = game.height - 1.0
-            val shot = game.shotAtPlate()
+    fun everyAttackTouchingTheAuraTriggersItAndTurnsItOffUnlessItIsSteadfast() {
+        // Siempre salta, toque por donde toque el anillo.
+        for (angle in listOf(0.0, 1.5, 3.0, 4.5)) {
+            val game = auraDuel(PetSkillsCatalog.petrify)
+            val shot = game.shotAtAura(angle = angle)
             game.update(1e-4)
-            if (shot !in game.shots) caught++
+            assertTrue(shot !in game.shots, "bloqueado en el ángulo $angle")
+            assertTrue(game.player.auraCooldown > 0.0, "y el aura se apaga")
         }
-        assertEquals(DuelBalance.AURA_CHANCES.first(), caught / 300.0, 0.07)
-        // Con el 100 %: lo bloquea y el aura se apaga...
-        val game = auraDuel(PetSkillsCatalog.petrify)
-        game.shotAtPlate()
-        game.update(1e-4)
-        assertTrue(game.player.auraCooldown > 0.0)
-        // ...salvo con la mejora de no apagarse: entonces solo la apaga tocar al rival.
-        val steady = auraDuel(PetSkillsCatalog.petrify, upgrades = fullAura + SkillUpgrade.steadfast)
-        repeat(3) { steady.shotAtPlate(); steady.update(1e-4) }
-        assertEquals(0.0, steady.player.auraCooldown)
-        assertEquals(100.0, steady.player.health, 1e-9, "Geomancia: los bloquea todos")
     }
 
     @Test
     fun geomancyBlocksTheAttackItCatches() {
         val game = auraDuel(PetSkillsCatalog.petrify)
-        val shot = game.shotAtPlate(PetSkillsCatalog.fireball)
+        val shot = game.shotAtAura(PetSkillsCatalog.fireball)
         game.update(1e-4)
         assertTrue(shot !in game.shots)
         assertTrue(game.player.burns.isEmpty())
@@ -1476,7 +1517,7 @@ class DuelGameTest {
     @Test
     fun theTorchPlateBurstsBurningNearbyEnemiesButTheAttackStillComes() {
         val game = auraDuel(PetSkillsCatalog.torch)
-        val shot = game.shotAtPlate()
+        val shot = game.shotAtAura()
         // El rival disparó desde muy cerca: el estallido le quema.
         game.opponent.x = shot.x + game.birdSize * 0.6; game.opponent.y = shot.y
         game.update(1e-4)
@@ -1491,7 +1532,7 @@ class DuelGameTest {
         val game = auraDuel(PetSkillsCatalog.zephyr)
         val me = game.player
         val speed = hypot(me.vx, me.vy)
-        val shot = game.shotAtPlate()
+        val shot = game.shotAtAura()
         val (sx, sy) = shot.x - me.x to shot.y - me.y
         game.update(1e-4)
         assertEquals(speed * DuelBalance.ZEPHYR_LAUNCH_FACTOR, hypot(me.vx, me.vy), 1e-6)
@@ -1502,7 +1543,7 @@ class DuelGameTest {
     fun chillFreezesTheEnemyShotForAMoment() {
         val game = auraDuel(PetSkillsCatalog.healing)
         game.player.x = game.width / 2; game.player.y = game.height / 2
-        val shot = game.shotAtPlate()
+        val shot = game.shotAtAura()
         game.update(1e-4)
         val (x, y) = shot.x to shot.y
         game.player.x += game.birdSize * 3 // se aparta para que no le dé
@@ -1516,7 +1557,7 @@ class DuelGameTest {
     @Test
     fun staticShockSendsALightningBoltBackWithin20Degrees() {
         val game = auraDuel(PetSkillsCatalog.staticShock)
-        val shot = game.shotAtPlate()
+        val shot = game.shotAtAura()
         val back = atan2(-shot.vy, -shot.vx)
         game.update(1e-4)
         val ray = game.shots.single { it.owner == DuelSide.Player }
@@ -1530,10 +1571,26 @@ class DuelGameTest {
         val game = auraDuel(PetSkillsCatalog.sacredAura)
         val me = game.player
         me.health = 50.0
-        val shot = game.shotAtPlate()
+        // Con 100 de confianza no puede absorberlo: el ataque sigue y sube la confianza (+5).
+        val first = game.shotAtAura()
         game.update(1e-4)
-        assertTrue(shot !in game.shots, "lo absorbe")
+        assertTrue(first in game.shots, "no lo absorbe")
+        assertEquals(105.0, me.confidence, 1e-9, "sube como un acierto de luz")
+        game.shots.remove(first)
+        me.auraCooldown = 0.0 // se apaga al tocarlo: se enciende a mano para el siguiente
+        // Con extra (105): lo absorbe, se cura su daño y la confianza vuelve a 100.
+        val second = game.shotAtAura()
+        game.update(1e-4)
+        assertTrue(second !in game.shots, "lo absorbe")
         assertEquals(50.0 + game.hitDamage(game.opponent.fighter), me.health, 1e-9, "y se cura su daño")
+        assertEquals(100.0, me.confidence, 1e-9, "gasta el extra")
+        me.auraCooldown = 0.0
+        // La siguiente subida es la que tocaba después (+5, +10 → +15).
+        val third = game.shotAtAura()
+        game.update(1e-4)
+        assertTrue(third in game.shots)
+        assertEquals(115.0, me.confidence, 1e-9)
+        game.shots.remove(third)
         // Al tocar al rival: golpe de luz (le quita vida y a ti te sube la confianza).
         me.auraCooldown = 0.0
         game.opponent.x = me.x + game.auraRadius(me); game.opponent.y = me.y
@@ -1544,16 +1601,23 @@ class DuelGameTest {
     }
 
     @Test
-    fun veilGrowsWhenItCatchesAttacksNeverGoesOutForThemAndHitsLikeGloom() {
+    fun veilBurstsWhenItTouchesAnAttackHittingWhoIsNearAndComesBackBigger() {
         val game = auraDuel(PetSkillsCatalog.drain)
         val me = game.player
         val radius = game.auraRadius(me)
-        val shot = game.shotAtPlate()
+        // El rival está dentro del estallido (pero fuera del anillo).
+        game.opponent.x = me.x + radius * 1.8; game.opponent.y = me.y
+        val shot = game.shotAtAura()
         game.update(1e-4)
         assertTrue(shot in game.shots, "no lo para")
-        assertEquals(radius + game.birdSize * DuelBalance.VEIL_GROWTH_PER_CATCH, game.auraRadius(me), 1e-6, "crece")
-        assertEquals(0.0, me.auraCooldown, "atrapar no lo apaga")
-        assertTrue(game.effects.any { it.kind == DuelEffect.Kind.VeilGrow })
+        assertTrue(game.opponent.health < 100.0, "el estallido le hace daño")
+        assertTrue(game.opponent.confidence < 100.0, "con el efecto de la oscuridad")
+        assertTrue(me.auraCooldown > 0.0, "se apaga como todas")
+        assertTrue(game.effects.any { it.kind == DuelEffect.Kind.VeilBurst && it.size == radius * DuelBalance.VEIL_BURST_RADIUS_FACTOR })
+        assertTrue(game.effects.none { it.kind == DuelEffect.Kind.AuraBreak })
+        assertEquals(radius + game.birdSize * DuelBalance.VEIL_GROWTH_PER_CATCH, game.auraRadius(me), 1e-6, "vuelve más grande")
+        me.auraCooldown = 0.0
+        game.opponent.confidence = 100.0
         // Al tocar al rival: Penumbra (le quita confianza), sin robarla.
         game.shots.clear()
         val mine = me.confidence
@@ -1567,7 +1631,7 @@ class DuelGameTest {
     fun bindCatchesAttacksReturningHalfTheDamageAndTakingTheRest() {
         val game = auraDuel(PetSkillsCatalog.bind, rival = fighter(skill = PetSkillsCatalog.waterShot))
         val hit = game.hitDamage(game.opponent.fighter)
-        val shot = game.shotAtPlate()
+        val shot = game.shotAtAura()
         game.update(1e-4)
         assertTrue(shot !in game.shots)
         assertEquals(100.0 - hit * DuelBalance.BIND_REFLECT_FRACTION, game.opponent.health, 1e-6, "le devuelve la mitad")
@@ -1575,13 +1639,17 @@ class DuelGameTest {
     }
 
     @Test
-    fun auraUpgradesAddPlatesAndChance() {
-        val tree = SkillUpgradeTree.levelsFor(PetSkillsCatalog.torch)
-        assertEquals(listOf(1, 2, 3, 4), tree.map { it.cost })
-        assertEquals(listOf(SkillUpgrade.steadfast, SkillUpgrade.plate), tree.first().options, "no apagarse, de las primeras")
-        assertTrue(SkillUpgradeTree.hasTree(PetSkillsCatalog.torch))
-        assertEquals(4, SkillUpgradeTree.plates(listOf(SkillUpgrade.plate, SkillUpgrade.plate, SkillUpgrade.plate)))
-        assertEquals(listOf(0.33, 0.5, 0.75, 1.0), DuelBalance.AURA_CHANCES)
+    fun aurasHaveOneUpgradeThatAppliesTheTouchPassiveWhileCoolingDown() {
+        assertEquals(listOf(SkillUpgrade.coolingTouch), SkillUpgradeTree.levelsFor(PetSkillsCatalog.torch).single().options)
+        // Aura de oscuridad apagada: sin la mejora, chocar no hace nada; con ella, aplica Penumbra.
+        for (upgraded in listOf(false, true)) {
+            val game = auraDuel(PetSkillsCatalog.drain, upgrades = if (upgraded) listOf(SkillUpgrade.coolingTouch) else emptyList())
+            val me = game.player
+            me.auraCooldown = 5.0
+            game.opponent.x = me.x + game.birdSize * 0.5; game.opponent.y = me.y
+            game.update(1e-4)
+            assertEquals(upgraded, game.opponent.confidence < 100.0, "mejora: $upgraded")
+        }
     }
 
     @Test

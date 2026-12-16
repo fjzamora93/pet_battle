@@ -18,7 +18,7 @@ un test normal: cada parte solo corre si existe su fichero «disparador» en `co
   - una **activa** va como automática (aunque sea de las pensadas como manuales) y **sin pasiva**:
     chocar no hace nada;
   - una **pasiva** va en el hueco pasivo y **sin ninguna activa**: solo cuenta lo que hace al
-    chocar (P1) o su aura (P2, sin mejoras: 1 placa y 33 %).
+    chocar (P1) o su aura (P2, sin mejoras).
 - Se usa el mismo `DuelGame` que el juego, en pasos de 1/30 s, con el límite de tiempo del duelo
   (`FIGHT_TIME_LIMIT_SECONDS` = 120 s: gana quien tenga más vida; con la misma vida, el
   «jugador», así que entre dos que no se pueden hacer daño sale un 50 %).
@@ -470,6 +470,138 @@ Lectura:
   esquivan a propósito, así que helar el proyectil solo ayuda si el vuelo ya lo saca de la línea.
 - Ningún duelo llega a los 120 s con la básica.
 
+### 19. Auras: anillo entero y segundo efecto siempre
+
+**Cambio** (de reglas): se deshace lo de las placas y la probabilidad del paso 18. El aura vuelve
+a ser el **anillo entero** y **cualquier ataque** que lo toca activa su segundo efecto (100 %). Su
+árbol se queda en un nivel: no apagarse con ataques (las simulaciones van sin mejoras).
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2 sola (1 placa, 33 %) | 48 | 42 | 45 | 43 | 52 | 51 | 46 | 74 | 1569 |
+| **P2 sola (anillo, 100 %)** | **81** | 29 | **72** | 29 | 33 | 32 | **85** | 37 | 484 |
+| P2 + 1 (1 placa, 33 %) | 43 | 42 | 47 | 42 | 39 | 60 | 60 | 67 | 0 |
+| **P2 + 1 (anillo, 100 %)** | **27** | 44 | 37 | **23** | 48 | **81** | **78** | 62 | 5 |
+| P1 + 1 (referencia) | 48 | 41 | 44 | 44 | 46 | 52 | 52 | 73 | 0 |
+
+Lectura:
+
+- **Con la básica (como se juega):** se dispara la **luz** (81 %): el Aura sagrada absorbe cada
+  disparo que la toca y se cura su daño. También la **oscuridad** (78 %): el Velo crece con cada
+  disparo atrapado sin apagarse, llega pronto al máximo (+0,6 lados) y toca al rival a menudo.
+- Se hunden el **agua** (23 %: helar el disparo 0,8 s no lo para, y gasta el aura) y el **fuego**
+  (27 %: el estallido de la Antorcha solo quema a quien está cerca, y el aura se apaga 5 s sin
+  pararle nada). La electricidad baja a 37 %. Tierra, aire y sangre, cerca del 50 % (44–62 %).
+- **El aura sola** cambia mucho porque ahora el aura del rival cuenta como ataque en cuanto los
+  anillos se tocan: ganan las que dañan a distancia al tocarse (fuego 81 %, electricidad 72 %,
+  con su rayo devuelto) y el Velo (85 %). Muchos menos duelos llegan a 120 s (484).
+
+### 20. Aura sagrada: absorber solo con extra de luz
+
+**Cambio:** el Aura sagrada ya no absorbe todo lo que la toca. Con la confianza en 100 o menos, el
+ataque sigue y ella sube la confianza como un acierto de luz (+5, +10, +15…). Por encima de 100,
+lo absorbe, se cura su daño y la confianza vuelve a 100 (la próxima subida es la siguiente de la
+escalera). Sigue apagándose 5 s cada vez que toca un ataque (sin la mejora). Solo cambian los
+duelos de la luz (los demás, por las mismas semillas, casi igual).
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2 sola, antes | 81 | 29 | 72 | 29 | 33 | 32 | 85 | 37 | 484 |
+| **P2 sola, ahora** | 81 | 29 | 73 | 29 | 33 | 31 | 85 | 37 | 483 |
+| P2 + 1, antes | 27 | 44 | 37 | 23 | 48 | **81** | 78 | 62 | 5 |
+| **P2 + 1, ahora** | 30 | 46 | 40 | 24 | 52 | **63** | 79 | 67 | 0 |
+
+Lectura: con la básica la luz baja de 81 a **63 %**. Sigue por encima del equilibrio: como el
+aura se apaga 5 s cada vez, la mitad de los toques solo cargan la confianza, pero esa confianza
+también le da críticos a su básica. Sola (sin activas) no cambia: casi no le llegan proyectiles.
+
+### 21. El Velo estalla y Megalochispa es un rayo al revés
+
+**Cambios:** (1) el Velo (oscuridad, P2), al tocar un ataque, **estalla**: golpe de oscuridad a
+los rivales hasta 2 veces su radio (`VEIL_BURST_RADIUS_FACTOR`), se **apaga** como las demás y
+vuelve 0,1 lados más grande (antes no se apagaba nunca y crecía sin parar). (2) Megalochispa
+(electricidad, activa 3) es un **rayo** que sale del borde de la pantalla en línea con el blanco y
+viaja hasta quien lo lanza a 3 veces la velocidad de un proyectil; golpea una vez al rival que
+toque cualquier punto del rayo (`MegasparkSkill`). Las auras simuladas no llevan su mejora nueva.
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2 sola, antes | 81 | 29 | 73 | 29 | 33 | 31 | 85 | 37 | 483 |
+| **P2 sola, ahora** | 78 | 29 | 70 | 29 | 34 | 32 | 88 | 41 | 472 |
+| P2 + 1, antes | 30 | 46 | 40 | 24 | 52 | 63 | **79** | 67 | 0 |
+| **P2 + 1, ahora** | 33 | 49 | 42 | 27 | 57 | 67 | **50** | 74 | 0 |
+| 3 sola, antes | 39 | 49 | 52 | 53 | 38 | 51 | 58 | 60 | 0 |
+| **3 sola, ahora** | 33 | 43 | **100** | 45 | 32 | 45 | 49 | 52 | 0 |
+
+Lectura: con la básica, el Velo baja de 79 a **50 %** (equilibrio). Solo (sin activas) casi no le
+llegan ataques: sigue decidiéndolo el choque (88 %, casi todo por tiempo). Megalochispa gana
+**todos** sus duelos: el rayo barre la línea entera hasta su dueño, así que es casi imposible de
+esquivar. Falta ajustarla (más recarga, menos velocidad o menos daño).
+
+### 22. Megalochispa a velocidad normal y golpe solo con la punta; Enfriar congela 2 s
+
+**Cambios:** Megalochispa viaja a la velocidad de un proyectil (antes ×3) y solo golpea la punta
+(el trazo es visual); sus rebotes son en su dueño y, como un proyectil, no rebota tras acertar.
+Enfriar deja el proyectil helado **2 s** (antes 0,8 s; `CHILL_FREEZE_SECONDS`).
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 sola, antes (paso 21) | 33 | 43 | **100** | 45 | 32 | 45 | 49 | 52 | 0 |
+| **3 sola, ahora** | 34 | 44 | **94** | 47 | 32 | 45 | 51 | 53 | 0 |
+| P2 sola, antes | 78 | 29 | 70 | 29 | 34 | 32 | 88 | 41 | 472 |
+| **P2 sola, ahora** | 78 | 29 | 70 | 29 | 34 | 32 | 88 | 41 | 474 |
+| P2 + 1, antes | 33 | 49 | 42 | 27 | 57 | 67 | 50 | 74 | 0 |
+| **P2 + 1, ahora** | 33 | 49 | 42 | **28** | 57 | 67 | 50 | 74 | 0 |
+
+Lectura: Megalochispa apenas baja (94 %). Medido aparte (20 duelos de 30 s contra un rival que no
+esquiva a propósito), acierta el **57 %** de sus rayos, frente al 29 % del Láser de calor y el 25 % del
+Vendaval: el rayo sale del borde que hay **detrás** del rival, y cuanto más lejos está el rival de
+quien lo lanza (lo difícil para un disparo normal), más cerca está del borde y antes le llega. Además,
+cada acierto eléctrico acorta su recarga. Enfriar casi no cambia: en estos duelos le llegan pocos
+proyectiles al anillo (sin activas) o la básica decide igual (con ella).
+
+### 23. Megalochispa: un solo rayo a la vez
+
+**Cambio:** la recarga de Megalochispa no corre mientras su rayo está en la arena; empieza cuando
+llega a su dueño (con rebotes, al acabar el último tramo). Así nunca hay más de uno a la vez.
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 sola, antes (paso 22) | 34 | 44 | **94** | 47 | 32 | 45 | 51 | 53 | 0 |
+| **3 sola, ahora** | 44 | 52 | **25** | 55 | 44 | 53 | 62 | 65 | 0 |
+
+Lectura: se pasa al otro lado: de 94 a **25 %**. Cada rayo tarda en cruzar la arena hasta su dueño
+y solo después empiezan los 1,5 s de recarga, así que dispara mucho menos que los demás largos
+alcances (y su ventaja de puntería no lo compensa).
+
+### 24. Megalochispa: todo el rayo golpea y golpear lo acaba
+
+**Cambio:** vuelve a golpear todo el trazo (del borde a la cabeza), no solo la punta. Golpear al
+rival es como llegar a su dueño: el rayo se acaba y empieza la recarga (antes había que esperar a
+que llegara al pájaro). Sigue habiendo un solo rayo a la vez.
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 sola, antes (paso 23) | 44 | 52 | **25** | 55 | 44 | 53 | 62 | 65 | 0 |
+| **3 sola, ahora** | 37 | 47 | **63** | 51 | 37 | 48 | 57 | 59 | 0 |
+
+Lectura: Megalochispa sube a **63 %**: por encima del equilibrio, pero lejos del 94 % de cuando
+podía haber varios rayos a la vez. Al acertar, la recarga empieza antes que en un disparo normal
+(no espera a que nada vuelva), y el trazo entero facilita el acierto.
+
+### 25. Nueva simulación: anillo (pasiva 2) + largo alcance (activa 3)
+
+Sin cambios de balance: se añade la combinación `P2_3` (`simular.sh P2_3`, PDF
+`duelos-pasiva-2-activa-3.pdf`), con los anillos sin mejora y Megalochispa ya con un rayo a la vez.
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| **P2 + 3** | **30** | 49 | 46 | 42 | 46 | **65** | 55 | **67** | 0 |
+| P2 + 1 (paso 22) | 33 | 49 | 42 | 28 | 57 | 67 | 50 | 74 | 0 |
+
+Lectura: luz (65 %) y sangre (67 %) siguen altas y fuego (30 %) muy bajo, como con la básica. El
+agua mejora mucho con el largo alcance (42 % frente a 28 %) y la tierra baja (46 % frente a 57 %).
+
 ## Pendiente
 
 - **Sangre**: dominante en todas las columnas que se miden solas (61–100 %) y aún más con la
@@ -477,8 +609,9 @@ Lectura:
 - **Fuego**: casi en el equilibrio con la pasiva 1 + activa (44–48 %), aún bajo con una activa sola (37–39 %).
 - **Tierra P1** (Piel de piedra, antes Caparazón, 86 %): la resistencia acumulada en choques mutuos la hace casi
   imbatible sola.
-- **Auras con la básica (P2 + 1)**: luz y oscuridad altas (60 %), tierra baja (39 %).
+- **Megalochispa** (activa 3 de electricidad, rayo al revés, uno a la vez): 63 %, algo alta.
+- **Auras con la básica (P2 + 1)**: luz (67 %) y sangre (74 %) altas; agua (27 %) y fuego (33 %) muy bajos.
 - **Oscuridad**: aún por encima en las activas 1, 2 y 3 (57–65 %; 55–64 % con la pasiva 1).
 - **Aire**: bajo con el cono (activa 4, 31 %) y con la pasiva 1 + largo alcance (40 %).
 - **Electricidad**: alta con el corto alcance y el cono (activas 2 y 4, 61–64 %).
-- Falta simular las activas 5 y 6 solas, la pasiva 2 con las activas 2 y 3, las auras con mejoras y combinaciones con manual.
+- Falta simular las activas 5 y 6 solas, la pasiva 2 con la activa 2, las auras con mejoras y combinaciones con manual.

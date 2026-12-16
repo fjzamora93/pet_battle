@@ -3,7 +3,7 @@
 # SkillMatchupSimulation.simulateColumns o simulateTouchWithActives; ver docs/simulaciones/README.md).
 # Cada pareja se simula una sola vez (alternando lados) y se pinta en las dos mitades, simétricas:
 # la casilla dice cuánto gana el elemento de la FILA; la casilla opuesta es el resto hasta 100.
-# Uso: python3 tools/simulations/duelos_nivel.py <raíz del proyecto> <pdf de salida> <código: P1, P2, 1 a 6, P1_1, P1_2, P1_3 o P2_1>
+# Uso: python3 tools/simulations/duelos_nivel.py <raíz del proyecto> <pdf de salida> <código: P1, P2, 1 a 6, P1_1, P1_2, P1_3, P2_1 o P2_3>
 import csv, sys
 import numpy as np
 import matplotlib
@@ -19,8 +19,8 @@ kind = {"P1": "solo la pasiva al chocar", "P2": "solo el halo", "1": "solo la b�
         # La pasiva de nivel 1 combinada con una activa automática (SkillMatchupSimulation.simulateTouchWithActives).
         "P1_1": "la pasiva al chocar y la básica", "P1_2": "la pasiva al chocar y la de corto alcance",
         "P1_3": "la pasiva al chocar y la de largo alcance",
-        # El aura (pasiva 2, sin mejoras) con la básica.
-        "P2_1": "el aura (1 placa) y la básica"}[code]
+        # El aura (pasiva 2, sin mejoras) con la básica o la de largo alcance.
+        "P2_1": "el anillo y la básica", "P2_3": "el anillo y la de largo alcance"}[code]
 if "_" in code: title = f"pasiva {code[1]} + activa {code.split('_')[1]}"
 elif code.startswith("P"): title = f"pasiva de nivel {code[1:]}"
 else: title = f"activa de nivel {code}"

@@ -1,19 +1,22 @@
 package com.petbattle.features.combat.presentation
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
+import com.petbattle.design_system.components.SkillInfo
+import com.petbattle.design_system.components.SkillStat
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_skills.domain.PetElement
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
 import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.ParalyzeEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.SlowEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.FrostTouchSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.JudgmentSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.MeteorShowerSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
@@ -22,186 +25,222 @@ import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
 import kotlin.math.round
 
-/** Color de los valores que dependen de los stats de la mascota (cambian con ellos). */
-val VariableValueColor = Color(0xFF7FE0FF)
-
 /**
- * Lo que hace [skill] en el duelo con los números reales de una mascota con estos [stats]: el
- * daño (5 de vida por golpe con el daño al máximo, escalado por su daño de ahora) y la recarga
- * (la de su columna, dividida por su velocidad de ataque) van en [VariableValueColor], porque
- * cambian con los stats; los valores fijos de la habilidad (tiempos, radios, porcentajes) van en
- * el color normal del texto. Ver docs/habilidades.md.
+ * Los números clave de [skill] para una mascota con estos [stats] y estas [upgrades] (las de esa
+ * habilidad): daño por golpe, enfriamiento, velocidad del proyectil y alcance. Solo los que tienen
+ * sentido para la habilidad (una pasiva al chocar no tiene enfriamiento; solo los disparos tienen
+ * velocidad). Ver docs/habilidades.md.
  */
-fun duelSkillDetails(skill: PetSkillEntity, stats: PetCombatStats): AnnotatedString {
+fun duelSkillStats(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<SkillUpgrade> = emptyList()): List<SkillStat> {
     val damageRatio = if (stats.maxDamage <= 0.0) 1.0 else (stats.damage / stats.maxDamage).coerceIn(0.0, 1.0)
     val hit = DuelBalance.HIT_DAMAGE * damageRatio
     val speed = if (stats.maxAttacksPerSecond <= 0.0) 0.0 else stats.attacksPerSecond / stats.maxAttacksPerSecond
-    val cooldown = if (speed <= 0.0) null else DuelBalance.cooldownFor(skill.range) / speed
-    val element = skill.element
+    val range = skill.range
+    val projectile = SkillUpgradeTree.upgradable(skill)
 
-    return buildAnnotatedString {
-        /** Un valor que depende de los stats: resaltado. */
-        fun v(value: Double, unit: String = "") {
-            withStyle(SpanStyle(color = VariableValueColor, fontWeight = FontWeight.ExtraBold)) { append(value.fmt() + unit) }
+    // Golpes que hace cada impacto (null: no hace daño).
+    val hits: Double? = when (skill.special) {
+        is PurgatorySkill -> DuelBalance.PURGATORY_DAMAGE_FACTOR
+        is ChainLightningSkill -> DuelBalance.CHAIN_BOLT_DAMAGE_FACTOR
+        is MeteorShowerSkill -> DuelBalance.METEOR_DAMAGE_FACTOR
+        is DarkCloneSkill -> DuelBalance.CLONE_DAMAGE_FACTOR
+        JudgmentSkill -> DuelBalance.AREA_DAMAGE_FACTOR
+        is TornadoSkill, is PrismSkill -> null
+        is FrostTouchSkill, is VampirismSkill -> 1.0
+        else -> when (range) {
+            SkillRange.defensive -> DuelBalance.AURA_DAMAGE_FACTOR
+            SkillRange.cone -> DuelBalance.CONE_DAMAGE_FACTOR
+            SkillRange.area -> DuelBalance.AREA_DAMAGE_FACTOR
+            else -> 1.0
         }
+    }
+    // El fuego y la sangre reparten el daño en ticks.
+    val ticks = skill.element == PetElement.fire || skill.element == PetElement.blood
+    val dotSeconds = DuelBalance.DOT_TICK_SECONDS * DuelBalance.DOT_BASE_TICKS
 
-        /** "X de daño" con el efecto del elemento (fuego y sangre reparten el daño en ticks). */
-        fun damage(golpes: Double) {
-            if (element == PetElement.fire) {
-                append("quema ")
-                v(hit * golpes)
-                append(" de daño en 12 ticks de 0,25 s (3 s); cada acierto de fuego añade un tick más a tus quemaduras; si ya estaba ardiendo, estalla: le quita de golpe lo que le quedaba más toda la quemadura nueva, y suma 2 ticks en vez de 1")
-            } else if (element == PetElement.blood) {
-                append("le roba ")
-                v(hit * golpes)
-                append(" de vida en 12 ticks de 0,25 s (3 s) y te curas el 50 % de cada tick (+5 % con cada acierto de sangre siguiente, sin tope); cada acierto de sangre añade un tick más (un robo nuevo suma lo que le quedaba al anterior)")
-            } else {
-                v(hit * golpes)
-                append(" de daño")
-            }
+    return buildList {
+        add(SkillStat("Daño", hits?.let { (hit * it).fmt() + if (ticks) " en ${dotSeconds.fmt()} s" else "" } ?: "—"))
+        when {
+            skill.special is VampirismSkill -> add(SkillStat("Enfriamiento", "sin"))
+            range != SkillRange.touch && speed > 0.0 ->
+                add(SkillStat("Enfriamiento", (DuelBalance.cooldownFor(range) / speed).fmt() + " s"))
         }
-
-        /** Lo que añade el elemento a cada golpe (salvo fuego y sangre, que ya van en el daño). */
-        fun elementEffect() {
-            when (element) {
-                PetElement.water -> append(". Ralentiza su vuelo y su ataque un 30 %, que se le pasa poco a poco en ticks de 0,25 s durante 3 s (+0,25 s por cada acierto de agua anterior). Se acumula: un mojado nuevo suma su freno al que le quedaba (hasta −50 %) y sus ticks a los que faltaban")
-                PetElement.air -> append(". No lo empuja: al disparar un proyectil de aire eres tú quien sale despedido hacia atrás (100 unidades). Te da +5 % de velocidad de vuelo y +5 % de velocidad de tus disparos de aire (hasta +200 % cada una)")
-                PetElement.electric -> append(". Lo paraliza 0,2 s y te da +8 % de velocidad de ataque (hasta +80 %)")
-                PetElement.earth -> append(". Te da +5 % de resistencia (hasta 80 %)")
-                PetElement.darkness -> append(". Le quita 5 de confianza (como mucho, −80 % de la suya) y retrasa 0,5 s la recarga de todas sus habilidades")
-                PetElement.light -> append(
-                    ". Cada acierto te sube la confianza: +5 la primera vez, y cada subida 5 más que la anterior (+10, +15…). " +
-                        "Lo que pase de 100 es tu extra de luz: tu siguiente golpe de luz es crítico (con 105, × 1,05); vuelves a 100 y ese golpe te la vuelve a subir. No hay tope",
-                )
-                else -> Unit
-            }
+        if (projectile) add(SkillStat("Velocidad", "${(SkillUpgradeTree.speedFactor(upgrades) * 100).toInt()} %"))
+        val reach = when {
+            skill.special != null && skill.special !is MegasparkSkill -> null
+            range == SkillRange.short -> "corto"
+            range == SkillRange.basic -> "medio"
+            range == SkillRange.long -> "largo"
+            range == SkillRange.cone -> "cono"
+            range == SkillRange.area -> "zona"
+            range == SkillRange.touch || range == SkillRange.defensive -> "contacto"
+            else -> null
         }
-
-        when (val special = skill.special) {
-            is PurgatorySkill -> {
-                append("Crea unas llamas que rebotan por la arena a la mitad de tu velocidad y no desaparecen (sin límite). Al tocar al rival le ")
-                damage(DuelBalance.PURGATORY_DAMAGE_FACTOR)
-                append(", como mucho cada ${special.hitCooldown.fmt()} s.")
-            }
-            is ChainLightningSkill -> {
-                append("Lanza un orbe que rebota ${special.bounces} veces; en cada rebote se enciende la cadena de relámpagos desde ti. El orbe y cada relámpago hacen ")
-                v(hit * DuelBalance.CHAIN_BOLT_DAMAGE_FACTOR)
-                append(" de daño y lo paralizan ${special.stunSeconds.fmt()} s. Te dan +5 % de velocidad de ataque.")
-            }
-            is TornadoSkill -> {
-                append("Desata un tornado donde apunta durante ${special.seconds.fmt()} s que atrae a su centro al rival que esté a menos de ${special.radiusFraction.fmt()} lados. No hace daño.")
-            }
-            is FrostTouchSkill -> {
-                append("Pasiva: ${special.bolts} virotes giran a tu alrededor; el que toca al rival hace ")
-                damage(1.0)
-                elementEffect()
-                append(". Al lanzarla, los virotes salen disparados hacia donde apunta. Los que faltan vuelven de uno en uno, uno cada ")
-                if (speed > 0.0) v(DuelBalance.BOLT_REGROW_SECONDS / speed, " s") else append("—")
-                append(".")
-            }
-            is VampirismSkill -> {
-                append("Pasiva: ${special.bolts} virotes de sangre giran a tu alrededor; el que toca al rival hace ")
-                damage(1.0)
-                elementEffect()
-                append(". Mientras siga a menos de ${special.rangeFraction.fmt()} lados de ti (el círculo rojo), el robo no se agota: sus ticks empiezan a gastarse cuando sale. Al lanzarla, los virotes que haya salen disparados, muy rápidos y más grandes, hacia donde apunta; cada uno que acierta agranda el círculo ${DuelBalance.VAMPIRISM_RANGE_PER_HIT.fmt()} lados durante el resto del combate. Los que faltan vuelven de uno en uno, uno cada ")
-                if (speed > 0.0) v(DuelBalance.BOLT_REGROW_SECONDS / speed, " s") else append("—")
-                append(".")
-            }
-            is MeteorShowerSkill -> {
-                append("Durante ${special.seconds.fmt()} s cae un meteorito al azar cada ")
-                if (speed > 0.0) v(special.everySeconds / speed, " s") else append("—")
-                append("; cada uno hace ")
-                damage(DuelBalance.METEOR_DAMAGE_FACTOR)
-                elementEffect()
-                append(".")
-            }
-            JudgmentSkill -> {
-                append("Golpe en área donde apunta: a los 0,4 s hace ")
-                damage(DuelBalance.AREA_DAMAGE_FACTOR)
-                append(" en un círculo de 0,6 lados y quita los ataques enemigos que haya dentro.")
-            }
-            is DarkCloneSkill -> {
-                append("Crea una copia negra que rebota hasta tocar al rival (sin límite de copias): le hace ")
-                v(hit * DuelBalance.CLONE_DAMAGE_FACTOR)
-                append(" de daño, le roba ${special.confidenceSteal.fmt()} de confianza y retrasa 0,5 s la recarga de todas sus habilidades.")
-            }
-            is PrismSkill -> {
-                append("Levanta un prisma durante ${special.seconds.fmt()} s que devuelve hasta ${special.reflections} proyectiles del rival (no los de las especiales).")
-            }
-            else -> when (skill.range) {
-                SkillRange.touch -> {
-                    // Pasiva al chocar: un golpe de su elemento, como un acierto.
-                    append("Pasiva: al chocar con el rival le das un golpe: ")
-                    damage(1.0)
-                    elementEffect()
-                    append(". Cuenta como un acierto de su elemento.")
-                    return@buildAnnotatedString
-                }
-                SkillRange.defensive -> {
-                    // Aura: la pasiva 1 de su elemento con una placa que gira, más un segundo efecto.
-                    append("Aura: placas que giran a tu alrededor (1 de base, hasta 4 con mejoras; cada una cubre un cuarto). Si una toca al rival, le das un golpe: ")
-                    damage(DuelBalance.AURA_DAMAGE_FACTOR)
-                    elementEffect()
-                    append("; los dos rebotáis y el aura se apaga ")
-                    cooldown?.let { v(it, " s") }
-                    append(". Si una placa toca un ataque enemigo, un ${(DuelBalance.AURA_CHANCES.first() * 100).fmt()} % de las veces (hasta el 100 % con mejoras): ")
-                    append(
-                        when (skill.element) {
-                            PetElement.earth -> "lo bloquea entero"
-                            PetElement.fire -> "la placa estalla: el ataque te llega igual, pero el estallido quema a los enemigos que estén cerca"
-                            PetElement.air -> "sales despedido al doble de velocidad hacia el lado contrario del ataque"
-                            PetElement.water -> "el proyectil se queda helado ${DuelBalance.CHILL_FREEZE_SECONDS.fmt()} s (más fácil de esquivar)"
-                            PetElement.electric -> "devuelve un rayo hacia donde vino el ataque (con un desvío de hasta 20°)"
-                            PetElement.light -> "lo absorbe y te curas su daño"
-                            PetElement.darkness -> "no lo para, pero el aura crece para el resto del combate (y atrapar ataques no la apaga)"
-                            PetElement.blood -> "lo atrapa: la mitad de su daño vuelve a quien lo lanzó y la otra mitad la recibes tú"
-                            null -> ""
-                        },
-                    )
-                    append(". Tocar un ataque también apaga el aura, salvo con la mejora de no apagarse.")
-                    return@buildAnnotatedString
-                }
-                SkillRange.cone -> {
-                    append("Se para ${DuelBalance.CONE_SECONDS.fmt()} s y lanza un cono hacia donde apunta, de ${DuelBalance.CONE_LENGTH_FRACTION.fmt()} lados de largo: si el rival está dentro, ")
-                    damage(DuelBalance.CONE_DAMAGE_FACTOR)
-                    elementEffect()
-                    append(" (una vez por cono; no depende de la confianza).")
-                }
-                SkillRange.area -> {
-                    append("Golpe en área donde apunta: a los 0,4 s hace ")
-                    damage(DuelBalance.AREA_DAMAGE_FACTOR)
-                    append(" en un círculo de 0,6 lados")
-                    elementEffect()
-                    append(".")
-                }
-                else -> {
-                    append(
-                        when (skill.range) {
-                            SkillRange.short -> "Disparo de corto alcance (se apaga a 3 lados): "
-                            SkillRange.long -> "Disparo de largo alcance (llega al borde): "
-                            else -> "Disparo: "
-                        },
-                    )
-                    damage(1.0)
-                    elementEffect()
-                    append(".")
-                    if (element == PetElement.light) append(" Con cada ataque enemigo con el que choca tira con tu extra de luz (con 105 de confianza, un 5 %): si sale, lo absorbe y vuelves a 100: tu proyectil suma la mitad de su daño a su golpe y se hace un 50 % más grande (más fácil acertar y absorber). Nunca se rompe a sí mismo.")
-                }
-            }
-        }
-        // El Vampirismo no tiene recarga: se lanza cuando hay virotes girando.
-        if (skill.special is VampirismSkill) {
-            append("\nSin recarga: se lanzan los virotes que haya (uno o los dos).")
-            return@buildAnnotatedString
-        }
-        append("\nRecarga: ")
-        if (cooldown != null) v(cooldown, " s") else append("—")
-        append(".")
+        reach?.let { add(SkillStat("Rango", it)) }
     }
 }
+
+/** Lo que enseña el libro de habilidades de [skill]: descripción técnica, números clave y texto de su mejora de aura. */
+fun duelSkillInfo(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<SkillUpgrade> = emptyList()): SkillInfo =
+    SkillInfo(duelSkillDescription(skill), duelSkillStats(skill, stats, upgrades), coolingTouchText(skill.element))
 
 /** Con un decimal (sin él si es entero) y coma decimal. */
 private fun Double.fmt(): String {
     val r = round(this * 10) / 10
     return if (r == r.toLong().toDouble()) r.toLong().toString() else r.toString().replace('.', ',')
 }
+
+/**
+ * Descripción técnica de [skill] en el duelo, con los números de DuelBalance y de su lógica
+ * propia: primero cómo se lanza o se activa y luego el efecto de su elemento. El daño, el
+ * enfriamiento, la velocidad y el rango van aparte ([duelSkillStats]). Ver docs/habilidades.md.
+ */
+fun duelSkillDescription(skill: PetSkillEntity): String {
+    val element = skill.element ?: return skill.description
+    val name = elementName(element)
+    val effect = elementEffectText(element, projectile = SkillUpgradeTree.upgradable(skill))
+    val how: String = when (val special = skill.special) {
+        is PurgatorySkill ->
+            "Crea una llama que rebota por la arena al ${pct(special.speedFactor)} de tu velocidad. Sin límite de llamas. " +
+                "Al tocar al enemigo: quemadura del ${pct(DuelBalance.PURGATORY_DAMAGE_FACTOR)} del daño (como mucho cada ${special.hitCooldown.fmt()} s)."
+        is ChainLightningSkill ->
+            "Orbe que rebota ${special.bounces} veces en los bordes. Cada rebote deja un nodo y enciende ${special.lineSeconds.fmt()} s " +
+                "una cadena de rayos (tú → nodos). Orbe y rayos golpean y paralizan ${special.stunSeconds.fmt()} s."
+        is FrostTouchSkill ->
+            "${special.bolts} virotes de hielo orbitan a tu alrededor; el que toca al enemigo lo golpea y se gasta. " +
+                "Al lanzarla, salen disparados al punto elegido. Cada virote reaparece tras el enfriamiento."
+        is MeteorShowerSkill ->
+            "Durante ${special.seconds.fmt()} s cae un meteorito cada ${special.everySeconds.fmt()} s en un punto al azar " +
+                "(radio ${DuelBalance.METEOR_BLAST_FRACTION.fmt()} cuerpos)."
+        is TornadoSkill ->
+            "Tornado en el punto elegido durante ${special.seconds.fmt()} s: atrae a su centro a los enemigos a menos de " +
+                "${special.radiusFraction.fmt()} cuerpos. No hace daño."
+        is VampirismSkill ->
+            "${special.bolts} virotes de sangre orbitan a tu alrededor; al lanzarla, salen disparados al punto elegido. " +
+                "Mientras el enemigo siga a menos de ${special.rangeFraction.fmt()} cuerpos, el robo de vida no se agota " +
+                "(+${DuelBalance.VAMPIRISM_RANGE_PER_HIT.fmt()} cuerpos por virote lanzado que acierta)."
+        is DarkCloneSkill ->
+            "Crea una copia que rebota por la arena hasta tocar al enemigo: lo golpea, le roba ${special.confidenceSteal.fmt()} de " +
+                "confianza (se suma a la tuya) y añade ${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s a sus recargas en curso. Sin límite de copias."
+        MegasparkSkill ->
+            "Rayo que sale del borde de la pantalla, en línea con el blanco, y viaja hasta ti. Golpea al enemigo que toque " +
+                "cualquier punto del rayo. El enfriamiento empieza al golpear o al llegar a ti. " +
+                "Cada rebote es en ti: sale disparado hacia el enemigo y, si le quedan rebotes, vuelve desde el borde."
+        is PrismSkill ->
+            "Prisma a tu alrededor durante ${special.seconds.fmt()} s: devuelve al enemigo hasta ${special.reflections} proyectiles normales."
+        JudgmentSkill -> "${areaText()} Además, elimina los ataques enemigos dentro del círculo."
+        else -> when (skill.range) {
+            SkillRange.touch -> "Al chocar con el enemigo: golpe de $name."
+            SkillRange.defensive -> ringText(element, name)
+            SkillRange.short -> "Proyectil de corto alcance (${DuelBalance.SHORT_RANGE_FRACTION.fmt()} cuerpos)."
+            SkillRange.cone ->
+                (if (element == PetElement.air) "Sin detenerte, lanzas" else "Te detienes ${DuelBalance.CONE_SECONDS.fmt()} s y lanzas") +
+                    " un cono delante (${DuelBalance.CONE_LENGTH_FRACTION.fmt()} cuerpos, " +
+                    "${round(degrees(DuelBalance.CONE_HALF_ANGLE * 2)).toInt()}°). Golpea una vez a cada enemigo dentro."
+            SkillRange.area -> areaText()
+            else -> "Proyectil."
+        }
+    }
+    // El aire, al disparar un proyectil, te empuja hacia atrás.
+    val recoil = if (element == PetElement.air && SkillUpgradeTree.upgradable(skill)) " Retroceso al disparar." else ""
+    return when (skill.special) {
+        is TornadoSkill, is PrismSkill, is DarkCloneSkill -> how
+        else -> "$how$recoil\n$effect"
+    }
+}
+
+/**
+ * Lo que añade la mejora de un aura ([SkillUpgrade.coolingTouch]) del elemento [element]: el
+ * efecto de la pasiva de nivel 1 de ese elemento, resumido.
+ */
+fun coolingTouchText(element: PetElement?): String = "En enfriamiento, al chocar: " + when (element) {
+    PetElement.fire -> "quemadura"
+    PetElement.water -> "empapado (−${pct(1 - WATER_SLOW)} vuelo y ataque)"
+    PetElement.air -> "golpe, +${pct(DuelBalance.AIR_FLIGHT_PER_HIT)} vuelo"
+    PetElement.electric -> "parálisis ${PARALYSIS.fmt()} s, +${pct(DuelBalance.ELECTRIC_ATTACK_PER_HIT)} vel. ataque"
+    PetElement.earth -> "golpe, +${pct(DuelBalance.RESISTANCE_PER_EARTH_HIT)} resistencia"
+    PetElement.light -> "golpe, +confianza"
+    PetElement.darkness -> "−${CONFIDENCE_LOSS.fmt()} confianza, +${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s recargas"
+    PetElement.blood -> "robo de vida"
+    null -> "nada"
+}
+
+private fun areaText() =
+    "Golpe en el punto elegido: radio ${DuelBalance.AREA_RADIUS_FRACTION.fmt()} cuerpos, impacta a los ${DuelBalance.AREA_DELAY_SECONDS.fmt()} s."
+
+/** El anillo (pasiva de nivel 2): qué hace al tocar al enemigo y al tocar un ataque. */
+private fun ringText(element: PetElement, name: String): String {
+    val onAttack = when (element) {
+        PetElement.earth -> "lo bloquea."
+        PetElement.fire ->
+            "estalla en ese punto: golpe de fuego a los enemigos a menos de ${DuelBalance.TORCH_BURST_RADIUS_FRACTION.fmt()} cuerpo; el ataque sigue."
+        PetElement.air ->
+            "sales despedido a ×${DuelBalance.ZEPHYR_LAUNCH_FACTOR.fmt()} tu velocidad en dirección opuesta " +
+                "(±${round(degrees(DuelBalance.ZEPHYR_LAUNCH_SPREAD)).toInt()}°)."
+        PetElement.water -> "si es un proyectil, lo congela ${DuelBalance.CHILL_FREEZE_SECONDS.fmt()} s."
+        PetElement.electric -> "devuelve un rayo hacia su origen (±${round(degrees(DuelBalance.STATIC_RAY_SPREAD)).toInt()}°)."
+        PetElement.light ->
+            "con confianza por encima del máximo, lo absorbe, te curas su daño y la confianza vuelve al máximo; " +
+                "si no, sube tu confianza como un acierto de luz."
+        PetElement.darkness ->
+            "estalla hasta ×${DuelBalance.VEIL_BURST_RADIUS_FACTOR.fmt()} su radio: golpe de oscuridad a los enemigos alcanzados. " +
+                "Al reactivarse, su radio es +${DuelBalance.VEIL_GROWTH_PER_CATCH.fmt()} cuerpos mayor (máx. +${DuelBalance.VEIL_MAX_GROWTH.fmt()})."
+        PetElement.blood ->
+            "lo atrapa: recibes el ${pct(1 - DuelBalance.BIND_REFLECT_FRACTION)} de su daño y el ${pct(DuelBalance.BIND_REFLECT_FRACTION)} va a quien lo lanzó."
+    }
+    return "Anillo de $name a tu alrededor (radio ${DuelBalance.AURA_RADIUS_FRACTION.fmt()} cuerpos).\n" +
+        "Toca al enemigo: golpe de $name.\nToca un ataque: $onAttack\n" +
+        "Tras activarse, se desactiva durante el enfriamiento."
+}
+
+/** El efecto de un golpe de [element] (lo mismo en todas las habilidades de ese elemento). */
+private fun elementEffectText(element: PetElement, projectile: Boolean): String {
+    val tick = DuelBalance.DOT_TICK_SECONDS.toString().replace('.', ',')
+    val dot = (DuelBalance.DOT_TICK_SECONDS * DuelBalance.DOT_BASE_TICKS).fmt()
+    val perTick = pct(1.0 / DuelBalance.DOT_BASE_TICKS)
+    return when (element) {
+        PetElement.fire ->
+            "Quemadura: el daño se inflige en $dot s (+$tick s y +$perTick de daño por cada acierto de fuego anterior). " +
+                "Si el objetivo ya arde, lo que quedaba y la nueva se infligen de golpe."
+        PetElement.water ->
+            "Empapado: −${pct(1 - WATER_SLOW)} de velocidad de vuelo y de ataque, que se disipa en $dot s. Acumulable hasta −${pct(DuelBalance.WATER_MAX_SLOW)}."
+        PetElement.air ->
+            "Por acierto: +${pct(DuelBalance.AIR_FLIGHT_PER_HIT)} de velocidad de vuelo y de tus proyectiles de aire (máx. +${pct(DuelBalance.AIR_FLIGHT_MAX)})."
+        PetElement.electric ->
+            "Parálisis ${PARALYSIS.fmt()} s. Por acierto: +${pct(DuelBalance.ELECTRIC_ATTACK_PER_HIT)} de velocidad de ataque (máx. +${pct(DuelBalance.ELECTRIC_ATTACK_MAX)})."
+        PetElement.earth ->
+            "Por acierto: +${pct(DuelBalance.RESISTANCE_PER_EARTH_HIT)} de resistencia (máx. ${pct(DuelBalance.MAX_RESISTANCE)})."
+        PetElement.light ->
+            "Por acierto: +confianza, cada vez ${DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP.fmt()} más " +
+                "(+${DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN.fmt()}, +${(DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN + DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP).fmt()}…). Por encima del máximo, el exceso (en %) es daño crítico del siguiente golpe de luz, y la confianza vuelve al máximo." +
+                if (projectile) " También es la probabilidad de que el proyectil absorba el ataque enemigo que toca (+${pct(DuelBalance.LIGHT_ABSORB_DAMAGE_FRACTION)} de su daño, ×${DuelBalance.LIGHT_ABSORB_SIZE_FACTOR.fmt()} tamaño)." else ""
+        PetElement.darkness ->
+            "−${CONFIDENCE_LOSS.fmt()} de confianza (probabilidad de acierto; máx. −${pct(1 - DuelBalance.MIN_CONFIDENCE_FRACTION)}). " +
+                "+${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s a sus recargas en curso."
+        PetElement.blood ->
+            "Robo de vida: el daño se inflige en $dot s y te curas el ${pct(DuelBalance.BLOOD_HEAL_FRACTION)} " +
+                "(+${pct(DuelBalance.BLOOD_HEAL_PER_HIT)} por cada acierto de sangre anterior)."
+    }
+}
+
+private fun elementName(element: PetElement) = when (element) {
+    PetElement.fire -> "fuego"
+    PetElement.water -> "agua"
+    PetElement.air -> "viento"
+    PetElement.electric -> "electricidad"
+    PetElement.earth -> "tierra"
+    PetElement.light -> "luz"
+    PetElement.darkness -> "oscuridad"
+    PetElement.blood -> "sangre"
+}
+
+/** Los valores de los efectos básicos (los de las básicas del catálogo). */
+private val WATER_SLOW = (PetSkillsCatalog.waterSlow.effect as? SlowEffect)?.speedFactor ?: 1.0
+private val PARALYSIS = (PetSkillsCatalog.electricBolt.effect as? ParalyzeEffect)?.seconds ?: 0.0
+private val CONFIDENCE_LOSS = (PetSkillsCatalog.darkShade.effect as? ConfidenceLossEffect)?.points ?: 0.0
+
+/** [f] como porcentaje entero ("30 %"). */
+private fun pct(f: Double) = "${round(f * 100).toInt()} %"
+
+/** Radianes a grados (en común no hay Math.toDegrees). */
+private fun degrees(radians: Double) = radians * 180.0 / kotlin.math.PI

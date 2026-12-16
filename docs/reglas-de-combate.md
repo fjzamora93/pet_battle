@@ -7,7 +7,7 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-15 (auras: placas que giran, golpe de la pasiva 1 y rebote al tocar al rival, segundo efecto al tocar ataques y árbol de mejoras propio; Caparazón → Piel de piedra, Piel de piedra → Geomancia, Drenar → Velo; las pasivas no vienen de base: se aprenden en los jefes de nivel 1, que llevan la pasiva 1 y la básica de su elemento; fuego: un acierto mientras arde hace estallar la quemadura; largo alcance pasa a ser la activa 3 y el cono la 4; cuadrícula en dos tablas: pasivas P1 al chocar y P2 halos, activas 1 a 6; tres huecos: pasiva, automática y manual; el choque solo golpea con la pasiva al chocar (un golpe entero de su elemento); campaña: primero pasivas y luego activas, en escalera; modo de pruebas: necesidades siempre al máximo y rival con o sin pasiva; aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
+Última actualización: 2026-12-16 (Megalochispa: todo el rayo golpea; su recarga no corre hasta que golpea o vuelve al pájaro; Enfriar congela 2 s; Megalochispa: rayo del borde de la pantalla hasta quien lo lanza, que rebota en su dueño; el Velo estalla al tocar un ataque y se apaga; las auras tienen una mejora (en enfriamiento, chocar aplica la pasiva 1 de su elemento); descripciones técnicas en el libro; las auras se apagan siempre al tocar un ataque y no tienen árbol; Aura sagrada: solo absorbe con extra de luz; la seleccionada viene ya en el equipo; se recuerdan las habilidades elegidas para el rival; romper/absorber se ve junto a la habilidad, no como stat; auras: anillo entero y segundo efecto siempre; su árbol, un nivel). 2026-12-15 (auras: golpe de la pasiva 1 y rebote al tocar al rival, segundo efecto al tocar ataques; Caparazón → Piel de piedra, Piel de piedra → Geomancia, Drenar → Velo; las pasivas no vienen de base: se aprenden en los jefes de nivel 1, que llevan la pasiva 1 y la básica de su elemento; fuego: un acierto mientras arde hace estallar la quemadura; largo alcance pasa a ser la activa 3 y el cono la 4; cuadrícula en dos tablas: pasivas P1 al chocar y P2 halos, activas 1 a 6; tres huecos: pasiva, automática y manual; el choque solo golpea con la pasiva al chocar (un golpe entero de su elemento); campaña: primero pasivas y luego activas, en escalera; modo de pruebas: necesidades siempre al máximo y rival con o sin pasiva; aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
 
 Fuentes en el código:
 - Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
@@ -36,9 +36,9 @@ Al salir del duelo se vuelve al bioma. En el reloj no hay combate.
 ve a la izquierda **quién es el rival** (la misma ficha de la barra lateral: pájaro, nombre,
 nivel, vida, stats y habilidades, más las mejoras de sus habilidades) y a la derecha se tocan
 tus mascotas en el orden en que lucharán, **hasta 3** (`DuelSetup.MAX_TEAM`), con **total
-libertad**: al abrirla no hay ninguna elegida, y la mascota seleccionada en el bioma no tiene por
-qué luchar (se puede entrar al combate aunque la seleccionada sea un polluelo, si tienes alguna
-adulta). Tocar una elegida la quita. El rival ya está decidido al abrir esta
+libertad**: al abrirla, la mascota seleccionada en el bioma ya viene elegida, la primera (si es
+adulta), pero no tiene por qué luchar: tocarla la quita (se puede entrar al combate aunque la
+seleccionada sea un polluelo, si tienes alguna adulta). Tocar una elegida la quita. El rival ya está decidido al abrir esta
 pantalla y no cambia mientras eliges. El **play** empieza; la **X** vuelve al paso anterior. En
 el duelo lucha
 una cada vez: cuando la que lucha se queda sin vida, **sale la siguiente** por la izquierda (lo
@@ -73,8 +73,10 @@ cuidado; ver [reglas-de-cuidado.md](reglas-de-cuidado.md)) y salen al duelo como
 a 100 (`DuelSetup.player`, parámetro `testMode`). "Stats al máximo" son los de su nivel, igual
 que el rival. Al elegir las habilidades del rival (`RivalSkillsDialog`, `DuelSetup.opponent` con
 `skills`, un `DuelLoadout`) se elige una **pasiva** (tocar la elegida la quita: el rival sale **sin
-pasiva**), una automática (activas 1, 2 y 3) y, si el modo lo permite, una manual (4, 5 y 6); sale
-una elección al azar. Como el rival solo usa habilidades de los elementos de su especie, la pasiva
+pasiva**), una automática (activas 1, 2 y 3) y, si el modo lo permite, una manual (4, 5 y 6). Sale la
+**última elección** (se guarda en la partida, `GameStateEntity.rivalSkillIds`, y se recuerda de un
+combate a otro; la manual se conserva aunque se juegue entre medias un modo sin manual); la
+primera vez, una al azar. Como el rival solo usa habilidades de los elementos de su especie, la pasiva
 y la manual tienen que ser de un elemento que alguna especie lleve junto con las demás (las otras
 se ven apagadas, y si al cambiar la automática dejan de valer, se quitan); la especie del rival
 sale entre las que tienen todas (`DuelSetup.speciesUsing`). A la derecha de la cuadrícula están
@@ -96,12 +98,11 @@ como entró; no se guarda nada de eso en la partida.
 - **Tres huecos de habilidad** (catálogo en [habilidades.md](habilidades.md)):
   - La del hueco 1, **pasiva** (solo pasivas), no se lanza: la de **nivel 1** actúa **al
     chocar** con el rival (le aplica el efecto de su elemento: ver "Choques" abajo) y la de
-    **nivel 2** es un **aura**: placas que giran alrededor del pájaro (1 de base, hasta 4 con
-    mejoras). Si una toca al rival, le da el golpe de la pasiva 1 de su elemento, **los dos
-    rebotan** y el aura se apaga durante su recarga (5 s); si toca un ataque del rival, tiene un
-    **33 %** (hasta 100 % con mejoras) de su **segundo efecto** propio (bloquear, absorber,
-    devolver un rayo…; ver [habilidades.md](habilidades.md)), que también la apaga salvo con la
-    mejora de no apagarse. Sin nada equipado no tiene pasiva.
+    **nivel 2** es un **aura**: un anillo alrededor del pájaro. Si toca al rival, le da el golpe
+    de la pasiva 1 de su elemento, **los dos rebotan** y el aura se apaga durante su recarga (5 s);
+    si toca un ataque del rival, salta **siempre** su **segundo efecto** propio (bloquear,
+    absorber, devolver un rayo, estallar…; ver [habilidades.md](habilidades.md)), que también la
+    apaga (a todas). Sin nada equipado no tiene pasiva.
   - **Cualquier activa puede ir en cualquiera de los otros dos huecos.** La del hueco 2,
     **automática**, se lanza sola cada vez que se recarga, hacia **donde está el otro en ese
     momento**. Los disparos (activas 1, 2 y 3) van en línea recta a **600** unidades/s: como el
@@ -196,7 +197,7 @@ como entró; no se guarda nada de eso en la partida.
   efecto (el agua frena, la electricidad paraliza, la oscuridad quita confianza y silencia), y se
   lleva lo que ese elemento da a quien golpea (aire: vuelo y proyectil; electricidad: ataque;
   tierra: resistencia; luz: confianza y crítico). Siempre acierta y cuenta como acierto de su
-  elemento (`DuelGame.touchEffect`). Con un aura (P2) o sin pasiva, el choque no hace nada. Los dos se
+  elemento (`DuelGame.touchEffect`). Sin pasiva, el choque no hace nada; con un aura (P2), tampoco, salvo con su mejora mientras está en enfriamiento (aplica la pasiva 1 de su elemento). Los dos se
   **quedan quietos un instante** (0,18 s), con un destello en el punto del choque, y **salen
   rebotados** cada uno hacia su lado; no vuelven a chocar hasta pasados 0,8 s
   (`BUMP_STOP_SECONDS`, `BUMP_COOLDOWN_SECONDS`).
@@ -223,9 +224,10 @@ como entró; no se guarda nada de eso en la partida.
   y nivel; **vida** (barra y "actual / máxima", que baja con cada golpe; la máxima es con la que empieza, y la barra es **más corta** si empieza con menos de 100: a la mitad de vida, la mitad de larga); con oleadas, encima, en cuál vas y cuántos rivales quedan; **stats** del
   momento con su icono, **todos con su valor de ahora** (ataque = daño por golpe, con el frenesí; **pico y garras**, en %; velocidad de ataque = ataques por segundo,
   con lo ganado con la electricidad y lo que frena el agua; confianza, con lo que quita la oscuridad; resistencia; velocidad
-  de vuelo en % de la normal, con el aire, el agua y su tamaño; **velocidad de proyectil** de sus disparos de aire en % de la normal, con lo ganado con el aire; y **Romper**, la probabilidad de romper ataques de su
-  automática (su extra de luz si es de luz, más sus mejoras de romper; 0 % si no tiene); en **dorado** si está por encima de como empezó y en **rojo** si por debajo); y sus
-  **habilidades** de ahora (la pasiva, si lleva, y las dos activas). En la arena, cada pájaro lleva su **barra de vida** justo debajo
+  de vuelo en % de la normal, con el aire, el agua y su tamaño; **velocidad de proyectil** de sus disparos de aire en % de la normal, con lo ganado con el aire; en **dorado** si está por encima de como empezó y en **rojo** si por debajo); y sus
+  **habilidades** de ahora (la pasiva, si lleva, y las dos activas). Romper no es un stat del
+  pájaro sino de cada habilidad de proyectil: si una lo tiene, a su lado se ve "rompe N %" (o
+  "absorbe N %" en las de luz: su extra de luz más sus mejoras de romper). En la arena, cada pájaro lleva su **barra de vida** justo debajo
   (verde la tuya, roja la del rival), también **más corta** si empieza con menos de 100 de vida
   (y más larga con más, hasta el doble) y **tu pájaro** lleva encima la **flecha amarilla** de la
   mascota seleccionada, como en el bioma.
@@ -438,7 +440,8 @@ comprar mejoras.
 **Árbol de mejoras.** Las habilidades **de proyectil** (activas 1, 2 y 3; el cono no) tienen un árbol de
 mejoras en el detalle del libro de habilidades. Va por niveles, con coste creciente; en cada
 nivel se elige **una** de dos mejoras. Cada columna tiene el suyo (`SkillUpgradeTree.levelsFor`).
-Las **auras** (pasivas de nivel 2) también tienen uno, de 4 niveles (ver más abajo):
+Las auras (P2) tienen **una sola mejora** (2 puntos): mientras están en enfriamiento, chocar con
+el rival le aplica la pasiva 1 de su elemento (`SkillUpgrade.coolingTouch`). Las de proyectil:
 
 | Nivel | Coste | Activa 1 (básica) | Activa 2 (corto alcance) | Activa 3 (largo alcance) |
 |---|---|---|---|---|
@@ -455,23 +458,13 @@ Las de corto alcance no tienen rebote: se apagan a los 3 lados, antes de llegar 
 - **Romper:** **+15 %** de probabilidad de romper los ataques del rival con los que choca el
   proyectil (`SkillUpgradeTree.BREAK_PER_UPGRADE`). En una de luz se suma a su extra de luz; si
   la consigue, no rompe: absorbe (ver el efecto de la luz) y gasta el extra (la confianza vuelve a 100).
-- **Árbol de las auras** (pasiva 2): 4 niveles de 1, 2, 3 y 4 puntos.
-
-  | Nivel | Coste | Aura |
-  |---|---|---|
-  | 1 | 1 punto | No se apaga con ataques · +1 placa |
-  | 2 | 2 puntos | +1 placa · Probabilidad |
-  | 3 | 3 puntos | +1 placa · Probabilidad |
-  | 4 | 4 puntos | Probabilidad · No se apaga con ataques |
-
-  - **+1 placa:** una placa más girando (1 de base; con las 3, las 4: el anillo entero).
-  - **Probabilidad:** la de que salte su segundo efecto al tocar un ataque: 33 → 50 → 75 → 100 %.
-  - **No se apaga con ataques:** al saltar su segundo efecto ya no se apaga; solo la apaga tocar
-    al pájaro rival. Los rivales de la campaña no llevan mejoras de aura.
+- Megalochispa (rayo al revés) conserva el árbol de largo alcance; sus rebotes son en su dueño, no en el borde, y su recarga no empieza hasta que el rayo golpea al rival o llega a él (ver [habilidades.md](habilidades.md)).
+- Las partidas que compraron las mejoras antiguas de aura (placas, probabilidad, no apagarse) las
+  pierden al cargar y recuperan sus puntos; la mejora nueva no se toca.
 - Las mejoras son de cada habilidad y de cada mascota, y se guardan en la partida. En el modo de
   pruebas son gratis y se guardan aparte (`testSkillUpgrades`), sin tocar las de la normal.
 - **Reset:** con alguna mejora comprada, el botón "Reset" del árbol las quita todas de esa
-  habilidad y devuelve los puntos que costaron (1 + 2 + 3; en las auras, hasta 1 + 2 + 3 + 4), para volver a asignarlos libremente
+  habilidad y devuelve los puntos que costaron (1 + 2 + 3), para volver a asignarlos libremente
   (`GameRules.resetSkillUpgrades`). En el modo de pruebas no devuelve nada (no costaron).
 - Los **puntos de habilidad** de la mascota se ven siempre en el libro de habilidades, encima de
   los huecos (en estrecho, arriba a la izquierda).

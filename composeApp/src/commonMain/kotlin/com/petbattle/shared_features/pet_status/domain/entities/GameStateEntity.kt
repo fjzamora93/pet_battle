@@ -42,6 +42,11 @@ data class GameStateEntity(
      * último superado (índice [campaignProgress], empezando en 0).
      */
     val campaignProgress: Int = 0,
+    /**
+     * Las últimas habilidades elegidas para el rival en los modos que lo permiten (ids de la
+     * pasiva, la automática y la manual; null si no llevaba). Se recuerdan de un combate a otro.
+     */
+    val rivalSkillIds: RivalSkillIds? = null,
 ) {
     val active: PetEntity? get() = pets.firstOrNull { it.id == activeId }
 
@@ -65,3 +70,7 @@ data class GameStateEntity(
         val newGame = GameStateEntity(currentBiome = Biome.grassland, unlockedBiomes = listOf(Biome.grassland))
     }
 }
+
+/** Ids de las habilidades elegidas para el rival (ver [GameStateEntity.rivalSkillIds]). */
+@Serializable
+data class RivalSkillIds(val passive: String? = null, val auto: String? = null, val manual: String? = null)

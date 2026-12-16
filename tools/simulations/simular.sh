@@ -3,7 +3,7 @@
 # No usa nada externo: Gradle (Kotlin) para simular y Python (matplotlib) para los PDF.
 # Guarda antes una copia de los CSV anteriores en composeApp/build/sim/antes/ para comparar.
 # Uso: tools/simulations/simular.sh [--elemento fire] <código> [<código>...]
-#   códigos: P1, P2, 1 a 6 (cada columna sola), P1_1, P1_2, P1_3 (pasiva 1 + activa) y P2_1 (aura + básica).
+#   códigos: P1, P2, 1 a 6 (cada columna sola), P1_1, P1_2, P1_3 (pasiva 1 + activa), P2_1 y P2_3 (aura + básica o largo alcance).
 # Ejemplo: tools/simulations/simular.sh --elemento fire P1 1 2 3 P1_1 P1_2 P1_3
 set -euo pipefail
 cd "$(dirname "$0")/../.."

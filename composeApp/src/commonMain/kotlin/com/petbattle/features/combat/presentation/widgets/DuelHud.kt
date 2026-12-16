@@ -45,6 +45,7 @@ import com.petbattle.design_system.components.GameBar
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.combat.presentation.game.DuelFlyer
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.presentation.icon
 import org.jetbrains.compose.resources.painterResource
@@ -130,13 +131,13 @@ fun FighterCard(
             // Velocidad de sus disparos de aire, en % de la normal (sube con cada golpe de aire).
             val projectile = 1 + flyer.projectileHaste
             StatLine(GameIcon.Air, "Vel. de proyectil", "${(projectile * 100).roundToInt()} %", changedColor(projectile, 1.0))
-            StatLine(GameIcon.Light, if (flyer.fighter.autoSkill?.element == PetElement.light) "Absorber" else "Romper", "${(flyer.autoBreakChance * 100).roundToInt()} %", if (flyer.autoBreakChance > 0.0) GameUi.Gold else Color.White)
             // Habilidades.
             SectionTitle("Habilidades")
             // La pasiva y las de ahora (el jugador puede cambiar en pleno combate cuál es la manual).
+            // Romper / absorber es de la habilidad (no del pájaro): va a su lado, si lo tiene.
             fighter.passiveSkill?.let { SkillLine(it) }
-            flyer.autoSkill?.let { SkillLine(it) }
-            flyer.manualSkill?.let { SkillLine(it) }
+            flyer.autoSkill?.let { SkillLine(it, breakNote(flyer, it)) }
+            flyer.manualSkill?.let { SkillLine(it, breakNote(flyer, it)) }
         }
     }
 }
@@ -240,12 +241,27 @@ private fun SectionTitle(text: String) {
 
 /** Icono y nombre de una habilidad, en pequeño. */
 @Composable
-private fun SkillLine(skill: PetSkillEntity) {
+private fun SkillLine(skill: PetSkillEntity, note: String? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(18.dp)) }
         Spacer(Modifier.width(4.dp))
-        Text(skill.name, style = GameUi.text(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(skill.name, style = GameUi.text(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        note?.let { Text(it, style = GameUi.text(10.sp, GameUi.Gold)) }
     }
+}
+
+/**
+ * Probabilidad de romper (o, en las de luz, de absorber) los ataques enemigos con los que choca
+ * el proyectil de [skill]: sus mejoras de romper más, si es de luz, el extra de luz de [flyer].
+ * Null si no tiene (0 %) o no dispara proyectiles.
+ */
+private fun breakNote(flyer: DuelFlyer, skill: PetSkillEntity): String? {
+    if (!SkillUpgradeTree.upgradable(skill)) return null
+    val light = skill.element == PetElement.light
+    val chance = (if (light) flyer.lightExtra else 0.0) +
+        SkillUpgradeTree.breakChance(flyer.fighter.upgrades[skill.id].orEmpty())
+    if (chance <= 0.0) return null
+    return "${if (light) "absorbe" else "rompe"} ${(chance * 100).roundToInt()} %"
 }
 
 /** Una línea de stat: icono, nombre y valor. */

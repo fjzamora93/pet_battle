@@ -27,6 +27,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.entities.BurnEffect
@@ -131,7 +132,7 @@ class GameStateAndSkillsTest {
             assertEquals(SkillRange.special, row.last().range)
             assertTrue(row.last().special != null)
             val plain = listOf(SkillRange.touch, SkillRange.basic, SkillRange.short, SkillRange.cone, SkillRange.long)
-            assertTrue(row.filter { it.range in plain }.all { it.special == null })
+            assertTrue(row.filter { it.range in plain }.all { it.special == null || it.special is MegasparkSkill })
             // Las pasivas solo van en el hueco pasivo.
             assertTrue(row.all { PetSkillsCatalog.isPassive(it) == (PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.PASSIVE_SLOT) })
         }
@@ -385,6 +386,29 @@ class GameStateAndSkillsTest {
         val free = GameRules.upgradeSkill(test, test.active!!.id, PetSkillsCatalog.fireball.id, SkillUpgrade.size)
         assertEquals(listOf(SkillUpgrade.size), free.active!!.progression.testSkillUpgrades[PetSkillsCatalog.fireball.id])
         assertTrue(free.active!!.progression.skillUpgrades.isEmpty(), "las de pruebas van aparte")
+    }
+
+    @Test fun obsoleteAuraUpgradesAreRemovedAndRefundedOnLoad() {
+        // Partida con el árbol antiguo de las auras (placas y probabilidad: 1 + 2 + 3 puntos).
+        val normal = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.normal)
+        val id = normal.active!!.id
+        val torch = PetSkillsCatalog.torch
+        val old = listOf(SkillUpgrade.steadfast, SkillUpgrade.plate, SkillUpgrade.chance)
+        val burn = PetSkillsCatalog.fireBurn
+        val saved = normal.replace(normal.byId(id)!!.let {
+            it.copy(progression = it.progression.copy(
+                skillPoints = 2,
+                skillUpgrades = mapOf(torch.id to old, burn.id to listOf(SkillUpgrade.size)),
+                testSkillUpgrades = mapOf(torch.id to old),
+            ))
+        })
+        val p = GameRules.migrate(saved).byId(id)!!.progression
+        assertNull(p.skillUpgrades[torch.id], "se quitan las del aura")
+        assertNull(p.testSkillUpgrades[torch.id])
+        assertEquals(listOf(SkillUpgrade.size), p.skillUpgrades[burn.id], "las demás no se tocan")
+        assertEquals(2 + 1 + 2 + 3, p.skillPoints, "y se devuelven sus puntos")
+        // Una partida ya al día no cambia.
+        assertEquals(GameRules.migrate(saved), GameRules.migrate(GameRules.migrate(saved)))
     }
 
     @Test fun resettingASkillRemovesItsUpgradesAndRefundsThePoints() {

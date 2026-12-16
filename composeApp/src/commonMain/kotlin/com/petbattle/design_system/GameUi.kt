@@ -89,6 +89,17 @@ object GameUi {
         fontWeight = FontWeight.ExtraBold,
         shadow = Shadow(Color(0xCC000000), Offset(1.5f, 2f), 2f),
     )
+
+    /**
+     * Texto de lectura (descripciones largas sobre un panel oscuro): peso normal, sin sombra y con
+     * algo de interlineado, para que se lea nítido. [text] es para títulos y etiquetas.
+     */
+    fun bodyText(size: TextUnit = 14.sp, color: Color = Color(0xFFF3EBDD)) = TextStyle(
+        color = color,
+        fontSize = size,
+        fontWeight = FontWeight.Normal,
+        lineHeight = size * 1.35f,
+    )
 }
 
 

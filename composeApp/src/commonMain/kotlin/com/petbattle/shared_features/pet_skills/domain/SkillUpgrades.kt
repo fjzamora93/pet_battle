@@ -1,6 +1,7 @@
 package com.petbattle.shared_features.pet_skills.domain
 
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
+import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import kotlinx.serialization.Serializable
@@ -23,14 +24,23 @@ enum class SkillUpgrade {
      */
     breaking,
 
-    /** Aura: una placa más girando (hasta 4: todo el anillo). */
+    /**
+     * Obsoleta (las auras tenían placas): ya no se ofrece. Se queda para poder leer las partidas
+     * que la compraron; al cargar se quita y se devuelven sus puntos (GameRules.migrate).
+     */
     plate,
 
-    /** Aura: más probabilidad de que salte su segundo efecto al tocar un ataque (33 → 50 → 75 → 100 %). */
+    /** Obsoleta (las auras tenían probabilidad): como [plate]. */
     chance,
 
-    /** Aura: tocar un ataque ya no la apaga (solo la apaga golpear al pájaro rival). */
+    /** Obsoleta (las auras tenían una mejora para no apagarse con ataques): como [plate]. */
     steadfast,
+
+    /**
+     * Aura (pasiva de nivel 2): mientras se recarga, al chocar con el rival le aplica el efecto de la
+     * pasiva de nivel 1 de su elemento (PetSkillsCatalog.touchByElement).
+     */
+    coolingTouch,
 }
 
 /** Un nivel del árbol de mejoras: cuesta [cost] puntos de habilidad y se elige una de [options]. */
@@ -44,8 +54,6 @@ data class SkillUpgradeLevel(val cost: Int, val options: List<SkillUpgrade>)
  * - nivel 2 (corto alcance, se apaga antes de llegar al borde: sin rebotes): velocidad o
  *   tamaño · romper o velocidad · tamaño o romper;
  * - nivel 3 (largo alcance): velocidad o tamaño · rebote o velocidad · rebote o romper.
- * Las auras (pasivas de nivel 2) tienen el suyo, de 4 niveles (1 a 4 puntos): placas,
- * probabilidad del segundo efecto y no apagarse al tocar un ataque.
  * Ver docs/habilidades.md.
  */
 object SkillUpgradeTree {
@@ -65,22 +73,17 @@ object SkillUpgradeTree {
         SkillUpgradeLevel(cost = 3, options = listOf(SkillUpgrade.bounce, SkillUpgrade.breaking)),
     )
 
-    /**
-     * Las auras (pasivas de nivel 2): sin enfriamiento o placa · placa o probabilidad · placa o
-     * probabilidad · probabilidad o sin enfriamiento. Se puede llegar a 4 placas o al 100 %, no a las dos.
-     */
-    private val aura = listOf(
-        SkillUpgradeLevel(cost = 1, options = listOf(SkillUpgrade.steadfast, SkillUpgrade.plate)),
-        SkillUpgradeLevel(cost = 2, options = listOf(SkillUpgrade.plate, SkillUpgrade.chance)),
-        SkillUpgradeLevel(cost = 3, options = listOf(SkillUpgrade.plate, SkillUpgrade.chance)),
-        SkillUpgradeLevel(cost = 4, options = listOf(SkillUpgrade.chance, SkillUpgrade.steadfast)),
-    )
+    /** Las auras (pasivas de nivel 2) tienen una sola mejora: [SkillUpgrade.coolingTouch]. */
+    private val aura = listOf(SkillUpgradeLevel(cost = AURA_UPGRADE_COST, options = listOf(SkillUpgrade.coolingTouch)))
+
+    /** Puntos de habilidad que cuesta la mejora de un aura. */
+    const val AURA_UPGRADE_COST = 2
 
     /** Los niveles del árbol de [skill] (según su columna). */
     fun levelsFor(skill: PetSkillEntity): List<SkillUpgradeLevel> = when (skill.range) {
+        SkillRange.defensive -> aura
         SkillRange.short -> short
         SkillRange.long -> long
-        SkillRange.defensive -> aura
         else -> basic
     }
 
@@ -95,20 +98,14 @@ object SkillUpgradeTree {
 
     /** Si [skill] es de proyectil con árbol de mejoras (activas de niveles 1, 2 y 3; el cono no). */
     fun upgradable(skill: PetSkillEntity): Boolean =
-        skill.range in listOf(SkillRange.basic, SkillRange.short, SkillRange.long) && skill.special == null
+        skill.range in listOf(SkillRange.basic, SkillRange.short, SkillRange.long) &&
+            (skill.special == null || skill.special is MegasparkSkill)
 
-    /** Si [skill] tiene árbol de mejoras: las de proyectil ([upgradable]) y las auras (pasivas de nivel 2). */
+    /** Si [skill] tiene árbol de mejoras: las de proyectil ([upgradable]) y las auras (una sola mejora). */
     fun hasTree(skill: PetSkillEntity): Boolean = upgradable(skill) || skill.range == SkillRange.defensive
 
-    /** Placas de un aura con estas mejoras (1 de base, hasta 4). */
-    fun plates(upgrades: List<SkillUpgrade>): Int =
-        (1 + upgrades.count { it == SkillUpgrade.plate }).coerceAtMost(4)
-
-    /** Mejoras de probabilidad de un aura (0 a 3): ver DuelBalance.AURA_CHANCES. */
-    fun chanceSteps(upgrades: List<SkillUpgrade>): Int = upgrades.count { it == SkillUpgrade.chance }.coerceAtMost(3)
-
-    /** Si el aura ya no se apaga al tocar un ataque. */
-    fun steadfast(upgrades: List<SkillUpgrade>): Boolean = SkillUpgrade.steadfast in upgrades
+    /** Si un aura con estas mejoras aplica, mientras se recarga, la pasiva de nivel 1 de su elemento al chocar. */
+    fun coolingTouch(upgrades: List<SkillUpgrade>): Boolean = SkillUpgrade.coolingTouch in upgrades
 
     /** El siguiente nivel de [skill] a comprar tras [chosen] (las ya elegidas, en orden), o null si están todas. */
     fun nextLevel(skill: PetSkillEntity, chosen: List<SkillUpgrade>): SkillUpgradeLevel? = levelsFor(skill).getOrNull(chosen.size)

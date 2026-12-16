@@ -36,7 +36,6 @@ import org.jetbrains.skia.Image
 import java.io.File
 import kotlin.random.Random
 import com.petbattle.features.combat.presentation.game.DuelEffect
-import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -113,15 +112,24 @@ class DuelVisualTest {
     }
 
     @Test
-    fun rendersAuraPlates() {
-        // Tu pájaro con el Velo (1 placa) y el rival con la Antorcha (3 placas); dos momentos para
-        // ver que giran, y en el segundo, las sombras del Velo creciendo.
+    fun rendersMegasparkRay() {
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.megaspark, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(2))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 300.0; game.player.y = 450.0
+        game.opponent.x = 900.0; game.opponent.y = 380.0
+        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.megaspark, game.width - 1.0, 330.0, -1800.0, 150.0, ray = true)
+        game.shots.first().x = 700.0; game.shots.first().y = 400.0
+        assertTrue(render(game, "duel-megaspark").length() > 0)
+    }
+
+    @Test
+    fun rendersAuras() {
+        // Tu pájaro con el Velo y el rival con la Antorcha (los anillos enteros); en el segundo
+        // momento, las sombras del Velo creciendo.
         val game = DuelGame(
             fighter(PetSpecies.crow, PetSkillsCatalog.darkShade, null).copy(passiveSkill = PetSkillsCatalog.drain),
-            fighter(PetSpecies.kestrel, PetSkillsCatalog.fireBurn, null).copy(
-                passiveSkill = PetSkillsCatalog.torch,
-                upgrades = mapOf(PetSkillsCatalog.torch.id to listOf(SkillUpgrade.plate, SkillUpgrade.plate)),
-            ),
+            fighter(PetSpecies.kestrel, PetSkillsCatalog.fireBurn, null).copy(passiveSkill = PetSkillsCatalog.torch),
             Random(4),
         )
         game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
@@ -132,7 +140,7 @@ class DuelVisualTest {
         assertTrue(render(game, "duel-auras-1").length() > 0)
         game.update(0.5)
         game.player.veilGrowth = 0.2
-        game.effects += DuelEffect(DuelEffect.Kind.VeilGrow, game.player.x, game.player.y, skill = PetSkillsCatalog.drain)
+        game.effects += DuelEffect(DuelEffect.Kind.VeilBurst, game.player.x, game.player.y, skill = PetSkillsCatalog.drain, side = game.player.side, size = game.auraRadius(game.player) * 2)
         game.update(0.15)
         assertTrue(render(game, "duel-auras-2").length() > 0)
     }

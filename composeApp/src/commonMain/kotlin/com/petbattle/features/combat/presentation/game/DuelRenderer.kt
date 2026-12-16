@@ -2,7 +2,6 @@ package com.petbattle.features.combat.presentation.game
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -16,7 +15,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.TextMeasurer
@@ -102,13 +100,15 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
     for (c in game.clones) drawClone(game, c, sprites, scale)
     for (f in game.flyers) {
         drawFlyer(game, f, sprites, scale)
-        // La mitad de delante del halo, por encima del pájaro: así lo rodea.
-        drawAura(game, f, sprites, scale, front = true)
     }
     drawPrisms(game, sprites, scale)
 
     for (s in game.shots) {
         val image = sprites.sheetOf(s.skill) ?: continue
+        if (s.ray) {
+            drawRay(s, image, scale)
+            continue
+        }
         // Los virotes de Vampirismo lanzados se ven más grandes; los de luz cargados, un 50 % más
         // (como su hitbox: DuelShot.hitSizeFactor).
         val big = if (s.skill.special is VampirismSkill) DuelBalance.VAMPIRISM_BOLT_SIZE_FACTOR.toFloat() else s.hitSizeFactor.toFloat()
@@ -148,7 +148,8 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
                 )
             }
             DuelEffect.Kind.FireBurst -> drawFireBurst(fx, at, game.birdSize.toFloat() * scale, sprites)
-            DuelEffect.Kind.VeilGrow -> drawVeilGrow(fx, at, game.birdSize.toFloat() * scale)
+            DuelEffect.Kind.VeilBurst -> drawVeilBurst(fx, game, sprites, scale)
+            DuelEffect.Kind.AuraBreak -> drawAuraBreak(fx, game, sprites, scale)
             DuelEffect.Kind.DamageText, DuelEffect.Kind.HealText -> {
                 val rise = (fx.age * 60).toFloat() * scale
                 val alpha = (1 - fx.age / fx.life).toFloat().coerceIn(0f, 1f)
@@ -235,7 +236,9 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
     val side = (game.birdSize * f.fighter.species.spriteScale * f.fighter.sizeFactor).toFloat() * scale
     val bob = birdBob(game, f) * scale
     val center = Offset(f.x.toFloat() * scale, f.y.toFloat() * scale + bob)
-    val topLeft = center - Offset(side / 2, side / 2)
+    // La casilla sube un poco para que el cuerpo (no la casilla) quede en su posición: así el aura,
+    // los virotes y el prisma, centrados en el pájaro, lo rodean de verdad.
+    val topLeft = center - Offset(side / 2, side / 2 + side * BirdSheet.BODY_OFFSET_Y)
 
     val animation = when {
         abs(f.vy) > abs(f.vx) * 1.6 -> if (f.vy > 0) BirdAnimation.FlyFront else BirdAnimation.FlyBack
@@ -293,7 +296,8 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         val image = sprites.elements.getValue(element)
         drawSpriteFrame(
             image, ParticleSheet.frameOf(image), floor(game.time / step).toInt() % ParticleSheet.COLUMNS,
-            ParticleSheet.STATUS_ROW, topLeft, side, filterQuality = FilterQuality.Medium,
+            // Centrada en el cuerpo del pájaro, no en su casilla.
+            ParticleSheet.STATUS_ROW, center - Offset(side / 2, side / 2), side, filterQuality = FilterQuality.Medium,
         )
     }
     if (f.isSlowed) overlay(PetElement.water, 0.15)
@@ -424,63 +428,100 @@ private fun DrawScope.drawOwnSheet(sprites: DuelSprites, skill: PetSkillEntity, 
     )
 }
 
-/** Lo que va por debajo de los pájaros: la mitad de detrás de los halos. */
+/**
+ * Rayo de Megalochispa: su fila 0 es un tramo de rayo que empalma por los dos lados; se repite en
+ * mosaico desde donde salió este tramo (el borde, o el pájaro si rebotó en él) hasta la cabeza, girado en su dirección, con un fogonazo en
+ * la cabeza. Cada tramo usa un frame distinto que va cambiando (parpadea).
+ */
+private fun DrawScope.drawRay(s: DuelShot, image: ImageBitmap, scale: Float) {
+    val from = Offset(s.trailX.toFloat() * scale, s.trailY.toFloat() * scale)
+    val head = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
+    val length = (head - from).getDistance()
+    if (length < 1f) return
+    val thick = ParticleSheet.SIZE * s.hitSizeFactor.toFloat() * scale
+    val tiles = max(1, (length / thick).roundToInt())
+    val tile = length / tiles
+    val frame = ParticleSheet.frameOf(image)
+    val flicker = floor(s.age / 0.05).toInt()
+    val degrees = (atan2(head.y - from.y, head.x - from.x) * 180 / PI).toFloat()
+    rotate(degrees, pivot = from) {
+        for (i in 0 until tiles) {
+            drawImage(
+                image = image,
+                srcOffset = IntOffset(((i + flicker) % ParticleSheet.COLUMNS) * frame, ParticleSheet.PROJECTILE_ROW * frame),
+                srcSize = IntSize(frame, frame),
+                dstOffset = IntOffset((from.x + i * tile).roundToInt(), (from.y - thick / 2).roundToInt()),
+                dstSize = IntSize(tile.roundToInt() + 1, thick.roundToInt()),
+                filterQuality = FilterQuality.Medium,
+            )
+        }
+    }
+    // Fogonazo en la cabeza.
+    drawCircle(
+        Brush.radialGradient(listOf(Color.White, Color(0xFF7FB6FF).copy(alpha = 0.6f), Color.Transparent), head, thick * 0.45f),
+        radius = thick * 0.45f, center = head,
+    )
+}
+
+/** Lo que va por debajo de los pájaros: las auras. */
 private fun DrawScope.drawZonesAndAuras(game: DuelGame, sprites: DuelSprites, scale: Float) {
-    for (f in game.flyers) drawAura(game, f, sprites, scale, front = false)
+    for (f in game.flyers) drawAura(game, f, sprites, scale)
 }
 
 /**
- * El aura (pasiva de nivel 2) que rodea a [f] (si la lleva), centrada en el pájaro con el mismo
- * vaivén: sus **placas** girando (DuelGame.auraPlateAngles), cada una un cuarto de la partícula
- * del aura (un sector de 90°). Se pinta en dos pasadas para que parezca rodearlo: la mitad de
- * arriba ([front] = false) por debajo del pájaro y la de abajo ([front] = true) por encima.
+ * El aura (pasiva de nivel 2) que rodea a [f] (si la lleva): solo su anillo, por detrás del
+ * pájaro, centrado en él con el mismo vaivén. Apagada no se ve.
  */
-private fun DrawScope.drawAura(game: DuelGame, f: DuelFlyer, sprites: DuelSprites, scale: Float, front: Boolean) {
+private fun DrawScope.drawAura(game: DuelGame, f: DuelFlyer, sprites: DuelSprites, scale: Float) {
     val aura = game.auraOf(f) ?: return
-    // Tras golpear está apagada: no se ve hasta que se recarga.
     if (f.auraCooldown > 0.0) return
     val size = (game.auraRadius(f) * 2).toFloat() * scale * 1.15f
     val center = Offset(f.x.toFloat() * scale, f.y.toFloat() * scale + birdBob(game, f) * scale)
-    val alpha = 0.9f
-    val top = if (front) center.y else center.y - size
-    val bottom = if (front) center.y + size else center.y
-    val box = Rect(center, size)
-    clipRect(left = center.x - size, top = top, right = center.x + size, bottom = bottom) {
-        for (angle in game.auraPlateAngles(f)) {
-            // Un sector de 90° centrado en la placa (con 4, todo el anillo).
-            val start = (angle * 180 / PI).toFloat() - 45f
-            val wedge = Path().apply {
-                moveTo(center.x, center.y)
-                arcTo(box, start, 90f, forceMoveTo = false)
-                close()
-            }
-            clipPath(wedge) { drawOwnSheet(sprites, aura, center, size, game.time, 0.09, alpha) }
-        }
-    }
+    drawRing(sprites, aura, center, size, game.time, 0.9f)
 }
 
 /**
- * Velo: las sombras del aura crecen al atrapar un ataque. Un anillo oscuro que se abre desde el
- * aura y unas volutas de sombra que salen hacia fuera y se desvanecen. [bird] es el lado del
- * pájaro en píxeles.
+ * Velo: su anillo estalla al tocar un ataque. El anillo se abre rápido desde su radio hasta el del
+ * estallido ([DuelEffect.size]) y se desvanece; va con su dueño. Solo dura lo que el efecto.
  */
-private fun DrawScope.drawVeilGrow(fx: DuelEffect, at: Offset, bird: Float) {
+private fun DrawScope.drawVeilBurst(fx: DuelEffect, game: DuelGame, sprites: DuelSprites, scale: Float) {
+    val owner = fx.side?.let(game::flyer) ?: return
+    val skill = fx.skill ?: return
+    val burst = fx.size ?: return
     val t = (fx.age / fx.life).toFloat().coerceIn(0f, 1f)
-    val fade = 1f - t
-    val radius = bird * (0.6f + 0.5f * t)
-    drawCircle(
-        Brush.radialGradient(
-            listOf(Color.Transparent, Color(0xFF2A1240).copy(alpha = 0.55f * fade), Color.Transparent),
-            center = at, radius = radius * 1.2f,
-        ),
-        radius = radius * 1.2f, center = at,
-    )
-    drawCircle(Color(0xFF5B2D86).copy(alpha = 0.8f * fade), radius = radius, center = at, style = Stroke(width = bird * 0.05f * fade + 1f))
-    for (k in 0 until 10) {
-        val angle = k * PI / 5 + t * 1.5
-        val r = radius * (0.85f + 0.3f * t)
-        val p = at + Offset(kotlin.math.cos(angle).toFloat() * r, kotlin.math.sin(angle).toFloat() * r)
-        drawCircle(Color(0xFF1A0B26).copy(alpha = 0.7f * fade), radius = bird * 0.06f * (1f + t), center = p)
+    val center = Offset(owner.x.toFloat() * scale, owner.y.toFloat() * scale + birdBob(game, owner) * scale)
+    val from = burst / DuelBalance.VEIL_BURST_RADIUS_FACTOR
+    // Se abre deprisa al principio (ease-out) y se apaga mientras.
+    val grow = 1f - (1f - t) * (1f - t)
+    val radius = (from + (burst - from) * grow).toFloat()
+    drawRing(sprites, skill, center, radius * 2 * scale * 1.15f, game.time, 0.95f * (1f - t))
+}
+
+/**
+ * Un aura que se apaga: su anillo se abre un poco y se desvanece, sin tocar al pájaro. Va con su
+ * dueño ([DuelEffect.side]).
+ */
+private fun DrawScope.drawAuraBreak(fx: DuelEffect, game: DuelGame, sprites: DuelSprites, scale: Float) {
+    val owner = fx.side?.let(game::flyer) ?: return
+    val skill = fx.skill ?: return
+    val t = (fx.age / fx.life).toFloat().coerceIn(0f, 1f)
+    val center = Offset(owner.x.toFloat() * scale, owner.y.toFloat() * scale + birdBob(game, owner) * scale)
+    val size = (game.auraRadius(owner) * 2).toFloat() * scale * 1.15f * (1f + 0.3f * t)
+    drawRing(sprites, skill, center, size, game.time, 0.9f * (1f - t) * (1f - t))
+}
+
+/**
+ * El anillo de un aura: la fila 0 de **su propia** hoja, girando. Nunca la del elemento (su fila 0
+ * es un proyectil): si no está cargada, no se pinta nada.
+ */
+private fun DrawScope.drawRing(sprites: DuelSprites, aura: PetSkillEntity, center: Offset, size: Float, time: Double, alpha: Float) {
+    val image = sprites.sheets[aura.id] ?: return
+    val frame = floor(time / 0.09).toInt() % ParticleSheet.COLUMNS
+    rotate((time * 40.0 % 360.0).toFloat(), pivot = center) {
+        drawSpriteFrame(
+            image, ParticleSheet.frameOf(image), frame, ParticleSheet.PROJECTILE_ROW,
+            center - Offset(size / 2, size / 2), size, alpha = alpha, filterQuality = FilterQuality.Medium,
+        )
     }
 }
 
@@ -585,7 +626,8 @@ private fun DrawScope.drawClone(game: DuelGame, c: DuelClone, sprites: DuelSprit
     val (col, row) = animation.cell(animation.loopFrame(game.time + 0.3))
     val fade = min(1.0, c.age / 0.3).toFloat()
     drawSpriteFrame(
-        sprites.birdOf(game.flyer(c.owner)), BirdSheet.FRAME_SIZE, col, row, center - Offset(side / 2, side / 2), side,
+        sprites.birdOf(game.flyer(c.owner)), BirdSheet.FRAME_SIZE, col, row,
+        center - Offset(side / 2, side / 2 + side * BirdSheet.BODY_OFFSET_Y), side,
         flipX = animation.flipFor(right), alpha = 0.9f * fade,
         colorFilter = ColorFilter.tint(CloneTint, BlendMode.SrcAtop), filterQuality = BirdSheet.FILTER,
     )

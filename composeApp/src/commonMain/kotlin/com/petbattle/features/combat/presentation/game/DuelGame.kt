@@ -5,6 +5,7 @@ import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
+import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
@@ -257,15 +258,6 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
         get() = max(0.0, confidence - fighter.stats.maxConfidence) / fighter.stats.maxConfidence
 
     /**
-     * Probabilidad de romper de su automática, la que se ve en la barra lateral: el extra de luz
-     * (si es de luz) más sus mejoras de romper.
-     */
-    val autoBreakChance: Double
-        get() = autoSkill?.let { skill ->
-            (if (skill.element == PetElement.light) lightExtra else 0.0) + SkillUpgradeTree.breakChance(fighter.upgrades[skill.id].orEmpty())
-        } ?: 0.0
-
-    /**
      * Lo que ha crecido el círculo de su Vampirismo (en lados): cada virote lanzado que acierta
      * lo agranda durante el resto del combate (DuelBalance.VAMPIRISM_RANGE_PER_HIT).
      */
@@ -392,8 +384,20 @@ class DuelShot(
      * desviado y no le da (aunque se cruce con él) hasta que rebote, que se vuelve a tirar.
      */
     var canHit: Boolean = true,
+    /**
+     * Megalochispa (MegasparkSkill): es un rayo; su cabeza ([x], [y]) golpea como un proyectil y
+     * deja un trazo visual desde [trailX], [trailY]. Ver DuelGame.moveRay.
+     */
+    val ray: Boolean = false,
 ) {
     var age = 0.0
+
+    /** Rayo: de dónde sale el trazo visual de este tramo (el borde, o el pájaro si rebotó en él). */
+    var trailX = x
+    var trailY = y
+
+    /** Rayo: si este tramo va hacia su dueño (si no, sale de él hacia el borde). */
+    var inbound = true
 
     /** Segundos que le quedan helado (quieto) por un aura de Enfriar. */
     var frozenLeft = 0.0
@@ -435,14 +439,16 @@ class DuelEffect(
 ) {
     /**
      * [FireBurst]: estallido en llamas (una quemadura que se colapsa, ver DuelGame.burn, o la placa
-     * de la Antorcha); [VeilGrow]: las sombras del Velo crecen al atrapar un ataque.
+     * de la Antorcha); [VeilBurst]: el anillo del Velo estalla hasta [size] de radio al tocar un
+     * ataque ([side] es su dueño: va con él); [AuraBreak]: el
+     * anillo de un aura se deshace al apagarse ([side] es su dueño: va con él).
      */
-    enum class Kind { Impact, DamageText, HealText, FireBurst, VeilGrow }
+    enum class Kind { Impact, DamageText, HealText, FireBurst, VeilBurst, AuraBreak }
 
     var age = 0.0
     val life get() = when (kind) {
         Kind.Impact -> IMPACT_LIFE
-        Kind.FireBurst, Kind.VeilGrow -> BURST_LIFE
+        Kind.FireBurst, Kind.VeilBurst, Kind.AuraBreak -> BURST_LIFE
         else -> TEXT_LIFE
     }
 
@@ -651,9 +657,10 @@ class DuelGame(
         }
         bumpCollisions()
         for (f in flyers) {
-            f.manualCooldown = max(0.0, f.manualCooldown - dt)
+            // Megalochispa: mientras su rayo no ha llegado a su dueño, su recarga no corre.
+            if (!rayOut(f, f.manualSkill)) f.manualCooldown = max(0.0, f.manualCooldown - dt)
             if (f.isParalyzed) continue // paralizado: tampoco ataca
-            f.cooldown -= dt
+            if (!rayOut(f, f.autoSkill)) f.cooldown -= dt
             val auto = f.autoSkill ?: continue // sin automática (la única está como manual)
             if (f.cooldown <= 0.0) {
                 val interval = f.autoInterval
@@ -884,6 +891,7 @@ class DuelGame(
             // La activa si no lo está ya; el primer meteorito cae enseguida.
             // La piel de piedra es pasiva: no hace nada al lanzarse.
             GeomancySkill -> Unit
+            is MegasparkSkill -> fire(f, aimX, aimY, skill)
             is MeteorShowerSkill -> if (!f.isRaining) {
                 f.meteorRainLeft = special.seconds
                 f.meteorIn = 0.0
@@ -944,6 +952,19 @@ class DuelGame(
         // Los disparos de aire van más rápido con lo ganado con el aire ([DuelFlyer.projectileHaste]).
         val haste = if (skill.element == PetElement.air) 1 + f.projectileHaste else 1.0
         val speed = DuelBalance.PROJECTILE_SPEED * SkillUpgradeTree.speedFactor(upgrades) * haste
+        if (skill.special is MegasparkSkill) {
+            // Megalochispa: el rayo sale del borde, donde acabaría un disparo recto, y viaja hacia quien lo lanza.
+            val (ex, ey) = edgeFrom(f.x, f.y, angle)
+            shots += DuelShot(
+                f.side, skill, ex, ey, -cos(angle) * speed, -sin(angle) * speed,
+                sizeFactor = sizeFactor,
+                bouncesLeft = SkillUpgradeTree.bounces(upgrades),
+                breakBonus = SkillUpgradeTree.breakChance(upgrades),
+                canHit = hits,
+                ray = true,
+            )
+            return
+        }
         shots += DuelShot(
             f.side, skill, f.x, f.y, cos(angle) * speed, sin(angle) * speed,
             sizeFactor = sizeFactor,
@@ -960,11 +981,108 @@ class DuelGame(
         }
     }
 
+    /**
+     * Si [f] tiene en la arena un rayo de Megalochispa de [skill]: hasta que no llega a él o golpea
+     * al rival (y desaparece), esa habilidad no empieza a recargarse. Así nunca hay más de uno a la vez.
+     */
+    private fun rayOut(f: DuelFlyer, skill: PetSkillEntity?): Boolean =
+        skill?.special is MegasparkSkill && shots.any { it.ray && it.owner == f.side && it.skill == skill }
+
+    /** Dónde llega al borde de la arena (un poco por dentro) una línea recta desde ([x], [y]) con ángulo [angle]. */
+    private fun edgeFrom(x: Double, y: Double, angle: Double): Pair<Double, Double> {
+        val c = cos(angle)
+        val sn = sin(angle)
+        val inset = 1.0
+        val tx = when {
+            c > 1e-9 -> (width - inset - x) / c
+            c < -1e-9 -> (inset - x) / c
+            else -> Double.MAX_VALUE
+        }
+        val ty = when {
+            sn > 1e-9 -> (height - inset - y) / sn
+            sn < -1e-9 -> (inset - y) / sn
+            else -> Double.MAX_VALUE
+        }
+        val t = max(0.0, min(tx, ty))
+        return (x + c * t).coerceIn(inset, width - inset) to (y + sn * t).coerceIn(inset, height - inset)
+    }
+
+    /**
+     * Un rayo de Megalochispa ([DuelShot.ray]). Golpea con **todo el trazo** de su tramo (de donde
+     * salió a la cabeza). Golpear al rival es como llegar a su dueño: el rayo se acaba y empieza
+     * su recarga (los rebotes solo sirven si falla).
+     * - **Hacia su dueño** ([DuelShot.inbound]): la cabeza lo sigue. Al llegar, si le quedan
+     *   rebotes, **rebota en él**: gasta uno y sale hacia el rival más cercano (con la puntería de su
+     *   dueño); si no, desaparece.
+     * - **Hacia fuera:** en línea recta. Al llegar al borde, si le quedan rebotes vuelve hacia su
+     *   dueño desde ahí; si no, desaparece.
+     * Devuelve si hay que quitarlo.
+     */
+    private fun moveRay(s: DuelShot, dt: Double): Boolean {
+        val owner = flyer(s.owner)
+        if (!owner.alive) return true
+        val step = if (s.frozenLeft > 0.0) 0.0 else dt
+        s.frozenLeft = max(0.0, s.frozenLeft - dt)
+        s.age += step
+        val speed = hypot(s.vx, s.vy)
+        if (s.inbound) {
+            val dx = owner.x - s.x
+            val dy = owner.y - s.y
+            val d = hypot(dx, dy)
+            if (d <= speed * step + hitRadiusOf(owner) * 0.5) {
+                if (s.bouncesLeft <= 0) return true
+                // Rebota en su dueño: sale hacia el rival más cercano, con su puntería.
+                s.bouncesLeft--
+                val aim = enemiesOf(s.owner).minByOrNull { hypot(it.x - owner.x, it.y - owner.y) } ?: return true
+                val (angle, hits) = aimFrom(owner, owner.x, owner.y, aim.x, aim.y, extra = shotExtraRadius(s))
+                s.x = owner.x; s.y = owner.y
+                s.trailX = owner.x; s.trailY = owner.y
+                s.vx = cos(angle) * speed
+                s.vy = sin(angle) * speed
+                s.inbound = false
+                s.canHit = hits
+                return false
+            }
+            if (d > 1e-6) {
+                s.vx = dx / d * speed
+                s.vy = dy / d * speed
+            }
+        }
+        s.x += s.vx * step
+        s.y += s.vy * step
+        if (s.canHit) {
+            // Golpea con todo el trazo de este tramo (de donde salió a la cabeza).
+            val struck = enemiesOf(s.owner).firstOrNull {
+                distanceToSegment(it.x, it.y, s.trailX, s.trailY, s.x, s.y) <= hitRadiusOf(it) + shotExtraRadius(s)
+            }
+            if (struck != null) {
+                strike(struck, s.owner, s.skill, s.vx, s.vy, bonusDamage = s.absorbed)
+                // Golpear al rival es como llegar a su dueño: el rayo se acaba (sin rebotar) y
+                // empieza la recarga.
+                return true
+            }
+        }
+        if (!s.inbound && (s.x < 0.0 || s.x > width || s.y < 0.0 || s.y > height)) {
+            if (s.bouncesLeft <= 0) return true
+            // Le quedan rebotes: vuelve hacia su dueño desde el borde.
+            s.x = s.x.coerceIn(1.0, width - 1.0)
+            s.y = s.y.coerceIn(1.0, height - 1.0)
+            s.trailX = s.x; s.trailY = s.y
+            s.inbound = true
+            s.canHit = random.nextDouble() < owner.hitChance
+        }
+        return false
+    }
+
     private fun moveShots(dt: Double) {
         val reflected = mutableListOf<DuelShot>()
         val it = shots.iterator()
         while (it.hasNext()) {
             val s = it.next()
+            if (s.ray) {
+                if (moveRay(s, dt)) it.remove()
+                continue
+            }
             // Helado por Enfriar: se queda quieto (pero sigue golpeando a quien lo toque).
             val step = if (s.frozenLeft > 0.0) 0.0 else dt
             s.frozenLeft = max(0.0, s.frozenLeft - dt)
@@ -1339,12 +1457,20 @@ class DuelGame(
      * golpe** de su elemento, como un acierto de una de sus habilidades ([strike]): el daño de un
      * golpe con el efecto de su elemento (el fuego y la sangre, en ticks) y lo que ese elemento da a
      * quien golpea (aire: vuelo; electricidad: ataque; tierra: resistencia; luz: confianza y
-     * crítico). Cuenta como acierto de su elemento. Sin pasiva, o con un halo (nivel 2), no hace
-     * nada. ([dirX], [dirY]) es hacia dónde estaba [to].
+     * crítico). Cuenta como acierto de su elemento. Con un aura (nivel 2) solo si tiene su mejora
+     * (SkillUpgrade.coolingTouch) y se está recargando: entonces aplica la pasiva de nivel 1 de su
+     * elemento. Si no, no hace nada. ([dirX], [dirY]) es hacia dónde estaba [to].
      */
     private fun touchEffect(from: DuelFlyer, to: DuelFlyer, dirX: Double, dirY: Double) {
-        val passive = from.fighter.passiveSkill?.takeIf { it.range == SkillRange.touch } ?: return
+        val passive = from.fighter.passiveSkill?.takeIf { it.range == SkillRange.touch } ?: coolingTouchOf(from) ?: return
         strike(to, from.side, passive, dirX, dirY, showImpact = false)
+    }
+
+    /** La pasiva de nivel 1 que aplica el aura de [f] al chocar mientras se recarga, si tiene esa mejora. */
+    private fun coolingTouchOf(f: DuelFlyer): PetSkillEntity? {
+        val aura = auraOf(f) ?: return null
+        if (f.auraCooldown <= 0.0 || !SkillUpgradeTree.coolingTouch(f.fighter.upgrades[aura.id].orEmpty())) return null
+        return PetSkillsCatalog.touchByElement[aura.element]
     }
 
     /**
@@ -1706,9 +1832,10 @@ class DuelGame(
         target.health -= amount * (1 - target.resistance)
     }
 
-    /** Apaga el aura de [f] durante su recarga. */
-    private fun breakAura(f: DuelFlyer) {
+    /** Apaga el aura de [f] durante su recarga ([showBreak]: con el anillo deshaciéndose). */
+    private fun breakAura(f: DuelFlyer, showBreak: Boolean = true) {
         val aura = auraOf(f) ?: return
+        if (showBreak) effects += DuelEffect(DuelEffect.Kind.AuraBreak, f.x, f.y, skill = aura, side = f.side)
         f.auraCooldown = f.cooldownOf(aura) ?: Double.MAX_VALUE
         f.auraRolled.clear()
     }
@@ -1731,55 +1858,21 @@ class DuelGame(
     /** Radio del anillo de placas del aura de [f] (crece con el Velo). */
     fun auraRadius(f: DuelFlyer): Double = birdSize * (DuelBalance.AURA_RADIUS_FRACTION + f.veilGrowth)
 
-    /** Mejoras del aura de [f] (las de su pasiva de nivel 2). */
-    private fun auraUpgrades(f: DuelFlyer) = auraOf(f)?.let { f.fighter.upgrades[it.id] }.orEmpty()
-
-    /** Placas que gira el aura de [f] (1 de base; hasta 4 con mejoras). */
-    fun auraPlates(f: DuelFlyer): Int = SkillUpgradeTree.plates(auraUpgrades(f))
-
-    /** Ángulos (radianes) de los centros de las placas de [f] ahora: repartidas por igual y girando. */
-    fun auraPlateAngles(f: DuelFlyer): List<Double> {
-        val n = auraPlates(f)
-        val start = time * DuelBalance.AURA_SPIN + f.side.ordinal * PI / 4
-        return List(n) { start + it * 2 * PI / n }
-    }
-
-    /** Medio arco (radianes) que cubre cada placa: un cuarto del anillo. */
-    private val plateHalfArc = PI / DuelBalance.AURA_MAX_PLATES
-
-    /**
-     * Si una placa del aura de [f] cubre el punto ([x], [y]): está en la dirección de alguna placa
-     * (con [pad] radianes de margen, por el tamaño de lo que toca).
-     */
-    private fun plateCovers(f: DuelFlyer, x: Double, y: Double, pad: Double = 0.0): Boolean {
-        if (auraPlates(f) >= DuelBalance.AURA_MAX_PLATES) return true
-        val a = atan2(y - f.y, x - f.x)
-        return auraPlateAngles(f).any { abs(angleBetween(a, it)) <= plateHalfArc + pad }
-    }
-
-    /** Diferencia entre dos ángulos, entre −π y π. */
-    private fun angleBetween(a: Double, b: Double): Double {
-        var d = (a - b) % (2 * PI)
-        if (d > PI) d -= 2 * PI
-        if (d < -PI) d += 2 * PI
-        return d
-    }
-
     /** Si el aura de [f] está encendida (la lleva y no se está recargando). */
     fun auraActive(f: DuelFlyer): Boolean = f.alive && auraOf(f) != null && f.auraCooldown <= 0.0
 
     /**
-     * Auras que tocan al **pájaro** rival con una placa: le aplican el efecto de su pasiva de nivel
+     * Auras que tocan al **pájaro** rival (el anillo entero): le aplican el efecto de su pasiva de nivel
      * 1 (un golpe de su elemento, solo a él), los dos rebotan como en un choque y el aura se apaga
      * durante su recarga (el que la ha gastado queda en desventaja hasta que vuelva).
      */
     private fun updateAuras(@Suppress("UNUSED_PARAMETER") dt: Double) {
         for (f in flyers.filter { auraActive(it) }) {
             val skill = auraOf(f) ?: continue
-            val reach = auraRadius(f) + birdSize * DuelBalance.AURA_PLATE_BAND_FRACTION
+            val reach = auraRadius(f) + birdSize * DuelBalance.AURA_BAND_FRACTION
             val target = enemiesOf(f.side).firstOrNull { e ->
                 val d = hypot(e.x - f.x, e.y - f.y)
-                d <= reach + hitRadiusOf(e) && plateCovers(f, e.x, e.y, asin((hitRadiusOf(e) / max(d, 1e-6)).coerceAtMost(1.0)))
+                d <= reach + hitRadiusOf(e)
             } ?: continue
             breakAura(f)
             strike(target, f.side, skill, target.x - f.x, target.y - f.y, damageFactor = DuelBalance.AURA_DAMAGE_FACTOR)
@@ -1788,59 +1881,56 @@ class DuelGame(
     }
 
     /**
-     * Ataques enemigos que tocan una placa de un aura (proyectiles, orbes, virotes, llamas, copias,
-     * meteoritos y el aura del rival): cada uno tira **una vez** con la probabilidad del aura
-     * (DuelBalance.AURA_CHANCES); si sale, salta el **segundo efecto** del aura ([auraCatch]) y el
-     * aura se apaga durante su recarga, salvo con la mejora de no apagarse o si es el Velo.
+     * Ataques enemigos que tocan el anillo de un aura (proyectiles, orbes, virotes, llamas, copias,
+     * meteoritos y el aura del rival): cada uno activa **siempre** (una vez por ataque) el **segundo
+     * efecto** del aura ([auraCatch]) y el aura se apaga durante su recarga.
      */
     private fun auraCatches() {
         for (f in flyers.filter { auraActive(it) }) {
             val skill = auraOf(f) ?: continue
-            val upgrades = auraUpgrades(f)
-            val chance = DuelBalance.AURA_CHANCES[SkillUpgradeTree.chanceSteps(upgrades)]
-            val band = birdSize * DuelBalance.AURA_PLATE_BAND_FRACTION
+            val band = birdSize * DuelBalance.AURA_BAND_FRACTION
             val outer = auraRadius(f) + band
             val touching = enemiesOf(f.side).map { it.side }.distinct().flatMap { side ->
-                enemyAttacksNear(side, f.x, f.y, outer).filter { plateCovers(f, it.x, it.y) }
+                enemyAttacksNear(side, f.x, f.y, outer)
             }.toMutableList()
-            // El aura del rival también cuenta como un ataque, si sus placas se tocan.
+            // El aura del rival también cuenta como un ataque, si los anillos se tocan.
             for (e in enemiesOf(f.side).filter { auraActive(it) }) {
                 val d = hypot(e.x - f.x, e.y - f.y)
                 if (d > outer + auraRadius(e) + band) continue
-                if (!plateCovers(f, e.x, e.y) || !plateCovers(e, f.x, f.y)) continue
                 val ux = (e.x - f.x) / max(d, 1e-6)
                 val uy = (e.y - f.y) / max(d, 1e-6)
                 touching += EnemyAttack(e, f.x + ux * auraRadius(f), f.y + uy * auraRadius(f), hitDamage(e), e.side, e.x, e.y)
             }
             for (thing in touching) {
                 if (!f.auraRolled.add(thing.ref)) continue
-                if (random.nextDouble() >= chance) continue
                 auraCatch(f, skill, thing)
-                val keep = SkillUpgradeTree.steadfast(upgrades) || skill.special == VeilSkill
-                if (!keep) {
-                    breakAura(f)
-                    break
-                }
+                // El Velo ya se ve estallar (DuelEffect.Kind.VeilBurst): sin el anillo deshaciéndose.
+                breakAura(f, showBreak = skill.element != PetElement.darkness)
+                break
             }
         }
     }
 
     /**
-     * El segundo efecto del aura [aura] de [f] con el ataque enemigo [thing] que ha tocado una placa:
+     * El segundo efecto del aura [aura] de [f] con el ataque enemigo [thing] que ha tocado su anillo:
      * - **Geomancia** (tierra): lo bloquea entero (desaparece).
-     * - **Antorcha** (fuego): la placa estalla; el ataque sigue, pero el estallido quema a los
+     * - **Antorcha** (fuego): el aura estalla en ese punto; el ataque sigue, pero el estallido quema a los
      *   enemigos que estén cerca (DuelBalance.TORCH_BURST_RADIUS_FRACTION).
      * - **Céfiro** (aire): sale despedido al doble de velocidad hacia el lado contrario del ataque
      *   (con un ángulo al azar de ese lado).
      * - **Enfriar** (agua): el proyectil se queda helado un momento (más fácil de esquivar).
      * - **Electricidad estática**: devuelve un rayo hacia donde vino el ataque (±20°).
-     * - **Aura sagrada** (luz): lo absorbe y se cura su daño.
-     * - **Velo** (oscuridad): no lo para, pero el anillo crece para el resto del combate.
+     * - **Aura sagrada** (luz): con extra de luz (confianza por encima de 100), lo absorbe, se cura
+     *   su daño y la confianza vuelve a 100 (la próxima subida será mayor); sin extra, no lo para
+     *   pero sube la confianza como un acierto de luz.
+     * - **Velo** (oscuridad): no lo para, pero el anillo estalla: se abre hasta
+     *   DuelBalance.VEIL_BURST_RADIUS_FACTOR veces su radio y golpea (con el efecto de la oscuridad) a
+     *   los enemigos que alcanza. Cuando vuelva a encenderse será más grande
+     *   (DuelBalance.VEIL_GROWTH_PER_CATCH, hasta DuelBalance.VEIL_MAX_GROWTH).
      * - **Amarre** (sangre): lo atrapa; la mitad de su daño vuelve a quien lo lanzó y la otra mitad
      *   la recibe él.
      */
     private fun auraCatch(f: DuelFlyer, aura: PetSkillEntity, thing: EnemyAttack) {
-        effects += DuelEffect(DuelEffect.Kind.Impact, thing.x, thing.y, skill = aura, side = f.side)
         val source = flyer(thing.owner)
         when (aura.element) {
             PetElement.earth -> thing.remove?.invoke()
@@ -1869,13 +1959,28 @@ class DuelGame(
                     cos(back) * DuelBalance.PROJECTILE_SPEED, sin(back) * DuelBalance.PROJECTILE_SPEED,
                 )
             }
-            PetElement.light -> thing.remove?.let {
-                it()
-                heal(f, thing.damage * (1 - f.resistance))
+            PetElement.light -> {
+                val remove = thing.remove
+                if (f.lightExtra > 0.0 && remove != null) {
+                    // Con extra de luz: lo absorbe, se cura su daño y gasta el extra (vuelve a 100);
+                    // la próxima subida de confianza será la siguiente de la escalera.
+                    remove()
+                    heal(f, thing.damage * (1 - f.resistance))
+                    spendLightExtra(f)
+                    f.lightGain += DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP
+                } else {
+                    // Sin extra (confianza de 100 o menos): no lo para; sube la confianza como un
+                    // acierto de luz, para poder absorber el siguiente.
+                    gainLightConfidence(f)
+                }
             }
             PetElement.darkness -> {
+                val radius = auraRadius(f) * DuelBalance.VEIL_BURST_RADIUS_FACTOR
+                effects += DuelEffect(DuelEffect.Kind.VeilBurst, f.x, f.y, skill = aura, side = f.side, size = radius)
+                for (e in enemiesOf(f.side).filter { hypot(it.x - f.x, it.y - f.y) <= radius + hitRadiusOf(it) }) {
+                    strike(e, f.side, aura, e.x - f.x, e.y - f.y, damageFactor = DuelBalance.AURA_DAMAGE_FACTOR, showImpact = false)
+                }
                 f.veilGrowth = min(DuelBalance.VEIL_MAX_GROWTH, f.veilGrowth + DuelBalance.VEIL_GROWTH_PER_CATCH)
-                effects += DuelEffect(DuelEffect.Kind.VeilGrow, f.x, f.y, skill = aura, side = f.side)
             }
             PetElement.blood -> thing.remove?.let {
                 it()

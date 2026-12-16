@@ -92,6 +92,16 @@ data class VampirismSkill(
     val rangeFraction: Double = 1.6,
 ) : SpecialSkillEntity
 
+/**
+ * Megalochispa (electricidad, largo alcance): el rayo va al revés que los demás disparos. Sale del
+ * borde de la pantalla (donde acabaría un disparo recto hacia el blanco) y viaja hacia su dueño, a
+ * la velocidad de un proyectil, siguiéndolo. Golpea con **todo su trazo** (del borde a la cabeza).
+ * Golpear al rival o llegar a su dueño lo acaba, y solo entonces empieza su recarga. Sus rebotes
+ * (mejoras) no son en el borde sino **en su dueño**: al llegar a él sale disparado hacia el rival,
+ * y si al llegar al borde le quedan rebotes, vuelve hacia él.
+ */
+data object MegasparkSkill : SpecialSkillEntity
+
 /** Virotes que giran alrededor del pájaro (Toque helado y Vampirismo); null si no tiene. */
 val SpecialSkillEntity?.orbitingBolts: Int?
     get() = when (this) {
@@ -104,9 +114,8 @@ val SpecialSkillEntity?.orbitingBolts: Int?
 
 /**
  * Velo (oscuridad, aura): al tocar al rival, golpe de oscuridad como la pasiva 1 (Penumbra).
- * Segundo efecto (cuando una placa toca un ataque enemigo): no lo para, pero el anillo **crece**
- * para el resto del combate (más fácil tocar al rival); atrapar ataques nunca lo apaga. Ver
- * DuelGame.auraCatch.
+ * Segundo efecto (cuando el anillo toca un ataque enemigo): no lo para, pero el anillo **estalla**
+ * (golpe de oscuridad en área) y se apaga; cuando vuelve, es más grande. Ver DuelGame.auraCatch.
  */
 data object VeilSkill : SpecialSkillEntity
 

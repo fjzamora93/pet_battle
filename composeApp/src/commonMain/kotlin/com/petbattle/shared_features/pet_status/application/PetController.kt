@@ -20,6 +20,7 @@ import com.petbattle.shared_features.pet_status.domain.CampaignLearning
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
+import com.petbattle.shared_features.pet_status.domain.entities.RivalSkillIds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -156,6 +157,13 @@ class PetController(
         val gameState = _gameState.value ?: return
         val now = clock.nowMillis()
         set(GameRules.switchTo(advanceAll(gameState, now), petId), saveNow = true)
+    }
+
+    /** Guarda las habilidades elegidas para el rival, para el siguiente combate. */
+    fun rememberRivalSkills(ids: RivalSkillIds) {
+        val gameState = _gameState.value ?: return
+        if (gameState.rivalSkillIds == ids) return
+        set(gameState.copy(rivalSkillIds = ids), saveNow = true)
     }
 
     /**

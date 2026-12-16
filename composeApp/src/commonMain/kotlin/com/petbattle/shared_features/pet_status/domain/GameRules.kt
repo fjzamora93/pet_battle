@@ -5,6 +5,7 @@ import com.petbattle.shared_features.pet_skills.domain.secondaryElements
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import com.petbattle.shared_features.pet_skills.domain.withUpgrades
+import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.biomes.domain.Biome
@@ -192,6 +193,7 @@ object GameRules {
             .map(::withSpeciesElement)
             .map(::withValidEquipped)
             .map { if (gameState.gameMode == GameMode.normal) withoutUnknownPassive(it) else it }
+            .map(::withoutObsoleteAuraUpgrades)
         val wanted = gameState.currentBiome ?: (gameState.active ?: gameState.pets.firstOrNull())?.biome ?: Biome.grassland
         val current = if (wanted.isPlayable) wanted else Biome.grassland
         val unlocked = (gameState.unlockedBiomes + Biome.grassland + current + gameState.pets.map { it.biome }).distinct()
@@ -200,6 +202,30 @@ object GameRules {
             currentBiome = current,
             unlockedBiomes = unlocked,
             freeEggUsed = gameState.freeEggUsed || gameState.pets.isNotEmpty(),
+        )
+    }
+
+    /**
+     * Las auras tuvieron otro árbol de mejoras (placas, probabilidad, no apagarse). Si alguna aura
+     * tiene esas mejoras obsoletas, se le quitan todas y, en la partida normal, se devuelven los
+     * puntos que costaron (1 + 2 + … por cada una). Las de pruebas se quitan sin más. La mejora
+     * actual (SkillUpgrade.coolingTouch) no se toca.
+     */
+    private fun withoutObsoleteAuraUpgrades(pet: PetEntity): PetEntity {
+        val obsolete = setOf(SkillUpgrade.plate, SkillUpgrade.chance, SkillUpgrade.steadfast)
+        fun stale(upgrades: Map<String, List<SkillUpgrade>>) =
+            upgrades.filter { (id, chosen) -> chosen.any { it in obsolete } && PetSkillsCatalog.combatSkill(id)?.range == SkillRange.defensive }
+        val p = pet.progression
+        val normal = stale(p.skillUpgrades)
+        val test = stale(p.testSkillUpgrades)
+        if (normal.isEmpty() && test.isEmpty()) return pet
+        val refund = normal.values.sumOf { chosen -> (1..chosen.size).sum() }
+        return pet.copy(
+            progression = p.copy(
+                skillPoints = p.skillPoints + refund,
+                skillUpgrades = p.skillUpgrades - normal.keys,
+                testSkillUpgrades = p.testSkillUpgrades - test.keys,
+            ),
         )
     }
 

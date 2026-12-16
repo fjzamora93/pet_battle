@@ -742,19 +742,23 @@ def static_hit(L, t, rnd):
 
 
 def megaspark_proj(L, t, rnd):
-    """Megalochispa: rayo azul largo y ramificado con una cabeza de plasma."""
-    pts = bolt(-1.0, 0, 0.7, 0, 8, 0.32, rnd)
-    L.under.line(pts, VOLT[1], 0.36, 0.5, blur=0.1)
-    L.over.line(pts, VOLT[1], 0.14)
-    L.over.line(pts, VOLT[3], 0.05)
-    i = rnd.randint(2, 5)
-    bx, by = pts[i]
-    br = bolt(bx, by, bx + 0.35, by + rnd.choice((-1, 1)) * 0.4, 3, 0.1, rnd)
-    L.over.line(br, VOLT[1], 0.07)
-    L.over.line(br, VOLT[3], 0.025)
-    L.under.glow(0.7, 0, 0.4, VOLT[2], 0.8)
-    L.body.circle(0.7, 0, 0.18 + 0.03 * math.sin(TAU * t), VOLT[2])
-    L.over.circle(0.7, 0, 0.1, VOLT[3])
+    """
+    Megalochispa: un **tramo de rayo** que se repite a lo largo de todo el rayo (DuelRenderer lo
+    dibuja en mosaico desde el borde hasta la cabeza). Empieza y acaba a media altura en los dos
+    bordes del frame, para que los tramos empalmen; sin cabeza. Zigzag marcado, halo ancho, núcleo
+    blanco y una o dos ramas cortas que cambian en cada frame (parpadeo).
+    """
+    pts = bolt(-1.0, 0, 1.0, 0, 7, 0.38, rnd)
+    L.under.line(pts, VOLT[1], 0.5, 0.55, blur=0.12)
+    L.under.line(pts, VOLT[2], 0.26, 0.6, blur=0.05)
+    L.over.line(pts, VOLT[1], 0.16)
+    L.over.line(pts, VOLT[3], 0.07)
+    for _ in range(rnd.randint(1, 2)):
+        i = rnd.randint(2, 5)
+        bx, by = pts[i]
+        br = bolt(bx, by, bx + rnd.uniform(0.2, 0.4), by + rnd.choice((-1, 1)) * rnd.uniform(0.3, 0.5), 3, 0.1, rnd)
+        L.over.line(br, VOLT[1], 0.08)
+        L.over.line(br, VOLT[3], 0.03)
 
 
 def megaspark_hit(L, t, rnd):
