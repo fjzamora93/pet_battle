@@ -8,7 +8,8 @@ import kotlin.math.atan2
 // están en DuelGame; aquí solo su estado.
 
 /** Por qué está paralizado un pájaro (cambia cómo se dibuja). */
-enum class DuelParalysis { Shocked }
+/** Por qué está paralizado: electrocutado (electricidad) o congelado (Círculo polar). */
+enum class DuelParalysis { Shocked, Frozen }
 
 /**
  * Purgatorio: llamas que rebotan por la arena en la dirección ([dirX], [dirY]) a una fracción
@@ -26,6 +27,15 @@ class DuelPurgatory(
 
     /** Segundos hasta que puede volver a quemar al rival. */
     var hitCooldown = 0.0
+}
+
+/**
+ * Zona de fuego del Láser de calor en ([x], [y]) (donde chocó con el borde): arde [left] segundos.
+ * [cooldowns]: lo que le falta a cada enemigo para que vuelva a quemarle.
+ */
+class DuelFireZone(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double, var left: Double) {
+    var age = 0.0
+    val cooldowns = mutableMapOf<DuelFlyer, Double>()
 }
 
 /** Toque helado: un virote que gira alrededor de su dueño, a [angle] radianes. */
@@ -85,6 +95,8 @@ class DuelClone(
     var y: Double,
     var dirX: Double,
     var dirY: Double,
+    /** Tamaño sobre el normal (la oscuridad crece, ver DuelGame.darkGrowth): dibujo y alcance del golpe. */
+    val size: Double = 1.0,
 ) {
     var age = 0.0
 
@@ -97,8 +109,11 @@ class DuelClone(
  * ve el aro donde caerá y, al cabo de DuelBalance.AREA_DELAY_SECONDS, golpea al rival si está
  * dentro del círculo de ([x], [y]).
  */
-class DuelBlast(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double) {
+class DuelBlast(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double, val size: Double = 1.0) {
     var age = 0.0
+
+    /** Lanzado con el crítico de la Pesadilla: si golpea, es crítico. */
+    var critical = false
 }
 
 /** Tornado: atrae al rival hacia ([x], [y]) durante [life] segundos. */

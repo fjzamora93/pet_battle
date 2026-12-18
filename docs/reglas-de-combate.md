@@ -7,7 +7,7 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-16 (Megalochispa: todo el rayo golpea; su recarga no corre hasta que golpea o vuelve al pájaro; Enfriar congela 2 s; Megalochispa: rayo del borde de la pantalla hasta quien lo lanza, que rebota en su dueño; el Velo estalla al tocar un ataque y se apaga; las auras tienen una mejora (en enfriamiento, chocar aplica la pasiva 1 de su elemento); descripciones técnicas en el libro; las auras se apagan siempre al tocar un ataque y no tienen árbol; Aura sagrada: solo absorbe con extra de luz; la seleccionada viene ya en el equipo; se recuerdan las habilidades elegidas para el rival; romper/absorber se ve junto a la habilidad, no como stat; auras: anillo entero y segundo efecto siempre; su árbol, un nivel). 2026-12-15 (auras: golpe de la pasiva 1 y rebote al tocar al rival, segundo efecto al tocar ataques; Caparazón → Piel de piedra, Piel de piedra → Geomancia, Drenar → Velo; las pasivas no vienen de base: se aprenden en los jefes de nivel 1, que llevan la pasiva 1 y la básica de su elemento; fuego: un acierto mientras arde hace estallar la quemadura; largo alcance pasa a ser la activa 3 y el cono la 4; cuadrícula en dos tablas: pasivas P1 al chocar y P2 halos, activas 1 a 6; tres huecos: pasiva, automática y manual; el choque solo golpea con la pasiva al chocar (un golpe entero de su elemento); campaña: primero pasivas y luego activas, en escalera; modo de pruebas: necesidades siempre al máximo y rival con o sin pasiva; aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
+Última actualización: 2026-12-18 (Megalochispa: 1,1 veces más rápida que un proyectil; tierra: la activa 3 Enraizar pasa a ser Arenal, que además ciega 0,5 s al enemigo (confianza a 0, falla todo); la básica se llama ahora Enraizar; esquirlas de la Aguja de hielo del tamaño de un proyectil normal (antes 0,6); los ataques helados por el Círculo polar llevan encima el bloque de hielo; agua: la pasiva 1 (Calado) pasa a llamarse Enfriar y la 2 (Enfriar) Círculo polar; «empapar» pasa a ser «enfriar»; el Círculo polar congela 0,5 s (inmóvil y sin atacar) al rival que toca si ya estaba enfriado, con partícula nueva de nieve que gira, icono nuevo y capa de congelado; las descripciones de los anillos ya no empiezan por «Anillo de…»; Pesadilla: zona de golpe × 1,1; esquirlas de la Aguja de hielo clavadas 30 s; Vendaval y Pesadilla se ven más grandes que su zona de golpe; Vendaval: remolino que crece 2 s donde se lanzó, sale hacia el enemigo y lo atrae mientras crece y vuela; sin retroceso; Pesadilla: al golpear vuelve en línea recta hacia donde estaba su dueño y sigue hasta salir de la pantalla; atraparla hace crítico el siguiente ataque lanzado, que lo gasta acierte o falle; brillo mientras está guardado). 2026-12-17 (Lanza de luz: quieto con el láser 0,5 s (antes 1); Lanza de luz: el rayo arcoíris también absorbe, con toda su estela; Lanza de luz: el rayo golpea con toda su estela, una vez a cada enemigo; Lanza de luz: el pájaro se queda quieto mientras apunta, el láser persigue al enemigo y se fija al disparar, y la estela del rayo se diluye hacia atrás; Lanza de luz rehecha: láser fino de 1 s que marca la dirección y absorbe (sin daño), luego un rayo arcoíris que golpea una vez, atraviesa y deja estela hasta salir de la pantalla, con partícula nueva; oscuridad: sus activas crecen +0,5 % por cada 1 % de confianza que le falta al enemigo (× 1,4 al mínimo); la Pesadilla vuelve a su tamaño normal; esquirlas de la Aguja de hielo clavadas 15 s (antes 5); Pesadilla: murciélago espectral 1,4 veces más grande (dibujo, zona de golpe e impacto; probado a 2×, demasiado), con partícula nueva; recarga de las activas 3 (largo alcance): 2 s, antes 1,5; Encanto carmesí: atrae 1 s y luego el hechizado sale despedido lejos, al azar en los 180° contrarios; Dardo de sangre pasa a ser Encanto carmesí: hechiza 1,5 s y el enemigo vuela hacia quien lo lanzó; resumen del final con las estadísticas de los dos bandos, se cierra con Aceptar; las esquirlas de la Aguja de hielo no vuelven a tocar al que golpeó la aguja hasta alejarse un pájaro; Láser de calor deja fuego 5 s donde choca con el borde; Aguja de hielo se parte en 2 esquirlas que se clavan 5 s en el borde y enfrían sin daño). 2026-12-16 (Megalochispa: todo el rayo golpea; su recarga no corre hasta que golpea o vuelve al pájaro; Círculo polar congela 2 s; Megalochispa: rayo del borde de la pantalla hasta quien lo lanza, que rebota en su dueño; el Velo estalla al tocar un ataque y se apaga; las auras tienen una mejora (en enfriamiento, chocar aplica la pasiva 1 de su elemento); descripciones técnicas en el libro; las auras se apagan siempre al tocar un ataque y no tienen árbol; Aura sagrada: solo absorbe con extra de luz; la seleccionada viene ya en el equipo; se recuerdan las habilidades elegidas para el rival; romper/absorber se ve junto a la habilidad, no como stat; auras: anillo entero y segundo efecto siempre; su árbol, un nivel). 2026-12-15 (auras: golpe de la pasiva 1 y rebote al tocar al rival, segundo efecto al tocar ataques; Caparazón → Piel de piedra, Piel de piedra → Geomancia, Drenar → Velo; las pasivas no vienen de base: se aprenden en los jefes de nivel 1, que llevan la pasiva 1 y la básica de su elemento; fuego: un acierto mientras arde hace estallar la quemadura; largo alcance pasa a ser la activa 3 y el cono la 4; cuadrícula en dos tablas: pasivas P1 al chocar y P2 halos, activas 1 a 6; tres huecos: pasiva, automática y manual; el choque solo golpea con la pasiva al chocar (un golpe entero de su elemento); campaña: primero pasivas y luego activas, en escalera; modo de pruebas: necesidades siempre al máximo y rival con o sin pasiva; aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
 
 Fuentes en el código:
 - Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
@@ -102,7 +102,8 @@ como entró; no se guarda nada de eso en la partida.
     de la pasiva 1 de su elemento, **los dos rebotan** y el aura se apaga durante su recarga (5 s);
     si toca un ataque del rival, salta **siempre** su **segundo efecto** propio (bloquear,
     absorber, devolver un rayo, estallar…; ver [habilidades.md](habilidades.md)), que también la
-    apaga (a todas). Sin nada equipado no tiene pasiva.
+    apaga (a todas). El **Círculo polar** (agua), además, **congela 0,5 s** (inmóvil y sin atacar,
+    `POLAR_FREEZE_SECONDS`) al rival que toca si ya estaba enfriado. Sin nada equipado no tiene pasiva.
   - **Cualquier activa puede ir en cualquiera de los otros dos huecos.** La del hueco 2,
     **automática**, se lanza sola cada vez que se recarga, hacia **donde está el otro en ese
     momento**. Los disparos (activas 1, 2 y 3) van en línea recta a **600** unidades/s: como el
@@ -129,7 +130,7 @@ como entró; no se guarda nada de eso en la partida.
     un retraso al azar de hasta **1 s**), **apuntando a donde está tu pájaro**; el **cono**, solo
     cuando tu pájaro está **a su alcance** (a menos de su largo, 3 lados, más el radio de golpe).
 - **Recargas:** cada columna tiene la suya con la velocidad de ataque al máximo (**5 s** el aura,
-  P2; **2 s** la básica, activa 1; **1 s** la 2; **1,5 s** la 3; **5 s** la 4 (el cono); **5 s** la 5;
+  P2; **2 s** la básica, activa 1; **1 s** la 2; **2 s** la 3; **5 s** la 4 (el cono); **5 s** la 5;
   **10 s** la 6; la pasiva al chocar no tiene), dividida por la
   velocidad de ataque actual / la máxima: más lento, más recarga. Detalle por habilidad en
   [habilidades.md](habilidades.md). El primer ataque automático, a los **1–1,6 s**. Sin
@@ -169,9 +170,9 @@ como entró; no se guarda nada de eso en la partida.
     **ataque** ya con el frenesí.
 - **Efecto de la habilidad** (el de su elemento): **tierra**, el daño de una
   vez, y +5 % de **resistencia** durante el resto del combate a quien golpea (hasta 80 %: un nuevo stat de
-  combate que empieza en 0 y reduce todo el daño que recibe); **agua**, el daño y −30 % de velocidad de vuelo **y de ataque** que se va pasando a ticks de 0,25 s en 3 s, +0,25 s por cada acierto de agua anterior; **se acumula** en freno y en tiempo: un mojado nuevo **suma su −30 % al freno que le quedaba** (con un tope de −50 %: dos golpes seguidos ya lo dejan en −50 %) y sus ticks a los que le quedaban, y desde ahí se va pasando a partes iguales en cada tick (sin parte permanente);
+  combate que empieza en 0 y reduce todo el daño que recibe); **agua**, el daño y −30 % de velocidad de vuelo **y de ataque** que se va pasando a ticks de 0,25 s en 3 s, +0,25 s por cada acierto de agua anterior; **se acumula** en freno y en tiempo: un enfriado nuevo **suma su −30 % al freno que le quedaba** (con un tope de −50 %: dos golpes seguidos ya lo dejan en −50 %) y sus ticks a los que le quedaban, y desde ahí se va pasando a partes iguales en cada tick (sin parte permanente);
   **aire**, el daño (no empuja al rival: al **disparar** un proyectil de aire, es el que dispara quien
-  sale despedido **100 unidades** hacia atrás, en 0,25 s; el cono de aire no lo para) y +5 %
+  sale despedido **100 unidades** hacia atrás, en 0,25 s; el cono de aire no lo para, y el Vendaval tampoco lo despide) y +5 %
   de velocidad de **vuelo** y +5 % de **velocidad de proyectil** de sus disparos de aire para quien golpea (tope +200 % cada una); **electricidad**, el daño, parálisis
   de 0,2 s y +8 % de velocidad de **ataque** para quien golpea (tope +80 %); **fuego**, sin
   daño instantáneo: el daño del golpe en una quemadura de **12 ticks** de 0,25 s (3 s; cada uno, 1/12 del golpe), con un
@@ -207,8 +208,13 @@ como entró; no se guarda nada de eso en la partida.
   dura como mucho **120 s** (con oleadas, cada oleada tiene sus 120 s; `FIGHT_TIME_LIMIT_SECONDS`); en la
   barra lateral, arriba, se ve el tiempo que queda ("Tiempo 1:23", en rojo los últimos 10 s). Si se acaba
   con los dos en pie, **gana el que más vida tenga**: tu pájaro que lucha contra la suma de los rivales en
-  pie (con empate, tú); no cuentan las mascotas que esperan ni las oleadas que faltan. Se anuncia el ganador y se
-  vuelve al bioma solo a los **4 s** (o antes, con "Salir"). Una mascota con satisfacción 0
+  pie (con empate, tú); no cuentan las mascotas que esperan ni las oleadas que faltan. Sale el
+  **resumen del final** y se queda hasta que se pulsa **Aceptar**, que vuelve al bioma: quién
+  gana, las recompensas y una tabla con las estadísticas de **tu equipo** y de **los rivales**
+  (todas sus mascotas juntas): daño hecho (la vida que le han quitado al otro bando, contando
+  quemaduras, sangrados y zonas, sin lo que pasa de cero), ataques lanzados, golpes acertados (un
+  ataque puede dar varios), vida recuperada y rivales derribados; debajo, lo que ha durado el
+  combate (`DuelSideStats`, `DuelGame.statsOf`). Una mascota con satisfacción 0
   pierde nada más empezar.
 - **Se puede salir en cualquier momento** (botón de cerrar o atrás).
 - **Recompensa:** cada duelo da **oro**: **10** si ganas y **5** si pierdes, también en los
@@ -217,7 +223,7 @@ como entró; no se guarda nada de eso en la partida.
   mascotas, sección 5) y, en el entrenamiento de la partida normal, el **punto de habilidad**;
   las demás del equipo, nada (aunque hayan hecho casi todo el daño). En la campaña, la habilidad
   del jefe la aprende una de las que han luchado (sección 1).
-  Todo sale en el cartel del final. Aparte de esto, el duelo no cambia la partida: no desgasta
+  Todo sale en el resumen del final. Aparte de esto, el duelo no cambia la partida: no desgasta
   necesidades.
 - **Pantalla:** la arena ocupa casi todo; a la derecha, fuera de ella, una **barra lateral**
   estrecha (180 dp; las fichas ocupan todo su ancho) con la ficha del rival (arriba) y la tuya (abajo). Cada ficha, de arriba abajo: nombre
@@ -307,17 +313,17 @@ oscuridad y en la 5.ª la sangre.
 |---|---|---|---|
 | 1 | Brasas | Fuego · pasiva 1 | Cernícalo |
 | 2 | Viento a favor | Aire · pasiva 1 | Abejaruco o lavandera |
-| 3 | Calado | Agua · pasiva 1 | Arrendajo o martín pescador |
+| 3 | Enfriar | Agua · pasiva 1 | Arrendajo o martín pescador |
 | 4 | Piel de piedra | Tierra · pasiva 1 | Urraca o abubilla |
 | 5 | Antorcha | Fuego · pasiva 2 | Cernícalo |
 | 6 | Céfiro | Aire · pasiva 2 | Abejaruco o lavandera |
-| 7 | Enfriar | Agua · pasiva 2 | Arrendajo o martín pescador |
+| 7 | Círculo polar | Agua · pasiva 2 | Arrendajo o martín pescador |
 | 8 | Geomancia | Tierra · pasiva 2 | Urraca o abubilla |
 | 9 | Descarga | Electricidad · pasiva 1 | Golondrina |
 | 10 | Llamarada | Fuego · activa 1 | Cernícalo |
 | 11 | Ráfaga | Aire · activa 1 | Abejaruco o lavandera |
 | 12 | Marea | Agua · activa 1 | Arrendajo o martín pescador |
-| 13 | Roca | Tierra · activa 1 | Urraca o abubilla |
+| 13 | Enraizar | Tierra · activa 1 | Urraca o abubilla |
 | 14 | Electricidad estática | Electricidad · pasiva 2 | Golondrina |
 | 15 | Fulgor | Luz · pasiva 1 | Paloma blanca |
 | 16 | Bola de fuego | Fuego · activa 2 | Cernícalo |
@@ -330,7 +336,7 @@ oscuridad y en la 5.ª la sangre.
 | 23 | Láser de calor | Fuego · activa 3 | Cernícalo |
 | 24 | Vendaval | Aire · activa 3 | Abejaruco o lavandera |
 | 25 | Aguja de hielo | Agua · activa 3 | Arrendajo o martín pescador |
-| 26 | Enraizar | Tierra · activa 3 | Urraca o abubilla |
+| 26 | Arenal | Tierra · activa 3 | Urraca o abubilla |
 | 27 | Chispazo | Electricidad · activa 2 | Golondrina |
 | 28 | Resplandor | Luz · activa 1 | Paloma blanca |
 | 29 | Velo | Oscuridad · pasiva 2 | Mochuelo |
@@ -362,7 +368,7 @@ oscuridad y en la 5.ª la sangre.
 | 55 | Relámpago en cadena | Electricidad · activa 6 | Golondrina |
 | 56 | Juicio | Luz · activa 5 | Paloma blanca |
 | 57 | Aliento sombrío | Oscuridad · activa 4 | Mochuelo |
-| 58 | Dardo de sangre | Sangre · activa 3 | Cuervo |
+| 58 | Encanto carmesí | Sangre · activa 3 | Cuervo |
 | 59 | Prisma | Luz · activa 6 | Paloma blanca |
 | 60 | Tinieblas | Oscuridad · activa 5 | Mochuelo |
 | 61 | Salpicadura | Sangre · activa 4 | Cuervo |
@@ -458,7 +464,13 @@ Las de corto alcance no tienen rebote: se apagan a los 3 lados, antes de llegar 
 - **Romper:** **+15 %** de probabilidad de romper los ataques del rival con los que choca el
   proyectil (`SkillUpgradeTree.BREAK_PER_UPGRADE`). En una de luz se suma a su extra de luz; si
   la consigue, no rompe: absorbe (ver el efecto de la luz) y gasta el extra (la confianza vuelve a 100).
-- Megalochispa (rayo al revés) conserva el árbol de largo alcance; sus rebotes son en su dueño, no en el borde, y su recarga no empieza hasta que el rayo golpea al rival o llega a él (ver [habilidades.md](habilidades.md)).
+- Megalochispa (rayo al revés) viaja **1,1 veces más rápido** que un proyectil normal (`DuelBalance.MEGASPARK_SPEED_FACTOR`) y conserva el árbol de largo alcance; sus rebotes son en su dueño, no en el borde, y su recarga no empieza hasta que el rayo golpea al rival o llega a él (ver [habilidades.md](habilidades.md)).
+- Láser de calor, Aguja de hielo, Encanto carmesí, Lanza de luz, Pesadilla, Vendaval y Arenal también conservan el árbol de largo alcance (el láser deja una zona de fuego en cada choque con el borde; las esquirlas de la aguja no rebotan y se quedan clavadas en el borde 30 s, `IceNeedleSkill.stuckSeconds`).
+- **Arenal** (tierra, activa 3): un puñado de arena que golpea con el efecto de la tierra (daño y resistencia para quien lo lanza) y además **ciega** al enemigo **0,5 s** (`SandSkill.blindSeconds`): mientras dura, su confianza cuenta como 0 (`DuelFlyer.currentConfidence`, también en el panel) y falla todos sus ataques; su confianza de verdad no cambia y vuelve al acabarse. Un cegado nuevo lo renueva (no se suma).
+- **Encanto carmesí** (sangre, activa 3): además del robo de vida, el enemigo al que golpea queda **hechizado 1 s** (`CharmSkill.seconds`): su vuelo gira hacia quien lo lanzó, a su misma velocidad. Al acabarse, sale volando en una dirección al azar dentro de los 180° que se alejan de quien lo atraía (`DuelGame.releaseCharm`). Se rompe al chocar con él (rebotan, como siempre) o si este cae; otro acierto lo renueva.
+- **Vendaval** (aire, activa 3, `GaleSkill`): al lanzarlo nace un **remolino quieto donde está el pájaro**, de 0,6 veces una partícula, que **crece 2 s** (`chargeSeconds`) hasta **1,3 veces** (`maxSize`, por sus mejoras de tamaño); mientras crece no golpea. Al acabar sale hacia donde esté **en ese momento** el enemigo más cercano a su dueño, apuntando como un disparo normal (si falla la tirada de confianza sale desviado lo justo para pasar de largo), pero **siempre puede golpear**: mientras crece y mientras vuela **atrae** hacia su centro al enemigo que esté a menos de 1,4 veces su radio más el del enemigo (`pullRadiusFactor`), a 150 unidades/s en el centro y cada vez menos hasta 0 en el borde (`pullSpeed`), así que un tiro que iba a rozarlo puede acabar acertando. Si su dueño cae mientras crece, desaparece. Su velocidad es la de un proyectil de aire (con la velocidad de proyectil ganada) y **no hay retroceso**. La recarga (2 s) corre desde que nace (`DuelGame.chargeWhirl`, `DuelGame.whirlPull`).
+- **Pesadilla** (oscuridad, activa 3): golpea con una zona **1,1 veces** la de un proyectil normal (`NIGHTMARE_HIT_SIZE_FACTOR`; se dibuja 1,5 veces). Al golpear no desaparece: **vuelve** en línea recta hacia donde estaba quien la lanzó **en el momento del impacto** (la dirección se fija: no lo sigue), a la misma velocidad, y **sigue recta hasta salir de la pantalla**, donde se deshace; por el camino no golpea. Si su dueño la toca, la **atrapa** y su **siguiente ataque lanzado** (de cualquier habilidad) es **crítico**; se gasta al lanzarlo, **acierte o falle**. Lo llevan los disparos, rayos, áreas y conos que salgan de ese ataque; si golpean, hacen daño × (1 + confianza que le falta al enemigo), así que con el enemigo al 20 % de confianza hacen un 80 % más (`DuelFlyer.nightmareCrit`, `DuelShot.critical`, `DuelGame.returnNightmare`). Las especiales con lógica propia (llamas, virotes, meteoros, copias, cadena…) lo gastan sin crítico. Se multiplica con el crítico de luz. Mientras tiene el crítico guardado, el pájaro lleva detrás un halo magenta que late, con tres motas girando.
+- **Lanza de luz** (luz, activa 3): al lanzarla, el pájaro se queda **quieto 0,5 s** (`LightBeamSkill.aimSeconds`) mientras un **láser fino** apunta al enemigo y lo persigue (con el desvío del tiro si falló); la dirección se fija al salir el rayo. No hace daño, pero es cuando absorbe: cada ataque enemigo que lo toca tira una vez el extra de luz y, si sale, desaparece y carga el rayo (+50 % de su daño, ×1,5). Luego sale un **rayo arcoíris** desde donde esté el pájaro: deja una estela de 5 pájaros (`LIGHT_BEAM_TRAIL_BIRDS`) que se diluye hacia atrás y **golpea con toda ella**, una vez a cada enemigo que la toque (sin tirar la puntería; los rebotes la renuevan) y se apaga al salir de la pantalla (`LIGHT_BEAM_FADE_SECONDS` 0,35 s). El rayo también absorbe con toda su estela, igual que el láser (una tirada por ataque), y lo absorbido carga sus golpes siguientes.
 - Las partidas que compraron las mejoras antiguas de aura (placas, probabilidad, no apagarse) las
   pierden al cargar y recuperan sus puntos; la mejora nueva no se toca.
 - Las mejoras son de cada habilidad y de cada mascota, y se guardan en la partida. En el modo de
@@ -552,7 +564,7 @@ y confianza como "actual / total". Su botón **i** explica cómo se calcula cada
 ### Habilidades por elemento (básica y pasiva 1)
 
 Toda mascota nace conociendo **solo su ataque básico** (activa de nivel 1) de su elemento
-primario. Su **pasiva al chocar** (pasiva de nivel 1: Brasas, Viento a favor, Descarga, Calado,
+primario. Su **pasiva al chocar** (pasiva de nivel 1: Brasas, Viento a favor, Descarga, Enfriar,
 Piel de piedra, Espinas, Penumbra o Fulgor; al chocar con el rival le da un golpe con el efecto de
 abajo; ver sección 0, "Choques") **no viene de base**: se aprende en los jefes de nivel 1 de la
 campaña (sección 1):
@@ -560,12 +572,12 @@ campaña (sección 1):
 | Elemento | Habilidad | Efecto |
 |---|---|---|
 | Fuego | Llamarada | Quema: el daño de un golpe en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de fuego anterior; si ya ardía, la quemadura estalla: le quita de golpe lo que le quedaba más toda la nueva (y suma 2 ticks en vez de 1). |
-| Agua | Marea | Golpe normal y mojado: −30 % de vuelo y de ataque que se va pasando en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de agua anterior; se acumula: un mojado nuevo suma su freno al que quedaba (hasta −50 %) y sus ticks a los que quedaban. |
+| Agua | Marea | Golpe normal y enfriado: −30 % de vuelo y de ataque que se va pasando en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de agua anterior; se acumula: un enfriado nuevo suma su freno al que quedaba (hasta −50 %) y sus ticks a los que quedaban. |
 | Aire | Ráfaga | Golpe normal (en el duelo no empuja: al disparar, el que dispara sale despedido hacia atrás); cada golpe de aire da velocidad de vuelo y de proyectil a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Electricidad | Rayo | Paraliza 0,2 s y cada golpe da velocidad de ataque a quien lo da (ver [habilidades.md](habilidades.md)). |
-| Tierra | Roca | Golpe normal; cada golpe de tierra da resistencia a quien lo da (ver [habilidades.md](habilidades.md)). |
+| Tierra | Enraizar | Golpe normal; cada golpe de tierra da resistencia a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Sangre | Sangría | **Robo de vida** sin daño al momento: el daño del golpe en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de sangre anterior; quien golpea se cura el 50 % de cada tick, +5 % con cada acierto de sangre siguiente (sin tope); se acumula como la quemadura. Es el elemento primario del cuervo y secundario de la urraca. |
-| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** durante el resto del combate (se acumula) y lo **silencia 0,5 s** (ver [habilidades.md](habilidades.md)). |
+| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** durante el resto del combate (se acumula) y lo **silencia 0,5 s** (ver [habilidades.md](habilidades.md)). Además, sus activas (proyectiles, cono, área y copia) salen **+0,5 % más grandes por cada 1 % de confianza que le falta al enemigo** (× 1,4 con la confianza al mínimo, 20 %; `DuelGame.darkGrowth`). |
 | Luz | Resplandor | Golpe normal; cada acierto sube la confianza, y lo que pasa de 100 es crítico y probabilidad de absorber ataques enemigos (el proyectil suma el 50 % de su daño y crece un 50 %) (ver [habilidades.md](habilidades.md)). |
 
 

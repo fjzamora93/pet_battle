@@ -62,7 +62,7 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                         onOptions = { optionsOpen = true },
                     )
                     Screen.Exploration -> ExplorationScreen(controller, onExit = { screen = Screen.Biome })
-                    Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome })
+                    Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome }, onSound = music::playEffect)
                     Screen.Defense -> DefenseScreen(controller, onExit = { screen = Screen.Biome })
                 }
             }

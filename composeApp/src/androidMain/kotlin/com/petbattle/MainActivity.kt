@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.petbattle.core.audio.AndroidMusicPlayer
+import com.petbattle.core.audio.AndroidSoundEffects
 import com.petbattle.core.audio.MusicController
 import com.petbattle.core.config.AppVariant
 import com.petbattle.core.time.SystemClock
@@ -22,7 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val store = AndroidKeyValueStore(applicationContext)
         controller = PetController(LocalPetRepository(store), SystemClock, lifecycleScope)
-        music = MusicController(AndroidMusicPlayer(applicationContext), store, lifecycleScope)
+        music = MusicController(AndroidMusicPlayer(applicationContext), store, lifecycleScope, AndroidSoundEffects(applicationContext))
         lifecycleScope.launch { controller.load() }
         lifecycleScope.launch { music.load() }
         // El flavor (normal o watch) decide qué pantallas hay.

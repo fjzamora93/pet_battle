@@ -82,7 +82,7 @@ composeApp/src/
     kotlin/com/petbattle/
       App.kt                    raíz de la interfaz: tema, pantalla actual, música
       core/                     piezas técnicas sin reglas de juego
-        audio/                  MusicController, MusicTrack, interfaz MusicPlayer
+        audio/                  MusicController, MusicTrack, SoundEffect, interfaces MusicPlayer y SoundEffectPlayer
         config/                 AppConfig (intervalo del tick, frecuencia de guardado),
                                 AppVariant (normal o reloj)
         persistence/            interfaz KeyValueStore
@@ -112,7 +112,7 @@ composeApp/src/
                                 se generan con tools/defense_maps (ver mapas-de-defensa.md)
     composeResources/
       drawable/                 sprites, fondos, iconos (PNG)
-      files/sounds/             música (OGG)
+      files/sounds/             música (OGG); en sfx/, un efecto por habilidad que se lanza (WAV, tools/sounds/generate_sfx.py)
   androidMain/                  MainActivity, AndroidManifest, implementaciones Android
   androidNormal/ androidWatch/  manifiesto propio de cada flavor (móvil / reloj)
   desktopMain/                  main.kt, implementaciones de escritorio
@@ -166,7 +166,7 @@ punto de entrada y se las pasa a `App()`, que es común.
 | | Android (`MainActivity.kt`) | Escritorio (`main.kt`) |
 |---|---|---|
 | Almacén | `AndroidKeyValueStore` (SharedPreferences) | `FileKeyValueStore` (`~/.local/share/pet_battle/store.json`) |
-| Audio | `AndroidMusicPlayer` | `DesktopMusicPlayer` |
+| Audio | `AndroidMusicPlayer`, `AndroidSoundEffects` (SoundPool) | `DesktopMusicPlayer`, `DesktopSoundEffects` (una línea con mezcla propia) |
 | Ámbito de corrutinas | `lifecycleScope` de la Activity | `CoroutineScope(SupervisorJob() + Dispatchers.Main)` |
 | Al salir o pausar | `onPause` → `controller.flush()` (guarda ya) y silencia la música | Al cerrar la ventana guarda de forma síncrona y libera el audio |
 | Al volver | `onResume` → `controller.tick()` (pone al día el tiempo pasado) | — |
@@ -177,7 +177,7 @@ Con eso las dos plataformas hacen lo mismo:
 store       = KeyValueStore de la plataforma
 repository  = LocalPetRepository(store)
 controller  = PetController(repository, SystemClock, scope)
-music       = MusicController(MusicPlayer de la plataforma, store, scope)
+music       = MusicController(MusicPlayer de la plataforma, store, scope, SoundEffectPlayer de la plataforma)
 controller.load(); music.load()
 App(controller, music, variant)   // variant: AppVariant.normal o .watch
 ```

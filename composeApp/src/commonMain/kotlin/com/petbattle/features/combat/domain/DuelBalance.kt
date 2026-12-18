@@ -110,7 +110,7 @@ object DuelBalance {
         SkillRange.basic to 2.0,
         SkillRange.short to 1.0,
         SkillRange.cone to 5.0,
-        SkillRange.long to 1.5,
+        SkillRange.long to 2.0,
         SkillRange.area to 5.0,
         SkillRange.special to 10.0,
     )
@@ -164,6 +164,12 @@ object DuelBalance {
      */
     const val LIGHT_ABSORB_SIZE_FACTOR = 1.5
 
+    /** Lanza de luz: segundos que tarda la estela del rayo en apagarse cuando su cabeza sale de la pantalla. */
+    const val LIGHT_BEAM_FADE_SECONDS = 0.35
+
+    /** Lanza de luz: largo de la estela del rayo arcoíris, en pájaros (la que se ve y la que golpea). */
+    const val LIGHT_BEAM_TRAIL_BIRDS = 5.0
+
     /**
      * Luz: cada acierto de luz (o choque de un pájaro de luz con el rival) le **sube la confianza**.
      * La primera vez, [LIGHT_CONFIDENCE_FIRST_GAIN] puntos; cada subida siguiente,
@@ -188,6 +194,12 @@ object DuelBalance {
 
     /** Lo que ensancha el impacto de un virote de Vampirismo lanzado (fracción del lado del pájaro). */
     const val VAMPIRISM_BOLT_EXTRA_RADIUS_FRACTION = 0.15
+
+    /** La Pesadilla golpea con una zona este tanto más grande que un proyectil normal (se dibuja aún mayor: ver DuelRenderer.drawnLarger). */
+    const val NIGHTMARE_HIT_SIZE_FACTOR = 1.1
+
+    /** La Megalochispa (electricidad, activa 3) viaja este tanto más rápido que un proyectil normal. */
+    const val MEGASPARK_SPEED_FACTOR = 1.1
 
     /** Lo que crece el círculo de succión del Vampirismo (lados) por cada virote lanzado que acierta. */
     const val VAMPIRISM_RANGE_PER_HIT = 0.5
@@ -223,11 +235,19 @@ object DuelBalance {
     /** Lo más baja que puede quedar la confianza por la oscuridad: esta parte de la máxima (como mucho, −80 %). */
     const val MIN_CONFIDENCE_FRACTION = 0.2
 
+    /**
+     * Oscuridad: sus activas (proyectiles, cono, área y copia) salen más grandes cuanto menos
+     * confianza le queda al enemigo: +0,5 % de tamaño por cada 1 % de confianza que le falta (sobre
+     * su máxima). Con la confianza en su mínimo ([MIN_CONFIDENCE_FRACTION], 20 %), × 1,4. Ver
+     * DuelGame.darkGrowth.
+     */
+    const val DARK_GROWTH_PER_MISSING_CONFIDENCE = 0.5
+
     // --- Efectos por ticks (fuego, agua y sangre) ----------------------------------------------
 
     /**
      * Segundos entre dos ticks de cualquier efecto que dura en el tiempo: la quemadura del fuego,
-     * el mojado del agua y el robo de vida de la sangre. Todos usan el mismo sistema.
+     * el enfriado del agua y el robo de vida de la sangre. Todos usan el mismo sistema.
      */
     const val DOT_TICK_SECONDS = 0.25
 
@@ -247,7 +267,7 @@ object DuelBalance {
     const val FIRE_BURST_EXTRA_TICKS = 1
 
     /**
-     * Tope del freno del agua (fracción de la velocidad de vuelo y de ataque): los mojados se
+     * Tope del freno del agua (fracción de la velocidad de vuelo y de ataque): los enfriados se
      * suman entre sí (el que queda más el nuevo), pero nunca frenan más que esto (−50 %).
      */
     const val WATER_MAX_SLOW = 0.5
@@ -375,11 +395,23 @@ object DuelBalance {
     /** Céfiro: desvío máximo (radianes, a cada lado) respecto a la dirección contraria al ataque (~80°). */
     const val ZEPHYR_LAUNCH_SPREAD = 1.4
 
-    /** Enfriar: segundos que se queda helado (quieto) el proyectil enemigo que toca una placa. */
+    /** Círculo polar: segundos que se queda helado (quieto) el proyectil enemigo que toca una placa. */
     const val CHILL_FREEZE_SECONDS = 2.0
+
+    /** Círculo polar: segundos que se queda congelado (inmóvil, sin atacar) el enemigo que toca si ya estaba enfriado. */
+    const val POLAR_FREEZE_SECONDS = 0.5
 
     /** Electricidad estática: desvío máximo del rayo devuelto (radianes, a cada lado: 20°). */
     const val STATIC_RAY_SPREAD = 0.349
+
+    /** Aguja de hielo: lo que se mete hacia dentro una esquirla clavada en el borde (en lados del pájaro), para que se vea. */
+    /**
+     * Cuánto tiene que alejarse una esquirla de la Aguja de hielo (en lados del pájaro, además de
+     * dejar de tocarlo) del rival al que golpeó la aguja antes de poder enfriarlo.
+     */
+    const val SHARD_SEPARATION_FRACTION = 1.0
+
+    const val SHARD_STUCK_INSET_FRACTION = 0.2
 
     /** Velo: al tocar un ataque, el anillo estalla hasta este múltiplo de su radio y golpea a quien alcance. */
     const val VEIL_BURST_RADIUS_FACTOR = 2.0

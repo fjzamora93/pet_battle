@@ -21,6 +21,8 @@ import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.features.combat.presentation.game.DuelGame
 import com.petbattle.features.combat.presentation.game.DuelBurn
 import com.petbattle.features.combat.presentation.game.DuelShot
+import com.petbattle.features.combat.presentation.game.DuelFireZone
+import com.petbattle.features.combat.presentation.game.DuelParalysis
 import com.petbattle.features.combat.presentation.game.DuelSide
 import com.petbattle.features.combat.presentation.game.DuelSprites
 import com.petbattle.features.combat.presentation.game.drawDuel
@@ -82,7 +84,7 @@ class DuelVisualTest {
         // Al rival le están robando vida (se ven las gotitas) y le golpea un disparo de sangre.
         game.opponent.bleed = DuelBurn(0.25, DuelBalance.DOT_BASE_TICKS)
         game.shots += DuelShot(
-            DuelSide.Player, PetSkillsCatalog.bloodDart, 700.0, 300.0, 1.0, 0.0,
+            DuelSide.Player, PetSkillsCatalog.bloodCharm, 700.0, 300.0, 1.0, 0.0,
         )
         val file = render(game, "duel-blood")
         assertTrue(file.length() > 0)
@@ -121,6 +123,136 @@ class DuelVisualTest {
         game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.megaspark, game.width - 1.0, 330.0, -1800.0, 150.0, ray = true)
         game.shots.first().x = 700.0; game.shots.first().y = 400.0
         assertTrue(render(game, "duel-megaspark").length() > 0)
+    }
+
+    @Test
+    fun rendersFireZonesAndIceShards() {
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.heatLaser, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.iceNeedle, null), Random(2))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 300.0; game.player.y = 450.0
+        game.opponent.x = 800.0; game.opponent.y = 380.0
+        game.fireZones += DuelFireZone(DuelSide.Player, PetSkillsCatalog.heatLaser, 0.0, 250.0, 10.0)
+        game.fireZones += DuelFireZone(DuelSide.Player, PetSkillsCatalog.heatLaser, 600.0, game.height, 10.0)
+        game.shots += DuelShot(DuelSide.Opponent, PetSkillsCatalog.iceNeedle, 420.0, 400.0, -500.0, -300.0, sizeFactor = 0.6, shard = true)
+        game.shots += DuelShot(DuelSide.Opponent, PetSkillsCatalog.iceNeedle, 420.0, 500.0, -500.0, 300.0, sizeFactor = 0.6, shard = true)
+        // Una esquirla clavada en el borde izquierdo y otra en el de arriba.
+        game.shots += DuelShot(DuelSide.Opponent, PetSkillsCatalog.iceNeedle, 30.0, 560.0, -500.0, 200.0, sizeFactor = 0.6, shard = true).also { it.stuckLeft = 3.0 }
+        game.shots += DuelShot(DuelSide.Opponent, PetSkillsCatalog.iceNeedle, 900.0, 30.0, 200.0, -500.0, sizeFactor = 0.6, shard = true).also { it.stuckLeft = 3.0 }
+        game.fireZones.forEach { it.age = 1.0 }
+        game.update(0.05)
+        assertTrue(render(game, "duel-fire-zones").length() > 0)
+    }
+
+    @Test
+    fun rendersCrimsonCharm() {
+        // Tu pájaro (sangre) ha hechizado al rival: el hilo entre los dos y los corazones sobre el
+        // rival; otro Encanto carmesí en vuelo.
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.bloodCharm, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0 }
+        game.player.paralyzedLeft = 100.0
+        game.player.x = 300.0; game.player.y = 520.0
+        game.opponent.x = 900.0; game.opponent.y = 330.0
+        game.opponent.vx = 120.0; game.opponent.vy = 60.0
+        game.opponent.cooldown = 100.0
+        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.bloodCharm, game.opponent.x - 40.0, game.opponent.y, 600.0, 0.0)
+        game.update(1.0 / 60)
+        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.bloodCharm, 500.0, 700.0, 600.0, -150.0)
+        repeat(6) { game.update(0.06) }
+        game.opponent.flash = 0.0
+        assertTrue(game.opponent.isCharmed)
+        assertTrue(render(game, "duel-charm").length() > 0)
+    }
+
+    @Test
+    fun rendersNightmare() {
+        // Pesadilla (oscuridad) contra un rival con la confianza al mínimo: el murciélago sale
+        // al máximo de grande (× 1,4, ver DuelGame.darkGrowth), y su impacto, en el que se abren los ojos.
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.nightmare, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0 }
+        game.opponent.paralyzedLeft = 100.0
+        game.opponent.confidence = game.opponent.fighter.stats.maxConfidence * DuelBalance.MIN_CONFIDENCE_FRACTION
+        game.player.x = 250.0; game.player.y = 450.0
+        game.opponent.x = 950.0; game.opponent.y = 300.0
+        game.player.cooldown = 0.0
+        game.update(1.0 / 60)
+        repeat(20) { game.update(1.0 / 60) }
+        game.effects += DuelEffect(DuelEffect.Kind.Impact, 900.0, 650.0, skill = PetSkillsCatalog.nightmare, side = DuelSide.Player, scale = 1.4).also { it.age = 0.15 }
+        assertTrue(game.shots.any { it.skill == PetSkillsCatalog.nightmare && it.sizeFactor > 1.3 })
+        // Ha atrapado una Pesadilla anterior: lleva el brillo del crítico guardado.
+        game.player.nightmareCrit = true
+        assertTrue(render(game, "duel-nightmare").length() > 0)
+    }
+
+    @Test
+    fun rendersGaleWhirls() {
+        // Vendaval: un remolino creciendo donde se lanzó y otro ya al máximo, volando hacia el rival.
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.gale, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 250.0; game.player.y = 450.0
+        game.opponent.x = 1050.0; game.opponent.y = 300.0
+        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.gale, 330.0, 600.0, 0.0, 0.0, sizeFactor = 1.2, canHit = false)
+            .also { it.chargeLeft = 1.0; it.launchSpeed = 600.0; it.age = 0.3 }
+        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.gale, 700.0, 350.0, 600.0, -150.0, sizeFactor = 2.2)
+        game.update(1.0 / 60)
+        assertTrue(render(game, "duel-gale").length() > 0)
+    }
+
+    @Test
+    fun rendersPolarCircleAndAFrozenRival() {
+        // Círculo polar encendido alrededor de tu pájaro y el rival congelado (bloque de hielo, tinte azul).
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.earthRock, null).copy(autoSkill = null, passiveSkill = PetSkillsCatalog.healing),
+            fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 300.0; game.player.y = 450.0
+        game.opponent.x = 900.0; game.opponent.y = 350.0
+        game.opponent.paralysis = DuelParalysis.Frozen
+        game.opponent.slowLeft = 2.0
+        // Un ataque del rival helado por el anillo: lleva encima el bloque de hielo.
+        game.shots += DuelShot(DuelSide.Opponent, PetSkillsCatalog.fireBurn, 520.0, 450.0, -600.0, 0.0).also { it.frozenLeft = 2.0 }
+        game.update(1.0 / 60)
+        assertTrue(render(game, "duel-polar-circle").length() > 0)
+    }
+
+    @Test
+    fun rendersSandAndABlindRival() {
+        // Arenal: un puñado de arena en vuelo y el rival cegado (nube de arena en los ojos).
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.sand, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 300.0; game.player.y = 450.0
+        game.opponent.x = 900.0; game.opponent.y = 350.0
+        game.opponent.blindLeft = 0.5
+        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.sand, 560.0, 420.0, 600.0, -50.0)
+        game.update(1.0 / 60)
+        assertTrue(render(game, "duel-sand").length() > 0)
+    }
+
+    @Test
+    fun rendersLightSpear() {
+        // Lanza de luz: el láser de tu pájaro marcando la dirección y, del rival, un rayo arcoíris
+        // ya disparado con su estela.
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.lightSpear, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.lightSpear, null), Random(3))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0 }
+        game.player.x = 250.0; game.player.y = 300.0
+        game.opponent.x = 1000.0; game.opponent.y = 650.0
+        game.player.cooldown = 0.0
+        game.opponent.cooldown = 0.0
+        game.update(1.0 / 60)
+        game.player.paralyzedLeft = 100.0
+        game.opponent.paralyzedLeft = 100.0
+        // El del rival ya ha disparado su rayo; el tuyo sigue marcando.
+        game.aimLasers.first { it.owner == DuelSide.Opponent }.left = 0.0
+        game.aimLasers.first { it.owner == DuelSide.Player }.left = 0.8
+        repeat(12) { game.update(1.0 / 60) }
+        assertTrue(game.aimLasers.any { it.owner == DuelSide.Player })
+        assertTrue(game.shots.any { it.beam })
+        assertTrue(render(game, "duel-light-spear").length() > 0)
     }
 
     @Test

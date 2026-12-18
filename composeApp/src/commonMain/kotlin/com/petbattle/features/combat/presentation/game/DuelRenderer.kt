@@ -27,8 +27,13 @@ import androidx.compose.ui.unit.sp
 import com.petbattle.core.ui.drawSpriteFrame
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.shared_features.pet_skills.domain.PetElement
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.presentation.color
 import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.GaleSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.NightmareSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SandSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.HeatLaserSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.TornadoSkill
@@ -44,6 +49,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -98,6 +104,10 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
     drawCones(game, sprites, scale)
     drawTornadoes(game, sprites, scale)
     for (c in game.clones) drawClone(game, c, sprites, scale)
+    // Los láseres de la Lanza de luz, por detrás de los pájaros.
+    for (l in game.aimLasers) drawAimLaser(game, l, scale)
+    // El hilo del Encanto carmesí, por detrás de los pájaros.
+    for (f in game.flyers) if (f.isCharmed) drawCharmLink(game, f, sprites, scale)
     for (f in game.flyers) {
         drawFlyer(game, f, sprites, scale)
     }
@@ -105,17 +115,31 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
 
     for (s in game.shots) {
         val image = sprites.sheetOf(s.skill) ?: continue
+        // Helado por un Círculo polar: el bloque de hielo encima de su cabeza (los rayos) o de él.
+        val head = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
         if (s.ray) {
             drawRay(s, image, scale)
+            if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, head, ParticleSheet.SIZE * 1.3f * scale)
+            continue
+        }
+        if (s.beam) {
+            drawBeam(game, s, image, scale)
+            if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, head, ParticleSheet.SIZE * 1.3f * scale)
             continue
         }
         // Los virotes de Vampirismo lanzados se ven más grandes; los de luz cargados, un 50 % más
         // (como su hitbox: DuelShot.hitSizeFactor).
-        val big = if (s.skill.special is VampirismSkill) DuelBalance.VAMPIRISM_BOLT_SIZE_FACTOR.toFloat() else s.hitSizeFactor.toFloat()
-        val size = ParticleSheet.SIZE * big * scale
+        // Las esquirlas clavadas en el borde se ven algo más grandes (y se desvanecen al final).
+        val stuck = s.stuckLeft > 0.0
+        val big = if (s.skill.special is VampirismSkill) DuelBalance.VAMPIRISM_BOLT_SIZE_FACTOR.toFloat()
+        else s.hitSizeFactor.toFloat() * (if (stuck) 1.5f else 1f)
+        val fade = if (stuck) (s.stuckLeft / 0.5).toFloat().coerceIn(0f, 1f) else 1f
+        val size = ParticleSheet.SIZE * big * drawnLarger(s.skill) * scale
         val center = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
         val col = floor(s.age / 0.07).toInt() % ParticleSheet.COLUMNS
-        rotate((s.angle * 180 / PI).toFloat(), pivot = center) {
+        // El remolino del Vendaval se dibuja derecho: es un tornado, no apunta hacia donde va.
+        val turn = if (s.skill.special is GaleSkill) 0f else (s.angle * 180 / PI).toFloat()
+        rotate(turn, pivot = center) {
             // Luz cargada: su partícula auxiliar (corona con lo absorbido) detrás del proyectil.
             val charged = if (s.isCharged) sprites.absorbs[s.skill.id] else null
             if (charged != null) {
@@ -127,9 +151,10 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
             }
             drawSpriteFrame(
                 image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
-                center - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,
+                center - Offset(size / 2, size / 2), size, alpha = fade, filterQuality = FilterQuality.Medium,
             )
         }
+        if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, center, max(size, ParticleSheet.SIZE * scale) * 1.3f)
     }
 
     drawSpecials(game, sprites, scale)
@@ -140,7 +165,8 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
             DuelEffect.Kind.Impact -> {
                 // El impacto usa la hoja de partícula del que disparó.
                 val image = sprites.sheetOf(fx.skill) ?: continue
-                val size = (fx.size?.toFloat() ?: (ParticleSheet.SIZE * 1.3f)) * scale
+                // [DuelEffect.scale]: los golpes de oscuridad más grandes tienen el impacto igual de grande.
+                val size = (fx.size?.toFloat() ?: (ParticleSheet.SIZE * 1.3f * fx.scale.toFloat() * drawnLarger(fx.skill))) * scale
                 val frame = (fx.age / fx.life * ParticleSheet.COLUMNS).toInt().coerceIn(0, ParticleSheet.COLUMNS - 1)
                 drawSpriteFrame(
                     image, ParticleSheet.frameOf(image), frame, ParticleSheet.IMPACT_ROW,
@@ -253,11 +279,14 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         flicker -> 0.4f
         else -> 1f
     }
-    // Electrocutado: parpadeo violeta.
+    // Electrocutado: parpadeo violeta. Congelado (Círculo polar): azul hielo fijo.
     val tint = when (f.paralysis) {
         DuelParalysis.Shocked -> if (floor(game.time / 0.06).toInt() % 2 == 0) ColorFilter.tint(ShockTint, BlendMode.SrcAtop) else null
+        DuelParalysis.Frozen -> ColorFilter.tint(FrozenTint, BlendMode.SrcAtop)
         null -> null
     }
+    // Pesadilla atrapada: el crítico guardado se ve como un brillo detrás del pájaro.
+    if (f.nightmareCrit && !lost) drawNightmareGlow(game, center, side)
     drawSpriteFrame(
         sprites.birdOf(f), BirdSheet.FRAME_SIZE, col, row, topLeft, side,
         flipX = animation.flipFor(f.facingRight), alpha = alpha, colorFilter = tint, filterQuality = BirdSheet.FILTER,
@@ -300,14 +329,225 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
             ParticleSheet.STATUS_ROW, center - Offset(side / 2, side / 2), side, filterQuality = FilterQuality.Medium,
         )
     }
-    if (f.isSlowed) overlay(PetElement.water, 0.15)
+    val frozen = f.paralysis == DuelParalysis.Frozen
+    // Congelado: en vez de las gotas del enfriado, el bloque de hielo (fila 2 de la hoja del Círculo polar).
+    if (frozen) {
+        drawFrozenBlock(game, sprites, center, side)
+    } else if (f.isSlowed) {
+        overlay(PetElement.water, 0.15)
+    }
     if (f.isBurning) overlay(PetElement.fire, 0.1)
     if (f.isDarkened) overlay(PetElement.darkness, 0.1)
     // Le están robando vida: gotitas de sangre.
     if (f.isBleeding) overlay(PetElement.blood, 0.1)
+    // Cegado (Arenal): una nube de arena le tapa los ojos (fila 2 de la hoja del Arenal).
+    if (f.isBlinded) {
+        sprites.sheets[PetSkillsCatalog.sand.id]?.takeIf { it.height / ParticleSheet.frameOf(it) > ParticleSheet.STATUS_ROW }?.let { image ->
+            drawSpriteFrame(
+                image, ParticleSheet.frameOf(image), floor(game.time / 0.07).toInt() % ParticleSheet.COLUMNS,
+                ParticleSheet.STATUS_ROW, center - Offset(side / 2, side / 2), side,
+                alpha = min(1f, (f.blindLeft / 0.15).toFloat()), filterQuality = FilterQuality.Medium,
+            )
+        }
+    }
+    // Hechizado (Encanto carmesí): corazones que giran sobre su cabeza (fila 2 de su hoja).
+    if (f.isCharmed) {
+        sprites.sheetOf(f.charmSkill)?.takeIf { it.height / ParticleSheet.frameOf(it) > ParticleSheet.STATUS_ROW }?.let { image ->
+            drawSpriteFrame(
+                image, ParticleSheet.frameOf(image), floor(game.time / 0.09).toInt() % ParticleSheet.COLUMNS,
+                ParticleSheet.STATUS_ROW, center - Offset(side / 2, side / 2), side,
+                alpha = charmFade(f), filterQuality = FilterQuality.Medium,
+            )
+        }
+    }
 }
 
+/**
+ * Bloque de hielo (la capa de congelado del Círculo polar, fila 2 de su hoja) de lado [size]
+ * centrado en [center]: sobre un pájaro congelado o un ataque helado.
+ */
+private fun DrawScope.drawFrozenBlock(game: DuelGame, sprites: DuelSprites, center: Offset, size: Float) {
+    val image = sprites.sheetOf(PetSkillsCatalog.healing)?.takeIf { it.height / ParticleSheet.frameOf(it) > ParticleSheet.STATUS_ROW } ?: return
+    drawSpriteFrame(
+        image, ParticleSheet.frameOf(image), floor(game.time / 0.12).toInt() % ParticleSheet.COLUMNS,
+        ParticleSheet.STATUS_ROW, center - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,
+    )
+}
+
+/**
+ * Cuánto más grande se **dibuja** la partícula de [skill] (proyectil e impacto) que su zona de
+ * golpe: el remolino del Vendaval y el murciélago de la Pesadilla se ven más grandes de lo que
+ * golpean, para que luzcan, sin cambiar el equilibrio.
+ */
+private fun drawnLarger(skill: PetSkillEntity?): Float = when (skill?.special) {
+    is GaleSkill -> 1.7f
+    NightmareSkill -> 1.5f
+    // Arenal: una nube de arena, mucho más grande que su zona de golpe (la de un proyectil normal).
+    is SandSkill -> 2.6f
+    else -> 1f
+}
+
+/**
+ * Crítico de la Pesadilla guardado: un halo magenta que late detrás del pájaro y tres motas que
+ * giran a su alrededor, hasta que da el golpe crítico.
+ */
+private fun DrawScope.drawNightmareGlow(game: DuelGame, center: Offset, side: Float) {
+    val pulse = (0.5 + 0.5 * sin(game.time * 2 * PI * 1.6)).toFloat()
+    val radius = side * (0.42f + 0.06f * pulse)
+    drawCircle(
+        Brush.radialGradient(
+            listOf(NightmareGlow.copy(alpha = 0.55f + 0.25f * pulse), NightmareGlow.copy(alpha = 0.25f), Color.Transparent),
+            center = center, radius = radius,
+        ),
+        radius, center,
+    )
+    for (i in 0 until 3) {
+        val angle = game.time * 3.0 + i * 2 * PI / 3
+        val at = center + Offset((cos(angle) * radius * 0.85f).toFloat(), (sin(angle) * radius * 0.85f).toFloat())
+        drawCircle(NightmareSpark.copy(alpha = 0.6f + 0.4f * pulse), side * 0.035f, at)
+    }
+}
+
+private val NightmareGlow = Color(0xFFC03CFF)
+private val NightmareSpark = Color(0xFFFFB8FF)
+
+/**
+ * Lanza de luz, fase de láser: una línea fina de su dueño al borde, hacia donde apunta ahora. Se
+ * enciende poco a poco (más opaca y algo más ancha según se acerca el disparo) y parpadea al final;
+ * por ella corren motas de luz. Si ya ha absorbido algo, su halo cambia de color (arcoíris).
+ */
+private fun DrawScope.drawAimLaser(game: DuelGame, l: DuelAimLaser, scale: Float) {
+    val owner = game.flyer(l.owner)
+    val from = Offset(owner.x.toFloat() * scale, owner.y.toFloat() * scale)
+    val dir = Offset(cos(l.angle).toFloat(), sin(l.angle).toFloat())
+    // Hasta fuera de la pantalla (lo recorta el lienzo).
+    val to = from + dir * (size.width + size.height)
+    val u = (1 - l.left / l.seconds).toFloat().coerceIn(0f, 1f)
+    val blink = if (u > 0.8f && floor(game.time / 0.05).toInt() % 2 == 0) 0.6f else 1f
+    val glowColor = if (l.charged) Rainbow[floor(game.time / 0.08).toInt().mod(Rainbow.size)] else LaserGlow
+    drawLine(glowColor.copy(alpha = (0.18f + 0.3f * u) * blink), from, to, strokeWidth = (5f + 6f * u) * scale, cap = StrokeCap.Round)
+    drawLine(LaserCore.copy(alpha = (0.55f + 0.45f * u) * blink), from, to, strokeWidth = (1.2f + 1.3f * u) * scale, cap = StrokeCap.Round)
+    // Motas de luz que corren por el láser.
+    val length = size.width + size.height
+    for (k in 0 until 6) {
+        val d = (((game.time * 900 + k * length / 6) % length)).toFloat()
+        drawCircle(LaserCore.copy(alpha = 0.8f * blink), (2f + 1.5f * u) * scale, from + dir * d)
+    }
+}
+
+/**
+ * Lanza de luz, rayo arcoíris: la estela, en bandas de colores del arcoíris con un halo blanco y
+ * un núcleo brillante que reluce, se diluye poco a poco hacia atrás: opaca junto a la cabeza y
+ * transparente a DuelBalance.LIGHT_BEAM_TRAIL_BIRDS pájaros de ella (o donde salió, o el último rebote, si está más
+ * cerca). En la cabeza, la fila 0 de su hoja. Cuando la cabeza sale de la pantalla, lo que queda de
+ * la estela se apaga (DuelBalance.LIGHT_BEAM_FADE_SECONDS).
+ */
+private fun DrawScope.drawBeam(game: DuelGame, s: DuelShot, image: ImageBitmap, scale: Float) {
+    val fade = if (s.fadeLeft >= 0.0) (s.fadeLeft / DuelBalance.LIGHT_BEAM_FADE_SECONDS).toFloat().coerceIn(0f, 1f) else 1f
+    val start = Offset(s.trailX.toFloat() * scale, s.trailY.toFloat() * scale)
+    val head = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
+    val maxLength = (game.birdSize * DuelBalance.LIGHT_BEAM_TRAIL_BIRDS).toFloat() * scale
+    val full = (head - start).getDistance()
+    val width = (game.birdSize * 0.32 * s.hitSizeFactor).toFloat() * scale
+    if (full > 1f) {
+        val dir = (head - start) / full
+        val normal = Offset(-dir.y, dir.x)
+        val band = width / Rainbow.size
+        val shimmer = sin(game.time * 14).toFloat() * 0.08f
+        // Tramos de la cabeza hacia atrás, cada uno más transparente y algo más fino.
+        val pieces = BEAM_TRAIL_PIECES
+        val piece = maxLength / pieces
+        for (k in 0 until pieces) {
+            val near = piece * k
+            if (near >= full) break
+            val far = minOf(full, piece * (k + 1))
+            val a = head - dir * near
+            val b = head - dir * far
+            val u = 1f - (near + far) / 2f / maxLength
+            val alpha = u * u * fade
+            val w = 0.55f + 0.45f * u
+            drawLine(Color.White.copy(alpha = 0.22f * alpha), a, b, strokeWidth = width * 1.7f * w, cap = StrokeCap.Butt)
+            for ((i, c) in Rainbow.withIndex()) {
+                val off = normal * ((-width / 2 + band * (i + 0.5f)) * w)
+                drawLine(c.copy(alpha = (0.78f + shimmer) * alpha), a + off, b + off, strokeWidth = band * 1.15f * w, cap = StrokeCap.Butt)
+            }
+            drawLine(Color.White.copy(alpha = 0.75f * alpha), a, b, strokeWidth = band * 0.9f * w, cap = StrokeCap.Butt)
+        }
+    }
+    if (s.fadeLeft >= 0.0) return
+    val headSize = ParticleSheet.SIZE * 1.2f * s.hitSizeFactor.toFloat() * scale
+    val col = floor(s.age / 0.06).toInt() % ParticleSheet.COLUMNS
+    rotate((s.angle * 180 / PI).toFloat(), pivot = head) {
+        drawSpriteFrame(
+            image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
+            head - Offset(headSize / 2, headSize / 2), headSize, filterQuality = FilterQuality.Medium,
+        )
+    }
+}
+
+/** En cuántos tramos se diluye la estela del rayo arcoíris. */
+private const val BEAM_TRAIL_PIECES = 14
+
+/** Láser de la Lanza de luz y bandas del rayo arcoíris (de rojo a violeta). */
+private val LaserGlow = Color(0xFFFFE9A8)
+private val LaserCore = Color(0xFFFFFFF4)
+private val Rainbow = listOf(
+    Color(0xFFFF4D4D), Color(0xFFFF9F3D), Color(0xFFFFE14D), Color(0xFF5FE06A),
+    Color(0xFF4DB8FF), Color(0xFF6A6BFF), Color(0xFFB35CFF),
+)
+
+/** Opacidad del hechizo de [f]: se desvanece en su último 0,3 s. */
+private fun charmFade(f: DuelFlyer): Float = (f.charmLeft / 0.3).toFloat().coerceIn(0f, 1f)
+
+/**
+ * Encanto carmesí: un hilo carmesí que ondula entre el hechizado [f] y quien lo hechizó, con un
+ * halo rosa, y corazoncitos alados (la fila 0 de su hoja, en pequeño) que viajan por él hacia el
+ * que lo atrae.
+ */
+private fun DrawScope.drawCharmLink(game: DuelGame, f: DuelFlyer, sprites: DuelSprites, scale: Float) {
+    val charmer = f.charmedBy ?: return
+    val alpha = charmFade(f)
+    val from = Offset(f.x.toFloat() * scale, f.y.toFloat() * scale)
+    val to = Offset(charmer.x.toFloat() * scale, charmer.y.toFloat() * scale)
+    val length = (to - from).getDistance()
+    if (length < 1f) return
+    val dir = (to - from) / length
+    val normal = Offset(-dir.y, dir.x)
+    val amplitude = 7f * scale
+    val path = Path()
+    val steps = 32
+    for (i in 0..steps) {
+        val u = i.toFloat() / steps
+        // Ondula más en el centro y nada en los extremos; la onda corre hacia quien atrae.
+        val wave = sin((u * 3f - game.time.toFloat() * 2.2f) * 2f * PI.toFloat()) * amplitude * sin(u * PI.toFloat())
+        val p = from + (to - from) * u + normal * wave
+        if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+    }
+    drawPath(path, CharmGlow.copy(alpha = CharmGlow.alpha * alpha), style = Stroke(9f * scale, cap = StrokeCap.Round))
+    drawPath(path, CharmThread.copy(alpha = alpha), style = Stroke(2.6f * scale, cap = StrokeCap.Round))
+    val image = sprites.sheetOf(f.charmSkill) ?: return
+    val size = ParticleSheet.SIZE * 0.75f * scale
+    val degrees = (atan2(dir.y, dir.x) * 180 / PI).toFloat()
+    for (k in 0 until 2) {
+        val u = ((game.time * 0.9 + k / 2.0) % 1.0).toFloat()
+        val wave = sin((u * 3f - game.time.toFloat() * 2.2f) * 2f * PI.toFloat()) * amplitude * sin(u * PI.toFloat())
+        val at = from + (to - from) * u + normal * wave
+        val col = floor(game.time / 0.07).toInt() % ParticleSheet.COLUMNS
+        rotate(degrees, pivot = at) {
+            drawSpriteFrame(
+                image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
+                at - Offset(size / 2, size / 2), size, alpha = alpha * sin(u * PI.toFloat()), filterQuality = FilterQuality.Medium,
+            )
+        }
+    }
+}
+
+/** Hilo del Encanto carmesí: halo rosa y hilo carmesí. */
+private val CharmGlow = Color(0x55FF6EA0)
+private val CharmThread = Color(0xFFD42A5A)
+
 private val ShockTint = Color(0x99E2C8FF)
+private val FrozenTint = Color(0x8CA8DCFF)
 
 /** Círculo del Vampirismo. */
 private val VampirismRing = Color(0xFFD32F2F)
@@ -463,9 +703,42 @@ private fun DrawScope.drawRay(s: DuelShot, image: ImageBitmap, scale: Float) {
     )
 }
 
-/** Lo que va por debajo de los pájaros: las auras. */
+/** Lo que va por debajo de los pájaros: las zonas de fuego y las auras. */
 private fun DrawScope.drawZonesAndAuras(game: DuelGame, sprites: DuelSprites, scale: Float) {
+    for (z in game.fireZones) drawFireZone(z, game, sprites, scale)
     for (f in game.flyers) drawAura(game, f, sprites, scale)
+}
+
+/**
+ * Zona de fuego del Láser de calor: un resplandor naranja con las llamas de la capa de estado del
+ * fuego (fila 2 de su hoja de elemento) en bucle, del tamaño del círculo que quema. Aparece y se
+ * apaga en medio segundo.
+ */
+private fun DrawScope.drawFireZone(z: DuelFireZone, game: DuelGame, sprites: DuelSprites, scale: Float) {
+    val rules = z.skill.special as? HeatLaserSkill ?: return
+    val center = Offset(z.x.toFloat() * scale, z.y.toFloat() * scale)
+    val radius = (game.birdSize * rules.radiusFraction).toFloat() * scale
+    val fade = min(min(1.0, z.age / 0.5), min(1.0, z.left / 0.5)).toFloat().coerceIn(0f, 1f)
+    drawCircle(
+        Brush.radialGradient(listOf(Color(0xFFFF8A2A).copy(alpha = 0.55f * fade), Color(0xFFFF4A10).copy(alpha = 0.25f * fade), Color.Transparent), center, radius * 1.2f),
+        radius = radius * 1.2f, center = center,
+    )
+    val image = sprites.elements[PetElement.fire] ?: return
+    // Varias llamas repartidas por el círculo (una en el centro y un anillo alrededor), cada una
+    // con su fase, para que parezca suelo ardiendo y no una sola llama.
+    val flames = 7
+    for (i in 0 until flames) {
+        val (dx, dy) = if (i == 0) 0f to 0f else {
+            val a = 2 * PI * (i - 1) / (flames - 1) + z.x * 0.01
+            (cos(a) * radius * 0.6f).toFloat() to (sin(a) * radius * 0.6f).toFloat()
+        }
+        val col = (floor(z.age / 0.08).toInt() + i * 2) % ParticleSheet.COLUMNS
+        val size = radius * (if (i == 0) 1.6f else 1.2f)
+        drawSpriteFrame(
+            image, ParticleSheet.frameOf(image), col, ParticleSheet.STATUS_ROW,
+            center + Offset(dx, dy) - Offset(size / 2, size / 2), size, alpha = fade, filterQuality = FilterQuality.Medium,
+        )
+    }
 }
 
 /**
@@ -548,14 +821,15 @@ private fun DrawScope.drawTornadoes(game: DuelGame, sprites: DuelSprites, scale:
  * (fila 0) creciendo en el centro.
  */
 private fun DrawScope.drawBlasts(game: DuelGame, sprites: DuelSprites, scale: Float) {
-    val r = (game.birdSize * DuelBalance.AREA_RADIUS_FRACTION).toFloat() * scale
     for (b in game.blasts) {
+        // La oscuridad puede salir más grande (DuelBlast.size).
+        val r = (game.birdSize * DuelBalance.AREA_RADIUS_FRACTION * b.size).toFloat() * scale
         val u = (b.age / DuelBalance.AREA_DELAY_SECONDS).toFloat().coerceIn(0f, 1f)
         val at = Offset(b.x.toFloat() * scale, b.y.toFloat() * scale)
         val ring = r * (1.25f - 0.25f * u)
         drawCircle(Color.Black.copy(alpha = 0.1f + 0.15f * u), r, at)
         drawCircle(Color.White.copy(alpha = 0.35f + 0.45f * u), ring, at, style = Stroke(3f * scale))
-        drawOwnSheet(sprites, b.skill, at, ParticleSheet.SIZE * (0.6f + 0.8f * u) * scale, b.age, 0.07, 0.6f + 0.4f * u)
+        drawOwnSheet(sprites, b.skill, at, ParticleSheet.SIZE * b.size.toFloat() * (0.6f + 0.8f * u) * scale, b.age, 0.07, 0.6f + 0.4f * u)
     }
 }
 
@@ -616,7 +890,8 @@ private fun DrawScope.drawCones(game: DuelGame, sprites: DuelSprites, scale: Flo
 /** Espectro: el propio pájaro, teñido de negro, volando hacia donde va. */
 private fun DrawScope.drawClone(game: DuelGame, c: DuelClone, sprites: DuelSprites, scale: Float) {
     val owner = game.flyer(c.owner)
-    val side = (game.birdSize * owner.fighter.species.spriteScale).toFloat() * scale
+    // Crece como los demás golpes de oscuridad (DuelClone.size).
+    val side = (game.birdSize * owner.fighter.species.spriteScale * c.size).toFloat() * scale
     val center = Offset(c.x.toFloat() * scale, c.y.toFloat() * scale)
     val right = c.dirX > 0
     val animation = when {

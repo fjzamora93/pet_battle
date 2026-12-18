@@ -93,6 +93,57 @@ data class VampirismSkill(
 ) : SpecialSkillEntity
 
 /**
+ * Lógica propia de un **disparo** (activas de largo alcance que la tienen): sigue siendo un
+ * proyectil con su árbol de mejoras (SkillUpgradeTree.upgradable), pero hace algo más.
+ */
+sealed interface ShotSpecial : SpecialSkillEntity
+
+/**
+ * Lanza de luz (luz, largo alcance), en dos fases. **Láser** ([aimSeconds]): el pájaro se queda
+ * quieto y un láser fino va de él al borde, persiguiendo al enemigo; no hace daño, pero cada ataque
+ * enemigo que lo cruza tira una vez para ser **absorbido** (la probabilidad de romper de la luz).
+ * **Rayo**: al acabar el láser sale un rayo arcoíris por esa línea, ya fija, a velocidad de
+ * proyectil, hasta salir de la pantalla; golpea con toda su estela, una vez a cada enemigo que la
+ * toque, y también absorbe con toda ella. Lo absorbido (por el láser o por el rayo) lo carga, como a un proyectil de luz.
+ */
+data class LightBeamSkill(val aimSeconds: Double = 0.5) : ShotSpecial
+
+/**
+ * Láser de calor (fuego, largo alcance): al llegar al borde de la pantalla, la zona donde choca
+ * arde durante [zoneSeconds]: un círculo de [radiusFraction] lados que quema (un golpe de fuego,
+ * con su daño) al enemigo que lo toque, como mucho una vez cada [hitCooldown] segundos. Si rebota
+ * (mejoras), deja una zona en cada choque con el borde.
+ */
+data class HeatLaserSkill(
+    val zoneSeconds: Double = 5.0,
+    val radiusFraction: Double = 0.6,
+    val hitCooldown: Double = 1.0,
+) : ShotSpecial
+
+/**
+ * Encanto carmesí (sangre, largo alcance): además del robo de vida, **hechiza** al enemigo que
+ * golpea durante [seconds]: mientras dura, su vuelo gira hacia quien lo hechizó (a su velocidad de
+ * siempre), como atraído. Al acabarse, sale volando en una dirección al azar que lo aleja (dentro de
+ * los 180° contrarios a la atracción). Se rompe al chocar con él (rebotan, como siempre) o si quien
+ * lo hechizó cae.
+ */
+data class CharmSkill(val seconds: Double = 1.0) : ShotSpecial
+
+/**
+ * Aguja de hielo (agua, largo alcance): al golpear al enemigo se parte en [shards] esquirlas que
+ * salen desviadas [spreadRadians] a cada lado de su dirección hasta el borde, donde se quedan
+ * **clavadas** [stuckSeconds]. Una esquirla (volando o clavada) no hace daño: al enemigo que choca
+ * con ella le aplica el efecto del agua (enfriado) y se gasta. No toca al que golpeó la aguja hasta
+ * que se ha separado de él.
+ */
+data class IceNeedleSkill(
+    val shards: Int = 2,
+    val stuckSeconds: Double = 30.0,
+    val spreadRadians: Double = 0.6,
+    val sizeFactor: Double = 1.0,
+) : ShotSpecial
+
+/**
  * Megalochispa (electricidad, largo alcance): el rayo va al revés que los demás disparos. Sale del
  * borde de la pantalla (donde acabaría un disparo recto hacia el blanco) y viaja hacia su dueño, a
  * la velocidad de un proyectil, siguiéndolo. Golpea con **todo su trazo** (del borde a la cabeza).
@@ -100,7 +151,40 @@ data class VampirismSkill(
  * (mejoras) no son en el borde sino **en su dueño**: al llegar a él sale disparado hacia el rival,
  * y si al llegar al borde le quedan rebotes, vuelve hacia él.
  */
-data object MegasparkSkill : SpecialSkillEntity
+data object MegasparkSkill : ShotSpecial
+
+/**
+ * Arenal (tierra, largo alcance): un puñado de arena que, además del efecto de la tierra (ganas
+ * resistencia), **ciega** al enemigo que golpea durante [blindSeconds]: mientras dura, su confianza
+ * cuenta como 0 % y falla todos sus ataques. Un cegado nuevo lo renueva (no se suma).
+ */
+data class SandSkill(val blindSeconds: Double = 0.5) : ShotSpecial
+
+/**
+ * Pesadilla (oscuridad, largo alcance): al golpear al enemigo **vuelve** en línea recta hacia donde
+ * estaba su dueño en el momento del impacto (la dirección se fija: no lo sigue) y sigue hasta salir
+ * de la pantalla. Por el camino no golpea. Si su dueño la toca, la **atrapa**: su siguiente ataque
+ * (se gasta acierte o falle) es **crítico** y, si golpea, hace un extra de daño igual a la confianza
+ * que le falte al enemigo (al 20 % de su confianza, +80 %).
+ */
+data object NightmareSkill : ShotSpecial
+
+/**
+ * Vendaval (aire, largo alcance): no sale al momento. Al lanzarlo nace un **remolino** donde está el
+ * pájaro, que se queda ahí creciendo durante [chargeSeconds] (de [startSize] a [maxSize] veces una
+ * partícula normal) y entonces sale disparado hacia donde esté el enemigo en ese momento. Mientras
+ * crece y mientras vuela, **atrae** al enemigo que esté a menos de [pullRadiusFactor] veces su radio
+ * (más el del enemigo) hacia su centro, a hasta [pullSpeed] unidades por segundo (más fuerte cuanto
+ * más cerca; nada en el borde de esa zona). Un tiro fallado sale desviado lo justo para pasar de
+ * largo, pero puede golpear igual si la atracción mete al enemigo en él. Mientras crece no golpea.
+ */
+data class GaleSkill(
+    val chargeSeconds: Double = 2.0,
+    val startSize: Double = 0.6,
+    val maxSize: Double = 1.3,
+    val pullRadiusFactor: Double = 1.4,
+    val pullSpeed: Double = 150.0,
+) : ShotSpecial
 
 /** Virotes que giran alrededor del pájaro (Toque helado y Vampirismo); null si no tiene. */
 val SpecialSkillEntity?.orbitingBolts: Int?

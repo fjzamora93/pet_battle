@@ -1,7 +1,7 @@
 package com.petbattle.shared_features.pet_skills.domain
 
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
-import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ShotSpecial
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import kotlinx.serialization.Serializable
@@ -99,7 +99,7 @@ object SkillUpgradeTree {
     /** Si [skill] es de proyectil con árbol de mejoras (activas de niveles 1, 2 y 3; el cono no). */
     fun upgradable(skill: PetSkillEntity): Boolean =
         skill.range in listOf(SkillRange.basic, SkillRange.short, SkillRange.long) &&
-            (skill.special == null || skill.special is MegasparkSkill)
+            (skill.special == null || skill.special is ShotSpecial)
 
     /** Si [skill] tiene árbol de mejoras: las de proyectil ([upgradable]) y las auras (una sola mejora). */
     fun hasTree(skill: PetSkillEntity): Boolean = upgradable(skill) || skill.range == SkillRange.defensive

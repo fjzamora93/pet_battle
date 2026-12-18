@@ -54,6 +54,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.roundToInt
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.font.FontWeight
+import com.petbattle.features.combat.presentation.game.DuelSideStats
 
 /** Ancho de la barra lateral del duelo (fuera de la arena): estrecha, para que la arena mande. */
 val DuelSidebarWidth = 180.dp
@@ -120,10 +124,11 @@ fun FighterCard(
                     else -> Color.White
                 },
             )
-            // Todo con el valor de ahora: dorado si está por encima de lo normal y rojo si por debajo (p. ej. mojado).
+            // Todo con el valor de ahora: dorado si está por encima de lo normal y rojo si por debajo (p. ej. enfriado).
             val attacks = flyer.currentAttacksPerSecond
             StatLine(GameIcon.Speed, "Velocidad de ataque", "${attacks.format(2)}/s", changedColor(attacks, fighter.stats.attacksPerSecond))
-            StatLine(GameIcon.Confidence, "Confianza", "${flyer.confidence.roundToInt()}", changedColor(flyer.confidence, fighter.stats.confidence))
+            // Cegado (Arenal): cuenta como 0 mientras dura.
+            StatLine(GameIcon.Confidence, "Confianza", "${flyer.currentConfidence.roundToInt()}", changedColor(flyer.currentConfidence, fighter.stats.confidence))
             // Siempre a la vista, aunque estén a 0 (empiezan así y suben en el duelo).
             StatLine(GameIcon.Earth, "Resistencia", "${(flyer.resistance * 100).roundToInt()} %", if (flyer.resistance > 0.0) GameUi.Gold else Color.White)
             val flight = flyer.currentFlightFactor
@@ -286,9 +291,11 @@ private fun Double.format(decimals: Int): String {
 }
 
 /**
- * Cartel del final: quién ha ganado, lo que se lleva la mascota ganadora (el oro, [gold]; la
+ * Resumen del final: quién ha ganado, lo que se lleva la mascota ganadora (el oro, [gold]; la
  * experiencia, [xp]; en el entrenamiento, los puntos de habilidad [skillPoints]; en la campaña,
- * quién ha aprendido la habilidad del jefe, [message]) y el botón para salir.
+ * quién ha aprendido la habilidad del jefe, [message]), las estadísticas de los dos bandos
+ * ([playerStats], [opponentStats]) y lo que ha durado ([seconds]). No se cierra solo: se vuelve
+ * con el botón Aceptar ([onExit]).
  */
 @Composable
 fun DuelResult(
@@ -296,6 +303,9 @@ fun DuelResult(
     winnerName: String,
     gold: Int,
     onExit: () -> Unit,
+    playerStats: DuelSideStats,
+    opponentStats: DuelSideStats,
+    seconds: Double,
     modifier: Modifier = Modifier,
     skillPoints: Int = 0,
     message: String? = null,
@@ -303,23 +313,58 @@ fun DuelResult(
 ) {
     WoodPanel(modifier) {
         Column(
-            Modifier.padding(horizontal = 28.dp, vertical = 18.dp),
+            Modifier.padding(horizontal = 24.dp, vertical = 14.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 if (playerWon) "¡Victoria!" else "Derrota",
-                style = GameUi.text(26.sp, if (playerWon) GameUi.Gold else Color.White),
+                style = GameUi.text(24.sp, if (playerWon) GameUi.Gold else Color.White),
             )
+            Text("$winnerName gana el combate", style = GameUi.text(15.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
-            Text("$winnerName gana el combate", style = GameUi.text(16.sp), textAlign = TextAlign.Center)
-            Spacer(Modifier.height(6.dp))
-            Text("+$gold de oro", style = GameUi.text(16.sp, GameUi.Gold))
-            if (xp > 0) Text("+$xp de experiencia para $winnerName", style = GameUi.text(15.sp, GameUi.Gold), textAlign = TextAlign.Center)
-            if (skillPoints > 0) Text("+$skillPoints punto de habilidad", style = GameUi.text(15.sp, GameUi.Gold))
-            message?.let { Text(it, style = GameUi.text(15.sp, Color(0xFF9CE59C)), textAlign = TextAlign.Center) }
+            Text("+$gold de oro", style = GameUi.text(15.sp, GameUi.Gold))
+            if (xp > 0) Text("+$xp de experiencia para $winnerName", style = GameUi.text(14.sp, GameUi.Gold), textAlign = TextAlign.Center)
+            if (skillPoints > 0) Text("+$skillPoints punto de habilidad", style = GameUi.text(14.sp, GameUi.Gold))
+            message?.let { Text(it, style = GameUi.text(14.sp, Color(0xFF9CE59C)), textAlign = TextAlign.Center) }
+            Spacer(Modifier.height(10.dp))
+            StatsTable(playerStats, opponentStats, seconds)
             Spacer(Modifier.height(12.dp))
-            WoodButton("Salir", onExit)
+            WoodButton("Aceptar", onExit)
         }
+    }
+}
+
+/** Tabla de estadísticas del resumen: una fila por dato, tu equipo a la izquierda y los rivales a la derecha. */
+@Composable
+private fun StatsTable(mine: DuelSideStats, theirs: DuelSideStats, seconds: Double) {
+    val total = seconds.toInt()
+    val rows = listOf(
+        Triple("Daño hecho", mine.damageDealt.roundToInt().toString(), theirs.damageDealt.roundToInt().toString()),
+        Triple("Ataques lanzados", mine.attacks.toString(), theirs.attacks.toString()),
+        Triple("Golpes acertados", mine.hits.toString(), theirs.hits.toString()),
+        Triple("Vida recuperada", mine.healed.roundToInt().toString(), theirs.healed.roundToInt().toString()),
+        Triple("Rivales derribados", mine.knockouts.toString(), theirs.knockouts.toString()),
+    )
+    val label = GameUi.bodyText(color = GameUi.Gold)
+    val value = GameUi.bodyText()
+    Column(
+        Modifier.clip(RoundedCornerShape(8.dp)).background(GameUi.Inset).padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row {
+            Spacer(Modifier.width(150.dp))
+            Text("Tu equipo", style = label.copy(fontWeight = FontWeight.Bold), modifier = Modifier.width(84.dp), textAlign = TextAlign.End)
+            Text("Rivales", style = label.copy(fontWeight = FontWeight.Bold), modifier = Modifier.width(84.dp), textAlign = TextAlign.End)
+        }
+        for ((name, a, b) in rows) {
+            Row {
+                Text(name, style = label, modifier = Modifier.width(150.dp))
+                Text(a, style = value, modifier = Modifier.width(84.dp), textAlign = TextAlign.End)
+                Text(b, style = value, modifier = Modifier.width(84.dp), textAlign = TextAlign.End)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text("Duración: ${total / 60}:${(total % 60).toString().padStart(2, '0')}", style = label)
     }
 }
 

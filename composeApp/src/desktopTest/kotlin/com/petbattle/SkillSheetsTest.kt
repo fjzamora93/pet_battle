@@ -31,9 +31,9 @@ class SkillSheetsTest {
 
     @Test
     fun thereIsASheetPerElementAndSkill() {
-        // 8 de elemento, 35 propias de habilidad (Ventisca, Vendaval, Ciclón y Tormenta eléctrica usan la de su
+        // 8 de elemento, 36 propias de habilidad (Ventisca, Ciclón y Tormenta eléctrica usan la de su
         // elemento) y 3 de luz cargada (Resplandor, Destello y Lanza de luz).
-        assertEquals(8 + 35 + 3, sheets.size, sheets.keys.sorted().toString())
+        assertEquals(8 + 36 + 3, sheets.size, sheets.keys.sorted().toString())
         assertEquals(3, sheets.keys.count { it.endsWith("_absorb") })
     }
 
@@ -44,6 +44,8 @@ class SkillSheetsTest {
             assertEquals(SkillSheet.COLUMNS * s, sheet.width, name)
             val rows = when {
                 name in elements -> 3
+                // Hojas propias con capa de estado (fila 2) sobre el pájaro afectado.
+                name == "skill_blood_charm" || name == "skill_water_healing" || name == "skill_earth_sand" -> 3
                 name.endsWith("_absorb") -> 1
                 else -> 2
             }

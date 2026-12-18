@@ -31,6 +31,9 @@ para comandos de compilación y reglas del juego.
   ese proceso o se añade un mapa, hay que actualizarlo.
 - `docs/habilidades.md` es el catálogo de las habilidades de combate equipables (cuadrícula de
   elemento × alcance) y su diseño; si se añade, cambia o se implementa una, hay que actualizarlo.
+- `docs/particulas/` tiene las partículas de las habilidades clasificadas por nivel, para revisarlas;
+  la genera `tools/skill_sprites/exportar_particulas.py`. Tras cambiar una partícula
+  (`generate_skills.py`) o la cuadrícula, hay que volver a lanzarlo.
 - `docs/exploracion.md` describe el modo exploración (vuelo por habitaciones) y cómo añadir
   habitaciones; si cambian sus reglas o se añade una habitación, hay que actualizarlo.
 - `docs/simulaciones/README.md` explica cómo se simulan los duelos (`SkillMatchupSimulation`,

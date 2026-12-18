@@ -41,6 +41,7 @@ ELECTRIC = [(200, 140, 0), (255, 210, 40), (255, 245, 150), (255, 255, 255)]
 WIND = [(60, 150, 120), (130, 220, 180), (200, 250, 225), (255, 255, 255)]
 STONE = [(70, 60, 55), (120, 110, 100), (165, 155, 145), (215, 210, 200)]
 DIRT = [(80, 50, 25), (130, 85, 45), (180, 130, 75), (225, 190, 130)]
+SAND = [(150, 105, 45), (210, 165, 85), (240, 210, 140), (255, 245, 210)]
 LEAF = [(40, 90, 30), (80, 150, 50), (140, 200, 80), (210, 240, 150)]
 HEAL = [(20, 120, 90), (60, 200, 150), (160, 240, 200), (255, 255, 255)]
 
@@ -175,13 +176,20 @@ def ice_needle(pen, t, icon):
 
 
 def healing(pen, t, icon):
-    pen.ellipse(0, 0, 0.62, 0.62, HEAL[1])
-    pen.ellipse(-0.1, -0.12, 0.42, 0.42, HEAL[2], edge=False)
-    pen.poly([(-0.12, -0.42), (0.12, -0.42), (0.12, -0.12), (0.42, -0.12), (0.42, 0.12), (0.12, 0.12),
-              (0.12, 0.42), (-0.12, 0.42), (-0.12, 0.12), (-0.42, 0.12), (-0.42, -0.12), (-0.12, -0.12)], HEAL[3])
-    for i in range(4):
-        a = t * 2 * math.pi + i * math.pi / 2
-        pen.poly(star(0.82 * math.cos(a), 0.82 * math.sin(a), 0.14, 0.05, 4), HEAL[3], edge=False)
+    """Círculo polar: anillo de escarcha con copos de nieve girando a su alrededor (centro libre)."""
+    ring = [(0.62 * math.cos(a), 0.62 * math.sin(a)) for a in [2 * math.pi * i / 48 for i in range(49)]]
+    pen.line(ring, ICE[1], 0.16)
+    pen.line(ring, ICE[2], 0.07, edge=False)
+    for k in range(5):
+        a = t * 2 * math.pi + k * 2 * math.pi / 5
+        x, y = 0.62 * math.cos(a), 0.62 * math.sin(a)
+        rot = a * 2
+        for i in range(6):
+            b = rot + i * math.pi / 3
+            pen.line([(x, y), (x + 0.24 * math.cos(b), y + 0.24 * math.sin(b))], ICE[1], 0.09)
+        for i in range(6):
+            b = rot + i * math.pi / 3
+            pen.line([(x, y), (x + 0.21 * math.cos(b), y + 0.21 * math.sin(b))], ICE[3], 0.04, edge=False)
 
 
 def glaciation(pen, t, icon):
@@ -350,13 +358,71 @@ def stone(pen, t, icon):
 
 
 def roots(pen, t, icon):
-    wob = math.sin(t * 2 * math.pi) * 0.08
-    pts = [(-0.9, 0.5), (-0.5, 0.1 + wob), (-0.1, 0.35 - wob), (0.3, -0.05 + wob), (0.75, -0.35)]
-    pen.line(pts, DIRT[1], 0.2)
-    pen.line([(-0.5, 0.1 + wob), (-0.35, -0.35)], DIRT[1], 0.12)
-    pen.line([(0.3, -0.05 + wob), (0.5, 0.35)], DIRT[1], 0.12)
-    for (x, y, a) in [(-0.35, -0.42, -0.6), (0.52, 0.42, 0.8), (0.8, -0.45, -0.3), (-0.1, 0.42, 1.2)]:
-        pen.poly(teardrop(x, y, 0.1, 0.24, a), LEAF[2])
+    """Enraizar (la básica de tierra): una raíz gruesa y curva en diagonal, con la punta afilada
+    arriba a la derecha, raicillas, un nudo y una hoja."""
+    n = 24
+    spine = [(-0.72 + 1.42 * u, 0.7 - 1.42 * u + 0.18 * math.sin(math.pi * u)) for u in [i / n for i in range(n + 1)]]
+
+    def width(u):
+        # Gruesa en la cola y el medio, afilándose hasta la punta.
+        return 0.17 if u < 0.55 else 0.17 * (1 - (u - 0.55) / 0.45) + 0.005
+
+    def outline(offset):
+        left, right = [], []
+        for i, (x, y) in enumerate(spine):
+            j0, j1 = max(0, i - 1), min(n, i + 1)
+            dx, dy = spine[j1][0] - spine[j0][0], spine[j1][1] - spine[j0][1]
+            d = math.hypot(dx, dy)
+            nx, ny = -dy / d, dx / d
+            w = width(i / n) * offset
+            left.append((x + nx * w, y + ny * w))
+            right.append((x - nx * w, y - ny * w))
+        return left, right
+
+    # Raicillas (debajo del cuerpo), curvadas.
+    for i, (dx, dy) in ((5, (-0.32, 0.18)), (9, (0.3, 0.16)), (13, (-0.3, -0.12))):
+        x, y = spine[i]
+        d = math.hypot(dx, dy)
+        nx, ny = -dy / d * 0.05, dx / d * 0.05
+        pen.poly([(x + nx, y + ny), (x + dx * 0.55 + nx * 0.6, y + dy * 0.4 + ny * 0.6), (x + dx, y + dy * 1.1),
+                  (x + dx * 0.55 - nx * 0.6, y + dy * 0.4 - ny * 0.6), (x - nx, y - ny)], DIRT[1])
+    left, right = outline(1.0)
+    pen.poly(left + right[::-1], DIRT[1])
+    # Brillo de la corteza por un lado y vetas.
+    hl, _ = outline(0.55)
+    inner = [(x, y) for x, y in spine]
+    pen.poly(hl[2:18] + inner[2:18][::-1], DIRT[2], edge=False)
+    for i in (4, 8, 15):
+        l2, r2 = outline(0.8)
+        pen.line([l2[i], r2[i + 1]], DIRT[0], 0.03, edge=False)
+    kx, ky = spine[11]
+    pen.ellipse(kx, ky, 0.07, 0.07, DIRT[0], edge=False)
+    pen.ellipse(kx - 0.01, ky - 0.01, 0.035, 0.035, DIRT[2], edge=False)
+    # Hoja en un tallito, a la izquierda del cuerpo.
+    x, y = spine[16]
+    sx, sy = x - 0.24, y - 0.16
+    pen.line([(x - 0.05, y - 0.02), (sx, sy)], LEAF[0], 0.045)
+    ang = math.atan2(sy - y, sx - x)
+    cx, cy = sx + 0.2 * math.cos(ang), sy + 0.2 * math.sin(ang)
+    ca, sa = math.cos(ang), math.sin(ang)
+    leaf = [(cx + 0.22 * math.cos(k / 16 * 2 * math.pi) * ca - 0.1 * math.sin(k / 16 * 2 * math.pi) * sa,
+             cy + 0.22 * math.cos(k / 16 * 2 * math.pi) * sa + 0.1 * math.sin(k / 16 * 2 * math.pi) * ca) for k in range(16)]
+    pen.poly(leaf, LEAF[1])
+    pen.line([(sx, sy), (cx + 0.15 * ca, cy + 0.15 * sa)], LEAF[2], 0.025, edge=False)
+
+
+def sand(pen, t, icon):
+    """Arenal: una duna abajo y un chorro de arena que sale de ella en abanico hacia arriba."""
+    pen.poly([(-0.9, 0.75), (-0.5, 0.35), (-0.05, 0.2), (0.45, 0.4), (0.9, 0.75)], SAND[1])
+    pen.poly([(-0.6, 0.6), (-0.4, 0.42), (-0.05, 0.32), (0.25, 0.42), (0.1, 0.6)], SAND[2], edge=False)
+    # Granos en abanico (más grandes cerca de la duna), con un leve vaivén al animarse.
+    sway = 0.04 * math.sin(t * 2 * math.pi)
+    for k, (a, d, r) in enumerate([(-2.0, 0.35, 0.09), (-1.75, 0.55, 0.08), (-1.5, 0.4, 0.09), (-1.3, 0.62, 0.075),
+                                   (-1.1, 0.42, 0.085), (-0.95, 0.75, 0.065), (-1.6, 0.8, 0.06), (-2.2, 0.62, 0.07),
+                                   (-1.35, 0.95, 0.05), (-0.8, 0.95, 0.05), (-1.9, 0.95, 0.05)]):
+        x = -0.05 + d * math.cos(a) + sway
+        y = 0.25 + d * math.sin(a)
+        pen.ellipse(x, y, r, r, SAND[1 + k % 2])
 
 
 def petrify(pen, t, icon):
@@ -521,14 +587,24 @@ def flash(pen, t, icon):
 
 
 def light_spear(pen, t, icon):
-    """Lanza dorada en diagonal."""
-    a = (-0.85, 0.85)
-    b = (0.4, -0.4)
-    pen.line([a, b], LIGHT[0], 0.14)
-    pen.line([a, b], LIGHT[2], 0.04, edge=False)
-    pen.poly([(0.3, -0.3), (0.55, -0.25), (0.88, -0.88), (0.25, -0.55)], LIGHT[1])
-    pen.poly([(0.37, -0.37), (0.8, -0.8), (0.32, -0.5)], LIGHT[3], edge=False)
-    pen.poly([(0.15, -0.35), (0.35, -0.15), (0.28, -0.08), (0.08, -0.28)], LIGHT[0])
+    """Rayo arcoíris en diagonal que sale de una estrella de luz (abajo a la izquierda)."""
+    ox, oy = -0.62, 0.62
+    ang = -math.pi / 4
+    nx, ny = -math.sin(ang), math.cos(ang)
+    bands = particles.RAINBOW
+    w = 0.075
+    # Contorno del rayo entero y sus bandas, de rojo a violeta.
+    half = w * len(bands) / 2
+    ex, ey = ox + 1.75 * math.cos(ang), oy + 1.75 * math.sin(ang)
+    pen.poly([(ox + nx * half, oy + ny * half), (ex + nx * half, ey + ny * half),
+              (ex - nx * half, ey - ny * half), (ox - nx * half, oy - ny * half)], bands[3])
+    for i, c in enumerate(bands):
+        off = -half + w * (i + 0.5)
+        pen.line([(ox + nx * off, oy + ny * off), (ex + nx * off, ey + ny * off)], c, w * 1.05, edge=False)
+    pen.line([(ox, oy), (ex, ey)], (255, 255, 255), 0.035, edge=False)
+    # Estrella de luz en el origen.
+    pen.poly(star(ox, oy, 0.36, 0.1, 4, math.pi / 4), LIGHT[2])
+    pen.poly(star(ox, oy, 0.24, 0.06, 4, math.pi / 4), LIGHT[3], edge=False)
 
 
 def sacred_aura(pen, t, icon):
@@ -589,13 +665,25 @@ def blood_fang(pen, t, icon):
     blood_drop(pen, 0.62, 0.72, 0.17, BLOOD[1])
 
 
-def blood_dart(pen, t, icon):
-    """Dardo de sangre en diagonal."""
-    a, b = (-0.8, 0.8), (0.35, -0.35)
-    pen.line([a, b], BLOOD[1], 0.12)
-    pen.poly([(0.2, -0.38), (0.85, -0.85), (0.38, -0.2)], BLOOD[2])
-    pen.poly([(-0.8, 0.8), (-0.85, 0.45), (-0.6, 0.6)], BLOOD[0])
-    pen.poly([(-0.8, 0.8), (-0.45, 0.85), (-0.6, 0.6)], BLOOD[0])
+def blood_charm(pen, t, icon):
+    """Encanto carmesí: corazón de sangre con alas de murciélago, una gota en la punta y destellos."""
+    charm = [(120, 10, 55), (200, 40, 95), (255, 110, 160), (255, 215, 232)]
+    heart = particles.heart_pts(0, -0.02, 0.5, math.pi / 2)
+    # Alas de murciélago abiertas a los dos lados (las mismas que en la partícula).
+    for side in (1, -1):
+        root = (side * 0.22, -0.18)
+        ang = -0.4 if side > 0 else math.pi + 0.4
+        membrane, bones = particles.bat_wing(root, ang, 0.82, 1.0, mirror=side > 0)
+        pen.poly(membrane, charm[0])
+        for k, (p0, p1) in enumerate(bones):
+            pen.line([p0, p1], charm[1] if k == 0 else BLOOD[0], 0.045 if k == 0 else 0.025, edge=False)
+    pen.poly(heart, BLOOD[2])
+    pen.poly(particles.heart_pts(0, 0.06, 0.32, math.pi / 2), BLOOD[1], edge=False)
+    pen.ellipse(-0.2, -0.2, 0.11, 0.065, charm[3], edge=False)
+    pen.ellipse(-0.1, -0.24, 0.03, 0.03, (255, 255, 255), edge=False)
+    blood_drop(pen, 0, 0.72, 0.1, BLOOD[1])
+    for x, y, r in [(0.62, -0.82, 0.1), (-0.7, 0.55, 0.08)]:
+        pen.poly(star(x, y, r, r * 0.28, 4, math.pi / 4), charm[3], edge=False)
 
 
 def blood_bind(pen, t, icon):
@@ -694,8 +782,9 @@ SKILLS = [
     ("air_megaspark", megaspark),
     ("air_zephyr", zephyr),
     ("air_tornado", tornado),
+    ("earth_rock", roots),
     ("earth_stone", stone),
-    ("earth_roots", roots),
+    ("earth_sand", sand),
     ("earth_petrify", petrify),
     ("earth_bugs", bug),
     ("fire_purgatory", purgatory),
@@ -708,7 +797,7 @@ SKILLS = [
     ("electric_storm", storm),
     ("electric_spark", spark),
     ("blood_fang", blood_fang),
-    ("blood_dart", blood_dart),
+    ("blood_charm", blood_charm),
     ("blood_bind", blood_bind),
     ("blood_hemorrhage", blood_hemorrhage),
     ("blood_vampirism", blood_vampirism),

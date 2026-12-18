@@ -5,6 +5,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.petbattle.core.audio.DesktopMusicPlayer
+import com.petbattle.core.audio.DesktopSoundEffects
 import com.petbattle.core.audio.MusicController
 import com.petbattle.core.config.AppVariant
 import com.petbattle.core.time.SystemClock
@@ -21,7 +22,7 @@ fun main() {
     val store = FileKeyValueStore()
     val repository = LocalPetRepository(store)
     val controller = PetController(repository, SystemClock, scope)
-    val music = MusicController(DesktopMusicPlayer(), store, scope)
+    val music = MusicController(DesktopMusicPlayer(), store, scope, DesktopSoundEffects())
     scope.launch { controller.load() }
     scope.launch { music.load() }
     // Con -Pwatch (ver build.gradle.kts) se simula el reloj: solo modo cuidado, ventana cuadrada.

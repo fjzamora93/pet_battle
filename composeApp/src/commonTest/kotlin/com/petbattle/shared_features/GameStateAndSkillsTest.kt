@@ -27,7 +27,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
-import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ShotSpecial
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.entities.BurnEffect
@@ -132,7 +132,7 @@ class GameStateAndSkillsTest {
             assertEquals(SkillRange.special, row.last().range)
             assertTrue(row.last().special != null)
             val plain = listOf(SkillRange.touch, SkillRange.basic, SkillRange.short, SkillRange.cone, SkillRange.long)
-            assertTrue(row.filter { it.range in plain }.all { it.special == null || it.special is MegasparkSkill })
+            assertTrue(row.filter { it.range in plain }.all { it.special == null || it.special is ShotSpecial })
             // Las pasivas solo van en el hueco pasivo.
             assertTrue(row.all { PetSkillsCatalog.isPassive(it) == (PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.PASSIVE_SLOT) })
         }
@@ -947,6 +947,16 @@ class GameStateAndSkillsTest {
             "status":{"satiety":80.0,"energy":100.0,"happiness":80.0,"hygiene":80.0,"lastUpdatedAt":1},
             "skills":{"element":"fire","type":"elemental"}}],"activeId":"p-1"}}"""
         assertEquals(PetSpecies.kestrel, LocalPetRepository.decode(old)!!.active!!.species)
+    }
+
+    @Test fun renamedSkillsKeepTheirLearnedAndEquippedSlots() {
+        // Dardo de sangre (blood_dart) pasó a ser Encanto carmesí (blood_charm).
+        var gameState = withAdult(GameStateEntity.empty, PetSpecies.crow, "Kai")
+        val pet = gameState.active!!
+        gameState = gameState.copy(pets = listOf(pet.copy(progression = pet.progression.copy(autoSkillId = "blood_charm"))))
+        val old = LocalPetRepository.encode(gameState).replace("\"blood_charm\"", "\"blood_dart\"")
+        assertTrue(old.contains("\"blood_dart\""))
+        assertEquals("blood_charm", LocalPetRepository.decode(old)!!.active!!.progression.autoSkillId)
     }
 
     @Test fun oldSavesWithoutBiomesAreMigrated() {

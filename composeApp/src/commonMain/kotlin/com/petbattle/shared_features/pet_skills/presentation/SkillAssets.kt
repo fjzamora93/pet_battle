@@ -2,11 +2,12 @@ package com.petbattle.shared_features.pet_skills.presentation
 
 import com.petbattle.resources.skill_air_megaspark
 import com.petbattle.resources.skill_air_static
+import com.petbattle.resources.skill_air_gale
 import com.petbattle.resources.skill_air_tornado
 import com.petbattle.resources.skill_air_zephyr
 import com.petbattle.resources.skill_earth_bugs
 import com.petbattle.resources.skill_earth_petrify
-import com.petbattle.resources.skill_earth_roots
+import com.petbattle.resources.skill_earth_sand
 import com.petbattle.resources.skill_earth_stone
 import com.petbattle.resources.skill_fire_fireball
 import com.petbattle.resources.skill_fire_heat_laser
@@ -18,7 +19,8 @@ import com.petbattle.resources.skill_icon_air_tornado
 import com.petbattle.resources.skill_icon_air_zephyr
 import com.petbattle.resources.skill_icon_earth_bugs
 import com.petbattle.resources.skill_icon_earth_petrify
-import com.petbattle.resources.skill_icon_earth_roots
+import com.petbattle.resources.skill_icon_earth_sand
+import com.petbattle.resources.skill_icon_earth_rock
 import com.petbattle.resources.skill_icon_earth_stone
 import com.petbattle.resources.skill_icon_fire_fireball
 import com.petbattle.resources.skill_icon_fire_heat_laser
@@ -42,8 +44,8 @@ import com.petbattle.resources.skill_icon_fire_purgatory
 import com.petbattle.resources.skill_icon_water_frost_touch
 import com.petbattle.resources.skill_blood_fang
 import com.petbattle.resources.skill_icon_blood_fang
-import com.petbattle.resources.skill_blood_dart
-import com.petbattle.resources.skill_icon_blood_dart
+import com.petbattle.resources.skill_blood_charm
+import com.petbattle.resources.skill_icon_blood_charm
 import com.petbattle.resources.skill_blood_bind
 import com.petbattle.resources.skill_icon_blood_bind
 import com.petbattle.resources.skill_blood_hemorrhage
@@ -122,8 +124,10 @@ val PetSkillEntity.icon: DrawableResource?
         "electric_storm" -> Res.drawable.skill_icon_electric_storm
         // Chispazo (electricidad, corto alcance): usa la partícula de la electricidad.
         "electric_spark" -> Res.drawable.skill_icon_electric_spark
+        // Enraizar (la básica de tierra) lleva su propio icono de raíz, no el del elemento.
+        "earth_rock" -> Res.drawable.skill_icon_earth_rock
         "earth_stone" -> Res.drawable.skill_icon_earth_stone
-        "earth_roots" -> Res.drawable.skill_icon_earth_roots
+        "earth_sand" -> Res.drawable.skill_icon_earth_sand
         "earth_petrify" -> Res.drawable.skill_icon_earth_petrify
         "earth_bugs" -> Res.drawable.skill_icon_earth_bugs
         // Las básicas (activas de nivel 1) y las pasivas de nivel 1 llevan el icono de su elemento.
@@ -131,7 +135,6 @@ val PetSkillEntity.icon: DrawableResource?
         "water_slow" -> Res.drawable.ui_element_water
         "air_gust" -> Res.drawable.ui_element_air
         "electric_bolt" -> Res.drawable.ui_element_electric
-        "earth_rock" -> Res.drawable.ui_element_earth
         "blood_leech" -> Res.drawable.ui_element_blood
         "darkness_shade" -> Res.drawable.ui_type_darkness
         "light_glare" -> Res.drawable.ui_type_light
@@ -148,7 +151,7 @@ val PetSkillEntity.icon: DrawableResource?
         "water_frost_touch" -> Res.drawable.skill_icon_water_frost_touch
         "earth_meteor_shower" -> Res.drawable.skill_icon_earth_meteor_shower
         "blood_fang" -> Res.drawable.skill_icon_blood_fang
-        "blood_dart" -> Res.drawable.skill_icon_blood_dart
+        "blood_charm" -> Res.drawable.skill_icon_blood_charm
         "blood_bind" -> Res.drawable.skill_icon_blood_bind
         "blood_hemorrhage" -> Res.drawable.skill_icon_blood_hemorrhage
         "blood_vampirism" -> Res.drawable.skill_icon_blood_vampirism
@@ -193,8 +196,9 @@ val PetSkillEntity.particleSheet: DrawableResource?
         "air_megaspark" -> Res.drawable.skill_air_megaspark
         "air_zephyr" -> Res.drawable.skill_air_zephyr
         "air_tornado" -> Res.drawable.skill_air_tornado
+        "air_gale" -> Res.drawable.skill_air_gale
         "earth_stone" -> Res.drawable.skill_earth_stone
-        "earth_roots" -> Res.drawable.skill_earth_roots
+        "earth_sand" -> Res.drawable.skill_earth_sand
         "earth_petrify" -> Res.drawable.skill_earth_petrify
         "earth_bugs" -> Res.drawable.skill_earth_bugs
         "fire_purgatory" -> Res.drawable.skill_fire_purgatory
@@ -202,7 +206,7 @@ val PetSkillEntity.particleSheet: DrawableResource?
         "water_frost_touch" -> Res.drawable.skill_water_frost_touch
         "earth_meteor_shower" -> Res.drawable.skill_earth_meteor_shower
         "blood_fang" -> Res.drawable.skill_blood_fang
-        "blood_dart" -> Res.drawable.skill_blood_dart
+        "blood_charm" -> Res.drawable.skill_blood_charm
         "blood_bind" -> Res.drawable.skill_blood_bind
         "blood_hemorrhage" -> Res.drawable.skill_blood_hemorrhage
         "blood_vampirism" -> Res.drawable.skill_blood_vampirism

@@ -1,6 +1,10 @@
 package com.petbattle.shared_features.pet_skills.domain
 
 import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.CharmSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.GaleSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.NightmareSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.LightBeamSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.LifeStealEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
@@ -13,6 +17,8 @@ import com.petbattle.shared_features.pet_skills.domain.entities.BurnEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.FrostTouchSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.KnockbackEffect
+import com.petbattle.shared_features.pet_skills.domain.entities.HeatLaserSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.IceNeedleSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.MeteorShowerSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ParalyzeEffect
@@ -22,6 +28,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEn
 import com.petbattle.shared_features.pet_skills.domain.entities.PurgatorySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SlowEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.GeomancySkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SandSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SpecialSkillEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
@@ -51,7 +58,7 @@ object PetSkillsCatalog {
     val waterSlow = PetSkillEntity(
         id = "water_slow",
         name = "Marea",
-        description = "Disparo de agua: lo empapa, y vuela y ataca más lento.",
+        description = "Disparo de agua: lo enfría, y vuela y ataca más lento.",
         unlockLevel = 0,
         element = PetElement.water,
         range = SkillRange.basic,
@@ -115,8 +122,8 @@ object PetSkillsCatalog {
     /** Tierra: una roca simple y honesta. */
     val earthRock = PetSkillEntity(
         id = "earth_rock",
-        name = "Roca",
-        description = "Disparo de piedra: ganas resistencia.",
+        name = "Enraizar",
+        description = "Disparo de raíces: ganas resistencia.",
         unlockLevel = 0,
         element = PetElement.earth,
         range = SkillRange.basic,
@@ -170,8 +177,8 @@ object PetSkillsCatalog {
         PetElement.electric, SkillRange.touch,
     )
     val waterDrench = combat(
-        "water_drench", "Calado",
-        "Al chocar con el enemigo, lo empapas: vuela y ataca más lento.",
+        "water_drench", "Enfriar",
+        "Al chocar con el enemigo, lo enfrías: vuela y ataca más lento.",
         PetElement.water, SkillRange.touch,
     )
     val earthShell = combat(
@@ -208,7 +215,7 @@ object PetSkillsCatalog {
     )
     val waterCone = combat(
         "water_cone", "Rociada",
-        "Te paras y lanzas un abanico de agua: empapa a quien esté dentro.",
+        "Te paras y lanzas un abanico de agua: enfría a quien esté dentro.",
         PetElement.water, SkillRange.cone,
     )
     val airCone = combat(
@@ -244,12 +251,12 @@ object PetSkillsCatalog {
 
     val heatLaser = combat(
         "fire_heat_laser", "Láser de calor",
-        "Rayo de calor de largo alcance: quema.",
-        PetElement.fire, SkillRange.long,
+        "Rayo de calor de largo alcance: quema. Donde choca con el borde, el suelo arde un rato.",
+        PetElement.fire, SkillRange.long, HeatLaserSkill(),
     )
     val torch = combat(
         "fire_torch", "Antorcha",
-        "Anillo de fuego. Si toca al enemigo, lo quema. Si toca un ataque, estalla y quema a los enemigos cercanos; el ataque sigue.",
+        "Si toca al enemigo, lo quema. Si toca un ataque, estalla y quema a los enemigos cercanos; el ataque sigue.",
         PetElement.fire, SkillRange.defensive,
     )
     val fireTower = combat(
@@ -259,27 +266,27 @@ object PetSkillsCatalog {
     )
     val waterShot = combat(
         "water_shot", "Disparo de agua",
-        "Chorro de agua de corto alcance: empapa.",
+        "Chorro de agua de corto alcance: enfría.",
         PetElement.water, SkillRange.short,
     )
     val iceNeedle = combat(
         "water_ice_needle", "Aguja de hielo",
-        "Aguja de hielo de largo alcance: empapa.",
-        PetElement.water, SkillRange.long,
+        "Aguja de hielo de largo alcance: enfría. Al golpear, se parte en dos esquirlas que se clavan en el borde y enfrían sin daño.",
+        PetElement.water, SkillRange.long, IceNeedleSkill(),
     )
     val healing = combat(
-        "water_healing", "Enfriar",
-        "Anillo de agua. Si toca al enemigo, lo empapa. Si toca un proyectil, lo congela un momento.",
+        "water_healing", "Círculo polar",
+        "Si toca al enemigo, lo enfría; si ya estaba enfriado, lo congela: no se mueve medio segundo. Si toca un proyectil, lo congela un momento.",
         PetElement.water, SkillRange.defensive,
     )
     val glaciation = combat(
         "water_glaciation", "Glaciación",
-        "Zona helada donde apuntas: empapa a quien esté en el círculo.",
+        "Zona helada donde apuntas: enfría a quien esté en el círculo.",
         PetElement.water, SkillRange.area,
     )
     val staticShock = combat(
         "air_static", "Electricidad estática",
-        "Anillo eléctrico. Si toca al enemigo, lo paraliza un instante. Si toca un ataque, devuelve un rayo hacia donde vino.",
+        "Si toca al enemigo, lo paraliza un instante. Si toca un ataque, devuelve un rayo hacia donde vino.",
         PetElement.electric, SkillRange.defensive,
     )
     val electricSpark = combat(
@@ -294,7 +301,7 @@ object PetSkillsCatalog {
     )
     val zephyr = combat(
         "air_zephyr", "Céfiro",
-        "Anillo de viento. Si toca al enemigo, le golpea y ganas velocidad. Si toca un ataque, sales despedido al doble de velocidad hacia el otro lado.",
+        "Si toca al enemigo, le golpea y ganas velocidad. Si toca un ataque, sales despedido al doble de velocidad hacia el otro lado.",
         PetElement.air, SkillRange.defensive,
     )
     val blizzard = combat(
@@ -304,8 +311,8 @@ object PetSkillsCatalog {
     )
     val gale = combat(
         "air_gale", "Vendaval",
-        "Ráfaga de largo alcance: ganas velocidad.",
-        PetElement.air, SkillRange.long,
+        "Remolino que crece un momento donde estás y sale hacia el enemigo, atrayéndolo: ganas velocidad.",
+        PetElement.air, SkillRange.long, GaleSkill(),
     )
     val cyclone = combat(
         "air_cyclone", "Ciclón",
@@ -327,14 +334,14 @@ object PetSkillsCatalog {
         "Piedra de corto alcance: ganas resistencia.",
         PetElement.earth, SkillRange.short,
     )
-    val roots = combat(
-        "earth_roots", "Enraizar",
-        "Raíces de largo alcance: ganas resistencia.",
-        PetElement.earth, SkillRange.long,
+    val sand = combat(
+        "earth_sand", "Arenal",
+        "Puñado de arena: ganas resistencia y ciega al enemigo un instante (falla sus ataques).",
+        PetElement.earth, SkillRange.long, SandSkill(),
     )
     val petrify = combat(
         "earth_petrify", "Geomancia",
-        "Anillo de tierra. Si toca al enemigo, le golpea y ganas resistencia. Si toca un ataque, lo bloquea.",
+        "Si toca al enemigo, le golpea y ganas resistencia. Si toca un ataque, lo bloquea.",
         PetElement.earth, SkillRange.defensive, GeomancySkill,
     )
     val bugs = combat(
@@ -357,7 +364,7 @@ object PetSkillsCatalog {
     )
     val frostTouch = combat(
         "water_frost_touch", "Toque helado",
-        "Dos virotes de hielo giran a tu alrededor y empapan al que tocan. Al lanzarla, salen disparados.",
+        "Dos virotes de hielo giran a tu alrededor y enfrían al que tocan. Al lanzarla, salen disparados.",
         PetElement.water, SkillRange.special, FrostTouchSkill(),
     )
     val meteorShower = combat(
@@ -367,7 +374,7 @@ object PetSkillsCatalog {
     )
 
     // --- Sangre: roban vida poco a poco (robo de vida, ver LifeStealEffect) -------------------
-    // Colmillo, Dardo de sangre y Hemorragia llevan el efecto básico de la sangre; Amarre y
+    // Colmillo y Hemorragia llevan el efecto básico de la sangre; Encanto carmesí, Amarre y
     // Vampirismo tienen además su propia lógica en el duelo.
 
     val bloodFang = combat(
@@ -375,14 +382,14 @@ object PetSkillsCatalog {
         "Colmillo de corto alcance: roba vida.",
         PetElement.blood, SkillRange.short,
     )
-    val bloodDart = combat(
-        "blood_dart", "Dardo de sangre",
-        "Dardo de largo alcance: roba vida.",
-        PetElement.blood, SkillRange.long,
+    val bloodCharm = combat(
+        "blood_charm", "Encanto carmesí",
+        "Corazón alado de largo alcance: roba vida y hechiza al enemigo, que vuela hacia ti un momento.",
+        PetElement.blood, SkillRange.long, CharmSkill(),
     )
     val bind = combat(
         "blood_bind", "Amarre",
-        "Anillo de sangre. Si toca al enemigo, le roba vida. Si toca un ataque, lo atrapa: la mitad del daño vuelve a quien lo lanzó.",
+        "Si toca al enemigo, le roba vida. Si toca un ataque, lo atrapa: la mitad del daño vuelve a quien lo lanzó.",
         PetElement.blood, SkillRange.defensive, BindAuraSkill(),
     )
     val hemorrhage = combat(
@@ -398,8 +405,8 @@ object PetSkillsCatalog {
 
     // --- Oscuridad: van bajando la confianza del enemigo (acumulable y durante el resto del combate) -------
     // y cada golpe lo silencia: retrasa 0,5 s la recarga de todas sus habilidades.
-    // Sombra, Orbe oscuro, Pesadilla y Tinieblas llevan el efecto básico de la oscuridad; Velo
-    // y Espectro tienen además su propia lógica en el duelo.
+    // Sombra, Orbe oscuro, Pesadilla y Tinieblas llevan el efecto básico de la oscuridad; Pesadilla,
+    // Velo y Espectro tienen además su propia lógica en el duelo.
 
     val darkOrb = combat(
         "darkness_orb", "Orbe oscuro",
@@ -408,12 +415,12 @@ object PetSkillsCatalog {
     )
     val nightmare = combat(
         "darkness_nightmare", "Pesadilla",
-        "Murciélago de largo alcance: quita confianza y retrasa sus recargas.",
-        PetElement.darkness, SkillRange.long,
+        "Murciélago espectral de largo alcance: quita confianza y retrasa sus recargas. Al golpear, vuelve a donde estabas; si lo atrapas, tu siguiente golpe es crítico.",
+        PetElement.darkness, SkillRange.long, NightmareSkill,
     )
     val drain = combat(
         "darkness_drain", "Velo",
-        "Anillo de sombra. Si toca al enemigo, le quita confianza. Si toca un ataque, estalla y golpea a los enemigos cercanos; al volver, es más grande.",
+        "Si toca al enemigo, le quita confianza. Si toca un ataque, estalla y golpea a los enemigos cercanos; al volver, es más grande.",
         PetElement.darkness, SkillRange.defensive, VeilSkill,
     )
     val shadows = combat(
@@ -436,12 +443,12 @@ object PetSkillsCatalog {
     )
     val lightSpear = combat(
         "light_spear", "Lanza de luz",
-        "Lanza de luz de largo alcance: sube tu confianza.",
-        PetElement.light, SkillRange.long,
+        "Apunta con un láser que persigue al enemigo y absorbe ataques; al medio segundo dispara un rayo arcoíris que golpea y absorbe con toda su estela.",
+        PetElement.light, SkillRange.long, LightBeamSkill(),
     )
     val sacredAura = combat(
         "light_sacred_aura", "Aura sagrada",
-        "Anillo de luz. Si toca al enemigo, le golpea y sube tu confianza. Si toca un ataque con tu confianza por encima de 100, lo absorbe y te cura su daño; si no, sube tu confianza.",
+        "Si toca al enemigo, le golpea y sube tu confianza. Si toca un ataque con tu confianza por encima de 100, lo absorbe y te cura su daño; si no, sube tu confianza.",
         PetElement.light, SkillRange.defensive, SacredAuraSkill,
     )
     val judgment = combat(
@@ -466,10 +473,10 @@ object PetSkillsCatalog {
         listOf(airTailwind, zephyr, airGust, blizzard, gale, airCone, cyclone, tornado),
         listOf(electricCharge, staticShock, electricBolt, electricSpark, megaspark, electricCone, electricStorm, chainLightning),
         listOf(waterDrench, healing, waterSlow, waterShot, iceNeedle, waterCone, glaciation, frostTouch),
-        listOf(earthShell, petrify, earthRock, stone, roots, earthCone, bugs, meteorShower),
+        listOf(earthShell, petrify, earthRock, stone, sand, earthCone, bugs, meteorShower),
         listOf(lightGleam, sacredAura, lightGlare, flash, lightSpear, lightCone, judgment, prism),
         listOf(darkGloom, drain, darkShade, darkOrb, nightmare, darkCone, shadows, darkClone),
-        listOf(bloodThorns, bind, bloodLeech, bloodFang, bloodDart, bloodCone, hemorrhage, vampirism),
+        listOf(bloodThorns, bind, bloodLeech, bloodFang, bloodCharm, bloodCone, hemorrhage, vampirism),
     )
 
     /**

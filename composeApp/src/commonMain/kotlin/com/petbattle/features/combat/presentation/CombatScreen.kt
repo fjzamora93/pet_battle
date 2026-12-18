@@ -1,6 +1,8 @@
 package com.petbattle.features.combat.presentation
 
+import com.petbattle.core.audio.SoundEffect
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_status.domain.entities.RivalSkillIds
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -82,14 +84,10 @@ import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.imageResource
 import kotlin.math.ceil
 import kotlin.math.min
-
-/** Segundos que se ve el cartel del ganador antes de salir solo del combate. */
-private const val RESULT_SECONDS = 4L
 
 /**
  * Combate contra un pájaro rival (ver DuelSetup). Tu **equipo** son hasta 3 mascotas que luchan
@@ -108,7 +106,7 @@ private const val RESULT_SECONDS = 4L
  * la partida guardada (ni las necesidades).
  */
 @Composable
-fun CombatScreen(controller: PetController, onExit: () -> Unit) {
+fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEffect) -> Unit = {}) {
     PlatformBackHandler(onExit)
 
     val gameState by controller.gameState.collectAsState()
@@ -231,6 +229,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit) {
     val game = remember(members.map { it.id }, rival) {
         val players = members.map(::fighterOf)
         DuelGame(players.first(), rival, reserves = players.drop(1), waves = waves)
+            .apply { onAttack = { skill, element -> skillSound(skill, element)?.let(onSound) } }
     }
     DuelContent(
         game, arena, members, onExit,
@@ -292,8 +291,7 @@ private fun DuelContent(
         val side = winner ?: return@LaunchedEffect
         // El oro del duelo, una sola vez (gane o pierda, sea de prueba o no).
         rewards = onFinished(side == DuelSide.Player)
-        delay(RESULT_SECONDS * 1000)
-        onExit()
+        // No sale sola: el resumen se queda hasta que se pulsa Aceptar.
     }
 
     val sprites = rememberDuelSprites(game, background, team, referenceModel)
@@ -335,7 +333,8 @@ private fun DuelContent(
                     val fighter: DuelFighter = if (side == DuelSide.Player) game.player.fighter else game.opponent.fighter
                     val won = side == DuelSide.Player
                     DuelResult(
-                        won, fighter.name, GameRules.duelGold(won), onExit, Modifier.align(Alignment.Center),
+                        won, fighter.name, GameRules.duelGold(won), onExit,
+                        game.playerStats, game.opponentStats, game.totalFightSeconds, Modifier.align(Alignment.Center),
                         skillPoints = rewards.skillPoints, message = rewards.message, xp = rewards.xp,
                     )
                 }
@@ -427,3 +426,10 @@ private val PetElement.particles: DrawableResource
         PetElement.darkness -> Res.drawable.skill_darkness
         PetElement.light -> Res.drawable.skill_light
     }
+
+/**
+ * El sonido de lanzar [skill]: el suyo (SoundEffect, uno por habilidad que se lanza) o, si no tiene,
+ * el de la básica de su elemento [element].
+ */
+internal fun skillSound(skill: PetSkillEntity, element: PetElement): SoundEffect? =
+    SoundEffect.of(skill.id) ?: PetSkillsCatalog.byElement[element]?.firstOrNull()?.let { SoundEffect.of(it.id) }

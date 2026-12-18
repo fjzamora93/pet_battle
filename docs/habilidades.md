@@ -1,6 +1,6 @@
 # Habilidades de combate
 
-Última actualización: 2026-12-16 (Megalochispa: todo el rayo golpea y golpear lo acaba; su recarga no corre hasta que golpea o vuelve al pájaro; Enfriar congela 2 s; Megalochispa: a la velocidad normal y rebota en su dueño; texto de las descripciones legible; Megalochispa es un rayo que va del borde de la pantalla hasta quien lo lanza, con nueva partícula en tramos; el Velo estalla al tocar un ataque (golpe de oscuridad en área) y se apaga, y vuelve más grande; las auras tienen una mejora: en enfriamiento, chocar aplica la pasiva 1 de su elemento; descripciones técnicas generadas con los números del juego; en el juego no se dice «aura» sino «anillo»; X para cerrar el libro; el anillo del aura usa su propia hoja y gira; descripciones breves y ficha de números clave en el detalle; las auras se apagan siempre al tocar un ataque, sin árbol de mejoras; el aura se pinta solo como anillo detrás del pájaro; Aura sagrada: solo absorbe y cura con extra de luz; si no, sube la confianza; el pájaro del duelo se pinta centrado en su cuerpo, para que el aura y lo demás lo rodeen; las auras vuelven a ser el anillo entero y su segundo efecto salta siempre: se quitan las placas y la probabilidad, y su árbol se queda en un nivel, no apagarse con ataques). 2026-12-15 (las auras, pasivas de nivel 2, golpean como la pasiva 1 y tienen un segundo efecto al tocar ataques; Caparazón pasa a llamarse Piel de piedra, Piel de piedra Geomancia y Drenar Velo; las pasivas no vienen de base; estallido del fuego; largo alcance pasa a ser la activa 3 y el cono la 4; simulaciones de pasiva 1 + activa).
+Última actualización: 2026-12-18 (Megalochispa: 1,1 veces más rápida que un proyectil; Arenal: partícula rehecha como nube de arena 2,6 veces más grande que su zona de golpe; Enraizar: partícula de raíz más gruesa y legible e icono propio; tierra: la activa 3 pasa a ser Arenal, un puñado de arena que además del efecto de la tierra ciega 0,5 s al enemigo (confianza a 0, falla todo), con partícula, icono y sonido nuevos; la básica usa ahora la partícula de raíces y se llama Enraizar; esquirlas de la Aguja de hielo del tamaño de un proyectil normal (antes 0,6); los ataques helados por el Círculo polar llevan encima el bloque de hielo; agua: la pasiva 1 (Calado) pasa a llamarse Enfriar y la 2 (Enfriar) Círculo polar; «empapar» pasa a ser «enfriar»; el Círculo polar congela 0,5 s (inmóvil y sin atacar) al rival que toca si ya estaba enfriado, con partícula nueva de nieve que gira, icono nuevo y capa de congelado; las descripciones de los anillos ya no empiezan por «Anillo de…»; Pesadilla: zona de golpe × 1,1; esquirlas de la Aguja de hielo clavadas 30 s (antes 15); Vendaval y Pesadilla se dibujan más grandes que su zona de golpe: × 1,7 y × 1,5, proyectil e impacto; Vendaval rehecho: remolino que crece 2 s donde se lanzó (de 0,6 a 1,3 veces), sale hacia donde esté el enemigo y lo atrae mientras crece y vuela; sin retroceso; partícula nueva de remolino; Pesadilla: al golpear vuelve en línea recta hacia donde estaba su dueño y sigue hasta salir de la pantalla; si la atrapa, su siguiente ataque lanzado es crítico, acierte o falle, con +1 % de daño por cada 1 % de confianza que le falta al enemigo; brillo mientras está guardado). 2026-12-17 (Lanza de luz: quieto con el láser 0,5 s (antes 1); Lanza de luz: el rayo arcoíris también absorbe, con toda su estela; Lanza de luz: el rayo golpea con toda su estela, una vez a cada enemigo; Lanza de luz: el pájaro se queda quieto mientras apunta, el láser persigue al enemigo y se fija al disparar, y la estela del rayo se diluye hacia atrás; Lanza de luz rehecha: láser fino de 1 s que marca la dirección y absorbe (sin daño), luego un rayo arcoíris que golpea una vez, atraviesa y deja estela hasta salir de la pantalla, con partícula nueva; oscuridad: sus activas crecen +0,5 % por cada 1 % de confianza que le falta al enemigo (× 1,4 al mínimo); la Pesadilla vuelve a su tamaño normal; esquirlas de la Aguja de hielo clavadas 15 s (antes 5); Pesadilla: murciélago espectral 1,4 veces más grande (dibujo, zona de golpe e impacto; probado a 2×, demasiado), con partícula nueva; recarga de las activas 3 (largo alcance): 2 s, antes 1,5; Encanto carmesí: atrae 1 s y luego el hechizado sale despedido lejos, al azar en los 180° contrarios; Dardo de sangre pasa a ser Encanto carmesí: hechiza al enemigo 1,5 s y lo hace volar hacia quien lo lanzó, con partícula nueva de corazón alado; Aguja de hielo: las esquirlas no vuelven a tocar al que golpeó la aguja hasta alejarse un pájaro, antes lo enfriaban otra vez casi siempre; Láser de calor: el suelo arde 5 s donde choca con el borde; Aguja de hielo: se parte en 2 esquirlas que se clavan 5 s en el borde y enfrían sin daño; carpeta docs/particulas con las partículas por nivel, generada por exportar_particulas.py). 2026-12-16 (Megalochispa: todo el rayo golpea y golpear lo acaba; su recarga no corre hasta que golpea o vuelve al pájaro; Círculo polar congela 2 s; Megalochispa: a la velocidad normal y rebota en su dueño; texto de las descripciones legible; Megalochispa es un rayo que va del borde de la pantalla hasta quien lo lanza, con nueva partícula en tramos; el Velo estalla al tocar un ataque (golpe de oscuridad en área) y se apaga, y vuelve más grande; las auras tienen una mejora: en enfriamiento, chocar aplica la pasiva 1 de su elemento; descripciones técnicas generadas con los números del juego; en el juego no se dice «aura» sino «anillo»; X para cerrar el libro; el anillo del aura usa su propia hoja y gira; descripciones breves y ficha de números clave en el detalle; las auras se apagan siempre al tocar un ataque, sin árbol de mejoras; el aura se pinta solo como anillo detrás del pájaro; Aura sagrada: solo absorbe y cura con extra de luz; si no, sube la confianza; el pájaro del duelo se pinta centrado en su cuerpo, para que el aura y lo demás lo rodeen; las auras vuelven a ser el anillo entero y su segundo efecto salta siempre: se quitan las placas y la probabilidad, y su árbol se queda en un nivel, no apagarse con ataques). 2026-12-15 (las auras, pasivas de nivel 2, golpean como la pasiva 1 y tienen un segundo efecto al tocar ataques; Caparazón pasa a llamarse Piel de piedra, Piel de piedra Geomancia y Drenar Velo; las pasivas no vienen de base; estallido del fuego; largo alcance pasa a ser la activa 3 y el cono la 4; simulaciones de pasiva 1 + activa).
 
 Catálogo de las 64 habilidades de combate. La cuadrícula son **dos tablas**: las **pasivas**
 (16: la de nivel 1, al chocar, y la de nivel 2, un aura, de cada elemento) y las **activas** (48:
@@ -19,8 +19,7 @@ automática y una manual (se lanza tocando la pantalla).
 oscuridad y luz y las especiales (activas de nivel 6) están hechas como se diseñaron, igual que
 las auras (pasivas de nivel 2) y las de agua y tierra de activa de nivel 5. A las áreas (5) de
 fuego y aire les falta su lógica propia: hacen un golpe en área con el efecto de su elemento, y lo
-que falta está marcado como *pendiente*. A Enraizar le falta sujetar
-al enemigo.
+que falta está marcado como *pendiente*.
 
 ## La cuadrícula
 
@@ -37,9 +36,9 @@ tablas** separadas por un hueco (se desplaza si no cabe en alto):
 
 | Columna | Nombre | Para qué está pensada |
 |---|---|---|
-| P1 | Pasiva al chocar | Al chocar con el rival, le da un golpe de su elemento (Brasas, Viento a favor, Descarga, Calado, Piel de piedra, Fulgor, Penumbra, Espinas; llevan el icono del elemento). No vienen de base: se aprenden en los jefes de nivel 1 de la campaña. Con el hueco pasivo vacío, no lleva ninguna. |
+| P1 | Pasiva al chocar | Al chocar con el rival, le da un golpe de su elemento (Brasas, Viento a favor, Descarga, Enfriar, Piel de piedra, Fulgor, Penumbra, Espinas; llevan el icono del elemento). No vienen de base: se aprenden en los jefes de nivel 1 de la campaña. Con el hueco pasivo vacío, no lleva ninguna. |
 | P2 | Aura | Un anillo alrededor del pájaro: al tocar al rival, el golpe de la pasiva 1 de su elemento y rebote; al tocar un ataque, siempre, un segundo efecto propio. |
-| 1 | Básica | La de su elemento, con la que nace (Llamarada, Ráfaga, Rayo, Marea, Roca, Resplandor, Sombra, Sangría; lleva el icono del elemento). Con el hueco automático vacío ataca con ella. |
+| 1 | Básica | La de su elemento, con la que nace (Llamarada, Ráfaga, Rayo, Marea, Enraizar, Resplandor, Sombra, Sangría; lleva el icono del elemento, salvo Enraizar, que tiene el suyo de raíz). Con el hueco automático vacío ataca con ella. |
 | 2 | Corto alcance | Disparo que se apaga a poca distancia del pájaro (3 lados). |
 | 3 | Largo alcance | Disparo que cruza la pantalla hasta chocar con el borde. |
 | 4 | Cono | El pájaro se para y lanza un cono delante de sí: golpea al rival que esté dentro. |
@@ -143,7 +142,7 @@ momento. Un aura, además, solo se apaga cuando se activa (al tocar al rival o, 
 | P2 | Pasivo (aura: se apaga al activarse durante la recarga) | **5 s** |
 | 1 | Automático | **2 s** |
 | 2 | Automático | **1 s** |
-| 3 | Automático | **1,5 s** |
+| 3 | Automático | **2 s** |
 | 4 | Manual (el cono) | **5 s** |
 | 5 | Manual | **5 s** |
 | 6 | Manual | **10 s** |
@@ -174,7 +173,7 @@ está a su alcance (a menos de 3 lados más el radio de golpe).
   [reglas-de-combate.md](reglas-de-combate.md), sección 0) y el que lleva una pasiva de nivel 1 le
   da al otro **un golpe** de **su elemento** (el de la pasiva, no el del pájaro), exactamente como
   un acierto de una habilidad de ese elemento: el daño de 1 golpe (el fuego y la sangre, en ticks)
-  con su efecto (el agua moja, la electricidad paraliza, la oscuridad quita confianza y silencia),
+  con su efecto (el agua enfría, la electricidad paraliza, la oscuridad quita confianza y silencia),
   y lo que es para quien golpea se lo da a él (aire: vuelo y proyectil; electricidad: ataque;
   tierra: resistencia; luz: confianza y crítico). Siempre acierta (no tira la confianza) y **cuenta
   como acierto** de su elemento (ticks de más, curación de la sangre...). Como el choque es mutuo, dos pájaros con pasivas que solo hacen daño se lo hacen
@@ -197,7 +196,7 @@ está a su alcance (a menos de 3 lados más el radio de golpe).
   | **Antorcha** (fuego) | El aura **estalla** donde la toca: el ataque sigue y te da igual, pero el estallido da un golpe de fuego a los rivales a menos de **1 lado** del punto (si te atacó de muy cerca, se quema). A ti no te quema. | `TORCH_BURST_RADIUS_FRACTION` |
   | **Céfiro** (aire) | Sales despedido al **doble de velocidad** hacia el lado contrario del ataque, con un ángulo al azar de ese lado (hasta ±80° de la dirección opuesta). El ataque sigue. | `ZEPHYR_LAUNCH_FACTOR`, `ZEPHYR_LAUNCH_SPREAD` |
   | **Electricidad estática** | Devuelve un **Rayo** (un proyectil de la básica eléctrica, tuyo) hacia donde vino el ataque, desviado al azar hasta **20°** arriba o abajo. El ataque sigue. | `STATIC_RAY_SPREAD` |
-  | **Enfriar** (agua) | El proyectil se queda **helado 2 s** en el sitio y luego sigue: da tiempo a apartarse. Solo los proyectiles (lo demás no se para). | `CHILL_FREEZE_SECONDS` |
+  | **Círculo polar** (agua) | El proyectil se queda **helado 2 s** en el sitio y luego sigue: da tiempo a apartarse. Solo los proyectiles (lo demás no se para); mientras está helado se le ve dentro del bloque de hielo del congelado. **Además, al tocar al rival**: si ya estaba **enfriado** (antes de ese golpe), lo **congela 0,5 s**: no se mueve ni ataca (es una parálisis; se ve con un bloque de hielo y un tinte azul en vez de las gotas). | `CHILL_FREEZE_SECONDS`, `POLAR_FREEZE_SECONDS` |
   | **Geomancia** (tierra) | **Bloquea** el ataque entero (desaparece). | — |
   | **Aura sagrada** (luz) | Depende del **extra de luz**. **Con la confianza en 100 o menos** no puede absorberlo: el ataque sigue, y sube la confianza como un acierto de luz (+5, +10, +15…). **Por encima de 100**, lo **absorbe** (desaparece), te **cura** el daño que te habría hecho (sin pasar de la vida inicial) y la confianza **vuelve a 100**; la próxima subida será la siguiente de la escalera. | `LIGHT_CONFIDENCE_*` |
   | **Velo** (oscuridad) | No para el ataque, pero el anillo **estalla**: se abre un momento hasta **2 veces su radio** y da un **golpe de oscuridad** (1 golpe, con su efecto) a los rivales que alcanza. Luego se apaga como todas, y **cuando vuelve es 0,1 lados más grande** (hasta +0,6 en el combate). | `VEIL_BURST_RADIUS_FACTOR`, `VEIL_GROWTH_PER_CATCH`, `VEIL_MAX_GROWTH` |
@@ -220,9 +219,9 @@ cosa.
 | Elemento | Efecto al golpear | Constantes |
 |---|---|---|
 | Tierra | El daño y **resistencia** para quien golpea: **+5 %** durante el resto del combate, hasta **80 %**. La resistencia es un stat de combate que empieza en 0 y quita ese porcentaje a todo el daño que recibe (golpes, quemaduras y zonas). Se ve en la ficha del luchador. | `RESISTANCE_PER_EARTH_HIT`, `MAX_RESISTANCE` |
-| Agua | El daño y el **mojado**: **−30 % de velocidad de vuelo y de ataque** (las dos por igual) que se va pasando a ticks de **0,25 s** (el mismo sistema de ticks que el fuego y la sangre): empieza entero y cada tick quita una parte igual hasta desaparecer. Dura **12 ticks (3 s) más uno por cada acierto de agua anterior** de quien golpea (con 8 aciertos, el siguiente trae 20 ticks: 5 s), así que cuantos más aciertos, más tarda en volver a su ritmo. **Se acumula en freno y en tiempo**: un golpe nuevo **suma su −30 % al freno que le quedaba** en ese momento (si el anterior ya se había pasado a medias, −15 % + −30 % = −45 %), con un tope de **−50 %** (dos golpes seguidos ya lo dejan ahí), y **suma sus ticks a los que le quedaban** al anterior; desde ahí se va pasando a partes iguales en cada tick. Varios golpes seguidos lo dejan muy frenado y durante mucho más tiempo. No hay ralentización permanente. Con la pasiva Calado, cada choque es un golpe de agua más. | `PetSkillsCatalog.waterSlow` (`SlowEffect`), `DOT_TICK_SECONDS`, `DOT_BASE_TICKS`, `WATER_MAX_SLOW`, `DuelGame.soak` |
+| Agua | El daño y el **enfriado**: **−30 % de velocidad de vuelo y de ataque** (las dos por igual) que se va pasando a ticks de **0,25 s** (el mismo sistema de ticks que el fuego y la sangre): empieza entero y cada tick quita una parte igual hasta desaparecer. Dura **12 ticks (3 s) más uno por cada acierto de agua anterior** de quien golpea (con 8 aciertos, el siguiente trae 20 ticks: 5 s), así que cuantos más aciertos, más tarda en volver a su ritmo. **Se acumula en freno y en tiempo**: un golpe nuevo **suma su −30 % al freno que le quedaba** en ese momento (si el anterior ya se había pasado a medias, −15 % + −30 % = −45 %), con un tope de **−50 %** (dos golpes seguidos ya lo dejan ahí), y **suma sus ticks a los que le quedaban** al anterior; desde ahí se va pasando a partes iguales en cada tick. Varios golpes seguidos lo dejan muy frenado y durante mucho más tiempo. No hay ralentización permanente. Con la pasiva Enfriar, cada choque es un golpe de agua más. | `PetSkillsCatalog.waterSlow` (`SlowEffect`), `DOT_TICK_SECONDS`, `DOT_BASE_TICKS`, `WATER_MAX_SLOW`, `DuelGame.soak` |
 | Fuego | Sin daño al momento: el daño del golpe repartido en una **quemadura** de **12 ticks** (uno cada **0,25 s**: 3 s; cada tick, 1/12 del golpe). Cada acierto de fuego de ese pájaro añade **un tick entero** (otro 1/12 del golpe, 0,25 s más) a sus quemaduras siguientes, durante el resto del combate (con 4 aciertos, la siguiente tiene 16 ticks: 16/12 del golpe en 4 s). Si le da otro acierto de fuego **mientras arde**, la quemadura **estalla en llamas** (`DuelGame.burn`, con su animación de estallido): le quita **de golpe** lo que le quedaba más **toda la quemadura nueva** (con sus ticks de más) y deja de arder; el siguiente acierto le vuelve a prender. Un acierto que estalla suma **2 ticks** (no 1) a las quemaduras siguientes (`FIRE_BURST_EXTRA_TICKS`). El daño total es el mismo, pero llega todo a la vez: cuantos más ticks, más estallido (y no se pierde daño pendiente si el duelo acaba). | `PetSkillsCatalog.fireBurn`, `DOT_TICK_SECONDS`, `DOT_BASE_TICKS` |
-| Aire | El daño (en el duelo **no empuja al rival**; en defensa sí: 30 px en la dirección del golpe) y, para quien golpea, **+5 % de velocidad de vuelo** y **+5 % de velocidad de proyectil** durante el resto del combate, hasta **+200 %** cada una (40 golpes). La de proyectil solo la usan sus **disparos de aire** (Ráfaga, Ventisca y Vendaval); el cono, el aura, el golpe en área y el tornado no tienen proyectil. Las dos se ven en la ficha del luchador. **Retroceso:** al **disparar** un proyectil de aire (Ráfaga, Ventisca, Vendaval), el pájaro que dispara **sale despedido 100 unidades en sentido contrario** al disparo, en 0,25 s (aunque esté parado; un disparo nuevo lo reemplaza). El **cono de aire** (Soplido) **no lo para** (sigue volando mientras dura) ni lo despide. | `airGust`, `AIR_RECOIL_DISTANCE`, `AIR_RECOIL_SECONDS`, `AIR_FLIGHT_PER_HIT`, `AIR_FLIGHT_MAX`, `AIR_PROJECTILE_PER_HIT`, `AIR_PROJECTILE_MAX` |
+| Aire | El daño (en el duelo **no empuja al rival**; en defensa sí: 30 px en la dirección del golpe) y, para quien golpea, **+5 % de velocidad de vuelo** y **+5 % de velocidad de proyectil** durante el resto del combate, hasta **+200 %** cada una (40 golpes). La de proyectil solo la usan sus **disparos de aire** (Ráfaga, Ventisca y el remolino del Vendaval); el cono, el aura, el golpe en área y el tornado no tienen proyectil. Las dos se ven en la ficha del luchador. **Retroceso:** al **disparar** un proyectil de aire (Ráfaga, Ventisca; el Vendaval no, porque su remolino no sale del pájaro), el pájaro que dispara **sale despedido 100 unidades en sentido contrario** al disparo, en 0,25 s (aunque esté parado; un disparo nuevo lo reemplaza). El **cono de aire** (Soplido) **no lo para** (sigue volando mientras dura) ni lo despide. | `airGust`, `AIR_RECOIL_DISTANCE`, `AIR_RECOIL_SECONDS`, `AIR_FLIGHT_PER_HIT`, `AIR_FLIGHT_MAX`, `AIR_PROJECTILE_PER_HIT`, `AIR_PROJECTILE_MAX` |
 | Electricidad | El daño, **parálisis de 0,2 s** (no se mueve ni ataca) y, para quien golpea, **+8 % de velocidad de ataque** durante el resto del combate, hasta **+80 %**: ataca y recarga antes. | `electricBolt` (`ParalyzeEffect`), `ELECTRIC_ATTACK_PER_HIT`, `ELECTRIC_ATTACK_MAX` |
 | Sangre | **Robo de vida**, con el mismo sistema de ticks que el fuego: sin daño al momento, el daño del golpe se reparte en **12 ticks** (uno cada **0,25 s**: 3 s; cada tick, 1/12 del golpe; la resistencia se aplica en cada tick), y **quien golpea se cura el 50 % de lo que quita cada tick** con su primer acierto de sangre, y **+5 % más con cada acierto siguiente** (55 %, 60 %, 65 %…; sin tope: con 12 aciertos ya se cura más de lo que quita), sin pasar de la vida que tenía al empezar el duelo. Cada acierto de sangre de ese pájaro añade **un tick más** (otro 1/12 del golpe, 0,25 s más). **Se acumula**: un golpe nuevo suma lo que le quedaba al robo anterior y lo reparte en sus ticks (sigue habiendo uno solo). Mientras dura, se le ven **gotitas de sangre** encima. | `PetSkillsCatalog.bloodLeech` (`LifeStealEffect`), `DOT_TICK_SECONDS`, `DOT_BASE_TICKS`, `BLOOD_HEAL_FRACTION`, `BLOOD_HEAL_PER_HIT`, `DuelFlyer.bloodHeal`, `DuelGame.bleed` |
 | Oscuridad | El daño y **−5 de confianza** durante el resto del combate; se acumula, pero como mucho le quita el **80 %**: no baja del **20 %** de su confianza máxima (la confianza es la probabilidad de acertar). `MIN_CONFIDENCE_FRACTION`. Además, **silencio**: suma **0,5 s** a la recarga en curso de **todas** sus habilidades (la automática, la manual aunque ya estuviera lista, el **aura** —si estaba encendida, se apaga 0,5 s y luego vuelve— y los virotes del Toque helado o del Vampirismo que falten). No es permanente: solo retrasa lo que ya se estaba recargando (una habilidad que se dispara cada 1 s espera 0,5 s más; a una de 10 s a la que le faltaban 7 s le faltan 8 s). Se le ve 1 s la capa de oscuridad. | `PetSkillsCatalog.darkShade`, `DARK_SILENCE_SECONDS` |
@@ -244,7 +243,7 @@ Efecto del elemento: quemaduras en ticks (cada acierto añade un tick); un acier
 | P2 | **Antorcha** | 5 s | Aura: al tocar al rival, como Brasas; al tocar un ataque, estalla y quema a los rivales cercanos (el ataque sigue) | Hecho. |
 | 1 | **Llamarada** | 2 s | Disparo: quemadura de 1 golpe (12 ticks) | Hecho: la básica del fuego. |
 | 2 | **Bola de fuego** | 1 s | Disparo de corto alcance: quemadura de 1 golpe (12 ticks) | Hecho. |
-| 3 | **Láser de calor** | 1,5 s | Disparo de largo alcance: quemadura de 1 golpe (12 ticks) | Hecho. |
+| 3 | **Láser de calor** | 2 s | Disparo de largo alcance: quemadura de 1 golpe (12 ticks). **Donde choca con el borde de la pantalla, el suelo arde 5 s**: un círculo de 0,6 lados que da un golpe de fuego (con su daño y su quemadura) al rival que lo toque, como mucho una vez por segundo y zona. Con rebotes, deja una zona en cada choque con el borde. Se dibuja con un resplandor y las llamas de la capa de estado del fuego. `HeatLaserSkill`, `DuelGame.updateFireZones`, `DuelRenderer.drawFireZone` | Hecho. |
 | 4 | **Aliento de fuego** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, quemadura de 1,5 golpes (12 ticks) | Hecho. |
 | 5 | **Torre de fuego** | 5 s | Golpe en área: quemadura de 1,5 golpes (12 ticks) | *Pendiente:* columna de fuego que daña a todos los del círculo. |
 | 6 | **Purgatorio** | 10 s | Llamas que rebotan por la arena y queman (ficha abajo) | Hecho. |
@@ -275,7 +274,7 @@ Efecto del elemento: velocidad de vuelo y de proyectil (la de sus disparos de ai
 | P2 | **Céfiro** | 5 s | Aura: al tocar al rival, como Viento a favor; al tocar un ataque, sales despedido al doble de velocidad hacia el otro lado | Hecho. |
 | 1 | **Ráfaga** | 2 s | Disparo: 1 golpe y vuelo; retroceso al disparar | Hecho: la básica del aire. |
 | 2 | **Ventisca** | 1 s | Disparo de corto alcance (con la partícula de Ráfaga): 1 golpe y vuelo; retroceso al disparar | Hecho. |
-| 3 | **Vendaval** | 1,5 s | Disparo de largo alcance (con la partícula de Ráfaga): 1 golpe y vuelo; retroceso al disparar | Hecho. |
+| 3 | **Vendaval** | 2 s | Remolino (`GaleSkill`): al lanzarlo nace **quieto donde está el pájaro**, pequeño (0,6 veces una partícula), y **crece 2 s** hasta **1,3 veces**; mientras crece no golpea. Entonces **sale hacia donde esté el enemigo** en ese momento (la confianza decide si va directo o desviado lo justo para pasar de largo, pero puede golpear siempre). Mientras crece y mientras vuela **atrae** al enemigo que esté a menos de **1,4 veces su radio** (más el del enemigo) hacia su centro: hasta **150 unidades/s** en el centro y nada en el borde de esa zona, así que un pájaro que pasa rozando a toda velocidad se escapa, pero uno que queda muy cerca de su camino acaba dentro. 1 golpe y vuelo. **Sin retroceso** (no sale del pájaro). La recarga (2 s) corre desde que nace. | Hecho. Partícula: remolino azul de anillos de viento que giran, más ancho arriba, con bandas en espiral, polvo y hojitas en órbita y sombra de polvo; se dibuja derecho. Al golpear se deshace en brazos de viento en espiral que lanzan hojas y polvo. Se dibuja **1,7 veces** más grande que su zona de golpe (proyectil e impacto; `drawnLarger` en DuelRenderer). |
 | 4 | **Soplido** | 5 s | Cono (activa): **sin pararse** (sigue volando) lanza un cono delante; al que esté dentro, 1,5 golpes y vuelo | Hecho. |
 | 5 | **Ciclón** | 5 s | Golpe en área donde tocas: 1,5 golpes y vuelo (en defensa, empuja hacia fuera del círculo) | Hecho. |
 | 6 | **Tornado** | 10 s | Tornado que atrae al rival a su centro (ficha abajo) | Hecho. |
@@ -304,7 +303,7 @@ de la **golondrina**.
 | P2 | **Electricidad estática** | 5 s | Aura: al tocar al rival, como Descarga; al tocar un ataque, devuelve un Rayo hacia donde vino (±20°) | Hecho. |
 | 1 | **Rayo** | 2 s | Disparo (con la partícula de Electricidad estática): 1 golpe, parálisis y velocidad de ataque | Hecho: la básica de la electricidad. |
 | 2 | **Chispazo** | 1 s | Disparo de corto alcance (con la partícula de la electricidad): 1 golpe, parálisis y velocidad de ataque | Hecho: sin diseño propio, un disparo de corto alcance (activa 2). |
-| 3 | **Megalochispa** | 1,5 s | **Rayo al revés:** sale del borde de la pantalla (donde acabaría un disparo recto hacia el blanco) y viaja hasta quien lo lanza, a la **velocidad de un proyectil**, siguiéndolo. Golpea al rival que toque **cualquier punto del rayo** (del borde a la cabeza): 1 golpe, parálisis y velocidad de ataque. **Golpear al rival es como llegar a su dueño:** el rayo se acaba. Su **recarga no empieza** hasta que el rayo golpea o llega a su dueño: nunca hay más de uno a la vez. Los **rebotes** (mejoras de largo alcance) no son en el borde sino **en su dueño** (solo si falla): al llegar a él sale disparado hacia el rival más cercano (con su puntería) y, si al llegar al borde le quedan rebotes, vuelve hacia él. El prisma no lo devuelve. `MegasparkSkill`, `DuelGame.moveRay`, `rayOut` | Hecho. |
+| 3 | **Megalochispa** | 2 s | **Rayo al revés:** sale del borde de la pantalla (donde acabaría un disparo recto hacia el blanco) y viaja hasta quien lo lanza, **1,1 veces más rápido que un proyectil** (`DuelBalance.MEGASPARK_SPEED_FACTOR`), siguiéndolo. Golpea al rival que toque **cualquier punto del rayo** (del borde a la cabeza): 1 golpe, parálisis y velocidad de ataque. **Golpear al rival es como llegar a su dueño:** el rayo se acaba. Su **recarga no empieza** hasta que el rayo golpea o llega a su dueño: nunca hay más de uno a la vez. Los **rebotes** (mejoras de largo alcance) no son en el borde sino **en su dueño** (solo si falla): al llegar a él sale disparado hacia el rival más cercano (con su puntería) y, si al llegar al borde le quedan rebotes, vuelve hacia él. El prisma no lo devuelve. `MegasparkSkill`, `DuelGame.moveRay`, `rayOut` | Hecho. |
 | 4 | **Abanico eléctrico** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes, parálisis y velocidad de ataque | Hecho. |
 | 5 | **Tormenta eléctrica** | 5 s | Golpe en área donde tocas: 1,5 golpes y parálisis | Hecho. |
 | 6 | **Relámpago en cadena** | 10 s | Orbe que rebota y deja relámpagos que paralizan (ficha abajo) | Hecho. |
@@ -329,15 +328,15 @@ de la **golondrina**.
 
 ### Agua
 
-Efecto del elemento: −30 % de vuelo y de ataque que se pasa a ticks de 0,25 s en 3 s, +0,25 s por cada acierto de agua anterior; se acumula: un mojado nuevo suma su freno al que quedaba (hasta −50 %) y sus ticks a los que quedaban.
+Efecto del elemento: −30 % de vuelo y de ataque que se pasa a ticks de 0,25 s en 3 s, +0,25 s por cada acierto de agua anterior; se acumula: un enfriado nuevo suma su freno al que quedaba (hasta −50 %) y sus ticks a los que quedaban.
 
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
-| P1 | **Calado** | — | Pasiva al chocar: un golpe de agua (daño y mojado) | Hecho. Con la que nace el agua. |
-| P2 | **Enfriar** | 5 s | Aura: al tocar al rival, como Calado; al tocar un proyectil, lo deja helado 2 s | Hecho. |
+| P1 | **Enfriar** | — | Pasiva al chocar: un golpe de agua (daño y enfriado) | Hecho. Con la que nace el agua. |
+| P2 | **Círculo polar** | 5 s | Aura: al tocar al rival, como Enfriar, y si ya estaba enfriado lo **congela 0,5 s** (inmóvil y sin atacar); al tocar un proyectil, lo deja helado 2 s. Como se apaga 5 s al tocarlo y el enfriado dura 3 s, ella sola casi nunca congela: necesita otra habilidad de agua que lo enfríe antes. | Hecho. |
 | 1 | **Marea** | 2 s | Disparo: 1 golpe y ralentiza | Hecho: la básica del agua. |
 | 2 | **Disparo de agua** | 1 s | Disparo de corto alcance: 1 golpe y ralentiza | Hecho. |
-| 3 | **Aguja de hielo** | 1,5 s | Disparo de largo alcance: 1 golpe y ralentiza | Hecho. |
+| 3 | **Aguja de hielo** | 2 s | Disparo de largo alcance: 1 golpe y ralentiza. **Al golpear al rival se parte en 2 esquirlas** que salen desviadas ±34° de su dirección (del tamaño de un proyectil normal, `IceNeedleSkill.sizeFactor`; antes al 60 %) y **se quedan clavadas en el borde 30 s** (con la punta en el borde, un poco hacia dentro para que se vean, y algo más grandes; se desvanecen al final). Una esquirla, volando o clavada, **no hace daño**: al rival que choca con ella le aplica el enfriado del agua y se gasta. `IceNeedleSkill.stuckSeconds`, `SHARD_STUCK_INSET_FRACTION`. No tocan al que golpeó la aguja hasta que se han alejado de él un pájaro más allá de tocarlo (`SHARD_SEPARATION_FRACTION`), ni se parten. `IceNeedleSkill`, `DuelGame.shardsOf` | Hecho. |
 | 4 | **Rociada** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes y ralentiza | Hecho. |
 | 5 | **Glaciación** | 5 s | Golpe en área donde se toca: 1,5 golpes y ralentiza | Hecho. |
 | 6 | **Toque helado** | 10 s | Pasiva: virotes que giran alrededor; al lanzarla, se disparan (ficha abajo) | Hecho. |
@@ -346,7 +345,7 @@ Efecto del elemento: −30 % de vuelo y de ataque que se pasa a ticks de 0,25 s 
 
 **Habilidad pasiva.**
 - **Siempre** tiene **2 virotes** girando a su alrededor, desde el principio del duelo.
-- **Al tocar al rival**, el virote hace **1 golpe** con el efecto del agua (el mojado) y se
+- **Al tocar al rival**, el virote hace **1 golpe** con el efecto del agua (el enfriado) y se
   gasta.
 - **Al lanzarla** (tocar la pantalla), los virotes que estén girando salen **disparados** hacia el
   punto tocado, como proyectiles normales: 1 golpe con el efecto del agua al acertar.
@@ -369,9 +368,9 @@ Efecto del elemento: el daño y **resistencia** para quien golpea.
 |---|---|---|---|---|
 | P1 | **Piel de piedra** | — | Pasiva al chocar: un golpe de tierra (daño y +5 % de resistencia) | Hecho. Con la que nace la tierra. |
 | P2 | **Geomancia** | 5 s | Aura: al tocar al rival, como Piel de piedra; al tocar un ataque, lo bloquea | Hecho. |
-| 1 | **Roca** | 2 s | Disparo: 1 golpe y resistencia | Hecho: la básica de la tierra. |
+| 1 | **Enraizar** | 2 s | Disparo de raíces: 1 golpe y resistencia | Hecho: la básica de la tierra (id `earth_rock`; antes se llamaba Roca y era un pedrusco). A diferencia de las demás básicas, lleva su propio icono de raíz, no el del elemento. |
 | 2 | **Roca** (corto alcance) | 1 s | Disparo de corto alcance: 1 golpe y resistencia | Hecho. |
-| 3 | **Enraizar** | 1,5 s | Disparo de largo alcance: 1 golpe y resistencia | Hecho el alcance. *Pendiente:* que las raíces sujeten al enemigo un momento. |
+| 3 | **Arenal** | 2 s | Puñado de arena de largo alcance: 1 golpe y resistencia, y **ciega** al enemigo 0,5 s (`SandSkill.blindSeconds`): su confianza cuenta como 0 y falla todos sus ataques; un cegado nuevo lo renueva, no se suma | Hecho (sustituye a Enraizar, cuyas raíces pasan a ser la partícula de la básica). |
 | 4 | **Esquirlas** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes y resistencia | Hecho. |
 | 5 | **Bicho** | 5 s | Golpe en área donde se toca: 1,5 golpes y resistencia | Hecho. |
 | 6 | **Lluvia de meteoros** | 10 s | 5 s de meteoritos al azar (ficha abajo) | Hecho. |
@@ -403,7 +402,7 @@ y daño crítico (ver la tabla de efectos). Es el primario de la **paloma blanca
 | P2 | **Aura sagrada** | 5 s | Aura: al tocar al rival, como Fulgor; al tocar un ataque, con extra de luz lo absorbe y te cura su daño (vuelve a 100); sin extra, sube la confianza | Hecho. |
 | 1 | **Resplandor** | 2 s | Disparo: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
 | 2 | **Destello** | 1 s | Disparo de corto alcance: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
-| 3 | **Lanza de luz** | 1,5 s | Disparo de largo alcance: 1 golpe; sube la confianza o, con extra, crítico (y puede absorber) | Hecho. |
+| 3 | **Lanza de luz** | 2 s | En dos fases. **1) Láser (0,5 s)**: el pájaro se queda quieto y una línea fina va de él al borde de la pantalla; cada fotograma gira hacia el enemigo más cercano (con el desvío del tiro si la puntería falló) y se fija al salir el rayo. No hace daño, pero cada ataque enemigo que la toca tira una vez la probabilidad de absorción (extra de luz) y, si sale, se lo traga y carga el rayo (+50 % de su daño, ×1,5 de tamaño). **2) Rayo**: al acabar el láser sale desde la posición actual del pájaro, en esa dirección, un proyectil arcoíris que deja una estela de 5 pájaros de largo (`LIGHT_BEAM_TRAIL_BIRDS`), que se diluye hacia atrás. **Golpea con toda la estela**: 1 golpe de luz (sube la confianza o, con extra, crítico) a cada enemigo que la toque, una vez a cada uno; no tira la puntería (la dirección ya lleva el desvío si falló) y no se gasta; al salir de la pantalla se apaga en 0,35 s. También **absorbe con toda la estela**, como el láser: cada ataque enemigo que la toca tira una vez el extra de luz y, si sale, se lo traga y carga el rayo para los golpes que le queden. Conserva el árbol de largo alcance (los rebotes lo devuelven y puede golpear otra vez). `LightBeamSkill`, `DuelGame.updateAimLasers` | Hecho. Partícula: cabeza de rayo en abanico arcoíris con halo, destello de lente y cristal; al golpear, fogonazo, anillos arcoíris y esquirlas de prisma. Láser y estela por código. |
 | 4 | **Abanico de luz** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes | Hecho. |
 | 5 | **Juicio** | 5 s | Golpe en área donde se toca: 1,5 golpes; quita los ataques enemigos del círculo | Hecho. |
 | 6 | **Prisma** | 10 s | Devuelve hasta 3 proyectiles del rival (ficha abajo) | Hecho. |
@@ -429,13 +428,15 @@ y daño crítico (ver la tabla de efectos). Es el primario de la **paloma blanca
 
 Efecto del elemento: −5 de confianza durante el resto del combate (hasta −80 %), y silencio de 0,5 s (+0,5 s a la recarga en curso de todas sus habilidades). Lo aplican todas, también Velo y Espectro. Es el primario del **mochuelo** (y el secundario del cuervo).
 
+**Crecen con la confianza perdida:** sus activas (los proyectiles de Sombra, Orbe y Pesadilla, el cono, el área de Tinieblas y la copia del Espectro) salen **+0,5 % más grandes por cada 1 % de confianza que le falta al enemigo** (sobre su máxima) al lanzarlas: se ven, golpean y estallan más anchos. Con la confianza al mínimo (20 %), × 1,4. Las mejoras de tamaño se multiplican encima. `DuelBalance.DARK_GROWTH_PER_MISSING_CONFIDENCE`, `DuelGame.darkGrowth`.
+
 | Col. | Habilidad | Recarga | Qué hace hoy | Diseño |
 |---|---|---|---|---|
 | P1 | **Penumbra** | — | Pasiva al chocar: un golpe de oscuridad (daño, −5 de confianza y silencio de 0,5 s) | Hecho. Con la que nace la oscuridad. |
 | P2 | **Velo** | 5 s | Aura: al tocar al rival, como Penumbra; al tocar un ataque, estalla (golpe de oscuridad hasta 2 veces su radio), se apaga y vuelve más grande | Hecho. |
 | 1 | **Sombra** | 2 s | Disparo: 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
 | 2 | **Orbe oscuro** | 1 s | Disparo de corto alcance: 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
-| 3 | **Pesadilla** | 1,5 s | Disparo de largo alcance (un murciélago): 1 golpe, −5 de confianza y silencio 0,5 s | Hecho. |
+| 3 | **Pesadilla** | 2 s | Disparo de largo alcance (un murciélago espectral): 1 golpe, −5 de confianza y silencio 0,5 s. Como todas las activas de oscuridad, crece con la confianza que le falta al enemigo (hasta × 1,4). **Al golpear, vuelve** en línea recta hacia donde estaba su dueño en ese momento (la dirección se fija, no lo sigue) y sigue hasta salir de la pantalla, donde se deshace; por el camino no golpea. Si su dueño la toca, la **atrapa**: su siguiente ataque lanzado (de cualquier habilidad; se gasta acierte o falle) es **crítico**, con un extra de daño igual a la confianza que le falte al enemigo (al 20 %, +80 %) (`NightmareSkill`). Mientras tiene el crítico guardado, el pájaro lleva detrás un halo magenta que late, con tres motas girando. | Hecho. Partícula: murciélago de sombra con alas rasgadas que se deshacen en humo, ojos magenta que brillan y colmillos, con dos ecos fantasma detrás, estela de humo y motas; al golpear, una nube de sombra en la que se abren unos ojos enormes de pupila de gato que miran y se cierran, mientras huyen murcielaguitos. Golpea con una zona **1,1 veces** la de un proyectil normal (`NIGHTMARE_HIT_SIZE_FACTOR`) y se dibuja **1,5 veces** más grande (proyectil e impacto; `drawnLarger` en DuelRenderer). |
 | 4 | **Aliento sombrío** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes, −5 de confianza y silencio 0,5 s | Hecho. |
 | 5 | **Tinieblas** | 5 s | Golpe en área donde se toca: 1,5 golpes, −5 de confianza y silencio 0,5 s | Hecho. |
 | 6 | **Espectro** | 10 s | Copias negras que rebotan y roban confianza (ficha abajo) | Hecho. |
@@ -469,7 +470,7 @@ acierto de sangre anterior; quien golpea se cura el 50 % de cada tick, +5 % con 
 | P2 | **Amarre** | 5 s | Aura: al tocar al rival, como Espinas; al tocar un ataque, lo atrapa y devuelve la mitad de su daño | Hecho. |
 | 1 | **Sangría** | 2 s | Disparo: 1 golpe y robo de vida | Hecho: la básica de la sangre. |
 | 2 | **Colmillo** | 1 s | Disparo de corto alcance: 1 golpe y robo de vida | Hecho. |
-| 3 | **Dardo de sangre** | 1,5 s | Disparo de largo alcance: 1 golpe y robo de vida | Hecho. |
+| 3 | **Encanto carmesí** (antes Dardo de sangre) | 2 s | Disparo de largo alcance: 1 golpe y robo de vida. **Hechiza** al que golpea **1 s**: su vuelo gira cada fotograma hacia quien lo lanzó, a su misma velocidad (atraído, como el encanto de un vampiro). Al acabarse, sale volando en una dirección al azar dentro de los 180° que se alejan de quien lo atraía. Se rompe al chocar con él (rebotan, como siempre) o si cae; otro acierto lo renueva. Conserva el árbol de largo alcance. `CharmSkill`, `DuelGame.charm` | Hecho. Partícula: corazón de sangre con alas de murciélago que late y bate las alas, la punta hacia delante, con dos hilos carmesí entrelazados detrás, ondas de atracción y corazoncitos; al acertar, un aro rosa que se cierra con corazones en espiral y estalla en un corazón y gotas; sobre el hechizado, tres corazones que giran (fila 2), y un hilo carmesí que lo une a quien lo hechizó, por el que viajan corazones alados. |
 | 4 | **Salpicadura** | 5 s | Cono (activa): se para 0,6 s y lanza un cono delante; al que esté dentro, 1,5 golpes y robo de vida | Hecho. |
 | 5 | **Hemorragia** | 5 s | Golpe en área donde se toca: 1,5 golpes y robo de vida | Hecho. |
 | 6 | **Vampirismo** | Sin recarga | Pasiva: virotes de sangre y círculo de succión (ficha abajo) | Hecho. |
@@ -484,8 +485,8 @@ acierto de sangre anterior; quien golpea se cura el 50 % de cada tick, +5 % con 
   **No tiene recarga**: se puede lanzar en cuanto hay al menos un virote girando. Los virotes
   lanzados van **1,8 veces más rápidos** que un proyectil normal, se ven **1,8 veces más
   grandes** y su impacto es algo más ancho (+0,15 lados). Su partícula es propia: punta de
-  colmillo con dos cintas de sangre en espiral y un núcleo brillante (el Dardo de sangre es un
-  dardo fino y recto).
+  colmillo con dos cintas de sangre en espiral y un núcleo brillante (el Encanto carmesí es un
+  corazón alado).
 - **Círculo de succión** (un trazo fino rojo alrededor del pájaro, a **1,6 lados** del centro; más
   ancho que la órbita de los virotes, a 0,8). **Cada virote lanzado que acierta** lo agranda
   **0,5 lados** durante el resto del combate: tras varios aciertos ocupa toda la arena. si el robo de vida de un virote está activo,
@@ -552,6 +553,11 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   y las hojas básicas de cada elemento, `skill_<elemento>.png` (con una fila 2 más: la capa de
   estado que se pinta sobre el enemigo quemado, ralentizado, etc.). Solo necesita Pillow (y numpy
   para la bola de fuego).
+- **Partículas por nivel para revisarlas:** [particulas/](particulas/README.md) tiene una carpeta por
+  columna de la cuadrícula y, dentro, una por habilidad con su icono, su hoja propia, la de su
+  elemento y un LEEME con lo que se dibuja por código. La genera
+  `python3 tools/skill_sprites/exportar_particulas.py` (la borra y la rehace): hay que lanzarlo
+  después de cada cambio de partículas.
 - **Formato de las hojas:** **6 frames por fila**, de **128 px** (o **192 px** las que se dibujan
   grandes en el duelo: auras, áreas (activas de nivel 5), Purgatorio y Prisma; `particles.LARGE_SHEETS`) (`SkillSheet.COLUMNS` en defensa y
   `ParticleSheet.COLUMNS` en el duelo; el lado del frame se deduce del ancho). El proyectil y la
@@ -569,14 +575,15 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   | Torre de fuego | Roca de magma con grietas incandescentes | Círculo de magma del que sube una columna de fuego |
   | Disparo de agua | Chorro ondulado con cabeza abultada | Corona de salpicadura, gotas en parábola y onda en el charco |
   | Aguja de hielo | Cristal facetado con un destello que lo recorre | Estalla en esquirlas angulosas que salen girando |
-  | Enfriar | Anillo de agua alrededor del pájaro, con burbujas y cruces que lo recorren | Aro en el suelo; burbujas y cruces que suben flotando |
+  | Círculo polar | Nieve que gira alrededor del pájaro: copos de varios tamaños en órbita sobre una bruma helada, con motas de escarcha que brillan. Capa de congelado (fila 2): bloque de hielo translúcido con carámbanos y un destello | Ráfaga de nieve: aro de escarcha que se abre y copos que salen girando |
   | Glaciación | Copo de nieve girando | Brotan cristales de hielo en abanico |
   | Electricidad estática | Bola amarilla con arcos cortos que cambian en cada frame | Fogonazo con descargas ramificadas |
   | Megalochispa | Tramo de rayo azul en zigzag con ramas, que empalma por los dos lados: el duelo lo repite en mosaico del borde a la cabeza (`drawRay`) | Cae un rayo del cielo y deja una onda en el suelo |
   | Céfiro | Tres corrientes de viento girando alrededor del pájaro, con hojas en órbita | Remolino que se abre en espiral y lanza hojas |
+  | Vendaval | Remolino azul de anillos de viento que giran, con polvo y hojitas en órbita (se dibuja derecho) | Brazos de viento en espiral que se abren lanzando hojas y polvo |
   | Tornado | Embudo con bandas que bajan y piedras en órbita | Remolino de polvo que despide piedras |
-  | Roca | Pedrusco facetado dando vueltas | Se parte en trozos que caen con gravedad |
-  | Enraizar | Raíz que serpentea con espinas y hojas | Brotan raíces que se cierran en una jaula |
+  | Enraizar (básica) | Raíz gruesa y nudosa que serpentea con la punta afilada delante, raicillas hacia atrás, dos hojas que se mecen y terrones que se le caen | Brotan raíces que se cierran en una jaula |
+  | Arenal | Nube de arena lanzada, sin contorno, que se dibuja 2,6 veces más grande que su zona de golpe (la de un proyectil normal): frente denso de granos que se arremolina y detrás un abanico de polvo con volutas y granos que se abren y se quedan atrás; capa de cegado: nube de arena que gira sobre los ojos | La arena revienta en una rociada de granos que caen con gravedad y deja polvo flotando |
   | Geomancia | Anillo de polvo de piedra alrededor del pájaro con esquirlas de granito en órbita | Dos losas se cierran sobre el punto y se agrietan |
   | Bicho | Enjambre de tres bichos esquemáticos (como el icono `bug_report` de Material: silueta de un color con cabeza, antenas, tres patas por lado y franjas) | De un agujero salen cuatro bichos corriendo y revientan uno tras otro en estallidos tóxicos |
   | Purgatorio | Hoguera errante de llamas carmesí sobre un núcleo oscuro | Corro de llamas carmesí que brota y se apaga en humo morado |
@@ -585,17 +592,17 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
   | Lluvia de meteoros | Roca con cráteres y larga cola de fuego | Fogonazo, cráter, onda expansiva y rocas despedidas |
 
   | Colmillo | Colmillo curvo de sangre con estela | Salpicadura de gotas |
-  | Dardo de sangre | Dardo largo y fino que gotea | Salpicadura de gotas |
+  | Encanto carmesí | Corazón de sangre con alas de murciélago que late, con hilos entrelazados detrás | Aro rosa que se cierra con corazones en espiral y estalla en un corazón |
   | Amarre | Halo de espinas de sangre que gira | El aro se cierra de golpe y salpica |
   | Hemorragia | Charco de sangre arremolinado | Salpicadura que se extiende |
   | Vampirismo | Virote de sangre con punta afilada | Gotas absorbidas hacia el centro |
   | Orbe oscuro | Esfera negra con remolino violeta y dos motas en órbita | Salpicadura de tinta oscura |
-  | Pesadilla | Murciélago visto desde arriba batiendo las alas | Se deshace en humo y salen murcielaguitos |
+  | Pesadilla | Murciélago espectral con alas rasgadas, ojos que brillan y ecos fantasma | Nube de sombra donde se abren unos ojos enormes; huyen murcielaguitos |
   | Velo | Halo de niebla oscura con tentáculos hacia dentro | Motas claras absorbidas hacia el centro |
   | Tinieblas | Charco de oscuridad arremolinado con ojos que parpadean | Niebla oscura que se extiende |
   | Espectro | Silueta negra de pájaro con estela de sombra | Se rompe en plumas negras |
   | Destello | Estrella dorada de cuatro puntas que gira | Fogonazo en estrella |
-  | Lanza de luz | Lanza dorada con punta de cristal | Pilar de luz que cae y anillo en el suelo |
+  | Lanza de luz | Cabeza de rayo en abanico arcoíris con halo y destello de lente (láser y estela por código) | Fogonazo con anillos arcoíris y esquirlas de prisma |
   | Aura sagrada | Halo dorado con rombos que giran y rayos | Motas de luz que se juntan |
   | Juicio | Sello: doble círculo con estrella de seis puntas | Columna de luz y anillos |
   | Prisma | Escudo hexagonal de cristal con caras de colores | Esquirlas de colores |
@@ -641,6 +648,5 @@ fila, los dos pájaros con stats al máximo (daño 6/6, 1,4 ataques/s, confianza
 - **Defensa:** solo atacan las activas equipadas (las pasivas no se usan allí); todas, también
   las especiales, solo cambian la partícula y aplican el efecto básico de su elemento (sangre, oscuridad y luz son allí un golpe normal: las mascotas de
   defensa no tienen vida que recuperar y los enemigos no tienen confianza ni disparan).
-- **Pendiente:** lo marcado como *pendiente* en el catálogo (área de fuego y aire, y
-  que Enraizar sujete) y el de las especiales en defensa (ver
+- **Pendiente:** lo marcado como *pendiente* en el catálogo (área de fuego y aire) y el de las especiales en defensa (ver
   [reglas-pendientes.md](reglas-pendientes.md)).

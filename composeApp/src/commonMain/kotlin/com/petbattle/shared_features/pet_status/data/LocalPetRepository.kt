@@ -57,8 +57,19 @@ class LocalPetRepository(private val store: KeyValueStore) : PetRepository {
             "chucao" to "beeEater",
         )
 
+        /**
+         * Habilidades que han cambiado de id -> su id nuevo (se guardan por id: aprendidas,
+         * equipadas y mejoras). Se reescriben igual que las especies.
+         */
+        private val RENAMED_SKILLS = mapOf(
+            // Dardo de sangre pasó a ser Encanto carmesí (atrae al enemigo).
+            "blood_dart" to "blood_charm",
+            // Enraizar (activa 3 de tierra) pasó a ser Arenal (ciega al enemigo).
+            "earth_roots" to "earth_sand",
+        )
+
         private fun migrate(raw: String): String =
-            RENAMED_SPECIES.entries.fold(raw) { acc, (old, new) -> acc.replace("\"$old\"", "\"$new\"") }
+            (RENAMED_SPECIES + RENAMED_SKILLS).entries.fold(raw) { acc, (old, new) -> acc.replace("\"$old\"", "\"$new\"") }
 
         /** Lee una partida guardada; `null` si está corrupta o es de una versión desconocida. */
         fun decode(raw: String): GameStateEntity? = try {

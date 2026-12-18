@@ -16,7 +16,15 @@ import com.petbattle.shared_features.pet_skills.domain.entities.SlowEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.FrostTouchSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.JudgmentSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.HeatLaserSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.IceNeedleSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ShotSpecial
+import com.petbattle.shared_features.pet_skills.domain.entities.CharmSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.GaleSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.NightmareSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SandSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.LightBeamSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.MeteorShowerSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
@@ -67,7 +75,7 @@ fun duelSkillStats(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<
         }
         if (projectile) add(SkillStat("Velocidad", "${(SkillUpgradeTree.speedFactor(upgrades) * 100).toInt()} %"))
         val reach = when {
-            skill.special != null && skill.special !is MegasparkSkill -> null
+            skill.special != null && skill.special !is ShotSpecial -> null
             range == SkillRange.short -> "corto"
             range == SkillRange.basic -> "medio"
             range == SkillRange.long -> "largo"
@@ -98,7 +106,8 @@ private fun Double.fmt(): String {
 fun duelSkillDescription(skill: PetSkillEntity): String {
     val element = skill.element ?: return skill.description
     val name = elementName(element)
-    val effect = elementEffectText(element, projectile = SkillUpgradeTree.upgradable(skill))
+    // La Lanza de luz explica su absorción (la del láser) en su texto: no se repite.
+    val effect = elementEffectText(element, projectile = SkillUpgradeTree.upgradable(skill) && skill.special !is LightBeamSkill)
     val how: String = when (val special = skill.special) {
         is PurgatorySkill ->
             "Crea una llama que rebota por la arena al ${pct(special.speedFactor)} de tu velocidad. Sin límite de llamas. " +
@@ -122,8 +131,36 @@ fun duelSkillDescription(skill: PetSkillEntity): String {
         is DarkCloneSkill ->
             "Crea una copia que rebota por la arena hasta tocar al enemigo: lo golpea, le roba ${special.confidenceSteal.fmt()} de " +
                 "confianza (se suma a la tuya) y añade ${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s a sus recargas en curso. Sin límite de copias."
+        is HeatLaserSkill ->
+            "Proyectil. Al chocar con el borde de la pantalla, el suelo arde ${special.zoneSeconds.fmt()} s " +
+                "(radio ${special.radiusFraction.fmt()} cuerpos): golpe de fuego al enemigo que lo toque, como mucho cada ${special.hitCooldown.fmt()} s."
+        is IceNeedleSkill ->
+            "Proyectil. Al golpear, se parte en ${special.shards} esquirlas que salen desviadas " +
+                "±${round(degrees(special.spreadRadians)).toInt()}° y se quedan clavadas en el borde ${special.stuckSeconds.fmt()} s. " +
+                "Una esquirla no hace daño: aplica enfriado al enemigo que la toque y se gasta."
+        is LightBeamSkill ->
+            "1. Láser (${special.aimSeconds.fmt()} s): te quedas quieto y un láser va de ti al borde, persiguiendo al enemigo. " +
+                "No hace daño. Cada ataque enemigo que lo cruza puede ser absorbido (probabilidad: tu extra de luz). " +
+                "2. Rayo arcoíris: sale por la última línea del láser hasta salir de la pantalla. Golpea con toda su estela " +
+                "(${DuelBalance.LIGHT_BEAM_TRAIL_BIRDS.fmt()} pájaros de largo), una vez a cada enemigo que la toque, y también absorbe con toda ella, como el láser. Lo absorbido carga el rayo: " +
+                "+${pct(DuelBalance.LIGHT_ABSORB_DAMAGE_FRACTION)} del daño absorbido y ${DuelBalance.LIGHT_ABSORB_SIZE_FACTOR.fmt()} veces más ancho."
+        is CharmSkill ->
+            "Proyectil. Al golpear, roba vida y hechiza al enemigo ${special.seconds.fmt()} s: vuela hacia ti a su velocidad. " +
+                "Al acabarse, sale volando en una dirección al azar que lo aleja de ti. El hechizo se rompe al chocar contigo."
+        is GaleSkill ->
+            "Nace un remolino donde estás que crece ${special.chargeSeconds.fmt()} s (de ${special.startSize.fmt()} a " +
+                "${special.maxSize.fmt()} veces su tamaño) y sale hacia donde esté el enemigo. Mientras crece y mientras vuela, " +
+                "atrae al enemigo cercano hacia su centro. Mientras crece no golpea."
+        is SandSkill ->
+            "Proyectil. Al golpear, además de darte resistencia, ciega al enemigo ${special.blindSeconds.fmt()} s: " +
+                "su confianza cuenta como 0 y falla todos sus ataques."
+        NightmareSkill ->
+            "Proyectil. Al golpear, vuelve en línea recta hacia donde estabas en ese momento (no te sigue) y sigue " +
+                "hasta salir de la pantalla; por el camino no golpea. Si lo atrapas, tu siguiente ataque (acierte o falle) " +
+                "es crítico: +1 % de daño por cada 1 % de confianza que le falte al enemigo."
         MegasparkSkill ->
-            "Rayo que sale del borde de la pantalla, en línea con el blanco, y viaja hasta ti. Golpea al enemigo que toque " +
+            "Rayo que sale del borde de la pantalla, en línea con el blanco, y viaja hasta ti " +
+                "${DuelBalance.MEGASPARK_SPEED_FACTOR.fmt()} veces más rápido que un proyectil. Golpea al enemigo que toque " +
                 "cualquier punto del rayo. El enfriamiento empieza al golpear o al llegar a ti. " +
                 "Cada rebote es en ti: sale disparado hacia el enemigo y, si le quedan rebotes, vuelve desde el borde."
         is PrismSkill ->
@@ -155,7 +192,7 @@ fun duelSkillDescription(skill: PetSkillEntity): String {
  */
 fun coolingTouchText(element: PetElement?): String = "En enfriamiento, al chocar: " + when (element) {
     PetElement.fire -> "quemadura"
-    PetElement.water -> "empapado (−${pct(1 - WATER_SLOW)} vuelo y ataque)"
+    PetElement.water -> "enfriado (−${pct(1 - WATER_SLOW)} vuelo y ataque)"
     PetElement.air -> "golpe, +${pct(DuelBalance.AIR_FLIGHT_PER_HIT)} vuelo"
     PetElement.electric -> "parálisis ${PARALYSIS.fmt()} s, +${pct(DuelBalance.ELECTRIC_ATTACK_PER_HIT)} vel. ataque"
     PetElement.earth -> "golpe, +${pct(DuelBalance.RESISTANCE_PER_EARTH_HIT)} resistencia"
@@ -188,8 +225,12 @@ private fun ringText(element: PetElement, name: String): String {
         PetElement.blood ->
             "lo atrapa: recibes el ${pct(1 - DuelBalance.BIND_REFLECT_FRACTION)} de su daño y el ${pct(DuelBalance.BIND_REFLECT_FRACTION)} va a quien lo lanzó."
     }
+    // Círculo polar: al enemigo que ya estaba enfriado, además lo congela.
+    val freeze = if (element == PetElement.water) {
+        " Si ya estaba enfriado, además lo congela ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s: no se mueve ni ataca."
+    } else ""
     return "Anillo de $name a tu alrededor (radio ${DuelBalance.AURA_RADIUS_FRACTION.fmt()} cuerpos).\n" +
-        "Toca al enemigo: golpe de $name.\nToca un ataque: $onAttack\n" +
+        "Toca al enemigo: golpe de $name.$freeze\nToca un ataque: $onAttack\n" +
         "Tras activarse, se desactiva durante el enfriamiento."
 }
 
@@ -203,7 +244,7 @@ private fun elementEffectText(element: PetElement, projectile: Boolean): String 
             "Quemadura: el daño se inflige en $dot s (+$tick s y +$perTick de daño por cada acierto de fuego anterior). " +
                 "Si el objetivo ya arde, lo que quedaba y la nueva se infligen de golpe."
         PetElement.water ->
-            "Empapado: −${pct(1 - WATER_SLOW)} de velocidad de vuelo y de ataque, que se disipa en $dot s. Acumulable hasta −${pct(DuelBalance.WATER_MAX_SLOW)}."
+            "Enfriado: −${pct(1 - WATER_SLOW)} de velocidad de vuelo y de ataque, que se disipa en $dot s. Acumulable hasta −${pct(DuelBalance.WATER_MAX_SLOW)}."
         PetElement.air ->
             "Por acierto: +${pct(DuelBalance.AIR_FLIGHT_PER_HIT)} de velocidad de vuelo y de tus proyectiles de aire (máx. +${pct(DuelBalance.AIR_FLIGHT_MAX)})."
         PetElement.electric ->
@@ -211,9 +252,13 @@ private fun elementEffectText(element: PetElement, projectile: Boolean): String 
         PetElement.earth ->
             "Por acierto: +${pct(DuelBalance.RESISTANCE_PER_EARTH_HIT)} de resistencia (máx. ${pct(DuelBalance.MAX_RESISTANCE)})."
         PetElement.light ->
-            "Por acierto: +confianza, cada vez ${DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP.fmt()} más " +
-                "(+${DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN.fmt()}, +${(DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN + DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP).fmt()}…). Por encima del máximo, el exceso (en %) es daño crítico del siguiente golpe de luz, y la confianza vuelve al máximo." +
-                if (projectile) " También es la probabilidad de que el proyectil absorba el ataque enemigo que toca (+${pct(DuelBalance.LIGHT_ABSORB_DAMAGE_FRACTION)} de su daño, ×${DuelBalance.LIGHT_ABSORB_SIZE_FACTOR.fmt()} tamaño)." else ""
+            "Cada acierto de luz te sube la confianza: +${DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN.fmt()} la primera vez, luego " +
+                "+${(DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN + DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP).fmt()}, " +
+                "+${(DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN + 2 * DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP).fmt()}… " +
+                "Lo que pase de tu máximo es tu extra de luz: tu siguiente golpe de luz hace ese porcentaje más de daño " +
+                "(crítico) y tu confianza vuelve al máximo." +
+                if (projectile) " Tus proyectiles de luz pueden absorber el ataque enemigo que tocan (probabilidad: tu extra de luz; lo gasta): " +
+                    "su golpe suma el ${pct(DuelBalance.LIGHT_ABSORB_DAMAGE_FRACTION)} del daño absorbido y es ${DuelBalance.LIGHT_ABSORB_SIZE_FACTOR.fmt()} veces más ancho." else ""
         PetElement.darkness ->
             "−${CONFIDENCE_LOSS.fmt()} de confianza (probabilidad de acierto; máx. −${pct(1 - DuelBalance.MIN_CONFIDENCE_FRACTION)}). " +
                 "+${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s a sus recargas en curso."

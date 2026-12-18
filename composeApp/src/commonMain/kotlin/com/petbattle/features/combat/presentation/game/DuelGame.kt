@@ -5,7 +5,15 @@ import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
+import com.petbattle.shared_features.pet_skills.domain.entities.HeatLaserSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.CharmSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SandSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.GaleSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.NightmareSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.IceNeedleSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.LightBeamSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ShotSpecial
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
@@ -127,7 +135,7 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     var lifeStealAnchored = false
 
     /**
-     * Ralentización del agua (mojado): lo que frena al recibir el golpe (1 − [slowFactor]), segundos
+     * Ralentización del agua (enfriado): lo que frena al recibir el golpe (1 − [slowFactor]), segundos
      * que dura entera ([slowSeconds]: sus ticks × DuelBalance.DOT_TICK_SECONDS) y segundos que
      * le quedan. Se va pasando por ticks, ver [temporarySlow]. No hay parte permanente.
      */
@@ -136,7 +144,7 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     var slowLeft = 0.0
 
     /**
-     * Lo que frena ahora el agua (fracción): la entera (1 − [slowFactor], la suma de los mojados al
+     * Lo que frena ahora el agua (fracción): la entera (1 − [slowFactor], la suma de los enfriados al
      * recibir el último) por los ticks que le quedan sobre los que tenía. Con 30 % y 12 ticks: 30 %
      * los primeros 0,25 s, luego 27,5 %, 25 %... y 0 a los 3 s; con más ticks, baja más despacio.
      */
@@ -158,6 +166,17 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
 
     /** Parálisis (electrocutado): mientras dura no se mueve ni ataca. */
     var paralyzedLeft = 0.0
+
+    /**
+     * Hechizado por el Encanto carmesí ([CharmSkill]): segundos que le quedan y quién lo ha
+     * hechizado. Mientras dura, vuela hacia él (ver DuelGame.fly).
+     */
+    var charmLeft = 0.0
+    var charmedBy: DuelFlyer? = null
+
+    /** La habilidad con que lo han hechizado (para dibujar su hechizo). */
+    var charmSkill: PetSkillEntity? = null
+    val isCharmed get() = charmLeft > 0.0 && charmedBy != null
 
     /** Segundos que le quedan parado tras chocar con un enemigo (luego sale rebotado). */
     var bumpLeft = 0.0
@@ -276,8 +295,21 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     /** Golpes que ha dado (solo cuenta los del jugador: cada uno da experiencia, ver CombatScreen). */
     var hitsLanded = 0
 
+    /** Ha atrapado su Pesadilla (NightmareSkill): su siguiente ataque lanzado es crítico si golpea (ver DuelGame.attack). */
+    var nightmareCrit = false
+
+    /**
+     * Cegado por el Arenal ([SandSkill]): segundos que le quedan. Mientras dura, su confianza
+     * cuenta como 0 (falla todos sus ataques); al acabarse vuelve a la que tenía.
+     */
+    var blindLeft = 0.0
+    val isBlinded get() = blindLeft > 0.0
+
+    /** Confianza con la que apunta ahora: la suya, o 0 si está cegado. */
+    val currentConfidence get() = if (isBlinded) 0.0 else confidence
+
     /** Probabilidad de acertar: su confianza actual sobre la máxima. */
-    val hitChance get() = (confidence / fighter.stats.maxConfidence).coerceIn(0.0, 1.0)
+    val hitChance get() = (currentConfidence / fighter.stats.maxConfidence).coerceIn(0.0, 1.0)
     val hasPrism get() = prismCharges > 0 && prismLeft > 0.0
     val isDarkened get() = darkMark > 0.0
 
@@ -302,7 +334,7 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     /** Ticks de más que llevan sus quemaduras siguientes: uno por acierto de fuego, dos si hizo estallar una. */
     var fireHits = 0
 
-    /** Aciertos de agua que lleva: cada uno añade un tick a sus mojados siguientes (ver DuelGame.soak). */
+    /** Aciertos de agua que lleva: cada uno añade un tick a sus enfriados siguientes (ver DuelGame.soak). */
     var waterHits = 0
 
     /** Aciertos de sangre que lleva: cada uno añade un tick a sus robos de vida siguientes (ver DuelGame.bleed). */
@@ -360,9 +392,40 @@ class DuelBurn(val perTick: Double, var ticksLeft: Int) {
  * Un cono (activa de nivel 4) que lanza [owner] con [skill] hacia [angle] (radianes): sale de su pájaro y
  * dura DuelBalance.CONE_SECONDS; [hit] dice si ya ha golpeado al rival (solo una vez).
  */
-class DuelCone(val owner: DuelSide, val skill: PetSkillEntity, val angle: Double) {
+/**
+ * Lanza de luz, fase de **láser** (LightBeamSkill): sale de su dueño, que se queda quieto, hasta el
+ * borde en la dirección [angle], que **persigue al enemigo** cada fotograma (con el desvío [missOffset]
+ * del tiro fallado, 0 si acierta) y se fija al salir el rayo. Le quedan [left] segundos; mientras, cada ataque enemigo que lo cruza tira
+ * una vez ([rolled]) para ser absorbido ([absorbed], [charged]). Al acabar, sale el rayo con los
+ * datos del disparo ([sizeFactor], [bounces], [breakBonus], [canHit], [speed]).
+ */
+class DuelAimLaser(
+    val owner: DuelSide,
+    val skill: PetSkillEntity,
+    var angle: Double,
+    val missOffset: Double,
+    val seconds: Double,
+    val sizeFactor: Double,
+    val bounces: Int,
+    val breakBonus: Double,
+    val canHit: Boolean,
+    val speed: Double,
+) {
+    var left = seconds
+    val rolled = mutableSetOf<Any>()
+    var absorbed = 0.0
+    var charged = false
+
+    /** Lanzado con el crítico de la Pesadilla: el rayo que sale lo lleva. */
+    var critical = false
+}
+
+class DuelCone(val owner: DuelSide, val skill: PetSkillEntity, val angle: Double, val size: Double = 1.0) {
     var age = 0.0
     var hit = false
+
+    /** Lanzado con el crítico de la Pesadilla: si golpea, es crítico. */
+    var critical = false
 }
 
 /** Un proyectil en línea recta, disparado por [owner] con [skill]. */
@@ -373,8 +436,8 @@ class DuelShot(
     var y: Double,
     var vx: Double,
     var vy: Double,
-    /** Tamaño respecto a una partícula normal (mejoras de tamaño): se ve y golpea más grande. */
-    val sizeFactor: Double = 1.0,
+    /** Tamaño respecto a una partícula normal (mejoras de tamaño): se ve y golpea más grande. El remolino del Vendaval crece. */
+    var sizeFactor: Double = 1.0,
     /** Rebotes que le quedan en el borde de la pantalla antes de perderse (mejoras de rebote). */
     var bouncesLeft: Int = 0,
     /** Probabilidad de romper que le dan sus mejoras de romper (se suma a la de luz, si es de luz). */
@@ -389,8 +452,31 @@ class DuelShot(
      * deja un trazo visual desde [trailX], [trailY]. Ver DuelGame.moveRay.
      */
     val ray: Boolean = false,
+    /** Esquirla de una Aguja de hielo (IceNeedleSkill): no hace daño, solo enfría, y no se parte. */
+    val shard: Boolean = false,
+    /**
+     * Rayo arcoíris de la Lanza de luz (LightBeamSkill): golpea con toda su estela (de la cabeza
+     * hasta DuelBalance.LIGHT_BEAM_TRAIL_BIRDS pájaros atrás, sin pasar de [trailX], [trailY]),
+     * una vez a cada enemigo ([beamStruck]), y sigue.
+     */
+    val beam: Boolean = false,
 ) {
+    /** Rayo arcoíris: enemigos a los que ya ha golpeado (no los vuelve a golpear hasta rebotar). */
+    val beamStruck = mutableSetOf<DuelFlyer>()
+
+    /** Rayo arcoíris: ya ha golpeado a alguien. */
+    val beamHit get() = beamStruck.isNotEmpty()
+
+    /** Rayo arcoíris: su cabeza ha salido de la pantalla y la estela se apaga; segundos que le quedan (−1: no). */
+    var fadeLeft = -1.0
+
     var age = 0.0
+
+    /** Esquirla: el enemigo al que golpeó la aguja; no lo toca hasta que se separa de él. */
+    var ignore: DuelFlyer? = null
+
+    /** Esquirla clavada en el borde: segundos que le quedan ahí (0: no está clavada). */
+    var stuckLeft = 0.0
 
     /** Rayo: de dónde sale el trazo visual de este tramo (el borde, o el pájaro si rebotó en él). */
     var trailX = x
@@ -399,8 +485,26 @@ class DuelShot(
     /** Rayo: si este tramo va hacia su dueño (si no, sale de él hacia el borde). */
     var inbound = true
 
-    /** Segundos que le quedan helado (quieto) por un aura de Enfriar. */
+    /** Segundos que le quedan helado (quieto) por un aura de Círculo polar. */
     var frozenLeft = 0.0
+
+    /**
+     * Pesadilla que vuelve tras golpear: va en línea recta hacia donde estaba su dueño al impactar
+     * y sigue hasta salir de la pantalla; no golpea por el camino. Ver DuelGame.returnNightmare.
+     */
+    var returning = false
+
+    /** Lanzado con el crítico de la Pesadilla guardado: si golpea, es crítico (ver DuelGame.strike). */
+    var critical = false
+
+    /**
+     * Remolino del Vendaval (GaleSkill) que aún crece, quieto: segundos que le quedan antes de salir
+     * (0: ya vuela). Al salir lo hace a [launchSpeed]; [upgradeSize] es el tamaño de sus mejoras, que
+     * multiplica lo que crece. Ver DuelGame.chargeWhirl.
+     */
+    var chargeLeft = 0.0
+    var launchSpeed = 0.0
+    var upgradeSize = 1.0
 
     /** De dónde salió (las de corto alcance se apagan a cierta distancia de aquí). */
     val startX = x
@@ -436,6 +540,8 @@ class DuelEffect(
     val text: String = "",
     /** Lado del impacto en unidades de arena (null: el tamaño normal de una partícula). */
     val size: Double? = null,
+    /** Escala del impacto de tamaño normal (los golpes de oscuridad más grandes, ver DuelGame.darkGrowth). */
+    val scale: Double = 1.0,
 ) {
     /**
      * [FireBurst]: estallido en llamas (una quemadura que se colapsa, ver DuelGame.burn, o la placa
@@ -527,6 +633,9 @@ class DuelGame(
 
     val flyers get() = listOf(player) + opponents
 
+    /** Aviso de cada ataque lanzado (por cualquier pájaro): la habilidad y su elemento (el del pájaro si no tiene), para su sonido. */
+    var onAttack: ((PetSkillEntity, PetElement) -> Unit)? = null
+
     /** Coloca a los rivales de una oleada a la derecha, repartidos en alto. */
     private fun spawn(wave: List<DuelFighter>): MutableList<DuelFlyer> =
         wave.mapIndexed { i, fighter ->
@@ -549,6 +658,12 @@ class DuelGame(
 
     // Lo que dejan en la arena las habilidades especiales.
     val purgatories = mutableListOf<DuelPurgatory>()
+
+    /** Láseres de la Lanza de luz que aún no han disparado su rayo. */
+    val aimLasers = mutableListOf<DuelAimLaser>()
+
+    /** Zonas de fuego que deja el Láser de calor al chocar con el borde. */
+    val fireZones = mutableListOf<DuelFireZone>()
     val iceBolts = mutableListOf<DuelIceBolt>()
     val meteors = mutableListOf<DuelMeteor>()
     val chainBolts = mutableListOf<DuelChainBolt>()
@@ -573,6 +688,16 @@ class DuelGame(
         private set
 
     val finished get() = winner != null
+
+    /** Estadísticas de cada bando para el resumen del final. */
+    val playerStats = DuelSideStats()
+    val opponentStats = DuelSideStats()
+
+    /** Segundos que ha durado el combate entero (todas las oleadas). */
+    var totalFightSeconds = 0.0
+        private set
+
+    fun statsOf(side: DuelSide) = if (side == DuelSide.Player) playerStats else opponentStats
 
     /**
      * Segundos de lucha de la oleada de ahora (todo el duelo, si no hay oleadas): al llegar a
@@ -647,6 +772,9 @@ class DuelGame(
         effects.removeAll { it.age >= it.life }
         if (finished) return
         fightClock += dt
+        totalFightSeconds += dt
+        // Vida de cada pájaro al empezar el paso, para medir al final el daño y la curación.
+        val before = flyers.associateWith { max(0.0, it.health) }
 
         sharpen(dt)
         for (f in flyers) {
@@ -680,6 +808,8 @@ class DuelGame(
         auraCatches()
         moveShots(dt)
         updatePurgatories(dt)
+        updateFireZones(dt)
+        updateAimLasers(dt)
         updateIceBolts(dt)
         updateMeteors(dt)
         updateChains(dt)
@@ -689,8 +819,16 @@ class DuelGame(
         updateBlasts(dt)
         updateCones(dt)
         breakWithShots()
+        for ((f, health) in before) {
+            val change = max(0.0, f.health) - health
+            if (change > 0.0) statsOf(f.side).healed += change
+            if (change < 0.0) statsOf(rivalOf(f.side)).damageDealt -= change
+            if (health > 0.0 && !f.alive) statsOf(rivalOf(f.side)).knockouts++
+        }
         checkWinner()
     }
+
+    private fun rivalOf(side: DuelSide) = if (side == DuelSide.Player) DuelSide.Opponent else DuelSide.Player
 
     companion object {
         /**
@@ -710,8 +848,21 @@ class DuelGame(
 
     fun flyer(side: DuelSide) = if (side == DuelSide.Player) player else opponent
 
-    /** Avanza en línea recta; al tocar un borde rebota y cambia un poco de velocidad. */
+    /**
+     * Avanza en línea recta; al tocar un borde rebota y cambia un poco de velocidad. Hechizado
+     * (Encanto carmesí), antes gira hacia quien lo hechizó, sin cambiar de velocidad.
+     */
     private fun fly(f: DuelFlyer, dt: Double) {
+        f.charmedBy?.takeIf { f.isCharmed }?.let { charmer ->
+            val dx = charmer.x - f.x
+            val dy = charmer.y - f.y
+            val distance = hypot(dx, dy)
+            if (distance > 1e-6) {
+                val speed = hypot(f.vx, f.vy)
+                f.vx = dx / distance * speed
+                f.vy = dy / distance * speed
+            }
+        }
         // La prisa del aire le hace volar más rápido (sin tocar la velocidad guardada, que sigue
         // acotada en los rebotes).
         val factor = f.currentFlightFactor
@@ -785,6 +936,19 @@ class DuelGame(
             if (!f.isParalyzed) f.paralysis = null
         }
         if (f.isSlowed) f.slowLeft = max(0.0, f.slowLeft - dt)
+        f.blindLeft = max(0.0, f.blindLeft - dt)
+        // El hechizo se acaba con el tiempo (y entonces sale despedido lejos de quien lo atraía) o
+        // si quien lo lanzó ya no está en la arena.
+        f.charmedBy?.let { charmer ->
+            f.charmLeft = max(0.0, f.charmLeft - dt)
+            when {
+                !charmer.alive || charmer !in flyers -> breakCharm(f)
+                f.charmLeft <= 0.0 -> {
+                    releaseCharm(f, charmer)
+                    breakCharm(f)
+                }
+            }
+        }
         if (f.isBleeding) drainLife(f, dt)
         // Cada quemadura quema por su cuenta: se suman.
         val burns = f.burns.iterator()
@@ -834,7 +998,11 @@ class DuelGame(
      */
     private fun shotExtraRadius(s: DuelShot): Double =
         if (s.skill.special is VampirismSkill) birdSize * DuelBalance.VAMPIRISM_BOLT_EXTRA_RADIUS_FRACTION
-        else hitRadius * (s.hitSizeFactor - 1)
+        else hitRadius * (s.hitSizeFactor * hitBoxOf(s.skill) - 1)
+
+    /** Cuánto más grande golpea [skill] que su tamaño (la Pesadilla, DuelBalance.NIGHTMARE_HIT_SIZE_FACTOR). */
+    private fun hitBoxOf(skill: PetSkillEntity): Double =
+        if (skill.special is NightmareSkill) DuelBalance.NIGHTMARE_HIT_SIZE_FACTOR else 1.0
 
     /** Virotes que tiene girando ahora [f] con [skill] (Toque helado, Vampirismo). */
     private fun boltsReady(f: DuelFlyer, skill: PetSkillEntity): Int = iceBolts.count { it.owner == f.side && it.skill == skill }
@@ -873,11 +1041,35 @@ class DuelGame(
      * lógica propia, lo que haga la suya (ver docs/reglas-de-combate.md, sección 0).
      */
     private fun attack(f: DuelFlyer, skill: PetSkillEntity, aimX: Double, aimY: Double) {
+        statsOf(f.side).attacks++
+        onAttack?.invoke(skill, skill.element ?: f.fighter.element)
+        // Crítico de la Pesadilla guardado: se gasta con este ataque, acierte o falle. Lo llevan
+        // los disparos, rayos, áreas y conos que salgan ahora (ver [markCritical]).
+        if (f.nightmareCrit) {
+            f.nightmareCrit = false
+            val before = listOf(shots.size, aimLasers.size, blasts.size, cones.size)
+            launchAttack(f, skill, aimX, aimY)
+            markCritical(before)
+            return
+        }
+        launchAttack(f, skill, aimX, aimY)
+    }
+
+    /** Marca como críticos los disparos, láseres, áreas y conos creados desde [before] (tamaños de antes). */
+    private fun markCritical(before: List<Int>) {
+        shots.drop(before[0]).forEach { it.critical = true }
+        aimLasers.drop(before[1]).forEach { it.critical = true }
+        blasts.drop(before[2]).forEach { it.critical = true }
+        cones.drop(before[3]).forEach { it.critical = true }
+    }
+
+    /** Lo que hace el ataque de [f] con [skill] (ver [attack]). */
+    private fun launchAttack(f: DuelFlyer, skill: PetSkillEntity, aimX: Double, aimY: Double) {
         when (val special = skill.special) {
             null -> when (skill.range) {
                 // Las pasivas no se lanzan (no van en los huecos de activas).
                 SkillRange.touch, SkillRange.defensive -> Unit
-                SkillRange.area -> blasts += DuelBlast(f.side, skill, aimX.coerceIn(0.0, width), aimY.coerceIn(0.0, height))
+                SkillRange.area -> blasts += DuelBlast(f.side, skill, aimX.coerceIn(0.0, width), aimY.coerceIn(0.0, height), darkGrowth(f, skill))
                 SkillRange.cone -> castCone(f, skill, aimX, aimY)
                 else -> fire(f, aimX, aimY, skill)
             }
@@ -891,7 +1083,7 @@ class DuelGame(
             // La activa si no lo está ya; el primer meteorito cae enseguida.
             // La piel de piedra es pasiva: no hace nada al lanzarse.
             GeomancySkill -> Unit
-            is MegasparkSkill -> fire(f, aimX, aimY, skill)
+            is ShotSpecial -> fire(f, aimX, aimY, skill)
             is MeteorShowerSkill -> if (!f.isRaining) {
                 f.meteorRainLeft = special.seconds
                 f.meteorIn = 0.0
@@ -905,7 +1097,7 @@ class DuelGame(
             is TornadoSkill -> tornadoes += DuelTornado(f.side, skill, aimX.coerceIn(0.0, width), aimY.coerceIn(0.0, height), special.seconds)
             is DarkCloneSkill -> {
                 val angle = aimAngle(f, aimX, aimY)
-                clones += DuelClone(f.side, skill, f.x, f.y, cos(angle), sin(angle))
+                clones += DuelClone(f.side, skill, f.x, f.y, cos(angle), sin(angle), darkGrowth(f, skill))
             }
             // Levanta el prisma durante su tiempo, con todas sus devoluciones.
             is PrismSkill -> {
@@ -947,11 +1139,40 @@ class DuelGame(
     private fun fire(f: DuelFlyer, x: Double, y: Double, skill: PetSkillEntity) {
         // Con las mejoras compradas de esa habilidad: más rápido, más grande, con rebotes o rompiendo.
         val upgrades = f.fighter.upgrades[skill.id].orEmpty()
-        val sizeFactor = SkillUpgradeTree.sizeFactor(upgrades)
-        val (angle, hits) = aimFrom(f, f.x, f.y, x, y, extra = hitRadius * (sizeFactor - 1))
+        // La oscuridad sale más grande cuanto menos confianza le queda al enemigo ([darkGrowth]).
+        val sizeFactor = SkillUpgradeTree.sizeFactor(upgrades) * darkGrowth(f, skill)
+        val (angle, hits) = aimFrom(f, f.x, f.y, x, y, extra = hitRadius * (sizeFactor * hitBoxOf(skill) - 1))
         // Los disparos de aire van más rápido con lo ganado con el aire ([DuelFlyer.projectileHaste]).
         val haste = if (skill.element == PetElement.air) 1 + f.projectileHaste else 1.0
-        val speed = DuelBalance.PROJECTILE_SPEED * SkillUpgradeTree.speedFactor(upgrades) * haste
+        // La Megalochispa viaja más rápido que un proyectil normal (DuelBalance.MEGASPARK_SPEED_FACTOR).
+        val own = if (skill.special is MegasparkSkill) DuelBalance.MEGASPARK_SPEED_FACTOR else 1.0
+        val speed = DuelBalance.PROJECTILE_SPEED * SkillUpgradeTree.speedFactor(upgrades) * haste * own
+        // Lanza de luz: primero el láser que marca la dirección; el rayo sale al acabar (updateAimLasers).
+        (skill.special as? LightBeamSkill)?.let { rules ->
+            // El pájaro se queda quieto mientras apunta (como al lanzar un cono).
+            f.castingLeft = rules.aimSeconds
+            aimLasers += DuelAimLaser(
+                f.side, skill, angle, angle - atan2(y - f.y, x - f.x), rules.aimSeconds, sizeFactor, SkillUpgradeTree.bounces(upgrades),
+                SkillUpgradeTree.breakChance(upgrades), hits, speed,
+            )
+            return
+        }
+        (skill.special as? GaleSkill)?.let { rules ->
+            // Vendaval: el remolino nace aquí, quieto y pequeño; sale al acabar de crecer (chargeWhirl).
+            val upgrade = SkillUpgradeTree.sizeFactor(upgrades)
+            shots += DuelShot(
+                f.side, skill, f.x, f.y, 0.0, 0.0,
+                sizeFactor = upgrade * rules.startSize,
+                bouncesLeft = SkillUpgradeTree.bounces(upgrades),
+                breakBonus = SkillUpgradeTree.breakChance(upgrades),
+                canHit = false,
+            ).also {
+                it.chargeLeft = rules.chargeSeconds
+                it.launchSpeed = speed
+                it.upgradeSize = upgrade
+            }
+            return
+        }
         if (skill.special is MegasparkSkill) {
             // Megalochispa: el rayo sale del borde, donde acabaría un disparo recto, y viaja hacia quien lo lanza.
             val (ex, ey) = edgeFrom(f.x, f.y, angle)
@@ -1056,7 +1277,7 @@ class DuelGame(
                 distanceToSegment(it.x, it.y, s.trailX, s.trailY, s.x, s.y) <= hitRadiusOf(it) + shotExtraRadius(s)
             }
             if (struck != null) {
-                strike(struck, s.owner, s.skill, s.vx, s.vy, bonusDamage = s.absorbed)
+                strike(struck, s.owner, s.skill, s.vx, s.vy, bonusDamage = s.absorbed, critical = s.critical)
                 // Golpear al rival es como llegar a su dueño: el rayo se acaba (sin rebotar) y
                 // empieza la recarga.
                 return true
@@ -1074,6 +1295,30 @@ class DuelGame(
         return false
     }
 
+    /**
+     * Rayo arcoíris de la Lanza de luz: golpea a cada enemigo que toque su estela (el tramo de la
+     * cabeza hasta DuelBalance.LIGHT_BEAM_TRAIL_BIRDS pájaros atrás, sin pasar de donde salió o del
+     * último rebote), una vez a cada uno ([DuelShot.beamStruck]). No tira la puntería: su dirección
+     * ya llevaba el desvío del tiro fallado.
+     */
+    private fun beamTrailHits(s: DuelShot) {
+        val (tailX, tailY) = beamTail(s)
+        for (e in enemiesOf(s.owner)) {
+            if (e in s.beamStruck) continue
+            if (distanceToSegment(e.x, e.y, tailX, tailY, s.x, s.y) > hitRadiusOf(e) + shotExtraRadius(s)) continue
+            s.beamStruck += e
+            strike(e, s.owner, s.skill, s.vx, s.vy, bonusDamage = s.absorbed, impactScale = s.hitSizeFactor, critical = s.critical)
+        }
+    }
+
+    /** Final de la estela del rayo arcoíris [s]: DuelBalance.LIGHT_BEAM_TRAIL_BIRDS pájaros detrás de la cabeza, sin pasar de donde salió o del último rebote. */
+    private fun beamTail(s: DuelShot): Pair<Double, Double> {
+        val full = hypot(s.x - s.trailX, s.y - s.trailY)
+        val length = birdSize * DuelBalance.LIGHT_BEAM_TRAIL_BIRDS
+        val k = if (full > length) length / full else 1.0
+        return (s.x + (s.trailX - s.x) * k) to (s.y + (s.trailY - s.y) * k)
+    }
+
     private fun moveShots(dt: Double) {
         val reflected = mutableListOf<DuelShot>()
         val it = shots.iterator()
@@ -1083,8 +1328,34 @@ class DuelGame(
                 if (moveRay(s, dt)) it.remove()
                 continue
             }
-            // Helado por Enfriar: se queda quieto (pero sigue golpeando a quien lo toque).
-            val step = if (s.frozenLeft > 0.0) 0.0 else dt
+            if (s.returning) {
+                if (returnNightmare(s, dt)) it.remove()
+                continue
+            }
+            if (s.chargeLeft > 0.0) {
+                if (chargeWhirl(s, dt)) it.remove()
+                continue
+            }
+            // El remolino del Vendaval atrae también mientras vuela.
+            (s.skill.special as? GaleSkill)?.let { whirlPull(s, it, dt) }
+            // Rayo arcoíris que ya ha salido de la pantalla: su estela se apaga y desaparece (y,
+            // mientras, sigue golpeando a quien la toque).
+            if (s.fadeLeft >= 0.0) {
+                beamTrailHits(s)
+                s.fadeLeft -= dt
+                if (s.fadeLeft <= 0.0) it.remove()
+                continue
+            }
+            // Esquirla clavada en el borde: quieta hasta que se acaba su tiempo (sigue enfriando a quien la toque).
+            if (s.stuckLeft > 0.0) {
+                s.stuckLeft -= dt
+                if (s.stuckLeft <= 0.0) {
+                    it.remove()
+                    continue
+                }
+            }
+            // Helado por Círculo polar: se queda quieto (pero sigue golpeando a quien lo toque).
+            val step = if (s.frozenLeft > 0.0 || s.stuckLeft > 0.0) 0.0 else dt
             s.frozenLeft = max(0.0, s.frozenLeft - dt)
             s.age += step
             val fromX = s.x
@@ -1094,9 +1365,19 @@ class DuelGame(
             // Golpea si en este fotograma ha pasado cerca de un enemigo (a lo largo de todo su
             // recorrido, no solo donde ha acabado: así no se cuela entre dos fotogramas).
             val enemies = enemiesOf(s.owner)
+            // Una esquirla no toca al que golpeó la aguja hasta haberse separado de él.
+            // Separarse es alejarse de verdad (DuelBalance.SHARD_SEPARATION_FRACTION de pájaro más allá
+            // de tocarlo): si no, el rival, que sigue volando, la vuelve a tocar en el fotograma siguiente.
+            // Ese fotograma su recorrido aún empieza cerca de él: no cuenta el tramo, solo dónde ha acabado.
+            val separated = s.ignore?.takeIf {
+                hypot(it.x - s.x, it.y - s.y) > hitRadiusOf(it) + shotExtraRadius(s) + birdSize * DuelBalance.SHARD_SEPARATION_FRACTION
+            }
+            if (separated != null) s.ignore = null
             val prismed = enemies.firstOrNull { it.hasPrism && hypot(it.x - s.x, it.y - s.y) <= birdSize * DuelBalance.PRISM_RADIUS_FRACTION }
-            val struck = if (!s.canHit) null else enemies.firstOrNull {
-                distanceToSegment(it.x, it.y, fromX, fromY, s.x, s.y) <= hitRadiusOf(it) + shotExtraRadius(s)
+            // El rayo arcoíris golpea con toda su estela ([beamTrailHits]); su cabeza sigue hasta salir de la pantalla.
+            if (s.beam) beamTrailHits(s)
+            val struck = if (!s.canHit || s.beam) null else enemies.firstOrNull {
+                it != s.ignore && it != separated && distanceToSegment(it.x, it.y, fromX, fromY, s.x, s.y) <= hitRadiusOf(it) + shotExtraRadius(s)
             }
             val target = prismed ?: struck ?: player
             if (prismed != null) {
@@ -1112,17 +1393,61 @@ class DuelGame(
                 target.prismCharges--
                 it.remove()
             } else if (struck != null) {
-                strike(struck, s.owner, s.skill, s.vx, s.vy, bonusDamage = s.absorbed)
+                if (s.shard) {
+                    // Esquirla de la Aguja de hielo: sin daño, solo el efecto del agua.
+                    (s.skill.effect as? SlowEffect)?.let { soak(struck, flyer(s.owner), it) }
+                    effects += DuelEffect(DuelEffect.Kind.Impact, s.x, s.y, skill = s.skill, side = s.owner)
+                } else {
+                    // El impacto de la oscuridad crece con su proyectil ([darkGrowth]).
+                    val impactScale = if (s.skill.element == PetElement.darkness) s.sizeFactor else 1.0
+                    strike(struck, s.owner, s.skill, s.vx, s.vy, bonusDamage = s.absorbed, impactScale = impactScale, critical = s.critical)
+                    // Encanto carmesí: lo hechiza y vuela hacia quien lo lanzó.
+                    (s.skill.special as? CharmSkill)?.let { charm(struck, flyer(s.owner), s.skill, it) }
+                    // Arenal: además del efecto de la tierra, lo ciega un instante (un cegado nuevo lo renueva).
+                    (s.skill.special as? SandSkill)?.let { struck.blindLeft = max(struck.blindLeft, it.blindSeconds) }
+                    // Aguja de hielo: se parte en esquirlas que salen desviadas.
+                    (s.skill.special as? IceNeedleSkill)?.let { reflected += shardsOf(s, struck, it) }
+                }
                 // Un virote de Vampirismo lanzado que acierta agranda el círculo de succión.
                 if (s.skill.special is VampirismSkill) flyer(s.owner).vampirismBonus += DuelBalance.VAMPIRISM_RANGE_PER_HIT
-                it.remove()
+                // Pesadilla: no se pierde, vuelve a donde está ahora su dueño.
+                if (s.skill.special is NightmareSkill) {
+                    val owner = flyer(s.owner)
+                    val speed = hypot(s.vx, s.vy)
+                    val angle = atan2(owner.y - s.y, owner.x - s.x)
+                    s.returning = true
+                    s.vx = cos(angle) * speed
+                    s.vy = sin(angle) * speed
+                    s.frozenLeft = 0.0
+                } else {
+                    it.remove()
+                }
             } else if (s.skill.range == SkillRange.short &&
                 hypot(s.x - s.startX, s.y - s.startY) >= birdSize * DuelBalance.SHORT_RANGE_FRACTION
             ) {
                 // Corto alcance (activas de nivel 2): se apaga al llegar a su alcance.
                 effects += DuelEffect(DuelEffect.Kind.Impact, s.x, s.y, skill = s.skill, side = s.owner)
                 it.remove()
+            } else if (s.shard && (s.x < 0.0 || s.x > width || s.y < 0.0 || s.y > height)) {
+                // Esquirla de la Aguja de hielo: se queda clavada en el borde un rato (IceNeedleSkill.stuckSeconds).
+                // Con la punta en el borde: el cuerpo, un poco hacia dentro (para que se vea).
+                val speed = hypot(s.vx, s.vy).coerceAtLeast(1e-6)
+                val inset = birdSize * DuelBalance.SHARD_STUCK_INSET_FRACTION
+                s.x = s.x.coerceIn(0.0, width) - s.vx / speed * inset
+                s.y = s.y.coerceIn(0.0, height) - s.vy / speed * inset
+                s.stuckLeft = (s.skill.special as? IceNeedleSkill)?.stuckSeconds ?: 0.0
+                s.ignore = null
+                if (s.stuckLeft <= 0.0) it.remove()
+            } else if (s.beam && s.bouncesLeft <= 0 && (s.x < 0.0 || s.x > width || s.y < 0.0 || s.y > height)) {
+                // Rayo arcoíris: la cabeza ha salido; la estela se queda y se apaga en un momento.
+                s.x = s.x.coerceIn(0.0, width)
+                s.y = s.y.coerceIn(0.0, height)
+                s.fadeLeft = DuelBalance.LIGHT_BEAM_FADE_SECONDS
             } else if (s.x < 0.0 || s.x > width || s.y < 0.0 || s.y > height) {
+                // Láser de calor: el suelo arde donde choca con el borde.
+                (s.skill.special as? HeatLaserSkill)?.let { rules ->
+                    fireZones += DuelFireZone(s.owner, s.skill, s.x.coerceIn(0.0, width), s.y.coerceIn(0.0, height), rules.zoneSeconds)
+                }
                 if (s.bouncesLeft > 0) {
                     // Mejora de rebote: rebota en el borde en vez de perderse.
                     if (s.x < 0.0 && s.vx < 0 || s.x > width && s.vx > 0) s.vx = -s.vx
@@ -1130,6 +1455,11 @@ class DuelGame(
                     s.x = s.x.coerceIn(0.0, width)
                     s.y = s.y.coerceIn(0.0, height)
                     s.bouncesLeft--
+                    if (s.beam) {
+                        s.trailX = s.x
+                        s.trailY = s.y
+                        s.beamStruck.clear()
+                    }
                     // Tras rebotar se vuelve a tirar la confianza: si sale, ya puede dar al rival.
                     s.canHit = random.nextDouble() < flyer(s.owner).hitChance
                 } else {
@@ -1138,6 +1468,165 @@ class DuelGame(
             }
         }
         shots += reflected
+    }
+
+    /**
+     * Mueve una Pesadilla que vuelve ([DuelShot.returning]): en línea recta, en la dirección que
+     * tomó al golpear (hacia donde estaba su dueño). Si en este fotograma pasa por su dueño, la
+     * atrapa (su siguiente ataque es crítico); si sale de la pantalla, se deshace. Devuelve si hay
+     * que quitarla.
+     */
+    private fun returnNightmare(s: DuelShot, dt: Double): Boolean {
+        val owner = flyer(s.owner)
+        val fromX = s.x
+        val fromY = s.y
+        s.x += s.vx * dt
+        s.y += s.vy * dt
+        s.age += dt
+        if (owner.alive && distanceToSegment(owner.x, owner.y, fromX, fromY, s.x, s.y) <= hitRadiusOf(owner) + shotExtraRadius(s)) {
+            owner.nightmareCrit = true
+            effects += DuelEffect(DuelEffect.Kind.Impact, owner.x, owner.y, skill = s.skill, side = s.owner, scale = 0.6)
+            return true
+        }
+        return s.x < 0.0 || s.x > width || s.y < 0.0 || s.y > height
+    }
+
+    /**
+     * Remolino del Vendaval que crece ([DuelShot.chargeLeft]): se queda quieto, crece de
+     * GaleSkill.startSize a maxSize y atrae; al acabar sale hacia el enemigo más cercano a su dueño,
+     * apuntando como un disparo normal (la confianza decide si va directo o desviado) pero pudiendo
+     * golpear siempre: la atracción puede meter en él a un enemigo al que iba a rozar. Devuelve si hay
+     * que quitarlo (su dueño ha caído).
+     */
+    private fun chargeWhirl(s: DuelShot, dt: Double): Boolean {
+        val rules = s.skill.special as GaleSkill
+        val owner = flyer(s.owner)
+        if (!owner.alive) return true
+        s.age += dt
+        s.chargeLeft = max(0.0, s.chargeLeft - dt)
+        val grown = 1 - s.chargeLeft / rules.chargeSeconds
+        s.sizeFactor = s.upgradeSize * (rules.startSize + (rules.maxSize - rules.startSize) * grown)
+        whirlPull(s, rules, dt)
+        if (s.chargeLeft > 0.0) return false
+        val target = other(owner)
+        val (angle, _) = aimFrom(owner, s.x, s.y, target.x, target.y, extra = shotExtraRadius(s))
+        s.vx = cos(angle) * s.launchSpeed
+        s.vy = sin(angle) * s.launchSpeed
+        s.canHit = true
+        return false
+    }
+
+    /**
+     * El remolino [s] atrae hacia su centro a los enemigos que estén a menos de
+     * GaleSkill.pullRadiusFactor veces su radio (más el suyo): a GaleSkill.pullSpeed en el centro y
+     * cada vez menos hacia el borde de esa zona. No es absoluta: un pájaro rápido que pasa por el
+     * borde se escapa; uno que queda muy cerca de su camino acaba dentro.
+     */
+    private fun whirlPull(s: DuelShot, rules: GaleSkill, dt: Double) {
+        val radius = hitRadius * s.sizeFactor * rules.pullRadiusFactor
+        for (target in enemiesOf(s.owner)) {
+            val dx = s.x - target.x
+            val dy = s.y - target.y
+            val distance = hypot(dx, dy)
+            val reach = radius + hitRadiusOf(target)
+            if (distance >= reach || distance < 1.0) continue
+            val step = min(distance, rules.pullSpeed * (1 - distance / reach) * dt)
+            target.x += dx / distance * step
+            target.y += dy / distance * step
+            clampInside(target)
+        }
+    }
+
+    /** Las esquirlas en que se parte la aguja [s] al golpear a [struck] (IceNeedleSkill). */
+    private fun shardsOf(s: DuelShot, struck: DuelFlyer, rules: IceNeedleSkill): List<DuelShot> {
+        val speed = hypot(s.vx, s.vy)
+        val angle = s.angle
+        return (0 until rules.shards).map { i ->
+            // Repartidas entre −spread y +spread (con 2: una a cada lado).
+            val off = if (rules.shards == 1) 0.0 else -rules.spreadRadians + 2 * rules.spreadRadians * i / (rules.shards - 1)
+            DuelShot(
+                s.owner, s.skill, s.x, s.y, cos(angle + off) * speed, sin(angle + off) * speed,
+                sizeFactor = rules.sizeFactor, shard = true,
+            ).also { it.ignore = struck }
+        }
+    }
+
+    /**
+     * Lanza de luz, fase de láser: va de su dueño al borde y gira cada fotograma hacia el enemigo
+     * más cercano ([other]), con el desvío del tiro si falló; al salir el rayo se queda fijo. Cada
+     * ataque enemigo que lo cruza (a DuelBalance.LIGHT_BREAK_RADIUS_FRACTION de la línea) tira una
+     * vez con la probabilidad de romper de la luz (extra de luz + mejoras de romper): si sale, el
+     * láser lo absorbe como un proyectil de luz (lo quita, carga el rayo y gasta el extra). Al
+     * acabarse sale el rayo arcoíris desde donde esté su dueño.
+     */
+    private fun updateAimLasers(dt: Double) {
+        val it = aimLasers.iterator()
+        while (it.hasNext()) {
+            val l = it.next()
+            val owner = flyer(l.owner)
+            if (!owner.alive) {
+                it.remove()
+                continue
+            }
+            val target = other(owner)
+            if (target.alive) l.angle = atan2(target.y - owner.y, target.x - owner.x) + l.missOffset
+            val (ex, ey) = edgeFrom(owner.x, owner.y, l.angle)
+            val reach = birdSize * DuelBalance.LIGHT_BREAK_RADIUS_FRACTION
+            val length = hypot(ex - owner.x, ey - owner.y)
+            val steps = max(1, ceil(length / reach).toInt())
+            val enemySide = if (l.owner == DuelSide.Player) DuelSide.Opponent else DuelSide.Player
+            for (i in 0..steps) {
+                val px = owner.x + (ex - owner.x) * i / steps
+                val py = owner.y + (ey - owner.y) * i / steps
+                for (thing in enemyAttacksNear(enemySide, px, py, reach)) {
+                    if (!l.rolled.add(thing.ref)) continue
+                    if (random.nextDouble() >= owner.lightExtra + l.breakBonus) continue
+                    thing.remove?.invoke() ?: continue
+                    effects += DuelEffect(DuelEffect.Kind.Impact, thing.x, thing.y, skill = l.skill, side = l.owner)
+                    l.absorbed += thing.damage * DuelBalance.LIGHT_ABSORB_DAMAGE_FRACTION
+                    l.charged = true
+                    spendLightExtra(owner)
+                }
+            }
+            l.left -= dt
+            if (l.left > 0.0) continue
+            it.remove()
+            shots += DuelShot(
+                l.owner, l.skill, owner.x, owner.y, cos(l.angle) * l.speed, sin(l.angle) * l.speed,
+                sizeFactor = l.sizeFactor, bouncesLeft = l.bounces, breakBonus = l.breakBonus,
+                canHit = l.canHit, beam = true,
+            ).also {
+                it.absorbed = l.absorbed
+                it.isCharged = l.charged
+                it.critical = l.critical
+            }
+        }
+    }
+
+    /**
+     * Zonas de fuego del Láser de calor: se consumen y queman (un golpe de fuego) al enemigo que
+     * toque su círculo, como mucho una vez cada HeatLaserSkill.hitCooldown por zona y enemigo.
+     */
+    private fun updateFireZones(dt: Double) {
+        val it = fireZones.iterator()
+        while (it.hasNext()) {
+            val z = it.next()
+            z.left -= dt
+            z.age += dt
+            if (z.left <= 0.0) {
+                it.remove()
+                continue
+            }
+            val rules = z.skill.special as? HeatLaserSkill ?: continue
+            for (k in z.cooldowns.keys.toList()) z.cooldowns[k] = z.cooldowns.getValue(k) - dt
+            val radius = birdSize * rules.radiusFraction
+            for (e in enemiesOf(z.owner)) {
+                if ((z.cooldowns[e] ?: 0.0) > 0.0) continue
+                if (hypot(e.x - z.x, e.y - z.y) > radius + hitRadiusOf(e)) continue
+                strike(e, z.owner, z.skill, e.x - z.x, e.y - z.y, showImpact = false)
+                z.cooldowns[e] = rules.hitCooldown
+            }
+        }
     }
 
     /** Daño de un golpe de [attacker] al empezar el duelo: el de un golpe a tope escalado por su daño actual. */
@@ -1194,24 +1683,30 @@ class DuelGame(
         effect: SkillEffectEntity = skill.effect,
         showImpact: Boolean = true,
         bonusDamage: Double = 0.0,
+        impactScale: Double = 1.0,
+        critical: Boolean = false,
     ) {
-        if (showImpact) effects += DuelEffect(DuelEffect.Kind.Impact, target.x, target.y, skill = skill, side = by)
+        if (showImpact) effects += DuelEffect(DuelEffect.Kind.Impact, target.x, target.y, skill = skill, side = by, scale = impactScale)
         val attacker = flyer(by)
         attacker.hitsLanded++
+        statsOf(by).hits++
         // Luz: con extra de confianza, el golpe es crítico (× 1 + extra) y lo gasta (vuelve a 100);
         // después, todo acierto de luz (crítico o no) le sube la confianza (ver gainLightConfidence).
-        var critical = 1.0
+        var multiplier = 1.0
         if (skill.element == PetElement.light) {
             val extra = attacker.lightExtra
             if (extra > 0.0) {
-                critical = 1 + extra
+                multiplier = 1 + extra
                 spendLightExtra(attacker)
             }
             gainLightConfidence(attacker)
         }
+        // Lanzado con la Pesadilla atrapada ([critical]): crítico, con tanto daño de más como
+        // confianza le falta al enemigo (al 20 % de su confianza, +80 %).
+        if (critical) multiplier *= 1 + missingConfidence(target)
         // El daño (con el crítico de luz) más lo absorbido ([bonusDamage], proyectiles de luz
         // cargados), menos lo que ahorra la resistencia del que lo recibe.
-        val damage = (hitDamage(attacker) * damageFactor * critical + bonusDamage) * (1 - target.resistance)
+        val damage = (hitDamage(attacker) * damageFactor * multiplier + bonusDamage) * (1 - target.resistance)
         target.flash = DuelBalance.HURT_FLASH
         // Aire: cada golpe le da velocidad de vuelo a quien lo lanza (hasta el tope).
         if (skill.element == PetElement.air) {
@@ -1307,6 +1802,8 @@ class DuelGame(
         if (winner != null) {
             shots.clear()
             purgatories.clear()
+            fireZones.clear()
+            aimLasers.clear()
             iceBolts.clear()
             meteors.clear()
             chainBolts.clear()
@@ -1347,6 +1844,9 @@ class DuelGame(
             }
             val nx = dx / distance
             val ny = dy / distance
+            // Al llegar a quien lo hechizó, el hechizo se rompe.
+            if (p.charmedBy == o) breakCharm(p)
+            if (o.charmedBy == p) breakCharm(o)
             touchEffect(p, o, nx, ny)
             touchEffect(o, p, -nx, -ny)
             bounceApart(p, o, touch)
@@ -1435,7 +1935,7 @@ class DuelGame(
     }
 
     /**
-     * Mojado de [by] sobre [target]: lo frena (vuelo y ataque) lo que diga [effect] y se le va pasando
+     * Enfriado de [by] sobre [target]: lo frena (vuelo y ataque) lo que diga [effect] y se le va pasando
      * a ticks de DuelBalance.DOT_TICK_SECONDS. Trae DuelBalance.DOT_BASE_TICKS (3 s) más uno por
      * cada acierto de agua que ya lleve [by]. **Se acumula** en las dos cosas: el freno nuevo se suma
      * al que le quedaba ahora (con −30 % y −30 %, hasta DuelBalance.WATER_MAX_SLOW, −50 %)
@@ -1482,6 +1982,8 @@ class DuelGame(
         val theirs = DuelSide.Opponent
         shots.removeAll { it.owner == theirs }
         purgatories.removeAll { it.owner == theirs }
+        fireZones.removeAll { it.owner == theirs }
+        aimLasers.removeAll { it.owner == theirs }
         iceBolts.removeAll { it.owner == theirs }
         meteors.removeAll { it.owner == theirs }
         chainBolts.removeAll { it.owner == theirs }
@@ -1516,6 +2018,8 @@ class DuelGame(
         val mine = DuelSide.Player
         shots.removeAll { it.owner == mine }
         purgatories.removeAll { it.owner == mine }
+        fireZones.removeAll { it.owner == mine }
+        aimLasers.removeAll { it.owner == mine }
         iceBolts.removeAll { it.owner == mine }
         meteors.removeAll { it.owner == mine }
         chainBolts.removeAll { it.owner == mine }
@@ -1827,6 +2331,51 @@ class DuelGame(
         thief.confidence += loseConfidence(target, points)
     }
 
+    /**
+     * Cuánto más grande sale una activa de oscuridad ([skill]) de [f]: +DuelBalance.DARK_GROWTH_PER_MISSING_CONFIDENCE
+     * por cada parte de confianza que le falta a su enemigo (sobre su máxima; × 1,4 con la mínima).
+     * Las de otros elementos, 1.
+     */
+    /** La parte de su confianza máxima que le falta a [f] (0 a tope, 0,8 al mínimo). */
+    private fun missingConfidence(f: DuelFlyer): Double {
+        val max = f.fighter.stats.maxConfidence
+        return if (max <= 0.0) 0.0 else (1 - f.confidence / max).coerceIn(0.0, 1.0)
+    }
+
+    fun darkGrowth(f: DuelFlyer, skill: PetSkillEntity): Double {
+        if (skill.element != PetElement.darkness) return 1.0
+        val enemy = other(f)
+        val max = enemy.fighter.stats.maxConfidence
+        if (max <= 0.0) return 1.0
+        val missing = (1 - enemy.confidence / max).coerceIn(0.0, 1.0)
+        return 1 + DuelBalance.DARK_GROWTH_PER_MISSING_CONFIDENCE * missing
+    }
+
+    /** Encanto carmesí: [target] queda hechizado por [by] (ver [CharmSkill]); uno nuevo lo renueva. */
+    private fun charm(target: DuelFlyer, by: DuelFlyer, skill: PetSkillEntity, rules: CharmSkill) {
+        target.charmedBy = by
+        target.charmSkill = skill
+        target.charmLeft = max(target.charmLeft, rules.seconds)
+    }
+
+    /**
+     * Al acabarse el hechizo, [f] sale volando en una dirección al azar dentro de los 180° que se
+     * alejan de [charmer] (hasta 90° a cada lado de la contraria a la atracción), a su velocidad.
+     */
+    private fun releaseCharm(f: DuelFlyer, charmer: DuelFlyer) {
+        val away = atan2(f.y - charmer.y, f.x - charmer.x)
+        val angle = away + random.nextDouble(-PI / 2, PI / 2)
+        val speed = hypot(f.vx, f.vy)
+        f.vx = cos(angle) * speed
+        f.vy = sin(angle) * speed
+    }
+
+    private fun breakCharm(f: DuelFlyer) {
+        f.charmLeft = 0.0
+        f.charmedBy = null
+        f.charmSkill = null
+    }
+
     /** [amount] de daño a [target] que no viene de un golpe (quemaduras, zonas): menos lo que ahorra su resistencia. */
     private fun hurt(target: DuelFlyer, amount: Double) {
         target.health -= amount * (1 - target.resistance)
@@ -1874,9 +2423,12 @@ class DuelGame(
                 val d = hypot(e.x - f.x, e.y - f.y)
                 d <= reach + hitRadiusOf(e)
             } ?: continue
+            // Círculo polar: si ya estaba enfriado (antes de este golpe), además lo congela.
+            val freezes = skill.element == PetElement.water && target.isSlowed
             breakAura(f)
             strike(target, f.side, skill, target.x - f.x, target.y - f.y, damageFactor = DuelBalance.AURA_DAMAGE_FACTOR)
             bounceApart(f, target)
+            if (freezes) paralyze(target, DuelBalance.POLAR_FREEZE_SECONDS, DuelParalysis.Frozen)
         }
     }
 
@@ -1918,7 +2470,7 @@ class DuelGame(
      *   enemigos que estén cerca (DuelBalance.TORCH_BURST_RADIUS_FRACTION).
      * - **Céfiro** (aire): sale despedido al doble de velocidad hacia el lado contrario del ataque
      *   (con un ángulo al azar de ese lado).
-     * - **Enfriar** (agua): el proyectil se queda helado un momento (más fácil de esquivar).
+     * - **Círculo polar** (agua): el proyectil se queda helado un momento (más fácil de esquivar).
      * - **Electricidad estática**: devuelve un rayo hacia donde vino el ataque (±20°).
      * - **Aura sagrada** (luz): con extra de luz (confianza por encima de 100), lo absorbe, se cura
      *   su daño y la confianza vuelve a 100 (la próxima subida será mayor); sin extra, no lo para
@@ -2011,7 +2563,8 @@ class DuelGame(
      * **absorben** (su dueño gasta el extra de luz: la confianza vuelve a 100): el proyectil suma
      * DuelBalance.LIGHT_ABSORB_DAMAGE_FRACTION de su daño al golpe que dará si acierta y se hace
      * más grande (DuelBalance.LIGHT_ABSORB_SIZE_FACTOR: más fácil acertar y absorber). El que rompe
-     * o absorbe nunca se rompe: sigue su camino.
+     * o absorbe nunca se rompe: sigue su camino. El rayo arcoíris de la Lanza de luz absorbe con
+     * toda su estela ([beamTail]), como su láser.
      */
     private fun breakWithShots() {
         for (breaker in shots.toList()) {
@@ -2022,7 +2575,15 @@ class DuelGame(
             val owner = flyer(breaker.owner)
             // Su alcance crece con su tamaño (mejoras de tamaño y, si ya está cargado, la absorción).
             val reach = birdSize * DuelBalance.LIGHT_BREAK_RADIUS_FRACTION * breaker.hitSizeFactor
-            for (thing in enemyAttacksNear(other(owner).side, breaker.x, breaker.y, reach)) {
+            // Dónde mira: la cabeza; el rayo arcoíris, puntos a lo largo de toda su estela.
+            val points = if (!breaker.beam) listOf(breaker.x to breaker.y) else {
+                val (tx, ty) = beamTail(breaker)
+                val steps = max(1, ceil(hypot(breaker.x - tx, breaker.y - ty) / reach).toInt())
+                (0..steps).map { i -> breaker.x + (tx - breaker.x) * i / steps to breaker.y + (ty - breaker.y) * i / steps }
+            }
+            val near = points.flatMap { (px, py) -> enemyAttacksNear(other(owner).side, px, py, reach) }
+            for (thing in near) {
+                if (breaker !in shots) break
                 if (thing.ref === breaker || !breaker.rolled.add(thing.ref)) continue
                 if (random.nextDouble() >= breakChanceOf(breaker)) continue
                 thing.remove?.invoke()
@@ -2119,17 +2680,17 @@ class DuelGame(
      * dentro del círculo, con el efecto de su elemento.
      */
     private fun updateBlasts(dt: Double) {
-        val radius = birdSize * DuelBalance.AREA_RADIUS_FRACTION
         val it = blasts.iterator()
         while (it.hasNext()) {
             val b = it.next()
+            val radius = birdSize * DuelBalance.AREA_RADIUS_FRACTION * b.size
             b.age += dt
             if (b.age < DuelBalance.AREA_DELAY_SECONDS) continue
             effects += DuelEffect(DuelEffect.Kind.Impact, b.x, b.y, skill = b.skill, side = b.owner, size = radius * 2)
             for (target in enemiesOf(b.owner).filter { hypot(it.x - b.x, it.y - b.y) <= radius + hitRadiusOf(it) }) {
                 strike(
                     target, b.owner, b.skill, target.x - b.x, target.y - b.y,
-                    damageFactor = DuelBalance.AREA_DAMAGE_FACTOR, showImpact = false,
+                    damageFactor = DuelBalance.AREA_DAMAGE_FACTOR, showImpact = false, critical = b.critical,
                 )
             }
             // Juicio: quita además los ataques del rival que haya en el círculo.
@@ -2149,12 +2710,12 @@ class DuelGame(
         val angle = atan2(aimY - f.y, aimX - f.x)
         if (skill.element != PetElement.air) f.castingLeft = DuelBalance.CONE_SECONDS
         f.facingRight = cos(angle) >= 0.0
-        cones += DuelCone(f.side, skill, angle)
+        cones += DuelCone(f.side, skill, angle, darkGrowth(f, skill))
     }
 
     /** Largo actual del cono [c] (unidades): crece desde el pico hasta su largo entero. */
     fun coneLength(c: DuelCone): Double =
-        birdSize * DuelBalance.CONE_LENGTH_FRACTION * min(1.0, c.age / DuelBalance.CONE_GROW_SECONDS)
+        birdSize * DuelBalance.CONE_LENGTH_FRACTION * c.size * min(1.0, c.age / DuelBalance.CONE_GROW_SECONDS)
 
     /**
      * Conos: salen del pájaro que los lanza (lo siguen si lo empujan) y, mientras duran, golpean
@@ -2177,7 +2738,7 @@ class DuelGame(
             val dx = target.x - owner.x
             val dy = target.y - owner.y
             c.hit = true
-            strike(target, c.owner, c.skill, dx, dy, damageFactor = DuelBalance.CONE_DAMAGE_FACTOR)
+            strike(target, c.owner, c.skill, dx, dy, damageFactor = DuelBalance.CONE_DAMAGE_FACTOR, impactScale = c.size, critical = c.critical)
         }
     }
 
@@ -2258,9 +2819,9 @@ class DuelGame(
                 if (cast != null && aim != null && owner.alive) castFrom(owner, cast, c.x, c.y, aim.x, aim.y)
                 c.castIn = cast?.let(owner::cooldownOf) ?: Double.MAX_VALUE
             }
-            val target = enemiesOf(c.owner).firstOrNull { hypot(it.x - c.x, it.y - c.y) <= birdSize * DuelBalance.CLONE_HIT_FRACTION * it.fighter.sizeFactor }
+            val target = enemiesOf(c.owner).firstOrNull { hypot(it.x - c.x, it.y - c.y) <= birdSize * DuelBalance.CLONE_HIT_FRACTION * it.fighter.sizeFactor * c.size }
             if (target != null) {
-                strike(target, c.owner, c.skill, c.dirX, c.dirY, damageFactor = DuelBalance.CLONE_DAMAGE_FACTOR, effect = DirectDamageEffect)
+                strike(target, c.owner, c.skill, c.dirX, c.dirY, damageFactor = DuelBalance.CLONE_DAMAGE_FACTOR, effect = DirectDamageEffect, impactScale = c.size)
                 stealConfidence(owner, target, rules.confidenceSteal)
                 it.remove()
             }
