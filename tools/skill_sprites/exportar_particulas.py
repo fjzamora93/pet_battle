@@ -65,10 +65,10 @@ def parse_catalog():
 
 
 def parse_assets():
-    """Por cada propiedad (icon, particleSheet, absorbSheet): id de habilidad → nombre del drawable."""
+    """Por cada propiedad (icon, particleSheet, absorbSheet, reboundSheet): id de habilidad → nombre del drawable."""
     text = open(ASSETS, encoding="utf-8").read()
     maps = {}
-    for prop in ("icon", "particleSheet", "absorbSheet"):
+    for prop in ("icon", "particleSheet", "absorbSheet", "reboundSheet"):
         start = text.index(f"val PetSkillEntity.{prop}:")
         block = text[start:text.index("else ->", start)]
         maps[prop] = dict(re.findall(r'"([^"]+)" -> Res\.drawable\.(\w+)', block))
@@ -113,6 +113,9 @@ def main():
             absorb = assets["absorbSheet"].get(sid)
             if absorb and copy(absorb, folder, "particula_luz_cargada.png"):
                 notes.append("- `particula_luz_cargada.png`: la que rodea al proyectil cuando ha absorbido un ataque.")
+            rebound = assets["reboundSheet"].get(sid)
+            if rebound and copy(rebound, folder, "particula_rebote.png"):
+                notes.append("- `particula_rebote.png`: la del rayo que devuelve el anillo al tocar un ataque.")
             icon = assets["icon"].get(sid)
             if icon and copy(icon, folder, "icono.png"):
                 notes.append("- `icono.png`: el del libro de habilidades (no sale en el duelo).")

@@ -29,6 +29,19 @@ import com.petbattle.shared_features.pet_skills.domain.entities.PurgatorySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SlowEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.GeomancySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SandSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.LingerSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.HelixSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ShrinkingRockSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.FrontConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.StormConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.InfinityWindSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.PelletConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SolarBurstSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ShadowTendrilsSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.FangsConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.BoomerangSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SparkBurstSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.TrailWaveSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SpecialSkillEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
@@ -46,8 +59,8 @@ object PetSkillsCatalog {
     /** Fuego: el daño del golpe como quemadura de 3 s; si ya ardía, la quemadura estalla de golpe. */
     val fireBurn = PetSkillEntity(
         id = "fire_burn",
-        name = "Llamarada",
-        description = "Disparo de fuego: quema. Si ya ardía, la quemadura estalla de golpe.",
+        name = "Bola de fuego",
+        description = "Bola de fuego: quema. Si ya ardía, la quemadura estalla de golpe.",
         unlockLevel = 0,
         element = PetElement.fire,
         range = SkillRange.basic,
@@ -57,7 +70,7 @@ object PetSkillsCatalog {
     /** Agua: ralentiza al objetivo. */
     val waterSlow = PetSkillEntity(
         id = "water_slow",
-        name = "Marea",
+        name = "Disparo de agua",
         description = "Disparo de agua: lo enfría, y vuela y ataca más lento.",
         unlockLevel = 0,
         element = PetElement.water,
@@ -202,51 +215,52 @@ object PetSkillsCatalog {
         PetElement.blood, SkillRange.touch,
     )
 
-    val fireball = combat(
-        "fire_fireball", "Bola de fuego",
-        "Bola de fuego de corto alcance: quema.",
-        PetElement.fire, SkillRange.short,
+    val fireTongues = combat(
+        "fire_tongues", "Lenguas de fuego",
+        "Lengua de fuego que ondula y deja una estela que también quema. Corto alcance.",
+        PetElement.fire, SkillRange.short, TrailWaveSkill(trailBirds = 1.6, hitSize = 1.2),
     )
-    // --- Conos (activas de nivel 4): el pájaro se para y lanza un cono delante de sí, con el efecto de su elemento.
+    // --- Conos (activas de nivel 4): se lanzan delante del pájaro y dan a quien esté dentro; cada
+    // elemento tiene su forma y su momento de golpear (ConeSpecial).
     val fireCone = combat(
-        "fire_cone", "Aliento de fuego",
-        "Te paras y escupes un cono de fuego: quema a quien esté dentro.",
-        PetElement.fire, SkillRange.cone,
+        "fire_cone", "Deflagración",
+        "Te paras y la llama avanza en abanico como una alfombra: quema a quien alcanza el frente.",
+        PetElement.fire, SkillRange.cone, FrontConeSkill(frontSeconds = 1.1, lingerSeconds = 0.5, lengthFactor = 0.9),
     )
     val waterCone = combat(
-        "water_cone", "Rociada",
-        "Te paras y lanzas un abanico de agua: enfría a quien esté dentro.",
-        PetElement.water, SkillRange.cone,
+        "water_cone", "Nevada",
+        "Te paras y soplas nieve en abanico, que golpea y enfría; a los 2 s estalla el frío y congela a quien siga enfriado.",
+        PetElement.water, SkillRange.cone, FrontConeSkill(frontSeconds = 1.3, lingerSeconds = 0.7, frostBurstAt = 2.0, lengthFactor = 1.25),
     )
     val airCone = combat(
-        "air_cone", "Soplido",
-        "Sin pararte, soplas un cono de viento: golpea a quien esté dentro.",
-        PetElement.air, SkillRange.cone,
+        "air_cone", "Corriente infinita",
+        "Sin pararte, el aire traza un infinito a tu alrededor: tú sales despedido hacia atrás y el enemigo que toca sigue el flujo.",
+        PetElement.air, SkillRange.cone, InfinityWindSkill(lobeFraction = 0.85, gustBirds = 0.55),
     )
     val electricCone = combat(
-        "electric_cone", "Abanico eléctrico",
-        "Te paras y sueltas un cono de chispas: paraliza a quien esté dentro.",
-        PetElement.electric, SkillRange.cone,
+        "electric_cone", "Tormenta en abanico",
+        "Te paras y sueltas rayos que restallan en abanico un rato: paraliza a quien esté dentro.",
+        PetElement.electric, SkillRange.cone, StormConeSkill(lengthFactor = 0.92),
     )
     val earthCone = combat(
-        "earth_cone", "Esquirlas",
-        "Te paras y lanzas un cono de esquirlas: golpea a quien esté dentro.",
-        PetElement.earth, SkillRange.cone,
+        "earth_cone", "Perdigonada",
+        "Disparas una perdigonada tras otra durante 2 s; cada una sigue al rival, sin salirse del cono de la anterior.",
+        PetElement.earth, SkillRange.cone, PelletConeSkill(lengthFactor = 0.8),
     )
     val bloodCone = combat(
-        "blood_cone", "Salpicadura",
-        "Te paras y lanzas un cono de sangre: roba vida a quien esté dentro.",
-        PetElement.blood, SkillRange.cone,
+        "blood_cone", "Fauces",
+        "Te paras y unas fauces espectrales se cierran delante de ti: el mordisco roba vida a quien esté dentro.",
+        PetElement.blood, SkillRange.cone, FangsConeSkill(lengthFactor = 1.3),
     )
     val darkCone = combat(
-        "darkness_cone", "Aliento sombrío",
-        "Te paras y lanzas un cono de sombras: quita confianza a quien esté dentro.",
-        PetElement.darkness, SkillRange.cone,
+        "darkness_cone", "Zarcillos de oscuridad",
+        "Te paras y salen zarcillos de oscuridad serpenteando, cada vez por un sitio: quitan confianza a quien tocan.",
+        PetElement.darkness, SkillRange.cone, ShadowTendrilsSkill(reach = 0.9),
     )
     val lightCone = combat(
-        "light_cone", "Abanico de luz",
-        "Te paras y lanzas un abanico de luz: golpea a quien esté dentro.",
-        PetElement.light, SkillRange.cone,
+        "light_cone", "Estallido solar",
+        "Te paras y unas líneas de luz avisan del abanico; al momento estalla: golpea a quien esté dentro.",
+        PetElement.light, SkillRange.cone, SolarBurstSkill(lengthFactor = 1.1),
     )
 
     val heatLaser = combat(
@@ -264,10 +278,10 @@ object PetSkillsCatalog {
         "Columna de fuego donde apuntas: quema a quien esté en el círculo.",
         PetElement.fire, SkillRange.area,
     )
-    val waterShot = combat(
-        "water_shot", "Disparo de agua",
-        "Chorro de agua de corto alcance: enfría.",
-        PetElement.water, SkillRange.short,
+    val tide = combat(
+        "water_tide", "Marea",
+        "Ola que avanza ondulando y deja una estela que también enfría. Corto alcance.",
+        PetElement.water, SkillRange.short, TrailWaveSkill(trailBirds = 1.6, amplitude = 0.3, wavelength = 1.5, splashBirds = 0.4),
     )
     val iceNeedle = combat(
         "water_ice_needle", "Aguja de hielo",
@@ -291,8 +305,8 @@ object PetSkillsCatalog {
     )
     val electricSpark = combat(
         "electric_spark", "Chispazo",
-        "Chispa de corto alcance: paraliza un instante.",
-        PetElement.electric, SkillRange.short,
+        "Chispa de corto alcance que, al acabar su recorrido, estalla en rayos: paraliza un instante.",
+        PetElement.electric, SkillRange.short, SparkBurstSkill(burstRadius = 0.34, hitSize = 0.85),
     )
     val megaspark = combat(
         "air_megaspark", "Megalochispa",
@@ -306,8 +320,8 @@ object PetSkillsCatalog {
     )
     val blizzard = combat(
         "air_blizzard", "Ventisca",
-        "Ráfaga de corto alcance: ganas velocidad.",
-        PetElement.air, SkillRange.short,
+        "Remolino que va y vuelve a ti como un bumerán: ganas velocidad.",
+        PetElement.air, SkillRange.short, BoomerangSkill(curve = 0.14, startSize = 0.6, peakSize = 1.5, hitSize = 0.92),
     )
     val gale = combat(
         "air_gale", "Vendaval",
@@ -331,8 +345,8 @@ object PetSkillsCatalog {
     )
     val stone = combat(
         "earth_stone", "Roca",
-        "Piedra de corto alcance: ganas resistencia.",
-        PetElement.earth, SkillRange.short,
+        "Piedra de corto alcance que sale grande y encoge: ganas resistencia.",
+        PetElement.earth, SkillRange.short, ShrinkingRockSkill(startSize = 2.3),
     )
     val sand = combat(
         "earth_sand", "Arenal",
@@ -379,8 +393,8 @@ object PetSkillsCatalog {
 
     val bloodFang = combat(
         "blood_fang", "Colmillo",
-        "Colmillo de corto alcance: roba vida.",
-        PetElement.blood, SkillRange.short,
+        "Dos colmillos que se trenzan hacia donde estaba el enemigo: roban vida.",
+        PetElement.blood, SkillRange.short, HelixSkill(),
     )
     val bloodCharm = combat(
         "blood_charm", "Encanto carmesí",
@@ -410,8 +424,8 @@ object PetSkillsCatalog {
 
     val darkOrb = combat(
         "darkness_orb", "Orbe oscuro",
-        "Orbe de corto alcance: quita confianza y retrasa sus recargas.",
-        PetElement.darkness, SkillRange.short,
+        "Dos orbes que se trenzan hacia donde estaba el enemigo: quitan confianza y retrasan sus recargas.",
+        PetElement.darkness, SkillRange.short, HelixSkill(hitSize = 0.6),
     )
     val nightmare = combat(
         "darkness_nightmare", "Pesadilla",
@@ -438,8 +452,8 @@ object PetSkillsCatalog {
 
     val flash = combat(
         "light_flash", "Destello",
-        "Destello de corto alcance: sube tu confianza.",
-        PetElement.light, SkillRange.short,
+        "Destello de corto alcance que se queda un instante al final y colapsa: sube tu confianza.",
+        PetElement.light, SkillRange.short, LingerSkill(lingerSeconds = 0.6, hitSize = 1.2),
     )
     val lightSpear = combat(
         "light_spear", "Lanza de luz",
@@ -469,10 +483,10 @@ object PetSkillsCatalog {
      * La columna de cada una es su [PetSkillEntity.range]; para buscar por columna, [skillAt].
      */
     val combatGrid: List<List<PetSkillEntity>> = listOf(
-        listOf(fireEmbers, torch, fireBurn, fireball, heatLaser, fireCone, fireTower, purgatory),
+        listOf(fireEmbers, torch, fireBurn, fireTongues, heatLaser, fireCone, fireTower, purgatory),
         listOf(airTailwind, zephyr, airGust, blizzard, gale, airCone, cyclone, tornado),
         listOf(electricCharge, staticShock, electricBolt, electricSpark, megaspark, electricCone, electricStorm, chainLightning),
-        listOf(waterDrench, healing, waterSlow, waterShot, iceNeedle, waterCone, glaciation, frostTouch),
+        listOf(waterDrench, healing, waterSlow, tide, iceNeedle, waterCone, glaciation, frostTouch),
         listOf(earthShell, petrify, earthRock, stone, sand, earthCone, bugs, meteorShower),
         listOf(lightGleam, sacredAura, lightGlare, flash, lightSpear, lightCone, judgment, prism),
         listOf(darkGloom, drain, darkShade, darkOrb, nightmare, darkCone, shadows, darkClone),

@@ -129,6 +129,7 @@ private val SkillUpgrade.label: String
     get() = when (this) {
         SkillUpgrade.speed -> "velocidad"
         SkillUpgrade.size -> "tamaño"
+        SkillUpgrade.range -> "alcance"
         SkillUpgrade.bounce -> "rebote"
         SkillUpgrade.breaking -> "romper"
         SkillUpgrade.plate -> "placa"

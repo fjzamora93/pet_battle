@@ -28,6 +28,7 @@ import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.entities.ShotSpecial
+import com.petbattle.shared_features.pet_skills.domain.entities.ConeSpecial
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.entities.BurnEffect
@@ -124,15 +125,16 @@ class GameStateAndSkillsTest {
             assertEquals(SkillRange.entries.toList(), row.map { it.range!! })
             assertTrue(row.all { it.element == row.first().element })
             // La primera es la pasiva al chocar de su elemento; la activa de nivel 1, la básica. La
-            // especial siempre tiene lógica propia; la pasiva al chocar, la básica, las de corto y
-            // largo alcance y los conos, nunca.
+            // especial siempre tiene lógica propia; la pasiva al chocar, la básica y las de corto y
+            // largo alcance, solo de disparo; los conos, la suya de cono.
             assertEquals(PetSkillsCatalog.touchByElement.getValue(row.first().element!!), row.first())
             assertEquals(SkillRange.touch, row.first().range)
             assertEquals(PetSkillsCatalog.byElement.getValue(row.first().element!!).first(), PetSkillsCatalog.skillAt(row, SkillRange.basic))
             assertEquals(SkillRange.special, row.last().range)
             assertTrue(row.last().special != null)
-            val plain = listOf(SkillRange.touch, SkillRange.basic, SkillRange.short, SkillRange.cone, SkillRange.long)
+            val plain = listOf(SkillRange.touch, SkillRange.basic, SkillRange.short, SkillRange.long)
             assertTrue(row.filter { it.range in plain }.all { it.special == null || it.special is ShotSpecial })
+            assertTrue(PetSkillsCatalog.skillAt(row, SkillRange.cone)!!.special is ConeSpecial)
             // Las pasivas solo van en el hueco pasivo.
             assertTrue(row.all { PetSkillsCatalog.isPassive(it) == (PetSkillsCatalog.slotOf(it) == PetSkillsCatalog.PASSIVE_SLOT) })
         }
@@ -193,8 +195,8 @@ class GameStateAndSkillsTest {
         assertEquals(listOf(PetElement.fire, PetElement.air), PetSkillsCatalog.typesOf(p))
         // Solo conoce la básica de su tipo primario.
         assertTrue(PetSkillsCatalog.knows(p, PetSkillsCatalog.fireBurn))
-        assertTrue(!PetSkillsCatalog.knows(p, PetSkillsCatalog.fireball))
-        assertEquals(r, GameRules.equipSkill(r, pet.id, PetSkillsCatalog.fireball.id), "no equipa lo que no conoce")
+        assertTrue(!PetSkillsCatalog.knows(p, PetSkillsCatalog.fireTongues))
+        assertEquals(r, GameRules.equipSkill(r, pet.id, PetSkillsCatalog.fireTongues.id), "no equipa lo que no conoce")
         // Entrenamiento perdido: solo oro.
         val lost = GameRules.trainingOutcome(r, pet.id, won = false)
         assertEquals(r.gold + GameRules.DUEL_LOSS_GOLD, lost.gold)
@@ -239,8 +241,8 @@ class GameStateAndSkillsTest {
         val (lost, nobody) = GameRules.campaignOutcome(r, 0, won = false, fought = listOf(kestrel), winnerId = kestrel)
         assertNull(nobody)
         assertEquals(0, lost.campaignProgress)
-        // Jefe 1 (Brasas, nivel 1 del fuego: enseña Brasas o Llamarada). La golondrina no es de fuego;
-        // el cernícalo nace sabiendo solo Llamarada (sin pasiva): aprende la que le falta, Brasas.
+        // Jefe 1 (Brasas, nivel 1 del fuego: enseña Brasas o Bola de fuego). La golondrina no es de fuego;
+        // el cernícalo nace sabiendo solo Bola de fuego (sin pasiva): aprende la que le falta, Brasas.
         assertFalse(PetSkillsCatalog.knows(r.byId(kestrel)!!.progression, PetSkillsCatalog.fireEmbers), "las pasivas no vienen de base")
         val (first, embers) = GameRules.campaignOutcome(r, 0, won = true, fought = listOf(kestrel, swallow), winnerId = swallow, random = Random(1))
         assertEquals(kestrel, embers!!.pet.id)
@@ -287,7 +289,7 @@ class GameStateAndSkillsTest {
     @Test fun firstLevelBossesAlwaysCarryThePassive1AndTheBasicOfTheirElement() {
         // Una mascota nueva y otra con más puntos: da igual, nunca mezclan con su elemento secundario.
         val fresh = PetEntity.newborn("Fuego", PetSpecies.kestrel, now, id = "k")
-        val strong = fresh.copy(progression = fresh.progression.copy(level = 10, learnedSkillIds = listOf(PetSkillsCatalog.fireball.id, PetSkillsCatalog.torch.id)))
+        val strong = fresh.copy(progression = fresh.progression.copy(level = 10, learnedSkillIds = listOf(PetSkillsCatalog.fireTongues.id, PetSkillsCatalog.torch.id)))
         val firstLevel = CampaignCatalog.levels.indices.filter { CampaignCatalog.levels[it].range?.level == 1 }
         assertEquals(16, firstLevel.size, "la pasiva 1 y la activa 1 de cada elemento")
         for (level in firstLevel) for (pets in listOf(listOf(fresh), listOf(strong))) repeat(30) { n ->
@@ -310,7 +312,7 @@ class GameStateAndSkillsTest {
                     learnedSkillIds = listOf(PetSkillsCatalog.fireEmbers.id, fire[1].id, fire[3].id),
                     skillUpgrades = mapOf(
                         fire[0].id to listOf(SkillUpgrade.speed, SkillUpgrade.bounce, SkillUpgrade.size),
-                        fire[1].id to listOf(SkillUpgrade.size, SkillUpgrade.breaking),
+                        fire[1].id to listOf(SkillUpgrade.range, SkillUpgrade.breaking),
                     ),
                 ),
             )
@@ -383,8 +385,8 @@ class GameStateAndSkillsTest {
         assertTrue(!SkillUpgradeTree.upgradable(PetSkillsCatalog.torch))
         // En el modo de pruebas, gratis.
         val test = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.test)
-        val free = GameRules.upgradeSkill(test, test.active!!.id, PetSkillsCatalog.fireball.id, SkillUpgrade.size)
-        assertEquals(listOf(SkillUpgrade.size), free.active!!.progression.testSkillUpgrades[PetSkillsCatalog.fireball.id])
+        val free = GameRules.upgradeSkill(test, test.active!!.id, PetSkillsCatalog.fireTongues.id, SkillUpgrade.range)
+        assertEquals(listOf(SkillUpgrade.range), free.active!!.progression.testSkillUpgrades[PetSkillsCatalog.fireTongues.id])
         assertTrue(free.active!!.progression.skillUpgrades.isEmpty(), "las de pruebas van aparte")
     }
 
@@ -533,10 +535,10 @@ class GameStateAndSkillsTest {
         assertEquals(PetSkillsCatalog.torch.id, p(state).passiveSkillId)
         assertEquals(PetSkillsCatalog.PASSIVE_SLOT, PetSkillsCatalog.equippedSlot(p(state), PetSkillsCatalog.torch))
         assertEquals(state, GameRules.equipSkill(state, id, PetSkillsCatalog.torch.id, PetSkillsCatalog.AUTO_SLOT))
-        assertEquals(state, GameRules.equipSkill(state, id, PetSkillsCatalog.fireball.id, PetSkillsCatalog.PASSIVE_SLOT))
+        assertEquals(state, GameRules.equipSkill(state, id, PetSkillsCatalog.fireTongues.id, PetSkillsCatalog.PASSIVE_SLOT))
         // Las pasivas no cuentan para la regla de una activa por nivel ni para el modo defensa.
-        state = GameRules.equipSkill(state, id, PetSkillsCatalog.fireball.id)
-        assertEquals(listOf(PetSkillsCatalog.fireball), PetSkillsCatalog.attacksFor(p(state)))
+        state = GameRules.equipSkill(state, id, PetSkillsCatalog.fireTongues.id)
+        assertEquals(listOf(PetSkillsCatalog.fireTongues), PetSkillsCatalog.attacksFor(p(state)))
         assertEquals(PetSkillsCatalog.torch, DuelSetup.player(state.byId(id)!!, state).passiveSkill)
         // Quitarla: se queda sin pasiva.
         state = GameRules.unequipSlot(state, id, PetSkillsCatalog.PASSIVE_SLOT)

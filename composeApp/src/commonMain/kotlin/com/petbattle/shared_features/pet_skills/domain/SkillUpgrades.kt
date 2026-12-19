@@ -41,6 +41,12 @@ enum class SkillUpgrade {
      * pasiva de nivel 1 de su elemento (PetSkillsCatalog.touchByElement).
      */
     coolingTouch,
+
+    /**
+     * Corto alcance (activas de nivel 2): el proyectil llega más lejos antes de apagarse
+     * (+[SkillUpgradeTree.RANGE_PER_UPGRADE] lados de pájaro, hasta el alcance máximo).
+     */
+    range,
 }
 
 /** Un nivel del árbol de mejoras: cuesta [cost] puntos de habilidad y se elige una de [options]. */
@@ -52,7 +58,7 @@ data class SkillUpgradeLevel(val cost: Int, val options: List<SkillUpgrade>)
  * mejoras. Cada columna tiene el suyo ([levelsFor]):
  * - nivel 1 (básica): velocidad o tamaño · rebote o velocidad · tamaño o romper;
  * - nivel 2 (corto alcance, se apaga antes de llegar al borde: sin rebotes): velocidad o
- *   tamaño · romper o velocidad · tamaño o romper;
+ *   alcance (lo deja en el máximo) · romper o velocidad · tamaño o romper;
  * - nivel 3 (largo alcance): velocidad o tamaño · rebote o velocidad · rebote o romper.
  * Ver docs/habilidades.md.
  */
@@ -63,7 +69,7 @@ object SkillUpgradeTree {
         SkillUpgradeLevel(cost = 3, options = listOf(SkillUpgrade.size, SkillUpgrade.breaking)),
     )
     private val short = listOf(
-        SkillUpgradeLevel(cost = 1, options = listOf(SkillUpgrade.speed, SkillUpgrade.size)),
+        SkillUpgradeLevel(cost = 1, options = listOf(SkillUpgrade.speed, SkillUpgrade.range)),
         SkillUpgradeLevel(cost = 2, options = listOf(SkillUpgrade.breaking, SkillUpgrade.speed)),
         SkillUpgradeLevel(cost = 3, options = listOf(SkillUpgrade.size, SkillUpgrade.breaking)),
     )
@@ -95,6 +101,15 @@ object SkillUpgradeTree {
 
     /** Tamaño del proyectil por cada mejora de tamaño (+30 %; el impacto crece igual). */
     const val SIZE_PER_UPGRADE = 0.30
+
+    /**
+     * Alcance de más que da la mejora de alcance (corto alcance), en lados de pájaro: lo lleva de
+     * DuelBalance.SHORT_RANGE_FRACTION (2,5) a 3, el máximo. Solo se ofrece una vez.
+     */
+    const val RANGE_PER_UPGRADE = 0.5
+
+    /** Alcance de más (lados de pájaro) de un proyectil de corto alcance con estas mejoras. */
+    fun rangeBonus(upgrades: List<SkillUpgrade>): Double = RANGE_PER_UPGRADE * upgrades.count { it == SkillUpgrade.range }
 
     /** Si [skill] es de proyectil con árbol de mejoras (activas de niveles 1, 2 y 3; el cono no). */
     fun upgradable(skill: PetSkillEntity): Boolean =

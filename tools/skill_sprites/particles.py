@@ -482,14 +482,18 @@ def water_hit(L, t, rnd):
 
 
 def water_status(L, t, rnd):
-    """Capa de ralentizado (enfriado): solo gotas que le caen por encima y se desvanecen al bajar."""
+    """Capa de enfriado: copos de nieve que caen despacio alrededor del pájaro, girando y con un
+    brillo frío, y aparecen y se desvanecen al bajar."""
+    L.over.clean_blur = True
     for k, x in enumerate([-0.42, -0.12, 0.18, 0.46, -0.27, 0.32]):
         u = (t + k * 0.17) % 1
-        y = -0.35 + 0.85 * u * u
+        y = -0.45 + 0.9 * u
+        sway = 0.06 * math.sin(TAU * (u + k * 0.3))
         alpha = min(1.0, u / 0.15) * (1 - max(0, u - 0.7) / 0.3)
-        L.over.poly(rot_pts(flame_pts(x, y, 0.08 + 0.015 * (k % 2), 0.18, 0), 0, x, y), WATER[1], alpha)
-        L.over.ellipse(x - 0.02, y - 0.05, 0.025, 0.035, WATER[3], alpha)
-
+        r = 0.085 + 0.025 * (k % 2)
+        L.over.circle(x + sway, y, r * 1.3, ICE[1], 0.35 * alpha, blur=0.04)
+        snowflake(L.over, x + sway, y, r, TAU * u * 0.5 + k, ICE[3], 0.022, alpha)
+        L.over.circle(x + sway, y, 0.02, ICE[3], alpha)
 
 def water_shot_proj(L, t, rnd):
     """Disparo de agua: chorro con la superficie ondulada, cabeza abultada y gotas que se sueltan."""
@@ -890,6 +894,41 @@ def static_hit(L, t, rnd):
         L.over.line(pts, ELECTRIC[3], 0.03, 1 - t * 0.5)
         if t > 0.3:
             L.over.poly(star(pts[-1][0], pts[-1][1], 0.1, 0.03, 4, t), ELECTRIC[2], 1 - t * 0.6)
+
+
+def static_rebound_proj(L, t, rnd):
+    """Electricidad estática: el rayo que devuelve el anillo al tocar un ataque. Un rayo gordo y
+    quebrado que cruza el frame (la cola atrás, la cabeza delante), con un halo ancho, núcleo blanco,
+    ramas que parpadean (cambian en cada frame) y una cabeza que chisporrotea."""
+    L.under.clean_blur = L.over.clean_blur = True
+    pts = bolt(-0.95, 0.0, 0.6, 0.0, 6, 0.28, rnd)
+    # Halo ancho y difuso, más fuerte hacia la cabeza.
+    L.under.line(pts, ELECTRIC[1], 0.55, 0.4, blur=0.12)
+    L.under.line(pts[2:], ELECTRIC[2], 0.32, 0.55, blur=0.06)
+    # Cuerpo: gordo, adelgazando hacia la cola.
+    L.over.taper(pts, ELECTRIC[0], 0.14, 0.34)
+    L.over.taper(pts, ELECTRIC[1], 0.1, 0.27)
+    L.over.taper(pts, ELECTRIC[2], 0.05, 0.16)
+    L.over.taper(pts, ELECTRIC[3], 0.025, 0.08)
+    # Ramas cortas que salen del cuerpo hacia atrás.
+    for i in rnd.sample(range(1, 5), 2):
+        x, y = pts[i]
+        side = rnd.choice((-1, 1))
+        br = bolt(x, y, x - rnd.uniform(0.2, 0.35), y + side * rnd.uniform(0.25, 0.4), 3, 0.08, rnd)
+        L.over.line(br, ELECTRIC[1], 0.06)
+        L.over.line(br, ELECTRIC[3], 0.022)
+    # Cabeza: bola brillante con chispas que saltan delante.
+    hx, hy = pts[-1]
+    L.under.glow(hx, hy, 0.4, ELECTRIC[2], 0.9)
+    L.over.circle(hx, hy, 0.22 + 0.03 * math.sin(TAU * t * 2), ELECTRIC[1])
+    L.over.circle(hx, hy, 0.15, ELECTRIC[2])
+    L.over.circle(hx - 0.02, hy - 0.02, 0.08, ELECTRIC[3])
+    for k in range(4):
+        a = rnd.uniform(-1.3, 1.3)
+        r = rnd.uniform(0.22, 0.36)
+        sp = bolt(hx + 0.1 * math.cos(a), hy + 0.1 * math.sin(a), hx + r * math.cos(a), hy + r * math.sin(a), 3, 0.06, rnd)
+        L.over.line(sp, ELECTRIC[1], 0.045)
+        L.over.line(sp, ELECTRIC[3], 0.018)
 
 
 def megaspark_proj(L, t, rnd):
@@ -1991,12 +2030,72 @@ def blood_hit(L, t, rnd):
 
 
 def blood_status(L, t, rnd):
-    """Capa de sangre (le están robando vida): gotitas que caen alrededor del pájaro."""
-    for k, x in enumerate((-0.4, -0.1, 0.2, 0.45)):
-        u = (t + k / 4) % 1
-        y = -0.3 + 0.8 * u
-        L.body.poly(drop_pts(x, y, 0.1, -math.pi / 2), BLOOD[1 + k % 2], bump(u))
-        L.over.circle(x - 0.03, y - 0.03, 0.025, BLOOD[3], bump(u))
+    """Capa de ensangrentado: gotas de sangre finas y con volumen (borde oscuro, centro más claro y
+    un brillo blanco), sin el contorno grueso del juego, que brotan del cuerpo, resbalan dejando un
+    reguero fino y caen; abajo salpican en gotitas. Van desfasadas para que el bucle no se note."""
+    L.over.clean_blur = True
+
+    def drop(x, y, r, a=1.0, stretch=1.0):
+        """Gota con la punta hacia arriba ([stretch] la alarga al caer)."""
+        pts = [(px, py * stretch) for px, py in drop_pts(0, 0, r, -math.pi / 2)]
+        L.over.poly(move(pts, x, y), BLOOD[0], a, blur=0.004)
+        L.over.poly(move([(px * 0.78, py * 0.78) for px, py in pts], x, y + r * 0.08), BLOOD[1], a)
+        L.over.poly(move([(px * 0.45, py * 0.45) for px, py in pts], x - r * 0.1, y + r * 0.2), BLOOD[2], 0.8 * a, blur=0.006)
+        L.over.ellipse(x - r * 0.3, y - r * 0.15, r * 0.18, r * 0.28, BLOOD[3], 0.9 * a)
+
+    for k, x in enumerate((-0.38, -0.14, 0.1, 0.32, -0.25, 0.2)):
+        u = (t + k / 6) % 1
+        r = 0.055 + 0.015 * (k % 3)
+        y0 = -0.3 + 0.1 * (k % 2)
+        if u < 0.3:
+            # Brota: la gota crece pegada al cuerpo.
+            v = u / 0.3
+            drop(x, y0, r * (0.4 + 0.6 * v), min(1.0, v * 2))
+        elif u < 0.85:
+            # Resbala y cae acelerando, alargándose, con un reguero fino detrás.
+            v = (u - 0.3) / 0.55
+            y = y0 + 0.85 * v * v
+            L.over.line([(x, y0), (x, y - r)], BLOOD[1], r * 0.35 * (1 - v) + 0.008, 0.7 * (1 - v), blur=0.004)
+            drop(x, y, r, 1.0, 1 + 0.5 * v)
+        else:
+            # Salpica: gotitas que saltan y se apagan.
+            v = (u - 0.85) / 0.15
+            yb = y0 + 0.85
+            for j in (-1, 1):
+                L.over.circle(x + j * 0.08 * v, yb - 0.07 * math.sin(math.pi * v), 0.02 * (1 - v) + 0.008, BLOOD[1], 1 - v)
+            L.over.ellipse(x, yb + 0.01, 0.06 + 0.05 * v, 0.018, BLOOD[0], 0.7 * (1 - v), blur=0.006)
+
+def fang_hit(L, t, rnd):
+    """Colmillo: estalla con un mordisco de sangre: fogonazo carmesí, un anillo de bruma roja que
+    se abre, gotas grandes que salen disparadas dejando un rastro y caen, y salpicaduras finas."""
+    L.under.clean_blur = True
+    e = ease_out(t)
+    fade = 1 - t
+    L.under.glow(0, 0, 0.7, BLOOD[2], 0.6 * fade)
+    L.under.circle(0, 0, 0.25 + 0.55 * e, BLOOD[1], 0.35 * fade, blur=0.1)
+    # Fogonazo central que se apaga rápido.
+    L.body.circle(0, 0, 0.3 * (1 - e) + 0.04, BLOOD[2], fade)
+    L.over.circle(-0.04, -0.05, 0.12 * (1 - e) + 0.02, BLOOD[3], fade)
+    # Dos marcas de colmillo que se abren en X.
+    if t < 0.5:
+        u = t / 0.5
+        for sgn in (-1, 1):
+            a = sgn * 0.6 + math.pi / 2
+            L.over.taper([(-0.5 * math.cos(a) * (0.5 + u), -0.5 * math.sin(a) * (0.5 + u)), (0.5 * math.cos(a) * (0.5 + u), 0.5 * math.sin(a) * (0.5 + u))], BLOOD[3], 0.06, 0.005, 1 - u)
+    # Gotas grandes con rastro.
+    for k in range(7):
+        a = TAU * k / 7 + 0.25
+        d = 0.15 + 0.7 * e
+        x, y = d * math.cos(a), d * math.sin(a) + 0.45 * t * t
+        px, py = (d * 0.6) * math.cos(a), (d * 0.6) * math.sin(a) + 0.3 * t * t
+        L.under.line([(px, py), (x, y)], BLOOD[1], 0.04 * fade + 0.01, 0.6 * fade)
+        L.body.poly(drop_pts(x, y, 0.07 * (1 - 0.6 * t) + 0.02, math.atan2(y - py, x - px)), BLOOD[1 + k % 2])
+        L.over.circle(x - 0.015, y - 0.02, 0.018 * fade, BLOOD[3], fade)
+    # Salpicaduras finas.
+    for k in range(10):
+        a = rnd.uniform(0, TAU)
+        d = (0.3 + 0.6 * rnd.random()) * e
+        L.over.circle(d * math.cos(a), d * math.sin(a) + 0.3 * t * t, 0.025 * fade + 0.01, BLOOD[2], fade)
 
 
 def fang_proj(L, t, rnd):
@@ -2335,6 +2434,503 @@ def spear_absorb(L, t, rnd):
 
 # Hojas auxiliares de luz cargada (`skill_<id>_absorb.png`): una por cada habilidad de luz que
 # dispara proyectiles (Resplandor, Destello y Lanza de luz).
+# =============================================================================================
+# CORTO ALCANCE (activas de nivel 2) CON MOVIMIENTO PROPIO, Y LAS BÁSICAS QUE HEREDAN SU NOMBRE
+# =============================================================================================
+
+def water_bolt_proj(L, t, rnd):
+    """Disparo de agua (la básica del agua): bala de agua en forma de lágrima con una corriente en
+    espiral dentro, espuma en la cabeza, un anillo de rocío detrás y gotas que se sueltan."""
+    L.under.glow(0.25, 0, 0.75, WATER[2], 0.45)
+    n = 20
+    top, bot = [], []
+    for i in range(n + 1):
+        u = i / n
+        x = -0.95 + 1.4 * u
+        w = 0.04 + 0.24 * u ** 1.4
+        o = 0.05 * math.sin(TAU * (t * 2 - u * 1.6)) * (1 - u)
+        top.append((x, -w + o))
+        bot.append((x, w + o))
+    L.body.poly(top + bot[::-1], WATER[1])
+    L.body.circle(0.48, 0.0, 0.34 + 0.025 * math.sin(TAU * t), WATER[1])
+    # Corriente en espiral dentro de la cabeza (gira).
+    sw = [(0.46 + 0.24 * u * math.cos(TAU * (-t + u * 1.1)), 0.24 * u * math.sin(TAU * (-t + u * 1.1))) for u in [i / 18 for i in range(19)]]
+    L.over.line(sw, WATER[2], 0.05)
+    # Brillo largo por el lomo y espuma en la cabeza.
+    L.over.line([(x, y + 0.06) for x, y in top[7:]], WATER[2], 0.05)
+    L.over.ellipse(0.55, -0.15, 0.14, 0.07, WATER[3])
+    L.over.circle(0.72, 0.05, 0.035, WATER[3])
+    # Anillo de rocío detrás de la cabeza.
+    for k in range(5):
+        a = TAU * (k / 5 + t * 0.5)
+        L.over.circle(0.12 + 0.05 * math.cos(a), 0.3 * math.sin(a), 0.03, WATER[3], 0.5 + 0.5 * math.cos(a))
+    # Gotas que se sueltan por detrás.
+    for k in range(4):
+        u = (t + k / 4) % 1
+        side = 1 if k % 2 else -1
+        L.body.circle(-0.25 - 0.65 * u, side * (0.16 + 0.22 * u), 0.055 * (1 - u) + 0.02, WATER[2])
+
+
+def tongue_proj(L, t, rnd):
+    """Lenguas de fuego: la cabeza de la lengua, una llama alargada que apunta hacia delante, sin
+    contorno y con los bordes difuminados (como su estela, para que se fundan): capas que
+    parpadean, algo transparentes, y un núcleo claro."""
+    L.under.clean_blur = L.over.clean_blur = True
+    L.under.glow(0.15, 0, 0.85, FIRE[1], 0.55)
+
+    def tongue(length, width, wob, c, a, blur, x0=0.55):
+        upper, lower = [], []
+        for i in range(9):
+            u = i / 8
+            x = x0 - u * length
+            w = width * (1 - u) ** 0.8
+            f = wob * math.sin(TAU * (u * 2.2 - t * 2)) + rnd.uniform(-0.03, 0.03)
+            upper.append((x, -w + f))
+            lower.append((x, w + f * 0.6))
+        front = [(x0 + 0.3 * width * math.cos(b), width * math.sin(b)) for b in [math.pi * (-0.5 + k / 10) for k in range(11)]]
+        L.over.poly(upper[::-1] + front + lower, c, a, blur=blur)
+
+    tongue(1.5, 0.4, 0.08, FIRE[0], 0.75, 0.06)
+    tongue(1.25, 0.32, 0.07, FIRE[1], 0.85, 0.045)
+    tongue(0.95, 0.22, 0.05, FIRE[2], 0.9, 0.035, 0.58)
+    tongue(0.5, 0.11, 0.02, FIRE[3], 0.95, 0.025, 0.62)
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.over.circle(-0.7 - 0.25 * u, 0.25 * math.sin(TAU * (u + k / 3)), 0.04 * (1 - u) + 0.015, FIRE[2], 1 - u, blur=0.01)
+
+
+def tongue_trail(L, t, rnd):
+    """Lenguas de fuego: un trozo de estela (el juego lo repite a lo largo del camino): una llamita
+    blanda que parpadea, sin contorno para que los trozos se fundan en una estela continua."""
+    L.under.clean_blur = L.over.clean_blur = True
+    L.under.glow(0, 0, 0.75, FIRE[1], 0.6)
+    pts = []
+    for k in range(12):
+        a = TAU * k / 12
+        r = 0.42 + (0.1 if k % 2 else -0.02) + rnd.uniform(-0.05, 0.05)
+        pts.append((r * math.cos(a), r * math.sin(a)))
+    L.over.poly(pts, FIRE[0], 0.85, blur=0.03)
+    L.over.circle(0.0, 0.0, 0.34, FIRE[1], 0.95, blur=0.03)
+    L.over.circle(0.04, -0.02, 0.22 + rnd.uniform(-0.03, 0.03), FIRE[2], blur=0.02)
+    L.over.circle(0.06, -0.03, 0.1, FIRE[3], blur=0.02)
+
+
+def tide_hit(L, t, rnd):
+    """Marea: salpicón blando, como su estela: el agua se abre en gotas y espuma sin contorno que
+    salen hacia fuera y caen, con un charco translúcido que se desvanece."""
+    L.under.clean_blur = L.over.clean_blur = True
+    e = ease_out(t)
+    fade = 1 - 0.8 * t
+    L.under.ellipse(0, 0.25, 0.3 + 0.45 * e, 0.12 + 0.12 * e, WATER[1], 0.5 * fade, blur=0.05)
+    L.over.circle(0, 0, 0.3 * (1 - e) + 0.06, WATER[2], 0.85 * fade, blur=0.04)
+    for k in range(9):
+        a = TAU * k / 9 + 0.2
+        d = 0.15 + 0.6 * e
+        x, y = d * math.cos(a), d * math.sin(a) * 0.8 + 0.45 * t * t
+        r = (0.1 + 0.04 * (k % 3)) * (1 - 0.6 * t)
+        L.over.circle(x, y, r, WATER[1], 0.8 * fade, blur=0.03)
+        L.over.circle(x - r * 0.25, y - r * 0.3, r * 0.45, WATER[3], 0.8 * fade)
+    for k in range(5):
+        a = rnd.uniform(0, TAU)
+        d = 0.2 + 0.4 * e
+        L.over.circle(d * math.cos(a), d * math.sin(a) * 0.6, 0.05 * fade + 0.01, WATER[3], 0.7 * fade, blur=0.02)
+
+
+def tide_proj(L, t, rnd):
+    """Marea: la cabeza de la corriente, como su estela pero más grande y alargada hacia delante:
+    agua sin contorno con los bordes difuminados, un remolino de espuma que gira dentro y gotas
+    que salpican por delante (la ondulación la pone el movimiento)."""
+    L.under.clean_blur = L.over.clean_blur = True
+    L.under.glow(0.1, 0, 0.85, WATER[2], 0.55)
+    L.over.ellipse(0.05, 0.0, 0.62, 0.42, WATER[0], 0.8, blur=0.05)
+    L.over.ellipse(0.08, -0.01, 0.54, 0.35, WATER[1], blur=0.035)
+    L.over.ellipse(0.14, -0.06, 0.36, 0.2, WATER[2], blur=0.03)
+    L.over.ellipse(0.26, -0.13, 0.14, 0.06, WATER[3], 0.9, blur=0.015)
+    # Espuma que gira dentro (como la de la estela, pero en remolino).
+    for k in range(7):
+        a = TAU * (k / 7 - t * 0.6)
+        r = 0.18 + 0.16 * (k % 3) / 2
+        L.over.circle(0.06 + r * math.cos(a), 0.7 * r * math.sin(a), 0.055 + 0.015 * (k % 2), WATER[3], 0.85)
+    # Gotas que salpican por delante y caen hacia atrás.
+    for k in range(4):
+        u = (t + k / 4) % 1
+        side = 1 if k % 2 else -1
+        L.over.circle(0.55 - 0.5 * u, side * (0.32 + 0.2 * u), 0.05 * (1 - u) + 0.015, WATER[2], 1 - u)
+
+
+def tide_trail(L, t, rnd):
+    """Marea: un trozo de estela (el juego lo repite a lo largo del camino): agua con espuma, sin
+    contorno para que los trozos se fundan en una estela continua."""
+    L.under.clean_blur = L.over.clean_blur = True
+    L.under.glow(0, 0, 0.7, WATER[2], 0.5)
+    L.over.ellipse(0, 0.04, 0.46, 0.32, WATER[0], 0.8, blur=0.03)
+    L.over.ellipse(0, 0.02, 0.4, 0.26, WATER[1], blur=0.02)
+    L.over.ellipse(0.02, -0.04, 0.26, 0.14, WATER[2], blur=0.02)
+    for k in range(5):
+        a = TAU * (k / 5 + t * 0.3)
+        L.over.circle(0.26 * math.cos(a), -0.04 + 0.14 * math.sin(a), 0.06, WATER[3], 0.9)
+
+
+# Hojitas del viento (Ventisca): dos verdes y el nervio claro.
+LEAF = [(110, 175, 70), (160, 200, 80), (225, 245, 180)]
+
+
+def leaf(pen, x, y, r, rot, c, a=1.0):
+    """Hojita en punta (largo [r]) girada [rot], con su nervio central claro."""
+    pts = [(r * math.cos(u * math.pi), 0.55 * r * math.sin(u * math.pi) * (1 if i < 9 else -1)) for i, u in
+           enumerate([j / 8 for j in range(9)] + [1 - j / 8 for j in range(9)])]
+    pen.poly(move(rot_pts(pts, rot), x, y), c, a, blur=0.006)
+    pen.line(move(rot_pts([(-r * 1.25, 0), (r * 0.8, 0)], rot), x, y), LEAF[2], 0.012, a * 0.8)
+
+
+def whirl_top_proj(L, t, rnd):
+    """Ventisca: un remolino de aire visto desde arriba (el bumerán), etéreo: sin contorno, brazos
+    de viento translúcidos y difuminados en espiral alrededor de un ojo claro casi transparente,
+    jirones finos que se deshacen y hojitas arrastradas que giran (el juego además lo hace girar)."""
+    L.under.clean_blur = L.over.clean_blur = True
+    L.under.glow(0, 0, 0.85, SKY[1], 0.35)
+    L.under.circle(0, 0, 0.42, SKY[2], 0.25, blur=0.08)
+    for k in range(4):
+        a0 = TAU * k / 4 - TAU * t / 4
+        arm = [(0.8 * u * math.cos(a0 + 2.6 * u), 0.8 * u * math.sin(a0 + 2.6 * u)) for u in [0.2 + 0.8 * i / 18 for i in range(19)]]
+        L.under.line(arm, SKY[1], 0.2, 0.3, blur=0.06)
+        L.over.line(arm, SKY[2], 0.08, 0.45, blur=0.025)
+        L.over.line(arm[:13], SKY[3], 0.03, 0.6, blur=0.01)
+    # Jirones finos entre los brazos, más tenues.
+    for k in range(4):
+        a0 = TAU * (k + 0.5) / 4 - TAU * t / 4
+        wisp = [(0.7 * u * math.cos(a0 + 2.2 * u), 0.7 * u * math.sin(a0 + 2.2 * u)) for u in [0.35 + 0.65 * i / 12 for i in range(13)]]
+        L.over.line(wisp, SKY[3], 0.025, 0.3, blur=0.015)
+    L.over.circle(0, 0, 0.16, SKY[3], 0.55, blur=0.06)
+    # Hojitas que el viento arrastra en órbita, girando sobre sí mismas.
+    for k in range(5):
+        a = TAU * (k / 5) - TAU * t / 5 * 2
+        r = 0.55 + 0.12 * math.sin(k * 1.7)
+        leaf(L.over, r * math.cos(a), r * math.sin(a), 0.14, a + TAU * t * (1 if k % 2 else -1), LEAF[k % 2], 0.85)
+
+def spark_burst_hit(L, t, rnd):
+    """Chispazo: estalla en rayos ramificados finos que restallan hasta el borde del frame (el juego
+    lo dibuja del tamaño del estallido), con un fogonazo blanco en el centro que se apaga rápido y
+    chispas que saltan. Sin contornos: solo luz."""
+    L.under.clean_blur = L.over.clean_blur = True
+    flash = 1 - t
+    L.under.glow(0, 0, 0.5, ELECTRIC[1], 0.6 * flash)
+    L.over.circle(0, 0, 0.22 * (1 - t) ** 2 + 0.03, ELECTRIC[3], flash, blur=0.03)
+    n = 9 if t < 0.5 else 6
+    reach = 0.5 + 0.45 * ease_out(min(1, t * 2.5))
+    for k in range(n):
+        a = TAU * k / n + rnd.uniform(-0.3, 0.3)
+        r = reach * rnd.uniform(0.75, 1.0)
+        pts = bolt(0.06 * math.cos(a), 0.06 * math.sin(a), r * math.cos(a), r * math.sin(a), 7, 0.12, rnd)
+        fade = (1 - t * 0.7) * (0.6 + 0.4 * rnd.random())
+        L.under.line(pts, ELECTRIC[1], 0.1, 0.5 * fade, blur=0.04)
+        L.over.line(pts, ELECTRIC[2], 0.04, fade)
+        L.over.line(pts, ELECTRIC[3], 0.015, fade)
+        for _ in range(2):
+            mx, my = pts[rnd.randrange(2, 6)]
+            b = a + rnd.choice((-1, 1)) * rnd.uniform(0.5, 1.0)
+            br = bolt(mx, my, mx + 0.25 * math.cos(b), my + 0.25 * math.sin(b), 3, 0.06, rnd)
+            L.over.line(br, ELECTRIC[2], 0.025, fade * 0.8)
+        L.over.circle(pts[-1][0], pts[-1][1], 0.03, ELECTRIC[3], fade, blur=0.01)
+    # Chispas sueltas que saltan.
+    for _ in range(6):
+        a = rnd.uniform(0, TAU)
+        r = rnd.uniform(0.2, 0.95) * reach
+        L.over.circle(r * math.cos(a), r * math.sin(a), 0.02, ELECTRIC[3], flash)
+
+
+def spark_proj(L, t, rnd):
+    """Chispazo: una chispa de plasma sin contorno: núcleo blanco que vibra, halo amarillo y arcos
+    finos y quebrados que saltan en todas direcciones y cambian en cada frame, con chispas que se
+    quedan atrás."""
+    L.under.clean_blur = L.over.clean_blur = True
+    L.under.glow(0.1, 0, 0.7, ELECTRIC[1], 0.6)
+    for k in range(7):
+        a = rnd.uniform(0, TAU)
+        r = rnd.uniform(0.4, 0.85)
+        pts = bolt(0.1 + 0.08 * math.cos(a), 0.08 * math.sin(a), 0.1 + r * math.cos(a), r * math.sin(a), 5, 0.1, rnd)
+        L.under.line(pts, ELECTRIC[1], 0.09, 0.5, blur=0.03)
+        L.over.line(pts, ELECTRIC[2], 0.035)
+        L.over.line(pts, ELECTRIC[3], 0.014)
+    L.over.circle(0.1, 0, 0.2 + rnd.uniform(-0.03, 0.03), ELECTRIC[1], 0.9, blur=0.05)
+    L.over.circle(0.1, 0, 0.12, ELECTRIC[2], blur=0.03)
+    L.over.circle(0.1, 0, 0.07, ELECTRIC[3], blur=0.01)
+    for k in range(4):
+        u = (t + k / 4) % 1
+        L.over.circle(-0.2 - 0.6 * u, 0.22 * math.sin(TAU * (u + k / 4)), 0.03 * (1 - u) + 0.01, ELECTRIC[3], 1 - u)
+
+
+def tongue_hit(L, t, rnd):
+    """Lenguas de fuego: estallido blando y algo transparente, como su estela: bocanadas de llama
+    que se abren y se deshacen en humo, con brasas que saltan. Sin contornos."""
+    L.under.clean_blur = L.over.clean_blur = True
+    e = ease_out(t)
+    fade = 1 - t
+    L.under.glow(0, 0, 0.6 + 0.3 * e, FIRE[1], 0.6 * fade)
+    for k in range(7):
+        a = TAU * k / 7 + 0.4
+        d = 0.15 + 0.45 * e
+        x, y = d * math.cos(a), d * math.sin(a) - 0.15 * t
+        r = 0.18 + 0.12 * e
+        L.over.circle(x, y, r, FIRE[0] if t > 0.5 else FIRE[1], 0.6 * fade, blur=0.06)
+        L.over.circle(x * 0.8, y * 0.8, r * 0.6, FIRE[2], 0.7 * fade * (1 - t), blur=0.04)
+    L.over.circle(0, 0, 0.3 * (1 - e) + 0.05, FIRE[3], 0.9 * fade, blur=0.04)
+    # Humo que sube al final.
+    if t > 0.45:
+        u = (t - 0.45) / 0.55
+        for k in range(4):
+            L.over.circle(-0.3 + 0.2 * k, -0.2 - 0.3 * u, 0.15 + 0.1 * u, (110, 100, 100), 0.35 * (1 - u), blur=0.08)
+    for k in range(8):
+        a = rnd.uniform(0, TAU)
+        d = 0.3 + 0.6 * e
+        L.over.circle(d * math.cos(a), d * math.sin(a) + 0.3 * t * t, 0.025, FIRE[2], fade)
+
+
+def flash_star_proj(L, t, rnd):
+    """Destello: una estrella de luz etérea, sin contorno: un brillo blando con rayos finos y
+    difuminados que laten y giran despacio, un núcleo blanco y destellos tenues del arcoíris en
+    órbita (el juego le pone un halo de arcoíris alrededor cuando se queda quieta)."""
+    L.under.clean_blur = L.over.clean_blur = True
+    pulse = 0.5 + 0.5 * math.sin(TAU * t * 2)
+    L.under.glow(0, 0, 0.9, LIGHT[1], 0.45 + 0.15 * pulse)
+    L.under.circle(0, 0, 0.4, LIGHT[2], 0.35, blur=0.1)
+    rot = t * math.pi / 2
+    for k in range(8):
+        a = rot / 2 + TAU * k / 8
+        r = (0.95 if k % 2 == 0 else 0.65) * (0.85 + 0.15 * pulse)
+        L.under.line([(0, 0), (r * math.cos(a), r * math.sin(a))], LIGHT[2], 0.09, 0.35, blur=0.03)
+        L.over.line([(0, 0), (r * 0.8 * math.cos(a), r * 0.8 * math.sin(a))], LIGHT[3], 0.025, 0.55, blur=0.01)
+    L.over.poly(star(0, 0, 0.42, 0.12, 4, rot), LIGHT[2], 0.55, blur=0.04)
+    L.over.poly(star(0, 0, 0.28, 0.09, 4, rot + math.pi / 4), LIGHT[3], 0.6, blur=0.025)
+    L.over.circle(0, 0, 0.12, LIGHT[3], 0.95, blur=0.03)
+    for k in range(4):
+        a = TAU * (t + k / 4)
+        L.over.circle(0.72 * math.cos(a), 0.72 * math.sin(a), 0.06, RAINBOW[(k * 2) % len(RAINBOW)], 0.45, blur=0.03)
+
+def flash_collapse_hit(L, t, rnd):
+    """Destello: colapsa. Un halo tenue de arcoíris se cierra hacia el centro con los rayos y acaba
+    en un fogonazo pequeño y blando que se deshace en una onda de luz."""
+    L.under.clean_blur = L.over.clean_blur = True
+    if t < 0.55:
+        u = t / 0.55
+        r = 0.85 * (1 - ease_out(u)) + 0.15
+        for k, c in enumerate(RAINBOW):
+            a0 = TAU * k / len(RAINBOW) + u * 2
+            arc = [(r * math.cos(a0 + i / 6 * 0.9), r * math.sin(a0 + i / 6 * 0.9)) for i in range(7)]
+            L.under.line(arc, c, 0.12, 0.25, blur=0.04)
+            L.over.line(arc, c, 0.035, 0.4, blur=0.015)
+        L.under.glow(0, 0, 0.5, LIGHT[1], 0.4 + 0.3 * u)
+        L.over.poly(star(0, 0, 0.45 * (1 - u) + 0.15, 0.08, 4, u * 2), LIGHT[3], 0.7, blur=0.03)
+    else:
+        u = (t - 0.55) / 0.45
+        L.under.glow(0, 0, 0.6, LIGHT[2], 0.8 * (1 - u))
+        L.over.circle(0, 0, 0.2 + 0.25 * ease_out(u), LIGHT[3], 0.8 * (1 - u), blur=0.05)
+        L.over.line(ellipse_pts(0, 0, 0.3 + 0.3 * u, 0.3 + 0.3 * u, n=32) + [(0.3 + 0.3 * u, 0)], LIGHT[2], 0.05, 0.6 * (1 - u), blur=0.02)
+
+# --- Conos (activas de nivel 4): cada elemento con su identidad. Fila 0: la partícula que el juego
+# repite por el cono (DuelRenderer.drawCones); fila 1: el impacto; la Deflagración, fila 2: el humo.
+
+def snowflake_proj(L, t, rnd):
+    """Nevada: un copo de nieve nítido (nada de vapor): estrella de seis brazos blanca con ramitas,
+    un filo azul hielo que la recorta del fondo, un brillo frío detrás y un destello que la cruza.
+    Gira 60° en el ciclo (vuelve a la misma forma)."""
+    L.under.clean_blur = L.over.clean_blur = True
+    rot = t * math.pi / 3
+    L.under.glow(0, 0, 0.6, ICE[1], 0.35)
+    # Filo azul debajo y el copo blanco encima: se lee sobre el cielo y sobre las hojas.
+    snowflake(L.under, 0, 0, 0.62, rot, ICE[0], 0.11, 0.85)
+    snowflake(L.over, 0, 0, 0.6, rot, (255, 255, 255), 0.06)
+    L.over.poly(star(0, 0, 0.16, 0.07, 6, rot), (255, 255, 255))
+    L.over.circle(0, 0, 0.05, ICE[1])
+    g = bump(t)
+    L.over.poly(star(0.28, -0.3, 0.14 * g, 0.025, 4), (255, 255, 255), g)
+
+
+def snow_hit(L, t, rnd):
+    """Nevada al golpear: una ráfaga de copos nítidos y granos de hielo que salen despedidos,
+    girando y cayendo, con un destello frío que se apaga (sin nube de vapor)."""
+    L.under.clean_blur = L.over.clean_blur = True
+    e = ease_out(t)
+    fade = 1 - 0.85 * t
+    L.under.glow(0, 0, 0.35 + 0.25 * e, ICE[1], 0.5 * fade)
+    for k in range(7):
+        a = TAU * k / 7 + 0.3
+        d = 0.12 + 0.6 * e
+        x, y = d * math.cos(a), d * math.sin(a) + 0.18 * t * t
+        r = 0.13 if k % 2 else 0.09
+        snowflake(L.under, x, y, r * 1.05, a + t * 3, ICE[0], 0.05, fade)
+        snowflake(L.over, x, y, r, a + t * 3, (255, 255, 255), 0.028, fade)
+    for k in range(9):
+        a = TAU * k / 9 + 0.7
+        d = 0.08 + 0.75 * e
+        L.over.circle(d * math.cos(a), d * math.sin(a) + 0.25 * t * t, 0.03, (255, 255, 255), fade)
+    L.over.poly(star(0, 0, 0.3 * (1 - e) + 0.05, 0.06, 6), (255, 255, 255), fade)
+
+
+def storm_flare_proj(L, t, rnd):
+    """Tormenta en abanico: el chispazo de luz donde nacen y acaban los rayos: núcleo blanco, halo
+    amarillo y chispitas que saltan (cambian en cada frame)."""
+    L.under.clean_blur = L.over.clean_blur = True
+    L.under.glow(0, 0, 0.7, ELECTRIC[1], 0.7)
+    L.over.circle(0, 0, 0.18 + rnd.uniform(-0.03, 0.03), ELECTRIC[2], 0.9, blur=0.04)
+    L.over.circle(0, 0, 0.09, ELECTRIC[3], blur=0.015)
+    for k in range(5):
+        a = rnd.uniform(0, TAU)
+        r = rnd.uniform(0.3, 0.6)
+        pts = bolt(0, 0, r * math.cos(a), r * math.sin(a), 3, 0.08, rnd)
+        L.over.line(pts, ELECTRIC[2], 0.03)
+        L.over.line(pts, ELECTRIC[3], 0.012)
+
+
+def wind_leaf_proj(L, t, rnd):
+    """Corriente infinita: una racha de viento (trazos finos, blancos y translúcidos que se afinan
+    hacia atrás) que arrastra una hojita dando vueltas. Apunta a la derecha (el juego la gira con el flujo)."""
+    L.under.clean_blur = L.over.clean_blur = True
+    for k, (y, ln) in enumerate(((-0.18, 0.9), (0.0, 1.2), (0.17, 0.8))):
+        x0 = 0.55 - ln
+        pts = [(x0 + ln * i / 10, y + 0.04 * math.sin(TAU * (i / 10 + t + k * 0.3))) for i in range(11)]
+        L.under.line(pts, SKY[2], 0.08, 0.25, blur=0.03)
+        L.over.taper(pts, SKY[3], 0.008, 0.035, 0.7)
+    leaf(L.over, 0.2 + 0.06 * math.sin(TAU * t), 0.05 * math.cos(TAU * t), 0.15, TAU * t, LEAF[0], 0.95)
+
+
+def wind_hit(L, t, rnd):
+    """Corriente infinita al golpear: un golpe de aire que se abre en arcos y suelta hojitas."""
+    L.under.clean_blur = L.over.clean_blur = True
+    e = ease_out(t)
+    fade = 1 - 0.8 * t
+    for k in range(3):
+        r = 0.2 + 0.6 * e - 0.12 * k
+        if r > 0:
+            L.over.line(ellipse_pts(0, 0, r, r * 0.8, n=24)[2:12], SKY[3], 0.03, 0.6 * fade, blur=0.01)
+    for k in range(5):
+        a = TAU * k / 5 + 0.4
+        d = 0.15 + 0.6 * e
+        leaf(L.over, d * math.cos(a), d * math.sin(a) + 0.2 * t * t, 0.12, a + t * 6, LEAF[k % 2], fade)
+
+
+def flame_wall_proj(L, t, rnd):
+    """Deflagración: un trozo del frente de llamas, que apunta hacia arriba (el juego lo gira hacia
+    fuera del cono): lenguas de llama blandas, sin contorno y algo transparentes, que se retuercen."""
+    L.under.clean_blur = L.over.clean_blur = True
+    L.under.glow(0, 0.15, 0.7, FIRE[1], 0.5)
+    for k, (x, h) in enumerate(((-0.3, 0.6), (0.0, 0.85), (0.3, 0.65))):
+        ph = TAU * (t + k * 0.33)
+        for c, w, a, b in ((FIRE[0], 0.28, 0.7, 0.05), (FIRE[1], 0.22, 0.85, 0.035), (FIRE[2], 0.13, 0.9, 0.025)):
+            L.over.poly(flame_pts(x, 0.45, w, h * (0.9 + 0.1 * math.sin(ph)) * (w / 0.28) ** 0.3, ph), c, a, blur=b)
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.over.circle(-0.25 + 0.25 * k, 0.2 - 0.6 * u, 0.025 * (1 - u) + 0.01, FIRE[3], 1 - u)
+
+
+def smoke_puff_proj(L, t, rnd):
+    """Deflagración: el humo que deja el frente: bocanadas grises, blandas y translúcidas."""
+    L.under.clean_blur = L.over.clean_blur = True
+    for k in range(4):
+        a = TAU * k / 4 + TAU * t * 0.25
+        L.over.circle(0.25 * math.cos(a), 0.2 * math.sin(a) - 0.05 * t, 0.32, (80, 70, 70), 0.55, blur=0.08)
+    L.over.circle(0, 0, 0.3, (120, 105, 100), 0.5, blur=0.07)
+
+
+def pebble_proj(L, t, rnd):
+    """Perdigonada: una piedra de grava que gira, con un rastro de polvo detrás."""
+    L.under.glow(-0.2, 0, 0.35, DIRT[1], 0.3)
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.under.circle(-0.25 - 0.4 * u, 0.05 * (k - 1), 0.08 * (1 - u) + 0.02, DIRT[2], 0.5 * (1 - u))
+    L.body.poly(rock_pts(0.05, 0, 0.26, TAU * t, 7), STONE[1])
+    L.over.poly(rock_pts(0.0, -0.06, 0.12, TAU * t, 3), STONE[3], 0.8)
+
+
+def gravel_hit(L, t, rnd):
+    """Perdigonada al golpear: la grava rebota en trocitos y deja una nube de polvo."""
+    e = ease_out(t)
+    fade = 1 - t
+    L.under.circle(0, 0, 0.25 + 0.35 * e, DIRT[2], 0.45 * fade, blur=0.08)
+    for k in range(7):
+        a = TAU * k / 7 + 0.2
+        d = 0.12 + 0.6 * e
+        L.body.poly(rock_pts(d * math.cos(a), d * math.sin(a) + 0.35 * t * t, 0.07 * (1 - 0.5 * t), a, k), STONE[1 + k % 2])
+
+
+def sun_flare_proj(L, t, rnd):
+    """Estallido solar: un destello de sol etéreo, sin contorno: brillo blando, rayos finos que
+    laten y un núcleo blanco."""
+    L.under.clean_blur = L.over.clean_blur = True
+    pulse = 0.5 + 0.5 * math.sin(TAU * t)
+    L.under.glow(0, 0, 0.85, LIGHT[1], 0.5 + 0.2 * pulse)
+    for k in range(12):
+        a = TAU * k / 12 + t * 0.5
+        r = (0.9 if k % 2 == 0 else 0.55) * (0.85 + 0.15 * pulse)
+        L.under.line([(0, 0), (r * math.cos(a), r * math.sin(a))], LIGHT[2], 0.06, 0.4, blur=0.02)
+    L.over.circle(0, 0, 0.22, LIGHT[2], 0.8, blur=0.05)
+    L.over.circle(0, 0, 0.11, LIGHT[3], blur=0.02)
+
+
+def solar_hit(L, t, rnd):
+    """Estallido solar al golpear: un fogonazo blando que se abre en un anillo de luz."""
+    L.under.clean_blur = L.over.clean_blur = True
+    e = ease_out(t)
+    fade = 1 - 0.8 * t
+    L.under.glow(0, 0, 0.6 + 0.3 * e, LIGHT[1], 0.8 * fade)
+    L.over.circle(0, 0, 0.3 * (1 - e) + 0.08, LIGHT[3], fade, blur=0.04)
+    L.over.line(ellipse_pts(0, 0, 0.25 + 0.5 * e, 0.25 + 0.5 * e, n=32) + [(0.25 + 0.5 * e, 0)], LIGHT[2], 0.04, 0.7 * fade, blur=0.015)
+
+
+def tendril_tip_proj(L, t, rnd):
+    """Zarcillos de oscuridad: la punta de un zarcillo (mira a la derecha): un garfio de sombra que
+    se retuerce, con un brillo violeta y jirones que se deshacen."""
+    L.under.clean_blur = L.over.clean_blur = True
+    L.under.glow(0, 0, 0.55, DARK[2], 0.5)
+    wob = 0.08 * math.sin(TAU * t)
+    hook = [(-0.4, 0.12), (0.0, 0.1 + wob), (0.3, -0.02 + wob), (0.45, -0.18 + wob), (0.35, -0.05 + wob), (0.05, -0.08), (-0.4, -0.1)]
+    L.over.poly(hook, DARK[0], 0.95, blur=0.02)
+    L.over.line([(-0.3, 0.0), (0.1, -0.01 + wob), (0.38, -0.12 + wob)], DARK[2], 0.03, 0.8, blur=0.01)
+    for k in range(3):
+        u = (t + k / 3) % 1
+        L.over.circle(-0.2 - 0.4 * u, 0.15 * math.sin(TAU * (u + k / 3)), 0.06 * (1 - u) + 0.02, DARK[1], 0.6 * (1 - u), blur=0.02)
+
+
+def talons_proj(L, t, rnd):
+    """Fauces: una uña de rapaz espectral (mira a la derecha, con el gancho hacia abajo): ancha en
+    la base, curva y muy afilada, color hueso con el filo carmesí, una bruma roja detrás y un
+    destello que recorre el filo. El juego pone una en la punta de cada zarpazo."""
+    L.under.clean_blur = L.over.clean_blur = True
+    L.under.glow(-0.1, 0, 0.65, BLOOD[1], 0.55)
+    # La uña: una línea central que se curva hacia abajo y un grosor que se afila hasta la punta.
+    def center(u):
+        return -0.55 + 1.05 * u, -0.12 + 0.55 * u ** 2
+
+    top, bottom = [], []
+    for j in range(21):
+        u = j / 20
+        x, y = center(u)
+        x2, y2 = center(min(1.0, u + 0.01))
+        x1, y1 = center(max(0.0, u - 0.01))
+        dx, dy = x2 - x1, y2 - y1
+        n = math.hypot(dx, dy) or 1
+        nx, ny = -dy / n, dx / n
+        w = 0.2 * (1 - u) ** 0.9 + 0.004
+        # El lomo, más abombado; el filo, casi recto.
+        top.append((x - nx * w * 1.1, y - ny * w * 1.1))
+        bottom.append((x + nx * w * 0.7, y + ny * w * 0.7))
+    shape = top + bottom[::-1]
+    L.under.poly(shape, BLOOD[0], 0.9, blur=0.03)
+    L.over.poly(shape, (245, 228, 222), 0.95, blur=0.006)
+    L.over.line(bottom, BLOOD[1], 0.045, 0.9, blur=0.008)
+    # Brillo del lomo y un destello que va y viene por el filo.
+    L.over.line(top[2:14], (255, 255, 255), 0.03, 0.8, blur=0.006)
+    u = bump(t)
+    gx, gy = top[int(3 + 12 * t) % 21]
+    L.over.poly(star(gx, gy, 0.14 * u, 0.025, 4), (255, 255, 255), u)
+
+
+# Hojas auxiliares de rebote (una fila): la partícula del ataque que devuelve un anillo al tocar
+# un ataque enemigo, por id del anillo (`skill_<id>_rebound.png`).
+REBOUND_SHEETS = {
+    "air_static": [(static_rebound_proj, True)],
+}
+
 ABSORB_SHEETS = {
     "light_glare": [(glare_absorb, True)],
     "light_flash": [(flash_absorb, True)],
@@ -2356,11 +2952,22 @@ ELEMENT_SHEETS = {
 }
 
 SKILL_SHEETS = {
-    "fire_fireball": [(None, True), (fireball_hit, False)],  # proyectil de Forge (forge_sheet.py)
+    # Conos (activas de nivel 4).
+    "water_cone": [(snowflake_proj, True), (snow_hit, False)],
+    "electric_cone": [(storm_flare_proj, True), (spark_burst_hit, False)],
+    "air_cone": [(wind_leaf_proj, True), (wind_hit, False)],
+    "fire_cone": [(flame_wall_proj, True), (tongue_hit, False), (smoke_puff_proj, True)],
+    "earth_cone": [(pebble_proj, True), (gravel_hit, False)],
+    "light_cone": [(sun_flare_proj, True), (solar_hit, False)],
+    "darkness_cone": [(tendril_tip_proj, True), (darkness_hit, False)],
+    "blood_cone": [(talons_proj, True), (fang_hit, False)],
+    "fire_burn": [(None, True), (fireball_hit, False)],  # proyectil de Forge (forge_sheet.py)
+    "fire_tongues": [(tongue_proj, True), (tongue_hit, False), (tongue_trail, True)],
     "fire_heat_laser": [(heat_laser_proj, True), (heat_laser_hit, False)],
     "fire_torch": [(torch_proj, True), (torch_hit, False)],
     "fire_tower": [(tower_proj, True), (tower_hit, False)],
-    "water_shot": [(water_shot_proj, True), (water_shot_hit, False)],
+    "water_slow": [(water_bolt_proj, True), (water_shot_hit, False)],
+    "water_tide": [(tide_proj, True), (tide_hit, False), (tide_trail, True)],
     "water_ice_needle": [(ice_needle_proj, True), (ice_needle_hit, False)],
     # Círculo polar lleva una fila 2: la capa de congelado (encima del pájaro congelado).
     "water_healing": [(healing_proj, True), (healing_hit, False), (frozen_status, True)],
@@ -2372,6 +2979,8 @@ SKILL_SHEETS = {
     "air_tornado": [(tornado_proj, True), (tornado_hit, False)],
     "air_gale": [(gale_proj, True), (gale_hit, False)],
     "earth_stone": [(stone_proj, True), (stone_hit, False)],
+    "air_blizzard": [(whirl_top_proj, True), (air_hit, False)],
+    "electric_spark": [(spark_proj, True), (spark_burst_hit, False)],
     # Arenal lleva una fila 2: la capa de cegado (encima del enemigo cegado).
     "earth_sand": [(sand_proj, True), (sand_hit, False), (blind_status, True)],
     "earth_petrify": [(petrify_proj, True), (petrify_hit, False)],
@@ -2385,7 +2994,7 @@ SKILL_SHEETS = {
     # (tinieblas, juicio) y el prisma se dibuja alrededor del pájaro o sobre la zona, así que
     # dejan el centro libre.
     # Sangre. Amarre (halo) y Hemorragia (zona) dejan el centro libre, como los demás halos y zonas.
-    "blood_fang": [(fang_proj, True), (blood_hit, False)],
+    "blood_fang": [(fang_proj, True), (fang_hit, False)],
     # Encanto carmesí lleva una fila 2: la capa de hechizado (encima del pájaro atraído).
     "blood_charm": [(charm_proj, True), (charm_hit, False), (charm_status, True)],
     "blood_bind": [(bind_proj, True), (bind_hit, False)],
@@ -2396,7 +3005,7 @@ SKILL_SHEETS = {
     "darkness_drain": [(drain_proj, True), (drain_hit, False)],
     "darkness_shadows": [(shadows_proj, True), (shadows_hit, False)],
     "darkness_clone": [(clone_proj, True), (clone_hit, False)],
-    "light_flash": [(flash_proj, True), (flash_hit, False)],
+    "light_flash": [(flash_star_proj, True), (flash_collapse_hit, False)],
     "light_spear": [(spear_proj, True), (spear_hit, False)],
     "light_sacred_aura": [(sacred_aura_proj, True), (sacred_aura_hit, False)],
     "light_judgment": [(judgment_proj, True), (judgment_hit, False)],
@@ -2407,6 +3016,7 @@ SKILL_SHEETS = {
 # alrededor del pájaro), las de la columna 4 (su impacto cubre todo el círculo) y las especiales
 # que ocupan sitio (purgatorio, prisma). Van a LARGE_FRAME para que no se vean pixeladas.
 LARGE_SHEETS = {
+    "blood_cone",
     "earth_sand",
     "darkness_nightmare", "air_gale",
     "fire_torch", "water_healing", "air_zephyr", "earth_petrify", "darkness_drain", "light_sacred_aura", "air_static",

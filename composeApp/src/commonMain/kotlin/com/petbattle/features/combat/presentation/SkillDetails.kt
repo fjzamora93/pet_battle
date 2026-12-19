@@ -24,6 +24,19 @@ import com.petbattle.shared_features.pet_skills.domain.entities.CharmSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.GaleSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.NightmareSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SandSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.LingerSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SparkBurstSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ShrinkingRockSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.FrontConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.StormConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.InfinityWindSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.PelletConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SolarBurstSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ShadowTendrilsSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.FangsConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.BoomerangSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.TrailWaveSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.HelixSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.LightBeamSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.MeteorShowerSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
@@ -98,6 +111,16 @@ private fun Double.fmt(): String {
     return if (r == r.toLong().toDouble()) r.toLong().toString() else r.toString().replace('.', ',')
 }
 
+
+/** Cómo se lanza un cono: te paras (el de aire no) y sale delante, avanzando solo, con su largo y su abertura. */
+private fun coneText(element: PetElement, lengthFactor: Double = 1.0): String =
+    (if (element == PetElement.air) "Sin detenerte, lanzas" else "Te detienes ${DuelBalance.CONE_SECONDS.fmt()} s y lanzas") +
+        " un cono que avanza delante de ti (${(DuelBalance.CONE_LENGTH_FRACTION * lengthFactor).fmt()} cuerpos, " +
+        "${round(degrees(DuelBalance.CONE_HALF_ANGLE * 2)).toInt()}°)."
+
+/** Zona de golpe de un proyectil de corto alcance, si no es la normal. */
+private fun hitSizeText(hitSize: Double): String = if (hitSize == 1.0) "" else " Zona de golpe: ${pct(hitSize)} de lo normal."
+
 /**
  * Descripción técnica de [skill] en el duelo, con los números de DuelBalance y de su lógica
  * propia: primero cómo se lanza o se activa y luego el efecto de su elemento. El daño, el
@@ -151,6 +174,47 @@ fun duelSkillDescription(skill: PetSkillEntity): String {
             "Nace un remolino donde estás que crece ${special.chargeSeconds.fmt()} s (de ${special.startSize.fmt()} a " +
                 "${special.maxSize.fmt()} veces su tamaño) y sale hacia donde esté el enemigo. Mientras crece y mientras vuela, " +
                 "atrae al enemigo cercano hacia su centro. Mientras crece no golpea."
+        // Corto alcance (activas de nivel 2) con movimiento propio.
+        is HelixSkill ->
+            "Dos proyectiles que van hacia donde estaba el enemigo trenzándose (se separan hasta ${special.amplitude.fmt()} cuerpos " +
+                "y se cruzan a medio camino y al final). Cada uno golpea por su cuenta. Zona de golpe: ${pct(special.hitSize)} de lo normal."
+        is SparkBurstSkill ->
+            "Proyectil. Si llega al final de su alcance sin golpear, estalla en rayos: golpea a los enemigos a menos de " +
+                "${special.burstRadius.fmt()} cuerpos." + hitSizeText(special.hitSize)
+        is LingerSkill ->
+            "Proyectil. Al final de su alcance se queda ${special.lingerSeconds.fmt()} s (sigue golpeando a quien lo toque) y colapsa: " +
+                "golpea a quien esté a ${special.collapseSize.fmt()} veces su zona de golpe." + hitSizeText(special.hitSize)
+        is BoomerangSkill ->
+            "Bumerán: va hasta el final de su alcance curvándose y vuelve a ti curvándose hacia el otro lado. Si golpea a la ida, " +
+                "vuelve sin golpear; si no, a la vuelta puede golpear. Sale a ${special.startSize.fmt()} veces su tamaño, crece hasta " +
+                "${special.peakSize.fmt()} veces al final del alcance y a la vuelta encoge otra vez." + hitSizeText(special.hitSize)
+        is ShrinkingRockSkill ->
+            "Proyectil que sale ${special.startSize.fmt()} veces más grande (dibujo y zona de golpe) y encoge hasta su tamaño normal " +
+                "al final de su alcance: pega mejor de cerca." + hitSizeText(special.hitSize)
+        is TrailWaveSkill ->
+            "Proyectil que ondula y deja una estela de ${special.trailBirds.fmt()} cuerpos que también golpea (una vez a cada enemigo). " +
+                "Al final de su alcance se para y la estela lo alcanza; cuando llega la cola, se acaba." + hitSizeText(special.hitSize)
+        // Conos (activas de nivel 4): cada uno golpea a su manera.
+        is FrontConeSkill -> coneText(element, special.lengthFactor) + (
+            if (special.frostBurstAt != null) {
+                " Una ventisca avanza en ${special.frontSeconds.fmt()} s hasta el final y golpea a quien pilla al pasar, igual en todo el cono. " +
+                    "A los ${special.frostBurstAt.fmt()} s de lanzarla estalla el frío en todo el cono: sin daño, enfría a quien esté dentro " +
+                    "y, si ya estaba enfriado, lo congela ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s (y pierde el enfriado)."
+            } else {
+                " Un frente de llamas recorre el cono en ${special.frontSeconds.fmt()} s y golpea a quien pilla al pasar."
+            })
+        is StormConeSkill -> coneText(element, special.lengthFactor) + " Los rayos avanzan restallando ${special.travelSeconds.fmt()} s hasta el final y golpean una vez a quien alcancen."
+        is InfinityWindSkill ->
+            "Sin detenerte, sueltas una ráfaga que recorre un infinito donde estás (dos lóbulos de ${(DuelBalance.CONE_LENGTH_FRACTION * special.lobeFraction).fmt()} cuerpos, " +
+                "primero el de delante y luego el de detrás, en ${special.seconds.fmt()} s) y sales despedido hacia atrás. Golpea una vez " +
+                "al enemigo que alcanza y lo arrastra ${special.pushBirds.fmt()} cuerpos en el sentido del flujo."
+        is PelletConeSkill -> "Disparas ${special.volleys} perdigonadas, una cada ${special.interval.fmt()} s, que avanzan como un proyectil. " +
+            "Cada una apunta al rival, pero sin salirse del cono de la anterior: si se aparta deprisa, se le escapan. " +
+            "Cada una que da hace ${pct(special.pelletDamage)} de un golpe; la resistencia de la tierra la ganas una vez."
+        is SolarBurstSkill -> coneText(element, special.lengthFactor) + " Avisa ${special.warnSeconds.fmt()} s con líneas de luz y después una onda recorre el cono en ${special.waveSeconds.fmt()} s: golpea a quien pilla."
+        is ShadowTendrilsSkill -> coneText(element) + " Salen ${special.tendrils} zarcillos serpenteando, cada vez por un sitio " +
+            "(hasta ${pct(special.reach)} del cono), y golpean a quien toquen."
+        is FangsConeSkill -> coneText(element, special.lengthFactor) + " Tres uñas de rapaz desgarran el cono de golpe a los ${special.snapSeconds.fmt()} s: el zarpazo golpea a quien esté dentro."
         is SandSkill ->
             "Proyectil. Al golpear, además de darte resistencia, ciega al enemigo ${special.blindSeconds.fmt()} s: " +
                 "su confianza cuenta como 0 y falla todos sus ataques."
@@ -170,10 +234,7 @@ fun duelSkillDescription(skill: PetSkillEntity): String {
             SkillRange.touch -> "Al chocar con el enemigo: golpe de $name."
             SkillRange.defensive -> ringText(element, name)
             SkillRange.short -> "Proyectil de corto alcance (${DuelBalance.SHORT_RANGE_FRACTION.fmt()} cuerpos)."
-            SkillRange.cone ->
-                (if (element == PetElement.air) "Sin detenerte, lanzas" else "Te detienes ${DuelBalance.CONE_SECONDS.fmt()} s y lanzas") +
-                    " un cono delante (${DuelBalance.CONE_LENGTH_FRACTION.fmt()} cuerpos, " +
-                    "${round(degrees(DuelBalance.CONE_HALF_ANGLE * 2)).toInt()}°). Golpea una vez a cada enemigo dentro."
+            SkillRange.cone -> coneText(element) + " Golpea una vez a cada enemigo dentro."
             SkillRange.area -> areaText()
             else -> "Proyectil."
         }
@@ -227,7 +288,7 @@ private fun ringText(element: PetElement, name: String): String {
     }
     // Círculo polar: al enemigo que ya estaba enfriado, además lo congela.
     val freeze = if (element == PetElement.water) {
-        " Si ya estaba enfriado, además lo congela ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s: no se mueve ni ataca."
+        " Si ya estaba enfriado, además lo congela ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s: no se mueve ni ataca, y pierde el enfriado."
     } else ""
     return "Anillo de $name a tu alrededor (radio ${DuelBalance.AURA_RADIUS_FRACTION.fmt()} cuerpos).\n" +
         "Toca al enemigo: golpe de $name.$freeze\nToca un ataque: $onAttack\n" +
@@ -264,7 +325,7 @@ private fun elementEffectText(element: PetElement, projectile: Boolean): String 
                 "+${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s a sus recargas en curso."
         PetElement.blood ->
             "Robo de vida: el daño se inflige en $dot s y te curas el ${pct(DuelBalance.BLOOD_HEAL_FRACTION)} " +
-                "(+${pct(DuelBalance.BLOOD_HEAL_PER_HIT)} por cada acierto de sangre anterior)."
+                "del daño (aunque el rival tenga resistencia)."
     }
 }
 

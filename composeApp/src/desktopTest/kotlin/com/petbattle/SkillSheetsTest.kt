@@ -31,9 +31,11 @@ class SkillSheetsTest {
 
     @Test
     fun thereIsASheetPerElementAndSkill() {
-        // 8 de elemento, 36 propias de habilidad (Ventisca, Ciclón y Tormenta eléctrica usan la de su
-        // elemento) y 3 de luz cargada (Resplandor, Destello y Lanza de luz).
-        assertEquals(8 + 36 + 3, sheets.size, sheets.keys.sorted().toString())
+        // 8 de elemento, 40 propias de habilidad (Ciclón y Tormenta eléctrica usan la de su elemento;
+        // de las básicas solo tienen la suya Bola de fuego y Disparo de agua) y 3 de luz cargada
+        // (Resplandor, Destello y Lanza de luz).
+        // Más 1 de rebote (Electricidad estática) y 8 de los conos.
+        assertEquals(8 + 40 + 3 + 1 + 8, sheets.size, sheets.keys.sorted().toString())
         assertEquals(3, sheets.keys.count { it.endsWith("_absorb") })
     }
 
@@ -46,7 +48,11 @@ class SkillSheetsTest {
                 name in elements -> 3
                 // Hojas propias con capa de estado (fila 2) sobre el pájaro afectado.
                 name == "skill_blood_charm" || name == "skill_water_healing" || name == "skill_earth_sand" -> 3
-                name.endsWith("_absorb") -> 1
+                // Lenguas de fuego y Marea: la fila 2 es el trozo de estela.
+                name == "skill_fire_tongues" || name == "skill_water_tide" -> 3
+                // Deflagración: la fila 2 es el humo que deja el frente.
+                name == "skill_fire_cone" -> 3
+                name.endsWith("_absorb") || name.endsWith("_rebound") -> 1
                 else -> 2
             }
             assertEquals(rows * s, sheet.height, name)

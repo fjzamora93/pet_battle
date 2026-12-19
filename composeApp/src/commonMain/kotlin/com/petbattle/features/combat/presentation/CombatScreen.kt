@@ -74,6 +74,7 @@ import com.petbattle.resources.skill_water
 import com.petbattle.shared_features.biomes.presentation.background
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.presentation.absorbSheet
+import com.petbattle.shared_features.pet_skills.presentation.reboundSheet
 import com.petbattle.shared_features.pet_skills.presentation.particleSheet
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
@@ -229,7 +230,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
     val game = remember(members.map { it.id }, rival) {
         val players = members.map(::fighterOf)
         DuelGame(players.first(), rival, reserves = players.drop(1), waves = waves)
-            .apply { onAttack = { skill, element -> skillSound(skill, element)?.let(onSound) } }
+            .apply { onImpact = { skill, element -> skillSound(skill, element)?.let(onSound) } }
     }
     DuelContent(
         game, arena, members, onExit,
@@ -242,7 +243,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
             if (xp > 0) controller.awardXp(winnerId, xp)
             if (chosen == DuelMode.Campaign && node != null) {
                 val learning = controller.rewardCampaign(node.index, won, game.fought, winnerId)
-                // Los jefes de nivel 1 enseñan dos (su pasiva 1 o su básica): "Brasas ni Llamarada".
+                // Los jefes de nivel 1 enseñan dos (su pasiva 1 o su básica): "Brasas ni Bola de fuego".
                 val taught = CampaignCatalog.teaches(node.level).joinToString(" ni ") { it.name }
                 val message = when {
                     !won || !node.isBoss -> null
@@ -402,6 +403,10 @@ private fun rememberDuelSprites(game: DuelGame, background: DrawableResource, te
     val absorbs = fighters.flatMap { it.skills }.distinct()
         .mapNotNull { skill -> skill.absorbSheet?.let { skill.id to imageResource(it) } }
         .toMap()
+    // Las de rebote de los anillos (la Electricidad estática), de las pasivas de todos.
+    val rebounds = fighters.mapNotNull { it.passiveSkill }.distinct()
+        .mapNotNull { skill -> skill.reboundSheet?.let { skill.id to imageResource(it) } }
+        .toMap()
     return DuelSprites(
         background = imageResource(background),
         // Tu equipo, con la hoja de su especie; en los entrenamientos, los rivales con la de referencia.
@@ -411,6 +416,7 @@ private fun rememberDuelSprites(game: DuelGame, background: DrawableResource, te
         sheets = sheets,
         elements = elements,
         absorbs = absorbs,
+        rebounds = rebounds,
     )
 }
 
@@ -428,7 +434,7 @@ private val PetElement.particles: DrawableResource
     }
 
 /**
- * El sonido de lanzar [skill]: el suyo (SoundEffect, uno por habilidad que se lanza) o, si no tiene,
+ * El sonido del golpe de [skill] (suena al impactar, no al lanzar): el suyo (SoundEffect, uno por habilidad) o, si no tiene,
  * el de la básica de su elemento [element].
  */
 internal fun skillSound(skill: PetSkillEntity, element: PetElement): SoundEffect? =

@@ -66,6 +66,10 @@ class LocalPetRepository(private val store: KeyValueStore) : PetRepository {
             "blood_dart" to "blood_charm",
             // Enraizar (activa 3 de tierra) pasó a ser Arenal (ciega al enemigo).
             "earth_roots" to "earth_sand",
+            // Bola de fuego (activa 2) pasó a ser Lenguas de fuego (el nombre lo lleva ahora la básica).
+            "fire_fireball" to "fire_tongues",
+            // Disparo de agua (activa 2) pasó a ser Marea (el nombre lo lleva ahora la básica).
+            "water_shot" to "water_tide",
         )
 
         private fun migrate(raw: String): String =

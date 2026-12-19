@@ -60,7 +60,7 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   `docs/reglas-de-cuidado.md`).
 - **Cuidados**: aliméntala (eligiendo la comida: los adultos rechazan lo que no es de su
   dieta), límpiala, mándala a dormir y tócala para subir su diversión.
-- **Habilidades**: el libro del bioma (abajo a la derecha) abre las habilidades de combate de la
+- **Habilidades**: el libro del bioma (solo, abajo a la derecha) abre las habilidades de combate de la
   mascota seleccionada.
 - **Reloj**: una sola pantalla, el bioma con una sola mascota visible (se cambia con un
   desplegable), a 30 fps; con alimentar, limpiar, dormir y habilidades. No hay combate ni

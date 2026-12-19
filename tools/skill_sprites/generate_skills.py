@@ -137,6 +137,18 @@ def fireball(pen, t, icon):
     pen.ellipse(0.25, -0.08, 0.14, 0.14, FIRE[3], edge=False)
 
 
+def fire_tongues(pen, t, icon):
+    """Lenguas de fuego: una lengua de fuego que ondula en diagonal con su estela de llamitas."""
+    for k, (x, y, r) in enumerate([(-0.72, 0.55, 0.12), (-0.5, 0.28, 0.16), (-0.25, 0.12, 0.2)]):
+        pen.ellipse(x, y, r, r, FIRE[1])
+        pen.ellipse(x + 0.02, y - 0.02, r * 0.55, r * 0.55, FIRE[2], edge=False)
+    # Cabeza: llama alargada hacia arriba a la derecha.
+    pen.poly([(-0.2, 0.25), (0.05, -0.05), (0.35, -0.35), (0.8, -0.72), (0.5, -0.2), (0.38, 0.05), (0.1, 0.3)], FIRE[0])
+    pen.poly([(-0.05, 0.15), (0.15, -0.05), (0.4, -0.3), (0.68, -0.6), (0.45, -0.15), (0.3, 0.05), (0.08, 0.2)], FIRE[1], edge=False)
+    pen.poly([(0.08, 0.08), (0.25, -0.08), (0.45, -0.3), (0.38, -0.05), (0.2, 0.08)], FIRE[2], edge=False)
+    pen.ellipse(0.2, 0.0, 0.07, 0.07, FIRE[3], edge=False)
+
+
 def heat_laser(pen, t, icon):
     thick = 0.16 + 0.04 * math.sin(t * 2 * math.pi)
     if icon:
@@ -166,6 +178,23 @@ def water_shot(pen, t, icon):
     pen.ellipse(-0.18, -0.14, 0.12, 0.08, WATER[3], edge=False)
     for i in range(3):
         pen.ellipse(-0.7 - i * 0.18, 0.25 * math.sin(t * 6 + i * 2), 0.06, 0.06, WATER[2], edge=False)
+
+
+def water_tide(pen, t, icon):
+    """Marea: una corriente de agua que ondula en diagonal (bolas de agua con espuma, cada vez más
+    pequeñas hacia la cola) hasta la cabeza, más grande, con su remolino de espuma."""
+    trail = [(-0.75, 0.62, 0.11), (-0.58, 0.38, 0.14), (-0.32, 0.3, 0.17), (-0.12, 0.08, 0.2)]
+    for x, y, r in trail:
+        pen.ellipse(x, y, r, r, WATER[1])
+        pen.ellipse(x + 0.02, y - 0.03, r * 0.55, r * 0.45, WATER[2], edge=False)
+    pen.ellipse(0.3, -0.28, 0.42, 0.36, WATER[1])
+    pen.ellipse(0.34, -0.33, 0.27, 0.2, WATER[2], edge=False)
+    pen.ellipse(0.42, -0.44, 0.1, 0.05, WATER[3], edge=False)
+    for k in range(5):
+        a = 2 * math.pi * k / 5 + t * 2 * math.pi
+        pen.ellipse(0.3 + 0.2 * math.cos(a), -0.28 + 0.15 * math.sin(a), 0.045, 0.045, WATER[3], edge=False)
+    for x, y in ((0.72, -0.72), (0.8, -0.45)):
+        pen.ellipse(x, y, 0.045, 0.045, WATER[2], edge=False)
 
 
 def ice_needle(pen, t, icon):
@@ -757,24 +786,165 @@ def _gleam(pen, x, y):
     pen.poly(star(x, y, 0.14, 0.04, 4), (255, 255, 255), edge=False)
 
 
+# Iconos de los conos (activas de nivel 4): cada uno con su concepto (ConeSpecial). Salen de abajo a
+# la izquierda (el pájaro) hacia arriba a la derecha.
+CONE_O = (-0.78, 0.62)
+CONE_ANG = -0.62
+
+
+def _cone_at(d, da):
+    """Punto a [d] del pico, desviado [da] radianes del eje del cono."""
+    return CONE_O[0] + d * math.cos(CONE_ANG + da), CONE_O[1] + d * math.sin(CONE_ANG + da)
+
+
+def _snowflake(pen, x, y, r, rot, color):
+    for k in range(6):
+        a = rot + k * math.pi / 3
+        pen.line([(x, y), (x + r * math.cos(a), y + r * math.sin(a))], color, 0.035)
+
+
+def snow_cone(pen, t, icon):
+    """Nevada: copos de nieve nítidos que se abren en abanico, más pequeños al final."""
+    for d, da, r in [(0.45, 0.0, 0.34), (1.15, -0.3, 0.3), (1.2, 0.34, 0.24)]:
+        x, y = _cone_at(d, da)
+        arms = [[(x, y), (x + r * math.cos(0.3 + k * math.pi / 3), y + r * math.sin(0.3 + k * math.pi / 3))] for k in range(6)]
+        tips = []
+        for k in range(6):
+            a = 0.3 + k * math.pi / 3
+            bx, by = x + r * 0.6 * math.cos(a), y + r * 0.6 * math.sin(a)
+            for sign in (-1, 1):
+                ba = a + sign * 0.8
+                tips.append([(bx, by), (bx + r * 0.3 * math.cos(ba), by + r * 0.3 * math.sin(ba))])
+        for seg in arms + tips:
+            pen.line(seg, ICE[0], 0.12)
+        for seg in arms:
+            pen.line(seg, (255, 255, 255), 0.06, edge=False)
+        for seg in tips:
+            pen.line(seg, (255, 255, 255), 0.05, edge=False)
+    for d, da in [(0.85, 0.42), (0.8, -0.4), (1.6, 0.0)]:
+        x, y = _cone_at(d, da)
+        pen.ellipse(x, y, 0.05, 0.05, (255, 255, 255))
+
+
+def storm_cone(pen, t, icon):
+    """Tormenta en abanico: rayos quebrados que salen del pico y se abren en abanico."""
+    for k, da in enumerate((-0.42, -0.14, 0.14, 0.42)):
+        pts = []
+        for i in range(7):
+            d = 1.55 * i / 6
+            x, y = _cone_at(d, da)
+            off = 0 if i in (0, 6) else (0.09 if (i + k) % 2 else -0.09)
+            nx, ny = -math.sin(CONE_ANG + da), math.cos(CONE_ANG + da)
+            pts.append((x + nx * off, y + ny * off))
+        pen.line(pts, ELECTRIC[1], 0.09)
+        pen.line(pts, ELECTRIC[3], 0.03, edge=False)
+    pen.poly(star(CONE_O[0] + 0.05, CONE_O[1] - 0.05, 0.2, 0.08, 4), ELECTRIC[3])
+
+
+def infinity_cone(pen, t, icon):
+    """Corriente infinita: un infinito de viento con flechas que marcan el sentido del flujo y una hojita."""
+    def pt(u, a=0.82):
+        d = 1 + math.sin(u) ** 2
+        return a * math.cos(u) / d, 0.9 * a * math.sin(u) * math.cos(u) / d
+    path = [pt(2 * math.pi * i / 60) for i in range(61)]
+    pen.line(path, WIND[1], 0.16)
+    pen.line(path, WIND[3], 0.05, edge=False)
+    for u in (0.5, math.pi + 0.5):
+        (x1, y1), (x2, y2) = pt(u), pt(u + 0.25)
+        a = math.atan2(y2 - y1, x2 - x1)
+        pen.poly([(x2 + 0.16 * math.cos(a), y2 + 0.16 * math.sin(a)),
+                  (x2 + 0.11 * math.cos(a + 2.4), y2 + 0.11 * math.sin(a + 2.4)),
+                  (x2 + 0.11 * math.cos(a - 2.4), y2 + 0.11 * math.sin(a - 2.4))], WIND[3])
+    leaf = [(0.0 + 0.16 * math.cos(math.pi * i / 10), -0.55 + 0.08 * math.sin(math.pi * i / 10)) for i in range(11)] + \
+           [(0.0 + 0.16 * math.cos(math.pi * i / 10), -0.55 - 0.08 * math.sin(math.pi * i / 10)) for i in range(10, -1, -1)]
+    pen.poly([(x * math.cos(0.5) - (y + 0.55) * math.sin(0.5), x * math.sin(0.5) + (y + 0.55) * math.cos(0.5) - 0.55) for x, y in leaf], LEAF[2])
+
+
+def deflagration_cone(pen, t, icon):
+    """Deflagración: un frente de llamas en arco al final del abanico, con humo detrás."""
+    for d, da in [(0.45, 0.1), (0.7, -0.2), (0.6, 0.3)]:
+        x, y = _cone_at(d, da)
+        pen.ellipse(x, y, 0.17, 0.15, (110, 100, 100))
+    for da in (-0.45, -0.15, 0.15, 0.45):
+        x, y = _cone_at(1.25, da)
+        flame(x, y + 0.12, 0.16, 0.5, t + da, FIRE, pen)
+
+
+def pellet_cone(pen, t, icon):
+    """Perdigonada: piedras que salen del pico abiertas en abanico, con rayas de velocidad."""
+    for k, (d, da, r) in enumerate([(0.7, -0.3, 0.12), (0.85, 0.05, 0.13), (1.25, -0.15, 0.14), (1.35, 0.3, 0.13), (1.05, 0.38, 0.11), (1.5, 0.0, 0.12)]):
+        x, y = _cone_at(d, da)
+        tx, ty = _cone_at(d - 0.35, da)
+        pen.line([(tx, ty), (x, y)], DIRT[3], 0.03, edge=False)
+        pen.poly(rock_points(x, y, r, k), STONE[1 + k % 2])
+    pen.ellipse(CONE_O[0] + 0.05, CONE_O[1] - 0.05, 0.16, 0.13, DIRT[2])
+
+
+def solar_cone(pen, t, icon):
+    """Estallido solar: un abanico de rayos dorados que nace de un destello de sol."""
+    pts = [CONE_O] + [_cone_at(1.55, -0.5 + i / 12) for i in range(13)]
+    pen.poly(pts, LIGHT[2])
+    for da in (-0.36, -0.12, 0.12, 0.36):
+        pen.line([CONE_O, _cone_at(1.5, da)], LIGHT[3], 0.04, edge=False)
+    pen.poly(star(CONE_O[0] + 0.08, CONE_O[1] - 0.08, 0.3, 0.12, 8), LIGHT[1])
+    pen.ellipse(CONE_O[0] + 0.08, CONE_O[1] - 0.08, 0.1, 0.1, LIGHT[3], edge=False)
+
+
+def tendrils_cone(pen, t, icon):
+    """Zarcillos de oscuridad: tres tentáculos de sombra que serpentean desde el pico."""
+    for k, (da, amp, ph) in enumerate(((-0.35, 0.12, 0.0), (0.0, 0.15, 1.8), (0.35, 0.12, 3.5))):
+        pts = []
+        for i in range(21):
+            u = i / 20
+            x, y = _cone_at(1.5 * u, da)
+            side = amp * u * math.sin(2 * math.pi * 1.5 * u + ph)
+            nx, ny = -math.sin(CONE_ANG + da), math.cos(CONE_ANG + da)
+            pts.append((x + nx * side, y + ny * side))
+        for i in range(len(pts) - 1):
+            pen.line(pts[i:i + 2], DARK[1], 0.16 * (1 - 0.75 * i / 20))
+        pen.line(pts[:16], DARK[3], 0.025, edge=False)
+
+
+def fangs_cone(pen, t, icon):
+    """Fauces: tres zarpazos de garra de rapaz, curvos y afilados en las puntas, con gotas."""
+    for k in range(3):
+        off = (k - 1) * 0.36
+        pts = []
+        for j in range(15):
+            u = j / 14
+            x = -0.55 + 1.05 * u - off * 0.7
+            y = -0.55 + 1.05 * u + off * 0.7 - 0.2 * math.sin(math.pi * u)
+            pts.append((x, y))
+        for j in range(len(pts) - 1):
+            w = 0.04 + 0.16 * math.sin(math.pi * (j + 0.5) / (len(pts) - 1))
+            pen.line(pts[j:j + 2], BLOOD[1], w)
+        for j in range(len(pts) - 1):
+            w = 0.015 + 0.05 * math.sin(math.pi * (j + 0.5) / (len(pts) - 1))
+            pen.line(pts[j:j + 2], (255, 225, 220), w, edge=False)
+    for x, y, r in [(0.62, 0.05, 0.06), (0.7, 0.35, 0.045), (-0.1, 0.62, 0.05)]:
+        blood_drop(pen, x, y, r, BLOOD[1])
+
+
 CONES = [
-    ("fire_cone", cone_icon(FIRE, _ember)),
-    ("water_cone", cone_icon(WATER, _drop)),
-    ("air_cone", cone_icon(WIND)),
-    ("electric_cone", cone_icon(ELECTRIC, _spark)),
-    ("earth_cone", cone_icon(DIRT, _pebble)),
-    ("blood_cone", cone_icon(BLOOD)),
-    ("darkness_cone", cone_icon(DARK, _eye)),
-    ("light_cone", cone_icon(LIGHT, _gleam)),
+    ("fire_cone", deflagration_cone),
+    ("water_cone", snow_cone),
+    ("air_cone", infinity_cone),
+    ("electric_cone", storm_cone),
+    ("earth_cone", pellet_cone),
+    ("blood_cone", fangs_cone),
+    ("darkness_cone", tendrils_cone),
+    ("light_cone", solar_cone),
 ]
 
 
 SKILLS = [
-    ("fire_fireball", fireball),
+    ("fire_burn", fireball),
+    ("fire_tongues", fire_tongues),
     ("fire_heat_laser", heat_laser),
     ("fire_torch", torch),
     ("fire_tower", fire_tower),
-    ("water_shot", water_shot),
+    ("water_slow", water_shot),
+    ("water_tide", water_tide),
     ("water_ice_needle", ice_needle),
     ("water_healing", healing),
     ("water_glaciation", glaciation),
@@ -815,7 +985,7 @@ SKILLS = [
 
 
 # Habilidades cuya hoja de partícula se genera con Forge (tools/skill_sprites/forge_sheet.py).
-FORGE_SHEETS = {"fire_fireball"}
+FORGE_SHEETS = {"fire_burn"}
 
 
 def render(fn, size, t, icon, outline):
@@ -843,6 +1013,55 @@ def crossed_swords():
     return big.resize((ICON, ICON), Image.LANCZOS)
 
 
+def shield_swords():
+    """Icono de combate (botón de combatir de la pantalla principal): dos espadas cruzadas sobre un
+    escudo con borde dorado, cuartelado en rojo y azul y con un brillo."""
+    N = ICON * SS
+    big = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    pen = Pen(big, 0.035)
+    gold, gold_dark = (240, 190, 60), (170, 115, 30)
+    red, blue = (195, 45, 45), (45, 95, 185)
+
+    def shield(scale, dy=0.0):
+        """Contorno de escudo clásico: arriba casi recto y abajo en punta."""
+        top = [(-0.7 + 1.4 * i / 12, -0.7 + 0.06 * math.sin(math.pi * i / 12)) for i in range(13)]
+        side = []
+        for i in range(1, 17):
+            u = i / 16
+            side.append((0.7 * (1 - u ** 2.2), -0.7 + 1.55 * u ** 0.85))
+        pts = top + side + [(-x, y) for x, y in reversed(side[:-1])]
+        return [(x * scale, y * scale + dy) for x, y in pts]
+
+    pen.poly(shield(1.0, 0.0), gold)
+    # Interior: cuartelado pintado en una capa y recortado con la forma del escudo.
+    inner = shield(0.84, -0.02)
+    mask = Image.new("L", (N, N), 0)
+    ImageDraw.Draw(mask).polygon([pen.p(x, y) for x, y in inner], fill=255)
+    layer = Image.new("RGBA", (N, N), blue + (255,))
+    lp = Pen(layer, 0)
+    lp.poly([(-1, -1), (0, -1), (0, 0.05), (-1, 0.05)], red, edge=False)
+    lp.poly([(0, 0.05), (1, 0.05), (1, 1), (0, 1)], red, edge=False)
+    lp.line([(0, -1), (0, 1)], gold_dark, 0.06, edge=False)
+    lp.line([(-1, 0.05), (1, 0.05)], gold_dark, 0.06, edge=False)
+    lp.poly([(-0.55, -0.62), (-0.1, -0.66), (-0.52, -0.2)], (255, 255, 255, 70), edge=False)
+    big.paste(layer, (0, 0), mask)
+
+    # Las espadas, encima.
+    steel, shine, hilt = (205, 212, 225), (245, 248, 255), (120, 70, 35)
+    for sign in (-1, 1):
+        def rot(x, y):
+            c, s = math.cos(sign * math.pi / 4), math.sin(sign * math.pi / 4)
+            return (x * c - y * s, x * s + y * c)
+        blade = [rot(-0.075, 0.42), rot(-0.075, -0.8), rot(0, -0.96), rot(0.075, -0.8), rot(0.075, 0.42)]
+        pen.poly(blade, steel)
+        pen.poly([rot(0.0, 0.38), rot(0.0, -0.82), rot(0.035, -0.77), rot(0.035, 0.38)], shine, edge=False)
+        pen.poly([rot(-0.25, 0.42), rot(0.25, 0.42), rot(0.25, 0.52), rot(-0.25, 0.52)], gold)
+        pen.poly([rot(-0.06, 0.52), rot(0.06, 0.52), rot(0.06, 0.8), rot(-0.06, 0.8)], hilt)
+        cx, cy = rot(0, 0.87)
+        pen.ellipse(cx, cy, 0.09, 0.09, gold)
+    return big.resize((ICON, ICON), Image.LANCZOS)
+
+
 def main(only=None):
     """Genera todo; con [only] (un elemento, p. ej. "blood"), solo lo de ese elemento."""
     def wanted(name):
@@ -862,6 +1081,9 @@ def main(only=None):
     for skill_id, rows in particles.ABSORB_SHEETS.items():
         if only == "absorb" or wanted(skill_id):
             particles.sheet(rows, particles.frame_for(skill_id)).save(os.path.join(OUT, f"skill_{skill_id}_absorb.png"), optimize=True)
+    for skill_id, rows in particles.REBOUND_SHEETS.items():
+        if wanted(skill_id):
+            particles.sheet(rows, particles.frame_for(skill_id)).save(os.path.join(OUT, f"skill_{skill_id}_rebound.png"), optimize=True)
     if only == "absorb":
         print(f"Generado (absorb) en {os.path.relpath(OUT, ROOT)}")
         return
@@ -874,6 +1096,9 @@ def main(only=None):
             render(fn, ICON, 0.1, True, 0.035).save(os.path.join(OUT, f"ui_element_{element}.png"), optimize=True)
     if only is None:
         crossed_swords().save(os.path.join(OUT, "ui_skills.png"), optimize=True)
+    # Icono de combatir (pantalla principal): `python3 generate_skills.py combat` genera solo este.
+    if only in (None, "combat"):
+        shield_swords().save(os.path.join(OUT, "ui_combat.png"), optimize=True)
     print(f"Generado ({only or 'todo'}) en {os.path.relpath(OUT, ROOT)}")
 
 

@@ -34,13 +34,17 @@ class SkillMatchupSimulation {
     private val MAX_SECONDS = DuelBalance.FIGHT_TIME_LIMIT_SECONDS + 1.0
     private val STEP = 1.0 / 30
 
-    /** Un pájaro con solo [skills] (una pasiva, una activa o una de cada): la pasiva en su hueco y la activa como automática. */
+    /**
+     * Un pájaro con solo [skills]: la pasiva en su hueco, la primera activa como automática y la
+     * segunda (si la hay) como manual, que lanza la IA del duelo (DuelGame.playerManualAi).
+     */
     private fun fighter(skills: List<PetSkillEntity>): DuelFighter {
         val element = skills.first().element!!
         val species = PetSpecies.adults.first { it.element == element }
         return DuelFighter(
             name = species.name, species = species, level = 5,
-            autoSkill = skills.firstOrNull { !PetSkillsCatalog.isPassive(it) }, manualSkill = null,
+            autoSkill = skills.filterNot { PetSkillsCatalog.isPassive(it) }.getOrNull(0),
+            manualSkill = skills.filterNot { PetSkillsCatalog.isPassive(it) }.getOrNull(1),
             passiveSkill = skills.firstOrNull { PetSkillsCatalog.isPassive(it) },
             element = element,
             stats = PetCombatStats(damage = 6.0, maxDamage = 6.0, attacksPerSecond = 1.4, maxAttacksPerSecond = 1.4, confidence = 100.0),
@@ -60,18 +64,81 @@ class SkillMatchupSimulation {
 
     /**
      * Una pasiva combinada con una activa automática: la pasiva 1 (al chocar) con la básica (activa
-     * 1), la de corto alcance (2) y la de largo alcance (3) (el cono, 4, se deja fuera), y el aura
-     * (pasiva 2, sin mejoras) con la básica y con la de largo alcance. Disparos
-     * build/sim/RUN_<pasiva>_<activa> (p. ej. RUN_P1_2, RUN_P2_3); guarda build/sim/level_<…>.csv.
+     * 1), la de corto alcance (2), la de largo alcance (3) y el cono (4), y el aura (pasiva 2, sin
+     * mejoras) con la básica, con la de largo alcance y con el cono. Disparos
+     * build/sim/RUN_<pasiva>_<activa> (p. ej. RUN_P1_2, RUN_P2_4); guarda build/sim/level_<…>.csv.
      */
     @Test
     fun simulateTouchWithActives() {
-        val combos = listOf(SkillRange.basic, SkillRange.short, SkillRange.long).map { SkillRange.touch to it } +
-            listOf(SkillRange.basic, SkillRange.long).map { SkillRange.defensive to it }
+        val combos = listOf(SkillRange.basic, SkillRange.short, SkillRange.long, SkillRange.cone).map { SkillRange.touch to it } +
+            listOf(SkillRange.basic, SkillRange.long, SkillRange.cone).map { SkillRange.defensive to it }
         for ((passive, active) in combos) {
             val code = "${passive.code}_${active.code}"
             simulateColumn(listOf(passive, active), "RUN_$code", "level_$code.csv")
         }
+    }
+
+    /**
+     * El aura (pasiva 2) con la de largo alcance (activa 3) como automática y el cono (activa 4) como
+     * manual: lo que lleva un pájaro cuando consigue el cono. Disparo build/sim/RUN_P2_3_4; guarda
+     * build/sim/level_P2_3_4.csv.
+     */
+    @Test
+    fun simulateAuraWithLongAndCone() {
+        simulateColumn(listOf(SkillRange.defensive, SkillRange.long, SkillRange.cone), "RUN_P2_3_4", "level_P2_3_4.csv")
+    }
+
+    /**
+     * Mismo elemento, dos columnas: para cada elemento, su activa de corto alcance (2) contra su
+     * activa de largo alcance (3), [LEVEL_DUELS] × 2 duelos alternando lados, en tres escenarios:
+     * sin pasivas (disparo build/sim/RUN_2v3, guarda level_2v3.csv), los dos con la pasiva 1 de su
+     * elemento (RUN_P1_2v3, level_P1_2v3.csv) y los dos con la pasiva 2, el aura (RUN_P2_2v3,
+     * level_P2_2v3.csv). Cada CSV: elemento, victorias de la 2, de la 3, empates y duelos que
+     * acabaron por tiempo. Para ver cuánto pesa una frente a la otra de su elemento
+     * (tools/simulations/mismo_elemento.py).
+     */
+    @Test
+    fun simulateShortAgainstLongSameElement() {
+        for (passive in listOf(null, SkillRange.touch, SkillRange.defensive)) {
+            val code = if (passive == null) "2v3" else "${passive.code}_2v3"
+            sameElementShortVsLong(passive, "RUN_$code", "level_$code.csv")
+        }
+    }
+
+    /** Un escenario de [simulateShortAgainstLongSameElement]: los dos con la pasiva [passive] de su elemento, o sin pasiva si es null. */
+    private fun sameElementShortVsLong(passive: SkillRange?, trigger: String, csvName: String) {
+        val out = File("build/sim").apply { mkdirs() }
+        if (!File(out, trigger).exists()) return
+        val lines = mutableListOf("element,winsShort,winsLong,draws,timeouts")
+        var seed = 1
+        for (e in PetElement.entries) {
+            val row = PetSkillsCatalog.combatGrid.first { it.first().element == e }
+            val extra = listOfNotNull(passive?.let { PetSkillsCatalog.skillAt(row, it)!! })
+            val short = listOf(PetSkillsCatalog.skillAt(row, SkillRange.short)!!) + extra
+            val long = listOf(PetSkillsCatalog.skillAt(row, SkillRange.long)!!) + extra
+            var winsShort = 0
+            var winsLong = 0
+            var draws = 0
+            var timeouts = 0
+            repeat(LEVEL_DUELS * 2) { n ->
+                val shortIsPlayer = n % 2 == 0
+                val (first, second) = if (shortIsPlayer) short to long else long to short
+                val game = DuelGame(fighter(first), fighter(second), Random(seed++))
+                var t = 0.0
+                while (t < MAX_SECONDS && !game.finished) {
+                    game.update(STEP)
+                    t += STEP
+                }
+                if (endedByTime(game)) timeouts++
+                when (game.winner) {
+                    null -> draws++
+                    DuelSide.Player -> if (shortIsPlayer) winsShort++ else winsLong++
+                    DuelSide.Opponent -> if (shortIsPlayer) winsLong++ else winsShort++
+                }
+            }
+            lines += "${e.name},$winsShort,$winsLong,$draws,$timeouts"
+        }
+        File(out, csvName).writeText(lines.joinToString("\n"))
     }
 
     /** El duelo acabó porque se agotó el tiempo (DuelBalance.FIGHT_TIME_LIMIT_SECONDS): ganó quien tenía más vida. */
@@ -104,6 +171,7 @@ class SkillMatchupSimulation {
                 val aIsPlayer = n % 2 == 0
                 val (first, second) = if (aIsPlayer) a to b else b to a
                 val game = DuelGame(fighter(skills.getValue(first)), fighter(skills.getValue(second)), Random(seed++))
+                game.playerManualAi = true
                 var t = 0.0
                 while (t < MAX_SECONDS && !game.finished) {
                     game.update(STEP)

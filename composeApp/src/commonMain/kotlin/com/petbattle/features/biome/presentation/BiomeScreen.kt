@@ -68,23 +68,24 @@ import kotlinx.coroutines.delay
 /** Lo que ocupa el botón del menú de juego (la escena deja ese hueco libre a la derecha). */
 private val MenuButtonSize = 68.dp
 
-/** Botón de habilidades (el libro), encima del menú de juego y del mismo tamaño (y separación entre ambos). */
+/** Botón de habilidades (el libro), solo abajo a la derecha. */
 private val SkillsButtonSize = MenuButtonSize
-private val SkillsButtonGap = 8.dp
+
+/** Botón del huevo, junto al engranaje (del mismo tamaño). */
+private val EggButtonSize = 48.dp
 
 /**
  * Pantalla principal. El jugador empieza en la pradera y compra huevos y biomas con el oro de
  * los combates (nunca elige especie); los polluelos crecen según lo que comen.
  *
  * Distribución del HUD sobre la escena del bioma:
- * - arriba a la izquierda, el engranaje de opciones y las monedas;
- * - arriba en el centro, el nivel de la mascota seleccionada;
+ * - arriba a la izquierda, el engranaje de opciones, el huevo (comprar uno) y las monedas;
+ * - arriba, a continuación, el nivel de la mascota seleccionada;
  * - arriba a la derecha, sus estados (desplegable, con scroll);
- * - abajo a la izquierda, la columna de acciones (comida y agua se llevan en la mano y se usan
- *   sobre la escena: manteniendo pulsado con el agua se ducha a la mascota y la comida se
- *   deja en el suelo tocándolo);
- * - abajo a la derecha, el botón del menú de juego (cajón con "Huevos" y "Biomas") y, encima,
- *   el libro de habilidades de la mascota seleccionada (SkillsDialog).
+ * - abajo a la izquierda, la columna de acciones: los cuidados juntos en una tarjeta (comida y
+ *   agua se llevan en la mano y se usan sobre la escena: manteniendo pulsado con el agua se ducha
+ *   a la mascota y la comida se deja en el suelo tocándolo) y, debajo, más grande, combatir;
+ * - abajo a la derecha, solo el libro de habilidades de la mascota seleccionada (SkillsDialog).
  *
  * El único lugar donde se encuentran el controlador y la escena.
  */
@@ -193,10 +194,13 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                     handTool = null
                     onOptions()
                 })
+                // El huevo: compra uno nuevo directamente, en la pradera (de momento no se cambia de bioma).
+                WoodIconButton(GameIcon.Egg, "Comprar huevo", ::requestEgg, Modifier.padding(start = 6.dp), size = EggButtonSize)
                 CoinCounter(current.gold, onShop = ::requestEgg, Modifier.padding(start = 6.dp))
+                // El nivel de la mascota seleccionada, a continuación (centrado chocaba con las monedas).
+                if (pet != null) LevelBadge(pet, Modifier.padding(start = 16.dp))
             }
             if (pet != null) {
-                LevelBadge(pet, Modifier.align(Alignment.TopCenter))
                 val social = PetDerivedNeeds.socialization(pet, current)
                 StatsPanel(
                     pet = pet,
@@ -204,9 +208,9 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                     satisfaction = PetDerivedNeeds.satisfaction(pet, current),
                     combat = PetCombatStatsRules.statsFor(pet),
                     onRelease = { confirmRelease = pet },
-                    // Acaba por encima de los botones de habilidades y del menú; si no cabe, hace scroll.
+                    // Acaba por encima del botón de habilidades; si no cabe, hace scroll.
                     modifier = Modifier.align(Alignment.TopEnd)
-                        .heightIn(max = screenHeight - MenuButtonSize - SkillsButtonSize - SkillsButtonGap - 40.dp),
+                        .heightIn(max = screenHeight - SkillsButtonSize - 40.dp),
                 )
                 ActionBar(
                     pet = pet,
@@ -250,20 +254,16 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
-            Column(Modifier.align(Alignment.BottomEnd), horizontalAlignment = Alignment.CenterHorizontally) {
-                // El libro: las habilidades de la mascota seleccionada (los huevos no tienen).
-                if (pet != null && !pet.isEgg) {
-                    WoodIconButton(
-                        GameIcon.Skills, "Habilidades", {
-                            handTool = null
-                            showingSkills = true
-                        },
-                        size = SkillsButtonSize,
-                    )
-                    Spacer(Modifier.height(SkillsButtonGap))
-                }
-                // El huevo: compra uno nuevo directamente, en la pradera (de momento no se cambia de bioma).
-                WoodIconButton(GameIcon.Egg, "Comprar huevo", ::requestEgg, size = MenuButtonSize)
+            // El libro, solo: las habilidades de la mascota seleccionada (los huevos no tienen).
+            if (pet != null && !pet.isEgg) {
+                WoodIconButton(
+                    GameIcon.Skills, "Habilidades", {
+                        handTool = null
+                        showingSkills = true
+                    },
+                    Modifier.align(Alignment.BottomEnd),
+                    size = SkillsButtonSize,
+                )
             }
             feedback?.let { FeedbackBubble(it, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) }
         }

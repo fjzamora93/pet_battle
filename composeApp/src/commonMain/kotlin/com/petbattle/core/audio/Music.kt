@@ -50,8 +50,8 @@ data class SoundEffect(val id: String) {
     companion object {
         /** Todos los que hay (los reproductores los cargan al empezar); un test comprueba que cuadran con el catálogo. */
         val entries: List<SoundEffect> = listOf(
-            "fire_burn", "fire_cone", "fire_fireball", "fire_heat_laser", "fire_purgatory", "fire_tower",
-            "water_cone", "water_frost_touch", "water_glaciation", "water_ice_needle", "water_shot", "water_slow",
+            "fire_burn", "fire_cone", "fire_tongues", "fire_heat_laser", "fire_purgatory", "fire_tower",
+            "water_cone", "water_frost_touch", "water_glaciation", "water_ice_needle", "water_tide", "water_slow",
             "air_blizzard", "air_chain_lightning", "air_cone", "air_cyclone", "air_gale", "air_gust", "air_megaspark", "air_tornado",
             "electric_bolt", "electric_cone", "electric_spark", "electric_storm",
             "earth_bugs", "earth_cone", "earth_meteor_shower", "earth_rock", "earth_sand", "earth_stone",

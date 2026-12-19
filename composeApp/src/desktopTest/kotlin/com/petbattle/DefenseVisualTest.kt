@@ -234,7 +234,7 @@ class DefenseVisualTest {
 
     /** La bola de fuego usa una hoja hecha con Forge, con frames de 64 px en vez de 32. */
     @Test
-    fun theFireballSheetWithBiggerFramesIsDrawn() = rendersSkillShot("fire_fireball", "defense-skill-fireball.png", frames = 3)
+    fun theFireballSheetWithBiggerFramesIsDrawn() = rendersSkillShot("fire_burn", "defense-skill-fireball.png", frames = 3)
 
     /** Equipa la habilidad, espera al primer disparo y guarda [frames] capturas seguidas. */
     private fun rendersSkillShot(skillId: String, file: String, frames: Int = 1) {

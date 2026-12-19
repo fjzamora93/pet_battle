@@ -37,6 +37,6 @@ data class ConfidenceLossEffect(val points: Double) : SkillEffectEntity
 /**
  * Sangre (robo de vida): en el duelo, sin daño instantáneo; el daño del golpe se reparte en ticks
  * como una quemadura (DuelBalance.DOT_TICK_SECONDS, DuelBalance.DOT_BASE_TICKS) y quien golpea se
- * cura una parte de cada tick (DuelBalance.BLOOD_HEAL_FRACTION, +DuelBalance.BLOOD_HEAL_PER_HIT por acierto). Se acumula. En defensa es un golpe normal.
+ * cura una parte de cada tick (DuelBalance.BLOOD_HEAL_FRACTION, fija y sin contar la resistencia). Se acumula. En defensa es un golpe normal.
  */
 data object LifeStealEffect : SkillEffectEntity

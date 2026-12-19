@@ -7,7 +7,7 @@ proyectil mirando a la derecha). El primero se generó con txt2img y los demás 
 sobre él (denoising 0,45) para que la forma se mantenga y solo cambien las llamas.
 
 Uso:
-    python3 tools/skill_sprites/forge_sheet.py fire_fireball
+    python3 tools/skill_sprites/forge_sheet.py fire_burn
 
 Hoja resultante (skill_<id>.png): particles.COLUMNS columnas x 2 filas de particles.FRAME px.
 Fila 0: el proyectil en bucle; entre cada par de frames de Forge se intercala un fundido de

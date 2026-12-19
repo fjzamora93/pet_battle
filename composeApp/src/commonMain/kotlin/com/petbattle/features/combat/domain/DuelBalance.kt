@@ -47,9 +47,10 @@ object DuelBalance {
 
     /**
      * Alcance de los proyectiles de corto alcance (activas de nivel 2), en lados de pájaro desde donde
-     * salen: al recorrerlo se apagan. Los demás llegan hasta el borde de la pantalla.
+     * salen: al recorrerlo se apagan. Los demás llegan hasta el borde de la pantalla. Con la mejora
+     * de alcance (SkillUpgradeTree.RANGE_PER_UPGRADE) llega a 3, el máximo.
      */
-    const val SHORT_RANGE_FRACTION = 3.0
+    const val SHORT_RANGE_FRACTION = 2.5
 
     /** Velocidad de los proyectiles (unidades/s): más rápidos que los pájaros, pero esquivables. */
     const val PROJECTILE_SPEED = 600.0
@@ -108,7 +109,7 @@ object DuelBalance {
         SkillRange.touch to 0.0,
         SkillRange.defensive to 5.0,
         SkillRange.basic to 2.0,
-        SkillRange.short to 1.0,
+        SkillRange.short to 1.3,
         SkillRange.cone to 5.0,
         SkillRange.long to 2.0,
         SkillRange.area to 5.0,
@@ -273,14 +274,10 @@ object DuelBalance {
     const val WATER_MAX_SLOW = 0.5
 
     /**
-     * Parte del daño de cada tick de sangre que se cura quien la lanzó, con su primer acierto de
-     * sangre. Crece [BLOOD_HEAL_PER_HIT] con cada acierto siguiente (0,5, 0,55, 0,6…), sin tope:
-     * puede pasar de 1 (curarse más de lo que quita).
+     * Parte del daño de cada tick de sangre que se cura quien la lanzó: fija (no crece con los
+     * aciertos) y sobre el daño del tick **antes** de la resistencia de quien lo recibe.
      */
-    const val BLOOD_HEAL_FRACTION = 0.5
-
-    /** Lo que sube la curación de la sangre (fracción de cada tick) con cada acierto de sangre tras el primero. */
-    const val BLOOD_HEAL_PER_HIT = 0.05
+    const val BLOOD_HEAL_FRACTION = 0.1
 
     /**
      * Distancia (unidades de arena) desde la que cae un meteorito hasta su punto, en diagonal
@@ -398,8 +395,8 @@ object DuelBalance {
     /** Círculo polar: segundos que se queda helado (quieto) el proyectil enemigo que toca una placa. */
     const val CHILL_FREEZE_SECONDS = 2.0
 
-    /** Círculo polar: segundos que se queda congelado (inmóvil, sin atacar) el enemigo que toca si ya estaba enfriado. */
-    const val POLAR_FREEZE_SECONDS = 0.5
+    /** Círculo polar y Nevada: segundos que se queda congelado (inmóvil, sin atacar) el enemigo que ya estaba enfriado. */
+    const val POLAR_FREEZE_SECONDS = 1.0
 
     /** Electricidad estática: desvío máximo del rayo devuelto (radianes, a cada lado: 20°). */
     const val STATIC_RAY_SPREAD = 0.349

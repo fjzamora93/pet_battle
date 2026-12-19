@@ -199,13 +199,16 @@ def wet(d, f=180):
 
 # --- Fuego ----------------------------------------------------------------------------------
 
-def fire_burn():           # Llamarada: bocanada de fuego corta
-    return flame(0.35)
-
-
-def fire_fireball():       # Bola de fuego: «fuum» grave que sale lanzado
+def fire_burn():           # Bola de fuego (básica): «fuum» grave que sale lanzado
     d = 0.4
     return flame(d, 1800, 350, 0.02) + sine(glide(120, 60, d), d) * env(d, 0.01, 2.5) * 0.5
+
+
+def fire_tongues():        # Lenguas de fuego: llamarada larga que ondula (sube y baja) y chisporrotea
+    d = 0.6
+    t = t_axis(d)
+    body = flame(d, 2600, 700, 0.03) * (0.75 + 0.25 * np.sin(2 * np.pi * 7 * t))
+    return body + lp(crackle(d, 0.006, 1500), 5000) * env(d, 0.02, 1.2) * 0.35
 
 
 def fire_heat_laser():     # Láser de calor: zumbido eléctrico caliente que chisporrotea
@@ -235,15 +238,17 @@ def fire_purgatory():      # Purgatorio: llama que prende (chispa + «fuuf») y 
 
 # --- Agua -----------------------------------------------------------------------------------
 
-def water_slow():          # Marea: gota grande que cae (bloop)
-    d = 0.32
-    return bloop(300, 1100, d) * 0.8 + splash(d) * 0.35
-
-
-def water_shot():          # Disparo de agua: chorro (siseo que se abre) con burbuja
+def water_slow():          # Disparo de agua (básica): chorro (siseo que se abre) con burbuja
     d = 0.35
     jet = bp(noise(d), 1200, 6000) * env(d, 0.01, 1.5)
     return place(d, [(0, jet, 0.7), (0, bloop(500, 1400, 0.15), 0.6)])
+
+
+def water_tide():          # Marea: ola que crece (rumor grave que sube) y rompe en espuma
+    d = 0.75
+    swell = sweep_lp(noise(0.5), glide(300, 1600, 0.5)) * env(0.5, 0.4, 0.4) * 2.2
+    crash = bp(noise(0.4), 800, 7000) * env(0.4, 0.005, 2.5)
+    return place(d, [(0, swell, 0.9), (0.38, crash, 0.7), (0.4, bloop(400, 900, 0.15), 0.3)])
 
 
 def water_ice_needle():    # Aguja de hielo: tintineo de cristal con un silbido fino
@@ -278,10 +283,13 @@ def air_gust():            # Ráfaga: soplo corto
     return whoosh(0.3, 600, 2500, 0.06) * 2.0
 
 
-def air_blizzard():        # Ventisca: viento helado agudo que silba
-    d = 0.4
-    wind = whoosh(d, 1500, 5000, 0.05) * 1.6
-    return wind + sine(glide(1800, 2400, d), d) * env(d, 0.05, 1.5) * 0.15
+def air_blizzard():        # Ventisca: bumerán de viento helado que se aleja y vuelve («fiu-uu»), girando
+    d = 0.7
+    t = t_axis(d)
+    # El tono sube al alejarse y baja al volver; el giro le da un batido.
+    pitch = 1500 + 1500 * np.sin(np.pi * t / d)
+    whirl = (0.6 + 0.4 * np.sin(2 * np.pi * 14 * t)) * env(d, 0.08, 1.2)
+    return bp(noise(d), 1200, 6000) * whirl * 0.8 + sine(pitch, d) * whirl * 0.12
 
 
 def air_gale():            # Vendaval: remolino que se forma, girando y subiendo

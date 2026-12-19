@@ -67,6 +67,9 @@ class DuelVisualTest {
         absorbs = (game.player.fighter.skills + game.opponent.fighter.skills)
             .filter { File(res, "skill_${it.id}_absorb.png").exists() }
             .associate { it.id to img("skill_${it.id}_absorb") },
+        rebounds = listOfNotNull(game.player.fighter.passiveSkill, game.opponent.fighter.passiveSkill)
+            .filter { File(res, "skill_${it.id}_rebound.png").exists() }
+            .associate { it.id to img("skill_${it.id}_rebound") },
     )
 
     @Test
@@ -230,6 +233,93 @@ class DuelVisualTest {
         game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.sand, 560.0, 420.0, 600.0, -50.0)
         game.update(1.0 / 60)
         assertTrue(render(game, "duel-sand").length() > 0)
+    }
+
+    @Test
+    fun rendersTheStaticRebound() {
+        // Electricidad estática: el rayo gordo que devuelve el anillo al tocar un ataque.
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.earthRock, null).copy(autoSkill = null, passiveSkill = PetSkillsCatalog.staticShock),
+            fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 300.0; game.player.y = 450.0
+        game.opponent.x = 900.0; game.opponent.y = 350.0
+        game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.electricBolt, 560.0, 420.0, 600.0, -200.0).also { it.reboundOf = PetSkillsCatalog.staticShock }
+        game.update(1.0 / 60)
+        assertTrue(render(game, "duel-static-rebound").length() > 0)
+    }
+
+    @Test
+    fun rendersTheShortRangeSkills() {
+        // Las activas de nivel 2, cada una a media vida: el jugador dispara a un rival quieto.
+        for ((skill, seconds, name) in listOf(
+            PetSkillsCatalog.fireTongues to 0.62, PetSkillsCatalog.tide to 0.5, PetSkillsCatalog.blizzard to 0.6,
+            PetSkillsCatalog.electricSpark to 1.15, PetSkillsCatalog.stone to 0.15, PetSkillsCatalog.bloodFang to 0.2,
+            PetSkillsCatalog.darkOrb to 0.2, PetSkillsCatalog.flash to 1.35,
+        ).map { (skill, seconds) -> Triple(skill, seconds, "duel-short-${skill.id}") } + listOf(
+            // Lenguas de fuego y Marea al acabar su alcance: la cabeza ha estallado y queda la estela.
+            Triple(PetSkillsCatalog.fireTongues, 1.0, "duel-short-end-fire_tongues"),
+            Triple(PetSkillsCatalog.tide, 1.0, "duel-short-end-water_tide"),
+        )) {
+            val game = DuelGame(fighter(PetSpecies.crow, skill, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+            game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+            for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0 }
+            game.player.x = 300.0; game.player.y = 450.0
+            game.opponent.x = 300.0 + game.birdSize * 3.8; game.opponent.y = 420.0
+            game.opponent.paralyzedLeft = 100.0
+            game.player.cooldown = 0.0
+            game.update(1.0 / 60)
+            game.player.paralyzedLeft = 100.0
+            var t = 0.0
+            while (t < seconds) { game.update(1.0 / 60); t += 1.0 / 60 }
+            assertTrue(render(game, name).length() > 0)
+        }
+    }
+
+    @Test
+    fun rendersTheCones() {
+        // Las activas de nivel 4 (conos), cada una en varios momentos para ver cómo avanza: el jugador la lanza al rival quieto.
+        for ((skill, seconds, name) in listOf(
+            Triple(PetSkillsCatalog.waterCone, 0.4, "water_cone-0.4"),
+            Triple(PetSkillsCatalog.waterCone, 0.9, "water_cone-0.9"),
+            Triple(PetSkillsCatalog.waterCone, 1.8, "water_cone-1.8"),
+            Triple(PetSkillsCatalog.waterCone, 2.08, "water_cone-2.08"),
+            Triple(PetSkillsCatalog.waterCone, 2.25, "water_cone-2.25"),
+            Triple(PetSkillsCatalog.electricCone, 0.3, "electric_cone-0.3"),
+            Triple(PetSkillsCatalog.electricCone, 0.7, "electric_cone-0.7"),
+            Triple(PetSkillsCatalog.electricCone, 1.1, "electric_cone-1.1"),
+            Triple(PetSkillsCatalog.airCone, 0.3, "air_cone-0.3"),
+            Triple(PetSkillsCatalog.airCone, 0.8, "air_cone-0.8"),
+            Triple(PetSkillsCatalog.airCone, 1.3, "air_cone-1.3"),
+            Triple(PetSkillsCatalog.fireCone, 0.3, "fire_cone-0.3"),
+            Triple(PetSkillsCatalog.fireCone, 0.7, "fire_cone-0.7"),
+            Triple(PetSkillsCatalog.fireCone, 1.3, "fire_cone-1.3"),
+            Triple(PetSkillsCatalog.earthCone, 0.4, "earth_cone-0.4"),
+            Triple(PetSkillsCatalog.earthCone, 1.1, "earth_cone-1.1"),
+            Triple(PetSkillsCatalog.earthCone, 2.2, "earth_cone-2.2"),
+            Triple(PetSkillsCatalog.lightCone, 0.3, "light_cone-0.3"),
+            Triple(PetSkillsCatalog.lightCone, 0.7, "light_cone-0.7"),
+            Triple(PetSkillsCatalog.lightCone, 1.05, "light_cone-1.05"),
+            Triple(PetSkillsCatalog.darkCone, 0.5, "darkness_cone-0.5"),
+            Triple(PetSkillsCatalog.bloodCone, 0.25, "blood_cone-0.25"),
+            Triple(PetSkillsCatalog.bloodCone, 0.43, "blood_cone-0.43"),
+            Triple(PetSkillsCatalog.bloodCone, 0.6, "blood_cone-0.6"),
+        )) {
+            val basic = PetSkillsCatalog.byElement.getValue(skill.element!!).first()
+            val game = DuelGame(fighter(PetSpecies.crow, basic, skill), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+            game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+            for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+            game.player.x = 420.0; game.player.y = 450.0
+            game.opponent.x = 420.0 + game.birdSize * 2.2; game.opponent.y = 400.0
+            game.player.paralyzedLeft = 0.0
+            game.player.manualCooldown = 0.0
+            game.player.cooldown = 1e9 // la automática no dispara
+            assertTrue(game.tapManual(game.opponent.x, game.opponent.y))
+            game.player.paralyzedLeft = 100.0
+            var t = 0.0
+            while (t < seconds) { game.update(1.0 / 60); t += 1.0 / 60 }
+            assertTrue(render(game, "duel-cone-$name").length() > 0)
+        }
     }
 
     @Test

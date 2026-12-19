@@ -29,10 +29,19 @@ import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.presentation.color
+import com.petbattle.shared_features.pet_skills.domain.entities.FrontConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.StormConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.InfinityWindSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.PelletConeSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SolarBurstSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.ShadowTendrilsSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.FangsConeSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.GaleSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.NightmareSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.SandSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.BoomerangSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.TrailWaveSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.HeatLaserSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
@@ -66,6 +75,8 @@ class DuelSprites(
     val elements: Map<PetElement, ImageBitmap>,
     /** Hojas auxiliares de luz cargada, por id de habilidad (ver DuelShot.isCharged). */
     val absorbs: Map<String, ImageBitmap> = emptyMap(),
+    /** Hojas de rebote de los anillos (una fila), por id del anillo (ver DuelShot.reboundOf). */
+    val rebounds: Map<String, ImageBitmap> = emptyMap(),
 ) {
     /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales). */
     fun birdOf(f: DuelFlyer): ImageBitmap =
@@ -114,7 +125,9 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
     drawPrisms(game, sprites, scale)
 
     for (s in game.shots) {
-        val image = sprites.sheetOf(s.skill) ?: continue
+        // El rebote de un anillo usa su partícula de rebote (si la tiene) en vez de la del ataque.
+        val rebound = s.reboundOf?.let { sprites.rebounds[it.id] }
+        val image = rebound ?: sprites.sheetOf(s.skill) ?: continue
         // Helado por un Círculo polar: el bloque de hielo encima de su cabeza (los rayos) o de él.
         val head = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
         if (s.ray) {
@@ -134,11 +147,24 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
         val big = if (s.skill.special is VampirismSkill) DuelBalance.VAMPIRISM_BOLT_SIZE_FACTOR.toFloat()
         else s.hitSizeFactor.toFloat() * (if (stuck) 1.5f else 1f)
         val fade = if (stuck) (s.stuckLeft / 0.5).toFloat().coerceIn(0f, 1f) else 1f
-        val size = ParticleSheet.SIZE * big * drawnLarger(s.skill) * scale
+        // El rayo de rebote es alargado: se dibuja más grande para que se vea el trazo (sin cambiar su zona de golpe).
+        val size = ParticleSheet.SIZE * big * (if (rebound != null) REBOUND_DRAWN_LARGER else drawnLarger(s.skill)) * scale
         val center = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
         val col = floor(s.age / 0.07).toInt() % ParticleSheet.COLUMNS
-        // El remolino del Vendaval se dibuja derecho: es un tornado, no apunta hacia donde va.
-        val turn = if (s.skill.special is GaleSkill) 0f else (s.angle * 180 / PI).toFloat()
+        val path = s.path
+        // Lenguas de fuego y Marea: su estela por detrás de la cabeza.
+        if (path != null && s.skill.special is TrailWaveSkill) drawTrail(s, path, image, scale)
+        val turn = when (s.skill.special) {
+            // El remolino del Vendaval se dibuja derecho: es un tornado, no apunta hacia donde va.
+            is GaleSkill -> 0f
+            // El bumerán de la Ventisca gira sobre sí mismo (es un remolino visto desde arriba).
+            is BoomerangSkill -> ((s.age * BOOMERANG_SPIN_DEGREES) % 360).toFloat()
+            else -> (s.angle * 180 / PI).toFloat()
+        }
+        // Lenguas de fuego y Marea: al acabar su alcance la cabeza ha estallado; solo queda la estela.
+        if (path?.phase == ShortPath.Phase.Drain) continue
+        // Destello quieto al final de su alcance: un arcoíris girando a su alrededor.
+        if (path?.phase == ShortPath.Phase.Linger) drawLingerRainbow(game, center, size)
         rotate(turn, pivot = center) {
             // Luz cargada: su partícula auxiliar (corona con lo absorbido) detrás del proyectil.
             val charged = if (s.isCharged) sprites.absorbs[s.skill.id] else null
@@ -379,6 +405,68 @@ private fun DrawScope.drawFrozenBlock(game: DuelGame, sprites: DuelSprites, cent
  * golpe: el remolino del Vendaval y el murciélago de la Pesadilla se ven más grandes de lo que
  * golpean, para que luzcan, sin cambiar el equilibrio.
  */
+/** Grados por segundo que gira el bumerán de la Ventisca. */
+private const val BOOMERANG_SPIN_DEGREES = 900.0
+
+/**
+ * Estela de Lenguas de fuego o Marea ([s], recorrido [p]): trozos (fila 2 de su hoja) repartidos a
+ * lo largo del camino de la cola a la cabeza, más pequeños y transparentes hacia la cola.
+ */
+private fun DrawScope.drawTrail(s: DuelShot, p: ShortPath, image: ImageBitmap, scale: Float) {
+    val frame = ParticleSheet.frameOf(image)
+    if (image.height / frame <= ParticleSheet.STATUS_ROW) return
+    val points = p.trailPoints()
+    if (points.size < 2) return
+    val lengths = points.zipWithNext().map { (a, b) -> hypot(b.first - a.first, b.second - a.second) }
+    val total = lengths.sum()
+    if (total <= 0.0) return
+    // Trozos muy juntos (un cuarto de su lado): se funden en una estela continua.
+    val gap = ParticleSheet.SIZE * s.sizeFactor * 0.25
+    val col0 = floor(s.age / 0.07).toInt()
+    var d = 0.0
+    var segment = 0
+    var before = 0.0
+    var i = 0
+    while (d < total) {
+        while (segment < lengths.size - 1 && before + lengths[segment] < d) {
+            before += lengths[segment]
+            segment++
+        }
+        val k = ((d - before) / lengths[segment].coerceAtLeast(1e-9)).coerceIn(0.0, 1.0)
+        val (ax, ay) = points[segment]
+        val (bx, by) = points[segment + 1]
+        val along = (d / total).toFloat()
+        val size = ParticleSheet.SIZE * s.sizeFactor.toFloat() * (0.55f + 0.5f * along) * scale
+        val at = Offset(((ax + (bx - ax) * k) * scale).toFloat(), ((ay + (by - ay) * k) * scale).toFloat())
+        drawSpriteFrame(
+            image, frame, (col0 + i) % ParticleSheet.COLUMNS, ParticleSheet.STATUS_ROW,
+            at - Offset(size / 2, size / 2), size, alpha = 0.35f + 0.65f * along, filterQuality = FilterQuality.Medium,
+        )
+        d += gap
+        i++
+    }
+}
+
+/**
+ * Arcoíris del Destello quieto: un halo sutil alrededor de [center] (lado [size] de la partícula),
+ * no un dibujo: anillos de arcoíris superpuestos, anchos y muy transparentes (para que el borde se
+ * vea difuminado), que giran despacio y laten.
+ */
+private fun DrawScope.drawLingerRainbow(game: DuelGame, center: Offset, size: Float) {
+    val pulse = 0.5f + 0.5f * sin(game.time * 2 * PI * 1.5).toFloat()
+    val radius = size * (0.5f + 0.04f * pulse)
+    val brush = Brush.sweepGradient(Rainbow + Rainbow.first(), center)
+    rotate((game.time * 60).toFloat(), center) {
+        // De ancho y casi invisible a fino y algo más visible: el halo se funde por los bordes.
+        for ((width, alpha) in listOf(0.3f to 0.07f, 0.2f to 0.09f, 0.12f to 0.12f, 0.05f to 0.16f)) {
+            drawCircle(brush, radius, center, alpha = alpha * (0.8f + 0.2f * pulse), style = Stroke(width = size * width))
+        }
+    }
+}
+
+/** Cuánto más grande se dibuja el rayo de rebote de un anillo que un proyectil normal. */
+private const val REBOUND_DRAWN_LARGER = 2.3f
+
 private fun drawnLarger(skill: PetSkillEntity?): Float = when (skill?.special) {
     is GaleSkill -> 1.7f
     NightmareSkill -> 1.5f
@@ -834,56 +922,619 @@ private fun DrawScope.drawBlasts(game: DuelGame, sprites: DuelSprites, scale: Fl
 }
 
 /**
- * Conos (activas de nivel 4): un abanico del color de su elemento que sale del pájaro hacia donde
- * apunta, más claro en el centro y que se desvanece al final, con la partícula de su elemento
- * saliendo en oleadas desde el pico hasta el borde.
+ * Conos (activas de nivel 4): cada elemento se dibuja a su manera (ConeSpecial), con su hoja propia
+ * (fila 0: su partícula; fila 1: el impacto; la Deflagración, fila 2: el humo).
  */
 private fun DrawScope.drawCones(game: DuelGame, sprites: DuelSprites, scale: Float) {
     for (c in game.cones) {
-        val owner = game.flyer(c.owner)
-        val origin = Offset(owner.x.toFloat() * scale, owner.y.toFloat() * scale)
-        val length = game.coneLength(c).toFloat() * scale
-        if (length <= 1f) continue
-        val half = DuelBalance.CONE_HALF_ANGLE
-        val fade = min(1.0, (DuelBalance.CONE_SECONDS - c.age) / 0.2).toFloat().coerceIn(0f, 1f)
-        val color = c.skill.element?.color ?: Color.White
-        val wedge = Path().apply {
-            moveTo(origin.x, origin.y)
-            val steps = 16
-            for (i in 0..steps) {
-                val a = c.angle - half + 2 * half * i / steps
-                lineTo(origin.x + length * kotlin.math.cos(a).toFloat(), origin.y + length * sin(a).toFloat())
-            }
-            close()
-        }
-        drawPath(
-            wedge,
-            Brush.radialGradient(
-                0f to color.copy(alpha = 0.75f * fade),
-                0.7f to color.copy(alpha = 0.45f * fade),
-                1f to color.copy(alpha = 0f),
-                center = origin, radius = length,
-            ),
-        )
-        drawPath(wedge, Color.White.copy(alpha = 0.35f * fade), style = Stroke(1.5f * scale))
-        // Oleadas de partículas del elemento, del pico al borde.
         val image = sprites.sheetOf(c.skill) ?: continue
-        val degrees = (c.angle * 180 / PI).toFloat()
-        for (k in 0 until 9) {
-            val u = ((c.age / 0.35 + k / 9.0) % 1.0).toFloat()
-            val side = ((k * 7) % 5 - 2) / 2.0 // -1..1, repartidas por la abertura
-            val a = c.angle + side * half * 0.8
-            val d = length * u
-            val center = Offset(origin.x + d * kotlin.math.cos(a).toFloat(), origin.y + d * sin(a).toFloat())
-            val size = ParticleSheet.SIZE * (0.45f + 0.7f * u) * scale
-            val col = (floor(c.age / 0.07).toInt() + k) % ParticleSheet.COLUMNS
-            rotate(degrees, pivot = center) {
-                drawSpriteFrame(
-                    image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
-                    center - Offset(size / 2, size / 2), size, alpha = fade * (1f - 0.5f * u), filterQuality = FilterQuality.Medium,
-                )
+        val (ox, oy) = game.coneOrigin(c)
+        val origin = Offset(ox.toFloat() * scale, oy.toFloat() * scale)
+        val full = game.coneFullLength(c).toFloat() * scale
+        val seconds = game.coneSeconds(c)
+        // Se desvanece en su último 0,2 s.
+        val fade = ((seconds - c.age) / 0.2).toFloat().coerceIn(0f, 1f)
+        val cone = ConeDraw(c, image, origin, full, fade, scale)
+        when (val rules = c.skill.special) {
+            is FrontConeSkill -> if (c.skill.element == PetElement.water) drawSnowCone(game, cone, rules) else drawDeflagration(game, cone, rules)
+            is StormConeSkill -> drawStormCone(game, cone, rules)
+            is InfinityWindSkill -> drawInfinity(game, cone, rules)
+            is PelletConeSkill -> drawPellets(game, cone, rules)
+            is SolarBurstSkill -> drawSolarBurst(game, cone, rules)
+            is ShadowTendrilsSkill -> drawTendrils(game, cone, rules)
+            is FangsConeSkill -> drawFangs(cone, rules)
+            else -> drawWedge(cone, full, c.skill.element?.color ?: Color.White, 0.6f)
+        }
+    }
+}
+
+/** Lo común para dibujar un cono: el cono [c], su hoja [image], su pico [origin] y su largo entero [full] (px). */
+private class ConeDraw(val c: DuelCone, val image: ImageBitmap, val origin: Offset, val full: Float, val fade: Float, val scale: Float) {
+    val frame = ParticleSheet.frameOf(image)
+    val half = DuelBalance.CONE_HALF_ANGLE
+
+    /** Punto a [d] px del pico en el ángulo [a] (radianes, absoluto). */
+    fun at(a: Double, d: Float) = Offset(origin.x + d * cos(a).toFloat(), origin.y + d * sin(a).toFloat())
+}
+
+/** El abanico del cono hasta [length] px, de [color] y que se desvanece hacia el final. */
+private fun DrawScope.drawWedge(k: ConeDraw, length: Float, color: Color, alpha: Float) {
+    if (length <= 1f) return
+    val wedge = Path().apply {
+        moveTo(k.origin.x, k.origin.y)
+        for (i in 0..16) {
+            val p = k.at(k.c.angle - k.half + 2 * k.half * i / 16, length)
+            lineTo(p.x, p.y)
+        }
+        close()
+    }
+    drawPath(
+        wedge,
+        Brush.radialGradient(
+            0f to color.copy(alpha = alpha * k.fade), 0.75f to color.copy(alpha = alpha * 0.5f * k.fade), 1f to color.copy(alpha = 0f),
+            center = k.origin, radius = length,
+        ),
+    )
+}
+
+/** Un frame de la hoja del cono, centrado en [center], de lado [size] px y girado [degrees]. */
+private fun DrawScope.coneSprite(k: ConeDraw, col: Int, row: Int, center: Offset, size: Float, degrees: Float, alpha: Float) {
+    if (alpha <= 0f || size <= 1f) return
+    rotate(degrees, pivot = center) {
+        drawSpriteFrame(
+            k.image, k.frame, col.mod(ParticleSheet.COLUMNS), row, center - Offset(size / 2, size / 2), size,
+            alpha = alpha.coerceIn(0f, 1f), filterQuality = FilterQuality.Medium,
+        )
+    }
+}
+
+/** Un valor fijo al azar (0..1) para la partícula [i] del cono (siempre el mismo en cada frame). */
+private fun coneNoise(i: Int, salt: Int): Float = ((sin(i * 12.9898 + salt * 78.233) * 43758.5453) % 1.0).let { abs(it) }.toFloat()
+
+/** Punto a [x] px a lo largo del eje del cono [k] y [y] px de lado (positivo: a la derecha de la dirección). */
+private fun ConeDraw.local(x: Float, y: Float): Offset {
+    val dx = cos(c.angle).toFloat()
+    val dy = sin(c.angle).toFloat()
+    return Offset(origin.x + dx * x - dy * y, origin.y + dy * x + dx * y)
+}
+
+/** El abanico entero del cono hasta [radius] px (para rellenarlo con un degradado). */
+private fun ConeDraw.sector(radius: Float, spread: Double = half): Path = Path().apply {
+    moveTo(origin.x, origin.y)
+    for (i in 0..20) {
+        val p = at(c.angle - spread + 2 * spread * i / 20, radius)
+        lineTo(p.x, p.y)
+    }
+    close()
+}
+
+/** El arco del cono a [d] px del pico (de lado a lado de la abertura). */
+private fun ConeDraw.arc(d: Float, spread: Double = half): Path = Path().apply {
+    for (i in 0..20) {
+        val p = at(c.angle - spread + 2 * spread * i / 20, d)
+        if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+    }
+}
+
+/**
+ * La franja del frente: un degradado de [color] que se enciende hacia el frente (a [front] px) y se
+ * apaga detrás, en [band] px.
+ */
+private fun DrawScope.drawFrontBand(k: ConeDraw, front: Float, band: Float, color: Color, alpha: Float) {
+    if (front <= 2f || alpha <= 0f) return
+    val r = front + band * 0.25f
+    val start = ((front - band) / r).coerceIn(0f, 0.98f)
+    val peak = (front / r).coerceIn(start + 0.01f, 0.995f)
+    drawPath(
+        k.sector(r),
+        Brush.radialGradient(
+            0f to Color.Transparent, start to Color.Transparent, peak to color.copy(alpha = alpha), 1f to Color.Transparent,
+            center = k.origin, radius = r,
+        ),
+    )
+}
+
+/** Un trazo que se afila: de [w0] px de ancho al principio a [w1] al final, de [color]. */
+private fun DrawScope.drawTapered(pts: List<Offset>, w0: Float, w1: Float, color: Color, alpha: Float) {
+    if (alpha <= 0f) return
+    for (i in 0 until pts.size - 1) {
+        val w = w0 + (w1 - w0) * i / (pts.size - 1).coerceAtLeast(1)
+        drawLine(color.copy(alpha = alpha.coerceIn(0f, 1f)), pts[i], pts[i + 1], w.coerceAtLeast(0.5f), cap = StrokeCap.Round)
+    }
+}
+
+/**
+ * Nevada: una ventisca de copos nítidos que avanza abriéndose por el cono, cada vez más rala y
+ * pequeña. Detrás del frente la nieve se queda cayendo despacio mientras la escarcha va cubriendo
+ * los bordes del cono (aviso) hasta que estalla el frío ([drawFrostBurst]).
+ */
+private fun DrawScope.drawSnowCone(game: DuelGame, k: ConeDraw, rules: FrontConeSkill) {
+    val front = game.coneLength(k.c).toFloat() * k.scale
+    val band = game.coneBand().toFloat() * k.scale
+    val u = front / k.full
+    val moving = k.c.age < rules.frontSeconds
+    val burstAt = rules.frostBurstAt
+    // Hasta el estallido la nieve no se va; luego se desvanece con él.
+    val linger = if (burstAt != null) {
+        ((k.c.age - burstAt) / (rules.burstSeconds * 0.5)).toFloat().coerceIn(0f, 1f)
+    } else {
+        ((k.c.age - rules.frontSeconds) / rules.lingerSeconds.coerceAtLeast(1e-6)).toFloat().coerceIn(0f, 1f)
+    }
+    if (burstAt != null) drawFrostBurst(k, rules, burstAt)
+    // Un velo frío muy tenue en la franja (no niebla).
+    drawFrontBand(k, front, band * 1.4f, Color(0xFFDDF2FF), 0.3f * (1f - u * 0.6f) * (if (moving) 1f else 1f - linger) * k.fade)
+    val flake = ParticleSheet.SIZE * k.scale
+    // La nieve que se queda: copos repartidos por lo recorrido que caen despacio, girando.
+    for (i in 0 until 26) {
+        val d = k.full * (0.12f + 0.88f * coneNoise(i, 11))
+        if (d > front - band * 0.6f) continue
+        val a = k.c.angle + (coneNoise(i, 12) * 2 - 1) * k.half * 0.95
+        val since = (k.c.age - rules.frontSeconds * d / k.full).toFloat().coerceAtLeast(0f)
+        val fall = Offset(sin(since * 2.2f + i).toFloat() * 6f * k.scale, since * 26f * k.scale)
+        val alpha = (0.85f - 0.5f * d / k.full) * (1f - linger) * k.fade
+        val size = flake * (0.55f - 0.2f * d / k.full)
+        coneSprite(k, i, ParticleSheet.PROJECTILE_ROW, k.at(a, d) + fall, size, since * 60f + i * 25f, alpha)
+    }
+    if (!moving) return
+    // El frente: copos que avanzan en remolino, más ralos y pequeños al final, y granos de nieve.
+    for (i in 0 until 44) {
+        if (coneNoise(i, 13) < u * 0.45f) continue
+        val lag = band * 1.3f * coneNoise(i, 14)
+        val d = front - lag
+        if (d <= 0f) continue
+        val sway = sin(k.c.age * 7 + i * 1.7).toFloat() * 0.08f
+        val a = k.c.angle + ((coneNoise(i, 15) * 2 - 1) * 0.95f + sway) * k.half
+        val size = flake * (0.95f - 0.4f * u) * (0.7f + 0.5f * coneNoise(i, 16))
+        val alpha = (1f - 0.55f * u) * (1f - 0.5f * lag / (band * 1.3f)) * k.fade
+        coneSprite(k, i, ParticleSheet.PROJECTILE_ROW, k.at(a, d), size, (k.c.age * (120 + 80 * coneNoise(i, 17))).toFloat() + i * 37f, alpha)
+    }
+    for (i in 0 until 50) {
+        val d = front - band * 1.6f * coneNoise(i, 18)
+        if (d <= 0f) continue
+        val a = k.c.angle + (coneNoise(i, 19) * 2 - 1) * k.half
+        val alpha = (0.9f - 0.6f * u) * k.fade
+        drawCircle(Color(0xFF8CCBF0).copy(alpha = alpha * 0.6f), (2.6f + 1.6f * coneNoise(i, 20)) * k.scale, k.at(a, d))
+        drawCircle(Color.White.copy(alpha = alpha), (1.6f + 1.2f * coneNoise(i, 20)) * k.scale, k.at(a, d))
+    }
+}
+
+/**
+ * El estallido de frío de la Nevada, sin bordes marcados (no debe verse un cono exacto): antes,
+ * motas de escarcha que se van juntando por la zona y parpadean cada vez más (aviso); al estallar,
+ * nubes heladas difusas que se encienden desde el pico hacia fuera y se deshacen, con esquirlas y
+ * copos grandes que salen despedidos.
+ */
+private fun DrawScope.drawFrostBurst(k: ConeDraw, rules: FrontConeSkill, burstAt: Double) {
+    val ice = Color(0xFFBFE8FF)
+    val flake = ParticleSheet.SIZE * k.scale
+    // Un punto al azar de la zona (algo más allá de la abertura y del largo, para que no se vea el borde).
+    fun spot(i: Int, salt: Int): Offset {
+        val d = k.full * (0.15f + 0.95f * coneNoise(i, salt))
+        val a = k.c.angle + (coneNoise(i, salt + 1) * 2 - 1) * k.half * 1.15
+        return k.at(a, d)
+    }
+    if (k.c.age < burstAt) {
+        // Aviso: desde que el frente llega al final, la escarcha se va juntando.
+        val w = ((k.c.age - rules.frontSeconds) / (burstAt - rules.frontSeconds)).toFloat().coerceIn(0f, 1f)
+        if (w <= 0f) return
+        for (i in 0 until 22) {
+            if (coneNoise(i, 40) > w * 1.1f) continue
+            val at = spot(i, 41)
+            val flicker = 0.6f + 0.4f * sin(k.c.age * (12 + 30 * w) + i * 1.3).toFloat()
+            val alpha = w * flicker * k.fade
+            val r = (18f + 26f * coneNoise(i, 43)) * k.scale * (0.6f + 0.4f * w)
+            drawCircle(Brush.radialGradient(listOf(ice.copy(alpha = 0.35f * alpha), ice.copy(alpha = 0f)), at, r), r, at)
+            if (i % 2 == 0) coneSprite(k, i, ParticleSheet.PROJECTILE_ROW, at, flake * (0.25f + 0.25f * w), i * 40f + k.c.age.toFloat() * 30f, alpha * 0.9f)
+        }
+        return
+    }
+    val t = ((k.c.age - burstAt) / rules.burstSeconds).toFloat().coerceIn(0f, 1f)
+    // Nubes heladas que se encienden de dentro afuera (según su distancia al pico) y se deshacen creciendo.
+    for (i in 0 until 26) {
+        val at = spot(i, 50)
+        val reach = ((at - k.origin).getDistance() / k.full).coerceIn(0f, 1.1f)
+        val local = ((t - reach * 0.3f) / 0.7f).coerceIn(0f, 1f)
+        if (local <= 0f) continue
+        val alpha = sin(local * PI).toFloat() * k.fade
+        val r = (30f + 40f * coneNoise(i, 52)) * k.scale * (0.7f + 0.6f * local)
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.5f * alpha), ice.copy(alpha = 0.25f * alpha), ice.copy(alpha = 0f)), at, r), r, at)
+    }
+    val alpha = (1f - t) * k.fade
+    // Esquirlas de hielo que salen despedidas hacia fuera.
+    for (i in 0 until 14) {
+        val d0 = k.full * (0.15f + 0.8f * coneNoise(i, 32))
+        if (d0 > k.full * t / 0.35f) continue
+        val a = k.c.angle + (coneNoise(i, 33) * 2 - 1) * k.half * 1.1
+        val len = (10f + 14f * coneNoise(i, 34)) * k.scale
+        val out = d0 + 40f * k.scale * t
+        drawLine(Color(0xFF8CCBF0).copy(alpha = alpha * 0.8f), k.at(a, out), k.at(a, out + len), 4f * k.scale, cap = StrokeCap.Round)
+        drawLine(Color.White.copy(alpha = alpha), k.at(a, out), k.at(a, out + len), 2f * k.scale, cap = StrokeCap.Round)
+    }
+    // Copos grandes que se abren (la hoja: fila del impacto).
+    for (i in 0 until 7) {
+        val at = spot(i, 35)
+        val reach = ((at - k.origin).getDistance() / k.full)
+        if (reach > t / 0.35f) continue
+        val frame = (t * ParticleSheet.COLUMNS).toInt()
+        coneSprite(k, frame, ParticleSheet.IMPACT_ROW, at, flake * (1.0f + 0.5f * coneNoise(i, 37)), i * 50f, alpha)
+    }
+}
+
+/**
+ * Deflagración: un frente de llamas que avanza como una alfombra por el cono, con brasas que saltan
+ * delante y el suelo chamuscado y el humo que sube detrás.
+ */
+private fun DrawScope.drawDeflagration(game: DuelGame, k: ConeDraw, rules: FrontConeSkill) {
+    val front = game.coneLength(k.c).toFloat() * k.scale
+    val band = game.coneBand().toFloat() * k.scale
+    val done = ((k.c.age - rules.frontSeconds) / rules.lingerSeconds.coerceAtLeast(1e-6)).toFloat().coerceIn(0f, 1f)
+    val col0 = floor(k.c.age / 0.07).toInt()
+    // Rastro de calor tenue por lo recorrido y el resplandor de la franja.
+    drawPath(
+        k.sector(front),
+        Brush.radialGradient(0f to Color(0x00FF7A1A), 1f to Color(0xFFFF7A1A).copy(alpha = 0.16f * (1f - done) * k.fade), center = k.origin, radius = front.coerceAtLeast(1f)),
+    )
+    drawFrontBand(k, front, band * 1.2f, Color(0xFFFFA43A), 0.6f * (1f - done) * k.fade)
+    // Humo: bocanadas que nacen al pasar el frente y suben creciendo y desvaneciéndose.
+    for (i in 0 until 18) {
+        val d = k.full * (0.08f + 0.9f * coneNoise(i, 3))
+        if (d > front - band * 0.5f) continue
+        val since = (k.c.age - rules.frontSeconds * d / k.full).toFloat().coerceAtLeast(0f)
+        val life = (since / 1.0f).coerceIn(0f, 1f)
+        val a = k.c.angle + (coneNoise(i, 4) * 2 - 1) * k.half * 0.9
+        val rise = Offset(sin(since * 3 + i).toFloat() * 5f * k.scale, -since * 45f * k.scale)
+        val size = ParticleSheet.SIZE * k.scale * (1.0f + 1.4f * life) * (0.8f + 0.4f * coneNoise(i, 5))
+        coneSprite(k, col0 + i, 2, k.at(a, d) + rise, size, 0f, 0.9f * (1f - life) * k.fade)
+    }
+    if (front <= 1f) return
+    val flameAlpha = (1f - done) * k.fade
+    val grow = 0.8f + 0.5f * (front / k.full)
+    // Una fila de llamas pequeñas algo detrás y la principal en el frente, cada una con su parpadeo.
+    for (row in 0..1) {
+        val n = if (row == 0) 6 else 9
+        val d = if (row == 0) front - band * 0.45f else front
+        if (d <= 0f) continue
+        for (i in 0 until n) {
+            val a = k.c.angle - k.half + 2 * k.half * (i + 0.5 + 0.3 * (coneNoise(i + row * 20, 6) - 0.5)) / n
+            val flicker = 0.85f + 0.25f * sin(k.c.age * 18 + i * 2.3).toFloat()
+            val size = ParticleSheet.SIZE * k.scale * grow * flicker * (if (row == 0) 1.4f else 2.0f) * (1f - 0.6f * done)
+            coneSprite(k, col0 + i + row * 3, ParticleSheet.PROJECTILE_ROW, k.at(a, d), size, (a * 180 / PI).toFloat() + 90f, flameAlpha * (if (row == 0) 0.7f else 1f))
+        }
+    }
+    // Brasas que saltan delante del frente.
+    for (i in 0 until 16) {
+        val t = ((k.c.age * 2.5 + coneNoise(i, 7)) % 1.0).toFloat()
+        val a = k.c.angle + (coneNoise(i, 8) * 2 - 1) * k.half
+        val p = k.at(a, front + band * 0.5f * t) + Offset(0f, -18f * k.scale * t)
+        drawCircle(Color(0xFFFFD27A).copy(alpha = (1f - t) * flameAlpha), (2.5f - 1.2f * t) * k.scale, p)
+    }
+}
+
+/**
+ * Tormenta en abanico: rayos quebrados y ramificados que nacen del pico y avanzan restallando por
+ * el abanico; en su punta, chispazos y un arco eléctrico que los une. Al llegar al final siguen
+ * restallando cada vez más tenues.
+ */
+private fun DrawScope.drawStormCone(game: DuelGame, k: ConeDraw, rules: StormConeSkill) {
+    val front = game.coneLength(k.c).toFloat() * k.scale
+    val after = ((k.c.age - rules.travelSeconds) / (rules.seconds - rules.travelSeconds)).toFloat().coerceIn(0f, 1f)
+    val alpha = k.fade * (1f - 0.5f * after)
+    drawPath(
+        k.sector(front),
+        Brush.radialGradient(0f to Color(0x00FFE96B), 1f to Color(0xFFFFE96B).copy(alpha = 0.16f * alpha), center = k.origin, radius = front.coerceAtLeast(1f)),
+    )
+    val tick = floor(k.c.age / 0.05).toInt()
+    val ends = mutableListOf<Offset>()
+    for (b in 0 until 6) {
+        val rnd = Random(tick * 101 + b * 7 + 1)
+        val a = k.c.angle + ((b + 0.5) / 6 * 2 - 1) * k.half + (rnd.nextDouble() - 0.5) * 0.12
+        val end = front * (0.88f + 0.12f * rnd.nextFloat())
+        if (end < 4f) continue
+        val pts = boltPath(k, a, end, rnd)
+        drawBolt(pts, k.scale, alpha)
+        ends += pts.last()
+        // Una rama desde un punto del rayo.
+        val from = pts[3 + rnd.nextInt(4)]
+        val ba = a + (if (rnd.nextBoolean()) 1 else -1) * (0.3 + 0.4 * rnd.nextDouble())
+        val bl = end * 0.22f
+        val branch = (0..4).map { i ->
+            val d = bl * i / 4
+            Offset(from.x + d * cos(ba).toFloat(), from.y + d * sin(ba).toFloat()) +
+                if (i in 1..3) Offset((rnd.nextFloat() - 0.5f) * 14f * k.scale, (rnd.nextFloat() - 0.5f) * 14f * k.scale) else Offset.Zero
+        }
+        drawBolt(branch, k.scale * 0.6f, alpha * 0.8f)
+    }
+    // El arco que une las puntas, quebrado, y un chispazo en cada punta.
+    if (ends.size > 1) {
+        val rnd = Random(tick * 31 + 5)
+        val arc = buildList {
+            for (i in 0 until ends.size - 1) {
+                add(ends[i])
+                val mid = (ends[i] + ends[i + 1]) / 2f
+                add(mid + Offset((rnd.nextFloat() - 0.5f) * 16f * k.scale, (rnd.nextFloat() - 0.5f) * 16f * k.scale))
+            }
+            add(ends.last())
+        }
+        drawBolt(arc, k.scale * 0.55f, alpha * 0.75f)
+    }
+    for ((i, p) in ends.withIndex()) coneSprite(k, tick + i, ParticleSheet.PROJECTILE_ROW, p, ParticleSheet.SIZE * k.scale * 0.6f, 0f, alpha)
+    coneSprite(k, tick, ParticleSheet.PROJECTILE_ROW, k.origin, ParticleSheet.SIZE * k.scale * 0.9f, 0f, alpha)
+}
+
+/** Puntos quebrados de un rayo desde el pico en el ángulo [a] hasta [length] px. */
+private fun boltPath(k: ConeDraw, a: Double, length: Float, rnd: Random): List<Offset> {
+    val n = 9
+    val nx = -sin(a).toFloat()
+    val ny = cos(a).toFloat()
+    return (0..n).map { i ->
+        val p = k.at(a, length * i / n)
+        val j = if (i == 0) 0f else (rnd.nextFloat() - 0.5f) * length.coerceAtMost(k.full) * 0.12f
+        Offset(p.x + nx * j, p.y + ny * j)
+    }
+}
+
+/** Un rayo: halo amarillo ancho y tenue, cuerpo amarillo y núcleo blanco. */
+private fun DrawScope.drawBolt(pts: List<Offset>, scale: Float, alpha: Float) {
+    val path = Path().apply { pts.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+    drawPath(path, Color(0xFFFFE14D).copy(alpha = 0.3f * alpha), style = Stroke(12f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(path, Color(0xFFFFEE88).copy(alpha = 0.9f * alpha), style = Stroke(4f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawPath(path, Color.White.copy(alpha = alpha), style = Stroke(1.6f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/**
+ * Corriente infinita: una ráfaga de viento recorre el infinito como un proyectil (primero el lóbulo
+ * de delante y luego el de detrás). Lleva detrás una estela de corrientes que se afilan y, en la
+ * cabeza, un remolino de aire con hojas girando. El camino que le queda se insinúa muy tenue.
+ */
+private fun DrawScope.drawInfinity(game: DuelGame, k: ConeDraw, rules: InfinityWindSkill) {
+    val a = game.coneFullLength(k.c) * rules.lobeFraction
+    val cosA = cos(k.c.angle)
+    val sinA = sin(k.c.angle)
+    fun world(t: Double): Offset {
+        val (lx, ly) = game.infinityPoint(a, t)
+        return Offset(
+            k.origin.x + ((lx * cosA - ly * sinA) * k.scale).toFloat(),
+            k.origin.y + ((lx * sinA + ly * cosA) * k.scale).toFloat(),
+        )
+    }
+    val head = game.infinityGustT(k.c, rules)
+    val start = -PI / 2
+    // El camino que falta, apenas visible.
+    val rest = Path().apply {
+        val n = 60
+        for (i in 0..n) {
+            val p = world(head + (start + 2 * PI - head) * i / n)
+            if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+        }
+    }
+    drawPath(rest, Color.White.copy(alpha = 0.12f * k.fade), style = Stroke(2f * k.scale, cap = StrokeCap.Round))
+    val gust = (game.birdSize * rules.gustBirds * k.c.size).toFloat() * k.scale
+    // Estela: tres corrientes paralelas que se afilan hacia atrás.
+    val tail = min(1.8, head - start)
+    for (lane in -1..1) {
+        val pts = (0..24).map { i ->
+            val t = head - tail * (1 - i / 24.0)
+            val p = world(t)
+            val q = world(t + 0.01)
+            val len = hypot((q.x - p.x).toDouble(), (q.y - p.y).toDouble()).toFloat().coerceAtLeast(1e-3f)
+            val nx = -(q.y - p.y) / len
+            val ny = (q.x - p.x) / len
+            val off = lane * gust * 0.45f * (i / 24f) + sin(k.c.age * 9 + i * 0.6 + lane).toFloat() * 3f * k.scale
+            Offset(p.x + nx * off, p.y + ny * off)
+        }
+        drawTapered(pts, 1f * k.scale, (if (lane == 0) 9f else 5f) * k.scale, Color(0xFFDDF4FF), (if (lane == 0) 0.55f else 0.35f) * k.fade)
+        drawTapered(pts, 0.5f * k.scale, (if (lane == 0) 3f else 1.5f) * k.scale, Color.White, 0.7f * k.fade)
+    }
+    // Cabeza: remolino de aire (arcos que giran) con hojas en órbita.
+    val c0 = world(head)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFEAF8FF).copy(alpha = 0.55f * k.fade), Color(0xFFEAF8FF).copy(alpha = 0.2f * k.fade), Color.Transparent), c0, gust * 1.2f), gust * 1.2f, c0)
+    for (j in 0 until 3) {
+        val rot = (k.c.age * 600 + j * 120).toFloat()
+        drawArc(
+            Color.White.copy(alpha = 0.85f * k.fade), rot, 140f, false,
+            topLeft = c0 - Offset(gust * (0.5f + 0.18f * j), gust * (0.5f + 0.18f * j)),
+            size = androidx.compose.ui.geometry.Size(gust * (1f + 0.36f * j), gust * (1f + 0.36f * j)),
+            style = Stroke((5f - j) * k.scale, cap = StrokeCap.Round),
+        )
+    }
+    val col0 = floor(k.c.age / 0.08).toInt()
+    for (i in 0 until 6) {
+        val ang = k.c.age * 9 + i * PI / 3
+        val r = gust * (0.55f + 0.3f * coneNoise(i, 21))
+        val p = c0 + Offset(r * cos(ang).toFloat(), r * sin(ang).toFloat())
+        coneSprite(k, col0 + i, ParticleSheet.PROJECTILE_ROW, p, ParticleSheet.SIZE * k.scale * 1.3f, (ang * 180 / PI).toFloat() + 90f, k.fade)
+    }
+    // Hojas que se quedan rezagadas en la estela.
+    for (i in 0 until 5) {
+        val t = head - tail * (0.2 + 0.7 * coneNoise(i, 22))
+        if (t < start) continue
+        coneSprite(k, col0 + i + 3, ParticleSheet.PROJECTILE_ROW, world(t), ParticleSheet.SIZE * k.scale * 1.0f, (k.c.age * 300 + i * 70).toFloat(), 0.8f * k.fade)
+    }
+}
+
+/**
+ * Perdigonada: cada perdigonada sale con una nube de polvo desde donde estaba el pájaro y avanza
+ * como un puñado de piedras (una grande delante y dos menores que se abren un poco), girando y con
+ * su reguero de polvo; si da a alguien, revienta en grava ahí; si no, cae y se apaga al final.
+ */
+private fun DrawScope.drawPellets(game: DuelGame, k: ConeDraw, rules: PelletConeSkill) {
+    val col0 = floor(k.c.age / 0.05).toInt()
+    for ((i, p) in k.c.pellets.withIndex()) {
+        val since = k.c.age - p.launchedAt
+        val start = Offset(p.originX.toFloat() * k.scale, p.originY.toFloat() * k.scale)
+        val dir = Offset(cos(p.angle).toFloat(), sin(p.angle).toFloat())
+        val side = Offset(-dir.y, dir.x)
+        // La nube de polvo al disparar.
+        if (since < 0.3) {
+            val muzzle = start + dir * (game.birdSize.toFloat() * 0.3f * k.scale)
+            coneSprite(k, (since / 0.3 * 5).toInt(), ParticleSheet.IMPACT_ROW, muzzle, ParticleSheet.SIZE * k.scale * 1.3f, (p.angle * 180 / PI).toFloat(), 0.85f)
+        }
+        val hit = p.hitAt
+        if (hit != null) {
+            // Revienta donde dio.
+            val frame = ((k.c.age - hit.third) / 0.06).toInt()
+            if (frame < ParticleSheet.COLUMNS) {
+                coneSprite(k, frame, ParticleSheet.IMPACT_ROW, Offset(hit.first.toFloat() * k.scale, hit.second.toFloat() * k.scale), ParticleSheet.SIZE * k.scale * 1.4f, 0f, 1f)
+            }
+            continue
+        }
+        val reach = game.pelletReach(k.c, rules, p).toFloat() * k.scale
+        // Al llegar al final, cae y se apaga.
+        val gone = ((since - rules.flightSeconds) / 0.25).toFloat().coerceIn(0f, 1f)
+        if (gone >= 1f) continue
+        val drop = Offset(0f, 30f * k.scale * gone * gone)
+        val head = start + dir * reach + drop
+        val trail = start + dir * (reach - 90f * k.scale).coerceAtLeast(0f) + drop
+        drawLine(
+            Brush.linearGradient(listOf(Color(0x00A88A5E), Color(0xFFA88A5E).copy(alpha = 0.55f * (1f - gone))), trail, head),
+            trail, head, 15f * k.scale, cap = StrokeCap.Round,
+        )
+        // Cada perdigonada es distinta: de 2 a 5 piedras más, de tamaños, separaciones y giros al azar
+        // (solo se ve: la zona de golpe es la de la línea de la perdigonada).
+        val extra = 2 + (coneNoise(i, 60) * 4).toInt().coerceAtMost(3)
+        for (j in 0 until extra) {
+            val n = i * 7 + j
+            val behind = (6f + 34f * coneNoise(n, 61)) * k.scale
+            val across = reach * (0.04f + 0.16f * coneNoise(n, 62)) * (if (coneNoise(n, 63) < 0.5f) -1f else 1f)
+            val q = head - dir * behind + side * across
+            val spin = (200f + 600f * coneNoise(n, 64)) * (if (coneNoise(n, 65) < 0.5f) -1f else 1f)
+            val stone = ParticleSheet.SIZE * k.scale * (0.6f + 0.9f * coneNoise(n, 66))
+            coneSprite(k, col0 + n, ParticleSheet.PROJECTILE_ROW, q, stone, coneNoise(n, 67) * 360f + k.c.age.toFloat() * spin, 1f - gone)
+        }
+        val size = ParticleSheet.SIZE * k.scale * (1.5f + 0.8f * coneNoise(i, 5))
+        coneSprite(k, col0 + i, ParticleSheet.PROJECTILE_ROW, head, size, coneNoise(i, 68) * 360f + k.c.age.toFloat() * (350f + 300f * coneNoise(i, 69)), 1f - gone)
+    }
+}
+
+/**
+ * Estallido solar: primero el aviso (líneas doradas finas por el abanico que se encienden y un sol
+ * que crece en el pico) y luego una onda de luz que recorre el cono, con una franja blanca en el
+ * frente, el arcoíris de un prisma detrás y destellos que se encienden a su paso.
+ */
+private fun DrawScope.drawSolarBurst(game: DuelGame, k: ConeDraw, rules: SolarBurstSkill) {
+    val sun = ParticleSheet.SIZE * k.scale
+    if (k.c.age < rules.warnSeconds) {
+        val u = (k.c.age / rules.warnSeconds).toFloat()
+        val flicker = 0.75f + 0.25f * sin(k.c.age * 60).toFloat()
+        for (i in 0..6) {
+            val a = k.c.angle - k.half + 2 * k.half * i / 6
+            drawLine(Color(0xFFFFE9A8).copy(alpha = (0.2f + 0.6f * u) * flicker), k.origin, k.at(a, k.full), 2f * k.scale, cap = StrokeCap.Round)
+        }
+        drawPath(k.arc(k.full), Color(0xFFFFE9A8).copy(alpha = 0.5f * u * flicker), style = Stroke(2f * k.scale, cap = StrokeCap.Round))
+        coneSprite(k, (k.c.age / 0.07).toInt(), ParticleSheet.PROJECTILE_ROW, k.origin, sun * (0.4f + 0.8f * u), (k.c.age * 90).toFloat(), u)
+        return
+    }
+    val front = game.coneLength(k.c).toFloat() * k.scale
+    val band = game.coneBand().toFloat() * k.scale
+    val after = ((k.c.age - rules.warnSeconds - rules.waveSeconds) / 0.2).toFloat().coerceIn(0f, 1f)
+    val alpha = k.fade * (1f - after)
+    // Luz dorada que queda detrás, cada vez más tenue.
+    drawPath(
+        k.sector(front),
+        Brush.radialGradient(0f to Color(0xFFFFF4C2).copy(alpha = 0.5f * alpha), 1f to Color(0xFFFFF4C2).copy(alpha = 0.15f * alpha), center = k.origin, radius = front.coerceAtLeast(1f)),
+    )
+    // El arcoíris del prisma detrás del frente: arcos de colores, del rojo (delante) al violeta.
+    for ((j, color) in SolarRainbow.dropLast(1).withIndex()) {
+        val d = front - band * (0.25f + 0.18f * j)
+        if (d <= 0f) continue
+        drawPath(k.arc(d), color.copy(alpha = 0.55f * alpha), style = Stroke(band * 0.2f, cap = StrokeCap.Round))
+    }
+    drawFrontBand(k, front, band * 0.6f, Color.White, 0.95f * alpha)
+    drawPath(k.arc(front), Color.White.copy(alpha = alpha), style = Stroke(3f * k.scale, cap = StrokeCap.Round))
+    // Destellos que se encienden al pasar la onda.
+    for (i in 0 until 7) {
+        val d = k.full * (0.2f + 0.75f * coneNoise(i, 7))
+        if (d > front) continue
+        val since = ((front - d) / band).coerceIn(0f, 2f)
+        val a = k.c.angle + (coneNoise(i, 6) * 2 - 1) * k.half * 0.85
+        coneSprite(k, i + (k.c.age / 0.07).toInt(), ParticleSheet.PROJECTILE_ROW, k.at(a, d), sun * (0.3f + 0.35f * since), 0f, alpha * (1f - since / 2f))
+    }
+    coneSprite(k, (k.c.age / 0.07).toInt(), ParticleSheet.PROJECTILE_ROW, k.origin, sun * 1.2f, 0f, alpha * (1f - (k.c.age - rules.warnSeconds).toFloat() / rules.waveSeconds.toFloat()).coerceIn(0f, 1f))
+}
+
+private val SolarRainbow = listOf(
+    Color(0xFFFF7A7A), Color(0xFFFFC266), Color(0xFFFFF27A), Color(0xFF8BEA8B), Color(0xFF7AC4FF), Color(0xFFB78CFF), Color(0xFFFF7A7A),
+)
+
+/** Zarcillos de oscuridad: tentáculos de sombra que serpentean desde el pico y crecen, con su punta. */
+private fun DrawScope.drawTendrils(game: DuelGame, k: ConeDraw, rules: ShadowTendrilsSkill) {
+    val grown = (k.c.age / rules.growSeconds).coerceIn(0.0, 1.0)
+    val col0 = floor(k.c.age / 0.08).toInt()
+    for ((ti, t) in k.c.tendrils.withIndex()) {
+        val pts = game.tendrilPoints(k.c, t, grown, 24).map { (x, y) -> Offset(x.toFloat() * k.scale, y.toFloat() * k.scale) }
+        val base = game.birdSize.toFloat() * 0.16f * k.scale
+        for (layer in 0..2) {
+            val (color, widthK, alpha) = when (layer) {
+                0 -> Triple(Color(0xFF6A2C9A), 2.2f, 0.3f)
+                1 -> Triple(Color(0xFF1A0826), 1f, 0.95f)
+                else -> Triple(Color(0xFF9B5FD0), 0.25f, 0.7f)
+            }
+            for (i in 0 until pts.size - 1) {
+                val w = base * widthK * (1f - 0.8f * i / (pts.size - 1))
+                drawLine(color.copy(alpha = alpha * k.fade), pts[i], pts[i + 1], w, cap = StrokeCap.Round)
             }
         }
+        val tip = pts.last()
+        val prev = pts[pts.size - 2]
+        val degrees = (atan2((tip.y - prev.y).toDouble(), (tip.x - prev.x).toDouble()) * 180 / PI).toFloat()
+        coneSprite(k, col0 + ti, ParticleSheet.PROJECTILE_ROW, tip, ParticleSheet.SIZE * k.scale * 0.7f, degrees, k.fade)
+    }
+}
+
+/**
+ * Fauces: el zarpazo de una rapaz. Tres uñas espectrales (fila 0 de su hoja) aparecen en el cono y
+ * se echan atrás tomando impulso; en el zarpazo bajan de golpe, una tras otra, y cada una deja un
+ * arañazo con el filo blanco que se queda rojo hasta apagarse, con una salpicadura en el centro.
+ */
+private fun DrawScope.drawFangs(k: ConeDraw, rules: FangsConeSkill) {
+    val snap = rules.snapSeconds
+    val windUp = (k.c.age / snap).toFloat().coerceIn(0f, 1f)
+    // Bruma carmesí que crece hasta el zarpazo.
+    drawPath(
+        k.sector(k.full * 0.95f),
+        Brush.radialGradient(
+            0f to Color(0x00B0102A), 0.55f to Color(0xFFB0102A).copy(alpha = 0.22f * windUp * k.fade), 1f to Color(0x00B0102A),
+            center = k.origin, radius = k.full * 0.95f,
+        ),
+    )
+    val claw = ParticleSheet.SIZE * k.scale * 2.6f
+    for (i in 0 until 3) {
+        val shift = (i - 1) * k.full * 0.13f
+        val w = k.full * 0.36f
+        // El camino del arañazo [i] (0..1): cruza el cono en diagonal, algo curvo.
+        fun slash(u: Float): Offset = k.local(k.full * 0.38f + shift + k.full * 0.34f * u - k.full * 0.06f * sin(PI * u).toFloat(), -w + 2 * w * u)
+        fun heading(u: Float): Float {
+            val p = slash((u - 0.02f).coerceAtLeast(0f))
+            val q = slash((u + 0.02f).coerceAtMost(1f))
+            return (atan2((q.y - p.y).toDouble(), (q.x - p.x).toDouble()) * 180 / PI).toFloat()
+        }
+        val begin = snap + 0.04 * i
+        if (k.c.age < begin) {
+            // Antes del zarpazo: la uña aparece al principio de su arañazo y se echa atrás tomando impulso.
+            val back = slash(0f) + (slash(0f) - slash(0.12f)) * windUp
+            val tremble = Offset(sin(k.c.age * 70 + i).toFloat() * 1.5f * k.scale, 0f)
+            coneSprite(k, (k.c.age / 0.07).toInt() + i, ParticleSheet.PROJECTILE_ROW, back + tremble, claw * (0.7f + 0.3f * windUp), heading(0f), windUp * k.fade)
+            continue
+        }
+        val draw = ((k.c.age - begin) / 0.09).toFloat().coerceIn(0f, 1f)
+        val fadeOut = ((k.c.age - begin - 0.12) / (rules.seconds - begin - 0.12)).toFloat().coerceIn(0f, 1f)
+        val pts = (0..16).map { j -> slash(j / 16f * draw) }
+        // Ancho en forma de media luna: fino en las puntas, grueso en el medio.
+        for (j in 0 until pts.size - 1) {
+            val m = sin(PI * (j + 0.5) / (pts.size - 1)).toFloat()
+            drawLine(Color(0xFF7A0A1C).copy(alpha = 0.55f * (1f - fadeOut) * k.fade), pts[j], pts[j + 1], (4f + 14f * m) * k.scale, cap = StrokeCap.Round)
+            drawLine(Color(0xFFE0203C).copy(alpha = (1f - fadeOut) * k.fade), pts[j], pts[j + 1], (2f + 8f * m) * k.scale, cap = StrokeCap.Round)
+            // El filo blanco solo mientras rasga.
+            drawLine(Color.White.copy(alpha = (1f - draw * 0.6f) * (1f - fadeOut) * k.fade), pts[j], pts[j + 1], (1f + 3f * m) * k.scale, cap = StrokeCap.Round)
+        }
+        // La uña va delante del arañazo y se desvanece al acabar.
+        val clawAlpha = (1f - ((k.c.age - begin - 0.09) / 0.12).toFloat().coerceIn(0f, 1f)) * k.fade
+        coneSprite(k, (k.c.age / 0.07).toInt() + i, ParticleSheet.PROJECTILE_ROW, pts.last(), claw, heading(draw), clawAlpha)
+    }
+    // La salpicadura del zarpazo (fila 1: el mordisco del Colmillo), en el centro.
+    if (k.c.age >= snap) {
+        val frame = ((k.c.age - snap) / 0.06).toInt()
+        if (frame < ParticleSheet.COLUMNS) coneSprite(k, frame, ParticleSheet.IMPACT_ROW, k.local(k.full * 0.55f, 0f), k.full * 0.3f, 0f, 0.85f * k.fade)
     }
 }
 

@@ -34,10 +34,10 @@ impacto; fila 2 (las hojas de elemento y alguna propia, como Encanto carmesí), 
 
 | Elemento | Habilidad | Hoja propia | Icono |
 |---|---|---|---|
-| Fuego | [Llamarada](3%20-%20Activa%201%20(básica)/1%20Fuego%20-%20Llamarada/LEEME.md) | (la del elemento) | ![](3%20-%20Activa%201%20(básica)/1%20Fuego%20-%20Llamarada/icono.png) |
+| Fuego | [Bola de fuego](3%20-%20Activa%201%20(básica)/1%20Fuego%20-%20Bola%20de%20fuego/LEEME.md) | ![](3%20-%20Activa%201%20(básica)/1%20Fuego%20-%20Bola%20de%20fuego/particula_propia.png) | ![](3%20-%20Activa%201%20(básica)/1%20Fuego%20-%20Bola%20de%20fuego/icono.png) |
 | Aire | [Ráfaga](3%20-%20Activa%201%20(básica)/2%20Aire%20-%20Ráfaga/LEEME.md) | (la del elemento) | ![](3%20-%20Activa%201%20(básica)/2%20Aire%20-%20Ráfaga/icono.png) |
 | Electricidad | [Rayo](3%20-%20Activa%201%20(básica)/3%20Electricidad%20-%20Rayo/LEEME.md) | (la del elemento) | ![](3%20-%20Activa%201%20(básica)/3%20Electricidad%20-%20Rayo/icono.png) |
-| Agua | [Marea](3%20-%20Activa%201%20(básica)/4%20Agua%20-%20Marea/LEEME.md) | (la del elemento) | ![](3%20-%20Activa%201%20(básica)/4%20Agua%20-%20Marea/icono.png) |
+| Agua | [Disparo de agua](3%20-%20Activa%201%20(básica)/4%20Agua%20-%20Disparo%20de%20agua/LEEME.md) | ![](3%20-%20Activa%201%20(básica)/4%20Agua%20-%20Disparo%20de%20agua/particula_propia.png) | ![](3%20-%20Activa%201%20(básica)/4%20Agua%20-%20Disparo%20de%20agua/icono.png) |
 | Tierra | [Enraizar](3%20-%20Activa%201%20(básica)/5%20Tierra%20-%20Enraizar/LEEME.md) | (la del elemento) | ![](3%20-%20Activa%201%20(básica)/5%20Tierra%20-%20Enraizar/icono.png) |
 | Luz | [Resplandor](3%20-%20Activa%201%20(básica)/6%20Luz%20-%20Resplandor/LEEME.md) | (la del elemento) | ![](3%20-%20Activa%201%20(básica)/6%20Luz%20-%20Resplandor/icono.png) |
 | Oscuridad | [Sombra](3%20-%20Activa%201%20(básica)/7%20Oscuridad%20-%20Sombra/LEEME.md) | (la del elemento) | ![](3%20-%20Activa%201%20(básica)/7%20Oscuridad%20-%20Sombra/icono.png) |
@@ -47,10 +47,10 @@ impacto; fila 2 (las hojas de elemento y alguna propia, como Encanto carmesí), 
 
 | Elemento | Habilidad | Hoja propia | Icono |
 |---|---|---|---|
-| Fuego | [Bola de fuego](4%20-%20Activa%202%20(corto%20alcance)/1%20Fuego%20-%20Bola%20de%20fuego/LEEME.md) | ![](4%20-%20Activa%202%20(corto%20alcance)/1%20Fuego%20-%20Bola%20de%20fuego/particula_propia.png) | ![](4%20-%20Activa%202%20(corto%20alcance)/1%20Fuego%20-%20Bola%20de%20fuego/icono.png) |
-| Aire | [Ventisca](4%20-%20Activa%202%20(corto%20alcance)/2%20Aire%20-%20Ventisca/LEEME.md) | (la del elemento) | ![](4%20-%20Activa%202%20(corto%20alcance)/2%20Aire%20-%20Ventisca/icono.png) |
-| Electricidad | [Chispazo](4%20-%20Activa%202%20(corto%20alcance)/3%20Electricidad%20-%20Chispazo/LEEME.md) | (la del elemento) | ![](4%20-%20Activa%202%20(corto%20alcance)/3%20Electricidad%20-%20Chispazo/icono.png) |
-| Agua | [Disparo de agua](4%20-%20Activa%202%20(corto%20alcance)/4%20Agua%20-%20Disparo%20de%20agua/LEEME.md) | ![](4%20-%20Activa%202%20(corto%20alcance)/4%20Agua%20-%20Disparo%20de%20agua/particula_propia.png) | ![](4%20-%20Activa%202%20(corto%20alcance)/4%20Agua%20-%20Disparo%20de%20agua/icono.png) |
+| Fuego | [Lenguas de fuego](4%20-%20Activa%202%20(corto%20alcance)/1%20Fuego%20-%20Lenguas%20de%20fuego/LEEME.md) | ![](4%20-%20Activa%202%20(corto%20alcance)/1%20Fuego%20-%20Lenguas%20de%20fuego/particula_propia.png) | ![](4%20-%20Activa%202%20(corto%20alcance)/1%20Fuego%20-%20Lenguas%20de%20fuego/icono.png) |
+| Aire | [Ventisca](4%20-%20Activa%202%20(corto%20alcance)/2%20Aire%20-%20Ventisca/LEEME.md) | ![](4%20-%20Activa%202%20(corto%20alcance)/2%20Aire%20-%20Ventisca/particula_propia.png) | ![](4%20-%20Activa%202%20(corto%20alcance)/2%20Aire%20-%20Ventisca/icono.png) |
+| Electricidad | [Chispazo](4%20-%20Activa%202%20(corto%20alcance)/3%20Electricidad%20-%20Chispazo/LEEME.md) | ![](4%20-%20Activa%202%20(corto%20alcance)/3%20Electricidad%20-%20Chispazo/particula_propia.png) | ![](4%20-%20Activa%202%20(corto%20alcance)/3%20Electricidad%20-%20Chispazo/icono.png) |
+| Agua | [Marea](4%20-%20Activa%202%20(corto%20alcance)/4%20Agua%20-%20Marea/LEEME.md) | ![](4%20-%20Activa%202%20(corto%20alcance)/4%20Agua%20-%20Marea/particula_propia.png) | ![](4%20-%20Activa%202%20(corto%20alcance)/4%20Agua%20-%20Marea/icono.png) |
 | Tierra | [Roca](4%20-%20Activa%202%20(corto%20alcance)/5%20Tierra%20-%20Roca/LEEME.md) | ![](4%20-%20Activa%202%20(corto%20alcance)/5%20Tierra%20-%20Roca/particula_propia.png) | ![](4%20-%20Activa%202%20(corto%20alcance)/5%20Tierra%20-%20Roca/icono.png) |
 | Luz | [Destello](4%20-%20Activa%202%20(corto%20alcance)/6%20Luz%20-%20Destello/LEEME.md) | ![](4%20-%20Activa%202%20(corto%20alcance)/6%20Luz%20-%20Destello/particula_propia.png) | ![](4%20-%20Activa%202%20(corto%20alcance)/6%20Luz%20-%20Destello/icono.png) |
 | Oscuridad | [Orbe oscuro](4%20-%20Activa%202%20(corto%20alcance)/7%20Oscuridad%20-%20Orbe%20oscuro/LEEME.md) | ![](4%20-%20Activa%202%20(corto%20alcance)/7%20Oscuridad%20-%20Orbe%20oscuro/particula_propia.png) | ![](4%20-%20Activa%202%20(corto%20alcance)/7%20Oscuridad%20-%20Orbe%20oscuro/icono.png) |
@@ -73,14 +73,14 @@ impacto; fila 2 (las hojas de elemento y alguna propia, como Encanto carmesí), 
 
 | Elemento | Habilidad | Hoja propia | Icono |
 |---|---|---|---|
-| Fuego | [Aliento de fuego](6%20-%20Activa%204%20(cono)/1%20Fuego%20-%20Aliento%20de%20fuego/LEEME.md) | (la del elemento) | ![](6%20-%20Activa%204%20(cono)/1%20Fuego%20-%20Aliento%20de%20fuego/icono.png) |
-| Aire | [Soplido](6%20-%20Activa%204%20(cono)/2%20Aire%20-%20Soplido/LEEME.md) | (la del elemento) | ![](6%20-%20Activa%204%20(cono)/2%20Aire%20-%20Soplido/icono.png) |
-| Electricidad | [Abanico eléctrico](6%20-%20Activa%204%20(cono)/3%20Electricidad%20-%20Abanico%20eléctrico/LEEME.md) | (la del elemento) | ![](6%20-%20Activa%204%20(cono)/3%20Electricidad%20-%20Abanico%20eléctrico/icono.png) |
-| Agua | [Rociada](6%20-%20Activa%204%20(cono)/4%20Agua%20-%20Rociada/LEEME.md) | (la del elemento) | ![](6%20-%20Activa%204%20(cono)/4%20Agua%20-%20Rociada/icono.png) |
-| Tierra | [Esquirlas](6%20-%20Activa%204%20(cono)/5%20Tierra%20-%20Esquirlas/LEEME.md) | (la del elemento) | ![](6%20-%20Activa%204%20(cono)/5%20Tierra%20-%20Esquirlas/icono.png) |
-| Luz | [Abanico de luz](6%20-%20Activa%204%20(cono)/6%20Luz%20-%20Abanico%20de%20luz/LEEME.md) | (la del elemento) | ![](6%20-%20Activa%204%20(cono)/6%20Luz%20-%20Abanico%20de%20luz/icono.png) |
-| Oscuridad | [Aliento sombrío](6%20-%20Activa%204%20(cono)/7%20Oscuridad%20-%20Aliento%20sombrío/LEEME.md) | (la del elemento) | ![](6%20-%20Activa%204%20(cono)/7%20Oscuridad%20-%20Aliento%20sombrío/icono.png) |
-| Sangre | [Salpicadura](6%20-%20Activa%204%20(cono)/8%20Sangre%20-%20Salpicadura/LEEME.md) | (la del elemento) | ![](6%20-%20Activa%204%20(cono)/8%20Sangre%20-%20Salpicadura/icono.png) |
+| Fuego | [Deflagración](6%20-%20Activa%204%20(cono)/1%20Fuego%20-%20Deflagración/LEEME.md) | ![](6%20-%20Activa%204%20(cono)/1%20Fuego%20-%20Deflagración/particula_propia.png) | ![](6%20-%20Activa%204%20(cono)/1%20Fuego%20-%20Deflagración/icono.png) |
+| Aire | [Corriente infinita](6%20-%20Activa%204%20(cono)/2%20Aire%20-%20Corriente%20infinita/LEEME.md) | ![](6%20-%20Activa%204%20(cono)/2%20Aire%20-%20Corriente%20infinita/particula_propia.png) | ![](6%20-%20Activa%204%20(cono)/2%20Aire%20-%20Corriente%20infinita/icono.png) |
+| Electricidad | [Tormenta en abanico](6%20-%20Activa%204%20(cono)/3%20Electricidad%20-%20Tormenta%20en%20abanico/LEEME.md) | ![](6%20-%20Activa%204%20(cono)/3%20Electricidad%20-%20Tormenta%20en%20abanico/particula_propia.png) | ![](6%20-%20Activa%204%20(cono)/3%20Electricidad%20-%20Tormenta%20en%20abanico/icono.png) |
+| Agua | [Nevada](6%20-%20Activa%204%20(cono)/4%20Agua%20-%20Nevada/LEEME.md) | ![](6%20-%20Activa%204%20(cono)/4%20Agua%20-%20Nevada/particula_propia.png) | ![](6%20-%20Activa%204%20(cono)/4%20Agua%20-%20Nevada/icono.png) |
+| Tierra | [Perdigonada](6%20-%20Activa%204%20(cono)/5%20Tierra%20-%20Perdigonada/LEEME.md) | ![](6%20-%20Activa%204%20(cono)/5%20Tierra%20-%20Perdigonada/particula_propia.png) | ![](6%20-%20Activa%204%20(cono)/5%20Tierra%20-%20Perdigonada/icono.png) |
+| Luz | [Estallido solar](6%20-%20Activa%204%20(cono)/6%20Luz%20-%20Estallido%20solar/LEEME.md) | ![](6%20-%20Activa%204%20(cono)/6%20Luz%20-%20Estallido%20solar/particula_propia.png) | ![](6%20-%20Activa%204%20(cono)/6%20Luz%20-%20Estallido%20solar/icono.png) |
+| Oscuridad | [Zarcillos de oscuridad](6%20-%20Activa%204%20(cono)/7%20Oscuridad%20-%20Zarcillos%20de%20oscuridad/LEEME.md) | ![](6%20-%20Activa%204%20(cono)/7%20Oscuridad%20-%20Zarcillos%20de%20oscuridad/particula_propia.png) | ![](6%20-%20Activa%204%20(cono)/7%20Oscuridad%20-%20Zarcillos%20de%20oscuridad/icono.png) |
+| Sangre | [Fauces](6%20-%20Activa%204%20(cono)/8%20Sangre%20-%20Fauces/LEEME.md) | ![](6%20-%20Activa%204%20(cono)/8%20Sangre%20-%20Fauces/particula_propia.png) | ![](6%20-%20Activa%204%20(cono)/8%20Sangre%20-%20Fauces/icono.png) |
 
 ## 7 - Activa 5 (área)
 

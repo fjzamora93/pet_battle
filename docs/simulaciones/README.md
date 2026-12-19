@@ -1,6 +1,6 @@
 # Simulaciones de equilibrio del duelo 1v1
 
-Última actualización: 2026-12-18.
+Última actualización: 2026-12-19.
 
 Este documento explica cómo se simulan los duelos para medir el equilibrio entre elementos, qué
 genera cada herramienta y el **historial de ajustes** de balance que se han hecho a partir de las
@@ -30,8 +30,9 @@ un test normal: cada parte solo corre si existe su fichero «disparador» en `co
 | `RUN` | Todas las columnas (P1, P2 y 1–6), cada elemento contra cada rival, 20 duelos por pareja | `matchups.csv` |
 | `RUN_P1`, `RUN_P2` | Solo la pasiva de nivel 1 (al chocar) o de nivel 2 (aura), cada pareja de elementos distintos, 100 duelos | `level_P1.csv`, `level_P2.csv` |
 | `RUN_1` … `RUN_6` | Solo la activa de ese nivel (1 básica, 2 corto alcance, 3 largo alcance, 4 cono, 5 área, 6 especial), 100 duelos por pareja | `level_1.csv` … `level_6.csv` |
-| `RUN_P1_1`, `RUN_P1_2`, `RUN_P1_3` | La pasiva de nivel 1 (al chocar) **y** la activa 1, 2 o 3 como automática (`simulateTouchWithActives`; el cono no), 100 duelos por pareja | `level_P1_1.csv` … `level_P1_3.csv` |
-| `RUN_P2_1` | El aura (pasiva 2, sin mejoras) **y** la básica como automática (`simulateTouchWithActives`), 100 duelos por pareja | `level_P2_1.csv` |
+| `RUN_P1_1` … `RUN_P1_4` | La pasiva de nivel 1 (al chocar) **y** la activa 1, 2, 3 o 4 (el cono) como automática (`simulateTouchWithActives`), 100 duelos por pareja | `level_P1_1.csv` … `level_P1_4.csv` |
+| `RUN_P2_1`, `RUN_P2_3`, `RUN_P2_4` | El aura (pasiva 2, sin mejoras) **y** la básica, la de largo alcance o el cono como automática (`simulateTouchWithActives`), 100 duelos por pareja | `level_P2_1.csv`, `level_P2_3.csv`, `level_P2_4.csv` |
+| `RUN_P2_3_4` | El aura **y** la de largo alcance como automática **y** el cono como manual, que lanza la IA del rival en los dos bandos (`simulateAuraWithLongAndCone`, `DuelGame.playerManualAi`), 100 duelos por pareja | `level_P2_3_4.csv` |
 
 Lo más cómodo es el script `tools/simulations/simular.sh`, que lo hace todo en local (Gradle para
 simular, Python para los PDF; unos 20 s): guarda los CSV anteriores en `composeApp/build/sim/antes/`,
@@ -41,6 +42,7 @@ simula las columnas pedidas, enseña la tabla de victorias comparada con la ante
 ```sh
 tools/simulations/simular.sh P1 1 2 3 P1_1 P1_2 P1_3                  # todos los elementos
 tools/simulations/simular.sh --elemento fire P1 1 2 3 P1_1 P1_2 P1_3  # la tabla, solo del fuego
+tools/simulations/simular.sh --conjunto duelos-activa-2-conjunto 2 P1_2  # un solo PDF, una página por código
 ```
 
 A mano (no la ejecutes a la vez que otros tests: comparten `build/`):
@@ -51,12 +53,23 @@ touch composeApp/build/sim/RUN_P1 composeApp/build/sim/RUN_1   # o los que se qu
 rm composeApp/build/sim/RUN*            # para que la suite normal no la repita
 ```
 
+Mismo elemento, activa 2 contra activa 3 (`simulateShortAgainstLongSameElement`), en tres escenarios:
+sin pasivas (`RUN_2v3`), los dos con la pasiva 1 de su elemento (`RUN_P1_2v3`) y los dos con la
+pasiva 2, el aura (`RUN_P2_2v3`). El PDF lleva una página por escenario simulado:
+
+```sh
+touch composeApp/build/sim/RUN_2v3 composeApp/build/sim/RUN_P1_2v3 composeApp/build/sim/RUN_P2_2v3
+./gradlew :composeApp:desktopTest --tests 'com.petbattle.SkillMatchupSimulation' --rerun -q
+rm composeApp/build/sim/RUN*
+python3 tools/simulations/mismo_elemento.py . docs/simulaciones/duelos-mismo-elemento-2-contra-3.pdf
+```
+
 Gráficas (PDF, en esta carpeta):
 
 ```sh
 python3 tools/simulations/duelos_por_nivel.py . docs/simulaciones/duelos-por-nivel.pdf   # de matchups.csv
 python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-pasiva-1.pdf P1      # de level_P1.csv
-python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-activa-2.pdf 2       # de level_2.csv
+python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-activa-2-conjunto.pdf 2 P1_2  # varias: un PDF conjunto
 python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-pasiva-1-activa-3.pdf P1_3  # de level_P1_3.csv
 python3 tools/simulations/duelos_sin_oscuridad.py . docs/simulaciones/duelos-sin-oscuridad.pdf  # las columnas simuladas, sin oscuridad
 ```
@@ -67,7 +80,10 @@ python3 tools/simulations/duelos_sin_oscuridad.py . docs/simulaciones/duelos-sin
 | `duelos-por-nivel.pdf` | Mapas de calor de `matchups.csv`, una página por columna (de antes de las pasivas: está por regenerar) |
 | `duelos-pasiva-<n>.pdf` | Mapa de calor de la pasiva de nivel *n* sola (100 duelos por pareja) y % de victorias por elemento |
 | `duelos-activa-<n>.pdf` | Lo mismo con la activa de nivel *n* sola |
-| `duelos-pasiva-1-activa-<n>.pdf` | Lo mismo con la pasiva 1 y la activa *n* (1, 2 o 3) juntas |
+| `duelos-pasiva-1-activa-<n>.pdf` | Lo mismo con la pasiva 1 y la activa *n* (1 o 3) juntas |
+| `duelos-activa-2-conjunto.pdf` | La activa 2: una página sola (2 contra 2) y otra con la pasiva 1 (`P1_2`) |
+| `duelos-activa-4-conjunto.pdf` | La activa 4 (el cono): con el aura (`P2_4`) y con el aura, la de largo alcance y el cono (`P2_3_4`); sustituye a `duelos-activa-4.pdf` |
+| `duelos-mismo-elemento-2-contra-3.pdf` | Dentro de cada elemento, su activa 2 contra su activa 3 (200 duelos por elemento), en tres páginas: sin pasivas, los dos con pasiva 1 y los dos con pasiva 2: cuánto gana cada una |
 | `duelos-sin-oscuridad.pdf` | Las columnas simuladas sin los duelos de la oscuridad (no se vuelve a simular): resumen de medias con y sin ella, y un mapa 7 × 7 por columna. Sirve para ver el equilibrio de los demás sin que la oscuridad hunda sus medias. Con un 3.er argumento se puede quitar otro elemento |
 
 Los elementos van siempre en el orden de `PetElement`: fuego, aire, electricidad, agua, tierra,
@@ -1055,6 +1071,455 @@ Lectura: en P1 + 3 y P2 + 3 baja como se esperaba (57 y 51 %, en la media). En l
 cuándo llega el rayo respecto a los esquives y la recarga, que no corre hasta que golpea o vuelve),
 y en esa columna la electricidad sigue primera (69 %; fuego y oscuridad 56).
 
+### 52. Activas 2 con movimiento propio (corto alcance)
+
+Las ocho activas 2 se rehacen: mismo concepto (proyectil de corto alcance, 3 lados, recarga 1 s) pero
+cada elemento lo mueve a su manera (`ShortShotSpecial`, ver habilidades.md): Lenguas de fuego y Marea
+con estela que golpea, Ventisca en bumerán, Chispazo que estalla al final, Roca que sale grande y
+encoge, Destello que se queda y colapsa, y Orbe oscuro y Colmillo en hélice (dos proyectiles).
+Objetivo: sangre, oscuridad, electricidad y luz entre el 50 y el 60 %; tierra, agua, fuego y aire
+entre el 40 y el 50 %. Solo se tocan las zonas de golpe y las trayectorias. Simulaciones: 2 contra 2
+y pasiva 1 + activa 2 (`--conjunto duelos-activa-2-conjunto 2 P1_2`; sin la pasiva 2).
+
+Punto de partida (las activas 2 de antes, rectas) y valores iniciales:
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| 2 de antes | 36 | 61 | 58 | 43 | 33 | 41 | 72 | 56 |
+| P1 + 2 de antes | 43 | 48 | 56 | 38 | 40 | 42 | 74 | 58 |
+| 2, primeros valores | 29 | 42 | **98** | 44 | 36 | 33 | 66 | 51 |
+
+El estallido del Chispazo (1 lado de radio) lo rompía todo. Iteraciones (cambios de cada una):
+
+1. Chispazo: estallido 0,5 lados y zona × 0,9; Lenguas de fuego: estela 1,6 y zona × 1,2; Destello:
+   se queda 0,6 s y zona × 1,2; Orbe oscuro: zona × 0,6; Roca: sale × 2,2. → 2: 44 / 36 / 72 / 46 /
+   42 / 51 / 55 / 52.
+2. Chispazo: estallido 0,3 y zona × 0,8; Ventisca: curva 0,08 y zona × 1,3; Marea: zona × 1,1. →
+   2: 45 / 57 / 44 / 56 / 40 / 52 / 53 / 52.
+3. Chispazo: estallido 0,4 y zona × 0,85; Ventisca: zona × 1,15; Marea: zona × 1; Roca: sale × 2,4.
+   → 2 ya en rango; P1 + 2: aire 37, agua 38.
+4. Chispazo: estallido 0,38; Ventisca: zona × 1,22; Marea: zona × 1,06. → 2: aire 52, agua 51.
+5. Ventisca: zona × 1,19; Marea: zona × 1,04. → P1 + 2: aire 39, tierra 51.
+6. Ventisca: zona × 1,21; Marea: estela 1,6 y zona × 1; Roca: sale × 2,35. → P1 + 2: tierra 51.
+7. Roca: sale × 2,3.
+
+Resultado final:
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 44 | 49 | 57 | 48 | 42 | 52 | 55 | 52 |
+| P1 + 2 | 48 | 42 | 53 | 40 | 49 | 54 | 57 | 58 |
+
+Lectura: todos dentro de su franja en las dos simulaciones. Los más justos son el agua con la pasiva
+1 (40 %, en el borde) y la tierra sola (42 %); el ruido de una tanda a otra es de 1–2 puntos.
+
+### 53. Mismo elemento: activa 2 contra activa 3 (solo medida)
+
+Sin cambios de balance: nueva simulación que enfrenta, dentro de cada elemento, su activa 2 con su
+activa 3, sin pasivas (200 duelos por elemento, alternando lados). % de victorias de la activa 2:
+
+| Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|
+| 59 | 67 | 54 | 67 | 73 | 76 | 50 | 82 |
+
+Lectura: la activa 2 gana a la 3 de su elemento en casi todos (recarga de 1 s contra 2 s); solo
+oscuridad queda igualada y electricidad, cerca. Más desigual en sangre (Colmillo 82 %), luz y tierra.
+
+### 54. Ventisca: crece a la ida y encoge a la vuelta
+
+Ventisca (aire, activa 2) sale a × 0,6 de su tamaño, crece a la ida hasta × 1,5 al final del alcance
+y encoge a la vuelta otra vez a × 0,6 (dibujo y zona de golpe); su curva pasa de 0,08 a 0,14 (más
+parabólica). Objetivo: aire entre 40 y 49 % en la columna 2 y en pasiva 1 + activa 2.
+
+| Zona de golpe | Columna 2 | P1_2 |
+|---|---|---|
+| × 1,21 (antes, sin crecer) | 49 | 42 |
+| × 1,21 | 69 | 60 |
+| × 0,95 | 51 | 42 |
+| **× 0,92** | **47** | **42** |
+
+Se queda en × 0,92. Crecer al final del alcance la hace mucho más fuerte (+20 puntos con la misma
+zona de golpe): pega más grande justo donde suele estar el enemigo.
+
+### 55. Mismo elemento: activa 2 contra activa 3, con pasivas (solo medida)
+
+Sin cambios de balance: la simulación del paso 53 con tres escenarios, en
+`duelos-mismo-elemento-2-contra-3.pdf` (una página cada uno). % de victorias de la activa 2
+(200 duelos por elemento y escenario, alternando lados; empates, medio):
+
+| Escenario | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| Sin pasivas | 59 | 60 | 54 | 67 | 73 | 76 | 50 | 82 |
+| Los dos con pasiva 1 | 52 | 68 | 56 | 70 | 72 | 66 | 50 | 81 |
+| Los dos con pasiva 2 (aura) | 52 | 55 | 42 | 71 | 82 | 86 | 40 | 93 |
+
+Lectura: las pasivas no le dan la vuelta. Con la pasiva 1 casi nada cambia (fuego y luz se igualan
+algo); con el aura las diferencias crecen en tierra, luz y sangre (93 %), y solo electricidad y
+oscuridad pasan a favor de la activa 3 (42 y 40 %). Aire sin pasivas baja de 67 a 60 respecto al
+paso 53 por la Ventisca nueva (paso 54). Sangre con pasiva 1: 20 de 200 duelos acaban por tiempo.
+
+### 56. Recarga de las activas 2: 1,3 s (antes 1; probado 1,5)
+
+Para ver si así la activa 3 compensa frente a la 2 de su elemento (pasos 53 y 55).
+`DuelBalance.SKILL_COOLDOWN_SECONDS[short]`. Primero se probó 1,5 s y luego se dejó en 1,3 s; no se
+ha ajustado ninguna otra cosa (solo medida de lo que cambia).
+
+Mismo elemento, % de victorias de la activa 2 contra la activa 3 (1 s → 1,5 s → **1,3 s**):
+
+| Escenario | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| Sin pasivas | 59 → 33 → **38** | 60 → 34 → **42** | 54 → 20 → **28** | 67 → 39 → **48** | 73 → 33 → **52** | 76 → 41 → **52** | 50 → 24 → **28** | 82 → 40 → **67** |
+| Los dos con pasiva 1 | 52 → 32 → **40** | 68 → 32 → **44** | 56 → 23 → **28** | 70 → 32 → **42** | 72 → 35 → **53** | 66 → 38 → **55** | 50 → 22 → **33** | 81 → 40 → **64** |
+| Los dos con pasiva 2 (aura) | 52 → 24 → **34** | 55 → 30 → **42** | 42 → 18 → **30** | 71 → 33 → **44** | 82 → 42 → **53** | 86 → 44 → **62** | 40 → 16 → **30** | 93 → 60 → **74** |
+
+Activa 2 contra los demás elementos (objetivo: fuego, aire, agua y tierra 40–49 %; electricidad,
+luz, oscuridad y sangre 50–60 %):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| 2 con 1 s | 44 | 47 | 57 | 48 | 43 | 52 | 55 | 53 |
+| 2 con 1,5 s | 45 | 51 | 51 | 42 | 46 | 57 | 47 | 62 |
+| **2 con 1,3 s** | 46 | **54** | 52 | 45 | 41 | 53 | 53 | 58 |
+| P1_2 con 1 s | 47 | 42 | 54 | 40 | 50 | 52 | 56 | 58 |
+| P1_2 con 1,5 s | 52 | 40 | 46 | 37 | 55 | 53 | 49 | 67 |
+| **P1_2 con 1,3 s** | **52** | **39** | 50 | 41 | **50** | 50 | 54 | **64** |
+
+Lectura: con 1,3 s la activa 2 y la 3 de cada elemento quedan mucho más igualadas (la 3 gana en
+electricidad, oscuridad y fuego; la 2 sigue por delante en sangre). Contra los demás, la columna 2
+casi no se mueve: solo aire sale de su rango (54). En pasiva 1 + activa 2 se salen por poco fuego
+(52), aire (39) y tierra (50), y sangre sube a 64. Pendiente de decidir si se reajusta.
+
+### 57. Alcance corto: 2,5 lados (antes 3)
+
+Con la recarga de 1,3 s del paso 56, el alcance de las activas 2 baja de 3 a 2,5 lados
+(`DuelBalance.SHORT_RANGE_FRACTION`); la mejora de alcance (primer nivel del árbol, junto a la de
+velocidad) lo devuelve a 3. Las simulaciones van **sin mejoras** (2,5 lados). No se ha ajustado
+nada más (solo medida).
+
+Mismo elemento, % de victorias de la activa 2 contra la activa 3 (antes, con 3 lados y 1,3 s):
+
+| Escenario | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| Sin pasivas | 22 (38) | 34 (42) | 30 (28) | 36 (48) | 27 (52) | 42 (52) | 19 (28) | 48 (67) |
+| Los dos con pasiva 1 | 31 (40) | 30 (44) | 28 (28) | 28 (42) | 30 (53) | 41 (55) | 26 (33) | 50 (64) |
+| Los dos con pasiva 2 (aura) | 19 (34) | 32 (42) | 25 (30) | 28 (44) | 32 (53) | 46 (62) | 21 (30) | 64 (74) |
+
+Activa 2 contra los demás elementos (objetivo: fuego, aire, agua y tierra 40–49 %; electricidad,
+luz, oscuridad y sangre 50–60 %):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| 2 antes | 46 | 54 | 52 | 45 | 41 | 53 | 53 | 58 |
+| **2 ahora** | 43 | **57** | **63** | **34** | **38** | 56 | 52 | 57 |
+| P1_2 antes | 52 | 39 | 50 | 41 | 50 | 50 | 54 | 64 |
+| **P1_2 ahora** | **53** | 43 | 57 | **29** | 47 | 56 | 50 | **66** |
+
+Lectura: la activa 3 pasa a ganar a la 2 de su elemento en todos (solo sangre queda igualada, y por
+delante con el aura). Entre elementos, la columna 2 se separa: el bumerán de aire y el estallido de
+la electricidad pierden poco con menos alcance (57 y 63), y Marea y Roca, que dependen de recorrer
+su camino, caen (34 y 38; Marea, 29 con la pasiva 1). Pendiente de decidir si se reajusta.
+
+### 58. Marea con salpicón y Chispazo algo más pequeño
+
+Con el alcance de 2,5 lados (paso 57) y la recarga de 1,3 s, las activas 3 quedan por encima de
+las 2 de su elemento, que es lo buscado. Solo se ajustan agua (estaba en 34 %) y electricidad
+(63 %). Marea: al acabar, la cabeza salpica (`TrailWaveSkill.splashBirds`); el salpicón, si el
+tiro acertaba, enfría sin daño a quien no hubiera golpeado ya. Chispazo: radio del estallido
+(`SparkBurstSkill.burstRadius`) de 0,38 a 0,34. Sin mejoras.
+
+| Prueba | Col. 2 agua | P1_2 agua | Col. 2 elec. | P1_2 elec. |
+|---|---|---|---|---|
+| Antes (sin salpicón, 0,38) | 34 | 29 | 63 | 57 |
+| Salpicón 0,6, estallido 0,34 | 50 | 45 | 54 | 49 |
+| **Salpicón 0,4**, estallido 0,34 | **47** | **39** | **55** | **50** |
+
+Resultado completo (salpicón 0,4):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| 2 | 44 | 56 | 55 | 47 | 36 | 55 | 51 | 56 |
+| P1_2 | 51 | 41 | 50 | 39 | 46 | 57 | 49 | 65 |
+
+Se queda el salpicón de 0,4 lados (agua por encima de 40 en la columna 2; con la pasiva 1, en el
+borde).
+
+### 59. Conos rehechos (activa 4), con tamaños estándar (solo medida)
+
+Cada elemento tiene su cono (ver [habilidades.md](../habilidades.md)): Deflagración, Nevada,
+Corriente infinita, Tormenta en abanico, Perdigonada, Estallido solar, Zarcillos de oscuridad y
+Fauces. Tamaños y daños estándar, sin ajustar: el ajuste se hará en una fase aparte.
+`tools/simulations/simular.sh 4` (`duelos-activa-4.pdf`):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 antes | 33 | 29 | 62 | 25 | 58 | 51 | 52 | 91 | 10 |
+| 4 ahora | 36 | 61 | 80 | 1 | 22 | 57 | 57 | 87 | 46 |
+
+Muy descompensado: la Nevada (1 %) apenas hace daño y la Perdigonada (22 %) baja mucho; la
+Tormenta en abanico (80 %) y las Fauces (87 %) dominan; la Corriente infinita sube de 29 a 61.
+46 duelos llegan a los 120 s.
+
+### 60. Conos que avanzan como un proyectil (solo medida)
+
+Los conos dejan de ser un área que actúa de golpe: salen de donde se lanzan y avanzan más despacio
+(Deflagración 1,1 s, Nevada 1,3 s, Tormenta en abanico 0,9 s, Perdigonada 0,8 s, onda del Estallido
+solar 0,8 s; la Corriente infinita, una ráfaga que recorre el infinito en 1,6 s con 0,65 lados de
+radio). Los de frente solo golpean al pasar. Las Fauces siguen golpeando de golpe (zarpazo a los
+0,4 s). Sin ajustar tamaños:
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 antes | 36 | 61 | 80 | 1 | 22 | 57 | 57 | 87 | 46 |
+| 4 ahora | 40 | 78 | 70 | 3 | 21 | 50 | 58 | 80 | 35 |
+
+Sigue muy descompensado: la Nevada (3 %) y la Perdigonada (21 %) muy bajas; la Corriente infinita
+(78 %), la sangre (80 %) y la Tormenta en abanico (70 %) altas. 35 duelos llegan a los 120 s.
+
+### 61. Perdigonada en ráfaga (2026-12-19)
+
+La Perdigonada deja de soltar todas las piedras a la vez: durante 2 s dispara **8 perdigonadas, una
+cada 0,25 s**, desde donde esté el pájaro, que recorren el cono en 0,8 s. Cada una apunta al rival,
+pero sin salirse del cono de la anterior (gira como mucho 0,45 rad); hace **0,25 golpes** y la
+resistencia de la tierra se gana una sola vez por lanzamiento:
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 antes | 40 | 78 | 70 | 3 | 21 | 50 | 58 | 80 | 35 |
+| 4 ahora | 39 | 78 | 69 | 3 | 27 | 48 | 56 | 80 | 19 |
+
+La tierra sube del 21 al 27 %.
+
+### 62. Nevada con estallido de frío; pasiva 1 y aura con el cono (2026-12-19)
+
+La Nevada golpea igual en todo el cono (antes bajaba a × 0,4 al final) y la nieve que queda ya no
+enfría; a los **2 s** de lanzarla **estalla el frío** en todo el cono: sin daño, enfría y **congela
+0,5 s** (como el Círculo polar) a quien ya estuviera enfriado. Se añaden las combinaciones de la
+pasiva 1 y del aura con el cono; los tres resultados van en un solo PDF
+(`simular.sh --conjunto duelos-activa-4-conjunto 4 P1_4 P2_4`, `duelos-activa-4-conjunto.pdf`):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 antes | 39 | 78 | 69 | 3 | 27 | 48 | 56 | 80 | 19 |
+| 4 ahora | 30 | 73 | 65 | 42 | 19 | 42 | 51 | 78 | 6 |
+| P1_4 | 45 | 55 | 59 | 35 | 30 | 39 | 51 | 85 | 1 |
+| P2_4 | 60 | 55 | 69 | 31 | 22 | 37 | 74 | 52 | 0 |
+
+El agua pasa del 3 al 42 % sola (35 % con la pasiva 1 y 31 % con el aura); el fuego y la tierra
+bajan (30 y 19 %), sobre todo porque antes ganaban casi siempre a la Nevada. Con pasiva, el aire
+baja al 55 % y la sangre sigue alta con la pasiva 1 (85 %); con el aura, la oscuridad (74 %) y el
+fuego (60 %) suben.
+
+### 63. Conos más pequeños: electricidad, sangre y aire (2026-12-19)
+
+Objetivo: que ninguno de los tres pase del 65 % ni solo ni con pasiva. La Tormenta en abanico pasa a
+× 0,85 de largo (2,55 lados) y las Fauces a × 0,75 (2,25 lados) (`ConeSpecial.lengthFactor`; la IA
+del rival lo tiene en cuenta para lanzarlo); la Corriente infinita, lóbulos de × 0,85 (2,55 lados) y
+ráfaga de 0,55 lados de radio (antes 0,65). Una pasada (`simular.sh --conjunto duelos-activa-4-conjunto 4 P1_4 P2_4`):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 antes | 30 | 73 | 65 | 42 | 19 | 42 | 51 | 78 | 6 |
+| 4 ahora | 44 | 64 | 51 | 52 | 31 | 55 | 65 | 39 | 28 |
+| P1_4 antes | 45 | 55 | 59 | 35 | 30 | 39 | 51 | 85 | 1 |
+| P1_4 ahora | 58 | 42 | 48 | 45 | 41 | 49 | 61 | 55 | 2 |
+| P2_4 antes | 60 | 55 | 69 | 31 | 22 | 37 | 74 | 52 | 0 |
+| P2_4 ahora | 70 | 50 | 62 | 36 | 25 | 44 | 81 | 32 | 0 |
+
+Ninguno de los tres pasa del 65 % (aire 64 % solo; electricidad 62 % con el aura). La sangre se
+queda corta (39 % sola, 32 % con el aura). Con el aura, la oscuridad (81 %) y el fuego (70 %) suben:
+queda para otro paso.
+
+### 64. Perdigonada, Fauces y Zarcillos con pasiva (2026-12-19)
+
+Desde aquí los conos se miran solo con la pasiva 1 y con el aura (`simular.sh --conjunto
+duelos-activa-4-conjunto P1_4 P2_4`). Objetivos: aire por debajo del 55 %; tierra por encima del
+40 % en las dos; Fauces más grandes sin pasar del 65 %; oscuridad entre el 50 y el 65 %.
+
+| Paso | Cambio | P1_4: Aire / Tierra / Oscur. / Sangre | P2_4: Aire / Tierra / Oscur. / Sangre |
+|---|---|---|---|
+| Antes (63) | — | 42 / 41 / 61 / 55 | 50 / 25 / 81 / 32 |
+| 64a | Perdigonada 0,5 golpes; Fauces × 0,85; zarcillos 0,95 | 37 / 78 / 40 / 66 | 46 / 53 / 70 / 39 |
+| 64b | Fauces × 0,82; zarcillos 1,02 | 38 / 79 / 47 / 61 | 47 / 53 / 73 / 37 |
+| 64c | Zarcillos 1,06 | 37 / 79 / 49 / 61 | 46 / 53 / 75 / 36 |
+| 64d | Zarcillos 1,08 (se queda) | 37 / 78 / 53 / 61 | 45 / 52 / 75 / 36 |
+
+Final:
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P1_4 | 49 | 37 | 41 | 39 | 78 | 42 | 53 | 61 | 1 |
+| P2_4 | 64 | 45 | 55 | 33 | 52 | 39 | 75 | 36 | 0 |
+
+El aire ya estaba por debajo del 55 % con pasiva, así que no se toca. Con 0,5 golpes la tierra pasa
+del 40 % en las dos (78 % con la pasiva 1: alta), sin agrandarla. La oscuridad no cabe entre el 50 y
+el 65 % en las dos solo con el tamaño: lo que la baja con el aura la hunde con la pasiva 1 (con 0,95,
+40 % y 70 %); se deja en 53 % con la pasiva 1, y el 75 % con el aura queda para tratarlo aparte.
+
+### 65. Largo de cada cono por rangos con pasiva (2026-12-19)
+
+Rangos pedidos (`simular.sh --conjunto duelos-activa-4-conjunto P1_4 P2_4`): aire, fuego, tierra y
+agua entre el 30 y el 52 % con la pasiva 1 y entre el 38 y el 52 % con el aura; sangre,
+electricidad, luz y oscuridad al menos el 45 % con las dos y como mucho el 65 % con el aura (con la
+pasiva 1 sin máximo). Solo se toca el tamaño: el largo de cada cono (`lengthFactor`, ahora en todos),
+los lóbulos y la ráfaga del aire y el largo de los zarcillos.
+
+| Tanda | Cambio | P1_4 (Fu/Ai/El/Ag/Ti/Lu/Os/Sa) | P2_4 (Fu/Ai/El/Ag/Ti/Lu/Os/Sa) |
+|---|---|---|---|
+| Antes (64) | — | 49/37/41/39/78/42/53/61 | 64/45/55/33/52/39/75/36 |
+| 65a | Fuego × 0,85, agua × 1,1, eléc. × 0,95, tierra × 0,8, luz × 1,1, Fauces × 0,95 | 27/35/53/49/50/54/50/81 | 44/40/67/43/34/49/76/48 |
+| 65b | Fuego × 0,9, tierra × 0,83, eléc. × 0,92, zarcillos 1,0 | 34/36/50/51/54/55/38/82 | 50/41/63/43/35/50/71/47 |
+| 65c (se queda) | Tierra × 0,8, zarcillos 1,08 | 34/36/48/49/49/54/49/81 | 49/40/63/42/33/50/75/48 |
+
+Dentro: fuego, aire, agua, electricidad, luz y sangre. **Fuera, y no se arreglan con el tamaño:**
+
+- **Tierra**: con el aura se queda en 33–35 % (mínimo 38) y, si se agranda, con la pasiva 1 pasa del
+  52 % (× 0,8: 50/34; × 0,83: 54/35). La pasiva 1 (Piel de piedra) le da mucho más que el aura.
+- **Oscuridad**: con el aura 71–76 % (máximo 65) y, si se achica, con la pasiva 1 baja del 45 %
+  (1,08: 50/76; 1,0: 38/71).
+
+### 66. Tierra y oscuridad, mirando solo el aura (2026-12-19)
+
+En el juego, cuando se consigue el cono ya se tiene la pasiva 2, así que la combinación pasiva 1 +
+cono no es habitual: desde aquí, para los conos, **solo cuenta `P2_4`** (`P1_4` se sigue simulando
+como referencia). Objetivos: tierra por encima del 35 % subiendo el daño de la Perdigonada;
+oscuridad sin pasar del 65 % reduciendo los zarcillos.
+
+| Tanda | Cambio | P2_4 (Fu/Ai/El/Ag/Ti/Lu/Os/Sa) | P1_4 (referencia) |
+|---|---|---|---|
+| Antes (65) | — | 49/40/63/42/33/50/75/48 | 34/36/48/49/49/54/49/81 |
+| 66a | Perdigonada 0,6 golpes; zarcillos 0,85 | 51/42/65/44/41/52/57/48 | 36/37/50/51/61/55/28/82 |
+| 66b | Zarcillos 0,93 | 50/40/64/43/40/51/65/47 | 36/36/50/50/60/54/33/81 |
+| 66c (se queda) | Zarcillos 0,9 (margen) | 50/40/64/43/41/51/63/48 | 36/36/50/50/61/55/32/82 |
+
+Con el aura todos quedan en su rango: los débiles entre el 40 y el 50 % y los fuertes entre el 48 y
+el 64 %.
+
+### 67. Aura + largo alcance + cono (2026-12-19)
+
+Sin cambios de balance. La pasiva 1 con el cono deja de simularse: cuando se consigue el cono ya se
+tiene la pasiva 2. Se añade lo que lleva un pájaro en ese momento: el aura, la de largo alcance
+(activa 3) como automática y el cono como manual, que en los dos bandos lanza la IA del rival (el
+cono, solo con el enemigo a su alcance; con su retraso al azar de hasta 1 s). `simular.sh --conjunto
+duelos-activa-4-conjunto P2_4 P2_3_4`:
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_4 | 50 | 40 | 64 | 43 | 41 | 51 | 63 | 48 | 0 |
+| P2_3_4 | 38 | 55 | 34 | 61 | 51 | 48 | 37 | 77 | 0 |
+
+Con la de largo alcance cambia mucho: la sangre sube al 77 % y el agua al 61 %; la electricidad
+(34 %) y la oscuridad (37 %) caen.
+
+### 68. Congelar quita el enfriado (2026-12-19)
+
+Al congelar (Círculo polar y estallido de la Nevada), el congelado pierde el enfriado entero (antes lo
+conservaba, así que podía volver a congelarse enseguida y seguía frenado):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_4 antes | 50 | 40 | 64 | 43 | 41 | 51 | 63 | 48 | 0 |
+| P2_4 ahora | 52 | 42 | 63 | 37 | 41 | 52 | 64 | 49 | 0 |
+| P2_3_4 antes | 38 | 55 | 34 | 61 | 51 | 48 | 37 | 77 | 0 |
+| P2_3_4 ahora | 42 | 57 | 36 | 37 | 55 | 52 | 40 | 80 | 0 |
+
+El agua baja al 37 % en las dos; con la de largo alcance, la sangre (80 %) sigue muy alta y la
+electricidad (36 %) y la oscuridad (40 %) bajas.
+
+### 69. Congelación de 1 s (2026-12-19)
+
+La congelación del Círculo polar y del estallido de la Nevada pasa de 0,5 a **1 s**
+(`POLAR_FREEZE_SECONDS`). Se probó antes adelantar el estallido de la Nevada a 1 s y se descartó sin
+simular (el frente tarda 1,3 s en llegar al final).
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_4 antes | 52 | 42 | 63 | 37 | 41 | 52 | 64 | 49 | 0 |
+| P2_4 ahora | 53 | 43 | 63 | 36 | 42 | 51 | 64 | 48 | 0 |
+| P2_3_4 antes | 42 | 57 | 36 | 37 | 55 | 52 | 40 | 80 | 0 |
+| P2_3_4 ahora | 40 | 57 | 36 | 42 | 54 | 51 | 39 | 79 | 0 |
+
+Apenas cambia: el agua sube del 37 al 42 % con la de largo alcance y se queda en el 36 % solo con el
+cono.
+
+### 70. Sin frenesí con 3 habilidades; auras de los dos bandos a la vez (2026-12-19)
+
+Las simulaciones son IA contra IA en igualdad: los dos vuelan igual (línea recta y rebotes), lanzan la
+manual con la misma IA (`playerManualAi`) y cada pareja juega la mitad de los duelos en cada bando.
+Para comprobarlo se simularon **duelos espejo** (mismo elemento y habilidades en los dos bandos, 480
+por configuración): tu pájaro debe ganar ~50 %. Con el aura + cono ganaba solo el **31 %**: las
+auras se evaluaban primero las de tu pájaro, así que al tocarse los dos anillos solo se apagaba el
+suyo (el del rival ya no veía un anillo encendido) y, al golpear el aura al pájaro, el empujón del
+primero separaba a los dos antes de mirar el segundo. Ahora se evalúan a la vez
+(`updateAuras`, `auraCatches`). Espejos después: aura + cono 51 %, cono solo 53 %, aura + largo
+alcance + cono 50 %, aura + largo alcance 57 % (queda por mirar).
+
+Además, si alguno de los que luchan lleva **3 habilidades** equipadas no hay frenesí
+(`frenzyEnabled`): solo afecta a `P2_3_4`.
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_4 antes | 53 | 43 | 63 | 36 | 42 | 51 | 64 | 48 | 0 |
+| P2_4 sin frenesí (no cambia) | 53 | 43 | 63 | 36 | 42 | 51 | 64 | 48 | 0 |
+| P2_4 auras a la vez | 76 | 34 | 74 | 29 | 32 | 48 | 69 | 38 | 2 |
+| P2_3_4 antes | 40 | 57 | 36 | 42 | 54 | 51 | 39 | 79 | 0 |
+| P2_3_4 sin frenesí | 43 | 51 | 30 | 33 | 61 | 51 | 43 | 89 | 1 |
+| P2_3_4 auras a la vez | 43 | 51 | 30 | 32 | 58 | 52 | 44 | 90 | 3 |
+
+Los ajustes de los conos de los pasos 63–66 se hicieron con el fallo de las auras, que deformaba
+`P2_4`: con él corregido, el fuego (76 %), la electricidad (74 %) y la oscuridad (69 %) se pasan, y
+el agua (29 %) y la tierra (32 %) se quedan cortas. Sin frenesí, la sangre sube al 90 % con largo
+alcance + cono.
+
+### 71. Tope a la curación de la sangre; Fauces y Nevada más grandes (2026-12-19)
+
+Objetivo: sangre entre el 51 y el 65 % en todas las simulaciones con el aura (`P2_1`, `P2_3`, `P2_4`,
+`P2_3_4`) y agua por encima del 35 % con el cono. Palancas: tope de la curación (`BLOOD_HEAL_MAX`,
+nuevo), curación de partida y crecimiento por acierto, largo de las Fauces y de la Nevada. Sangre en
+`P2_4` / `P2_3_4` (y en `P2_1` / `P2_3` cuando se midió):
+
+| Tanda | Curación (partida → tope) | Fauces | Nevada | Sangre P2_4 / P2_3_4 | P2_1 / P2_3 |
+|---|---|---|---|---|---|
+| Antes (70) | 50 % → sin tope | × 0,95 | × 1,1 | 38 / 90 | 73 / 63 |
+| 71a | 50 % → 75 % | × 1,1 | × 1,25 | 59 / 90 | |
+| 71b | 50 % → 50 % | × 1,1 | × 1,25 | 52 / 83 | |
+| 71c | 30 % → 50 % | × 1,2 | × 1,25 | 62 / 84 | |
+| 71d | 0 % (sin curación) | × 1,2 | × 1,25 | 35 / 51 | |
+| 71e | 10 % → 20 % | × 1,35 | × 1,25 | 65 / 73 | |
+| 71f | 5 % → 15 % | × 1,4 | × 1,25 | 66 / 69 | |
+| 71g (se queda) | 5 % → 10 % | × 1,3 | × 1,25 | 53 / 64 | 50 / 39 |
+| 71h | 5 % → 30 % | × 1,2 | × 1,25 | 48 / 73 | 56 / 45 |
+
+Final (71g):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_1 | 40 | 48 | 49 | 26 | 53 | 73 | 61 | 50 | 0 |
+| P2_3 | 55 | 49 | 56 | 40 | 49 | 58 | 54 | 39 | 0 |
+| P2_4 | 71 | 29 | 70 | 39 | 27 | 47 | 65 | 53 | 0 |
+| P2_3_4 | 45 | 52 | 33 | 43 | 60 | 55 | 47 | 64 | 4 |
+
+El agua queda por encima del 35 % con el cono (39 y 43 %). **La sangre no cabe en la franja en las
+cuatro** solo con la curación y el tamaño de las Fauces: con largo alcance + cono gana siempre unos
+25–28 puntos más que con solo el largo alcance, así que lo que mete una en la franja saca a la otra
+(71g: 39 % con largo alcance; 71h: 73 % con largo alcance + cono). La curación pesa mucho y no de
+forma lineal (sin curación 51 % y con el 30 % 84 % en `P2_3_4`).
+
+### 72. Curación de la sangre fija y sin resistencia (2026-12-19)
+
+La curación de la sangre pasa a ser un **10 % fijo** del daño de cada tick (no crece con los
+aciertos) y se cuenta sobre el daño del tick **antes de la resistencia** del rival (antes, 5 % +5 % por
+acierto hasta el 10 %, sobre lo que de verdad le quitaba):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_1 | 40 | 48 | 49 | 26 | 52 | 73 | 61 | 51 | 0 |
+| P2_3 | 55 | 49 | 56 | 40 | 49 | 58 | 54 | 40 | 0 |
+| P2_4 | 71 | 29 | 70 | 39 | 27 | 47 | 65 | 53 | 0 |
+| P2_3_4 | 45 | 52 | 33 | 43 | 60 | 55 | 47 | 64 | 4 |
+
+Casi igual que el paso 71 (la sangre ya se curaba el 10 % desde el segundo acierto y la resistencia
+suele ser poca). La sangre sigue baja con el aura + largo alcance (40 %).
+
 ## Pendiente
 
 - **Luz (activa 3)**: la Lanza de luz rehecha (quieta 0,5 s al apuntar): 37 % sola, 41 % con la pasiva 1 y 57 % con el anillo.
@@ -1068,6 +1533,9 @@ y en esa columna la electricidad sigue primera (69 %; fuego y oscuridad 56).
 - **Activa 5**: sangre 89 %; agua (20 %) y oscuridad (29 %) bajos.
 - **Auras con la básica (P2 + 1)**: luz (67 %) y sangre (74 %) altas; agua (27 %) y fuego (33 %) muy bajos.
 - **Oscuridad**: con el crecimiento por confianza perdida, alta en las activas 1 y 2 (64–72 %; 62–74 % con la pasiva 1); en la 3, con la zona de golpe × 1,1 de la Pesadilla, 55–60 %.
-- **Aire**: bajo con el cono (activa 4, 29 %); con el Vendaval rehecho, 57 % sola y 42–48 % con pasiva.
-- **Electricidad**: alta con el corto alcance y el cono (activas 2 y 4, 61–64 %).
+- **Sangre** (paso 71): con largo alcance + cono gana unos 25–28 puntos más que con solo largo alcance; con la curación baja se queda en 39 % con el aura + largo alcance y 50 % con el aura + básica.
+- **Conos (activa 4)** (paso 70): con el fallo de las auras corregido, `P2_4` vuelve a estar fuera de rango (fuego 76 %, electricidad 74 %, oscuridad 69 %; agua 29 %, tierra 32 %); con largo alcance + cono, sangre 90 % y electricidad 30 %.
+- **Electricidad con largo alcance + cono** (33 %): es el elemento que menos gana al añadir su cono como manual (contra rivales con solo largo alcance pasa del 50 al 88 %; los demás suben 43–59 puntos, ella 38). La Tormenta en abanico es de los conos más cortos (2,76 lados, frente a 3,75 de la Nevada y 3,9 de las Fauces) y solo se lanza con el rival a su alcance; con el cono como automática (70 %) brilla porque su velocidad de ataque le acorta la recarga y lo lanza más a menudo. Quitar el frenesí le resta unos 5 puntos (32 % → 37 % con él).
+- **Espejos con aura + largo alcance**: tu pájaro gana el 57 % (debería ser ~50 %): queda por mirar si hay otra diferencia de bando.
+- **Aire**: con el Vendaval rehecho, 57 % sola y 42–48 % con pasiva.
 - Falta simular la pasiva 2 con la activa 2, las auras con mejoras y combinaciones con manual.

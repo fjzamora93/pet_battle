@@ -202,7 +202,7 @@ fun FrenzyTint(game: DuelGame, frame: Long, modifier: Modifier = Modifier) {
 }
 
 /**
- * Aviso del frenesí, arriba en el centro de la arena:
+ * Aviso del frenesí, arriba en el centro de la arena (no sale si no hay frenesí, DuelGame.frenzyEnabled):
  * - durante la **gracia**, *"Afilando picos y garras · 7 s"* (los segundos que faltan);
  * - después, *"¡Frenesí! ×2,3"* con el mayor multiplicador de los que vuelan, del color de su
  *   umbral ([frenzyColor]) y un pulso al pasar cada uno (×2, ×3, ×5).
@@ -211,7 +211,8 @@ fun FrenzyTint(game: DuelGame, frame: Long, modifier: Modifier = Modifier) {
 fun FrenzyBanner(game: DuelGame, frame: Long, modifier: Modifier = Modifier) {
     frame // se vuelve a pintar en cada fotograma
     val pulse = remember { FrenzyPulse() }.strength(game)
-    if (game.finished) return
+    // Sin frenesí en este combate (alguno lleva 3 habilidades): no hay aviso.
+    if (game.finished || !game.frenzyEnabled) return
     val grace = game.graceLeft
     val frenzy = game.arenaFrenzy
     val (text, color) = when {

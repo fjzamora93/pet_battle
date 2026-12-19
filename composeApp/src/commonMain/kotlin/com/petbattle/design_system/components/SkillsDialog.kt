@@ -340,6 +340,7 @@ private fun UpgradeChip(label: String, picked: Boolean, enabled: Boolean, onClic
 private fun upgradeLabel(upgrade: SkillUpgrade, info: SkillInfo?) = when (upgrade) {
     SkillUpgrade.speed -> "Velocidad +25 %"
     SkillUpgrade.size -> "Tamaño +30 %"
+    SkillUpgrade.range -> "Alcance +${SkillUpgradeTree.RANGE_PER_UPGRADE.toString().replace('.', ',')} cuerpos"
     SkillUpgrade.bounce -> "+1 rebote"
     SkillUpgrade.breaking -> "Romper +${(SkillUpgradeTree.BREAK_PER_UPGRADE * 100).toInt()} %"
     SkillUpgrade.plate -> "+1 placa"

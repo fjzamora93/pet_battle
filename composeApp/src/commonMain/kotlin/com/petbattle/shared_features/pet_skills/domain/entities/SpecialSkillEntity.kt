@@ -1,5 +1,7 @@
 package com.petbattle.shared_features.pet_skills.domain.entities
 
+import kotlin.math.max
+
 /**
  * Lógica propia de una habilidad en el duelo: la de las especiales (quinta columna de la
  * cuadrícula, una distinta por elemento), Geomancia, Velo, Aura sagrada y Juicio. Solo
@@ -237,3 +239,203 @@ data class PrismSkill(
     val reflections: Int = 3,
     val seconds: Double = 3.0,
 ) : SpecialSkillEntity
+
+// --- Corto alcance (activas de nivel 2): cada elemento mueve su proyectil a su manera ------------
+
+/**
+ * Movimiento propio de un proyectil de **corto alcance** (activas de nivel 2). Todos recorren el
+ * alcance corto (DuelBalance.SHORT_RANGE_FRACTION lados de pájaro) a la velocidad de un proyectil y
+ * aplican el efecto de su elemento al golpear; cambia cómo se mueven y qué hacen al acabar.
+ * [hitSize] es su zona de golpe respecto a la de un proyectil normal (no cambia el dibujo): es lo
+ * que se ajusta para equilibrarlos, junto con su trayectoria. Ver DuelGame.moveShortPath.
+ */
+sealed interface ShortShotSpecial : ShotSpecial {
+    val hitSize: Double
+}
+
+/**
+ * Hélice (sangre y oscuridad): salen **dos** proyectiles que van hacia donde estaba el enemigo al
+ * lanzarlos (como mucho, el alcance corto; como poco, un pájaro) trenzándose: empiezan separándose
+ * hasta [amplitude] lados de pájaro a cada lado, se cruzan a medio camino y otra vez al final, donde
+ * se apagan. Cada uno golpea por su cuenta.
+ */
+data class HelixSkill(
+    val amplitude: Double = 0.6,
+    override val hitSize: Double = 0.7,
+) : ShortShotSpecial
+
+/**
+ * Chispazo (electricidad): va recto y, al llegar al final de su alcance sin haber golpeado,
+ * **estalla** en rayos: golpea a los enemigos a menos de [burstRadius] lados de pájaro del punto.
+ */
+data class SparkBurstSkill(
+    val burstRadius: Double = 1.0,
+    override val hitSize: Double = 1.0,
+) : ShortShotSpecial
+
+/**
+ * Destello (luz): va recto y, al llegar al final de su alcance, **se queda** ahí [lingerSeconds]
+ * (con un arcoíris alrededor; sigue golpeando a quien lo toque). Luego colapsa: golpea a quien esté
+ * a [collapseSize] veces su zona de golpe (un estallido pequeño) y desaparece.
+ */
+data class LingerSkill(
+    val lingerSeconds: Double = 0.4,
+    val collapseSize: Double = 1.25,
+    override val hitSize: Double = 1.0,
+) : ShortShotSpecial
+
+/**
+ * Ventisca (aire): un **bumerán**. Va hasta el final de su alcance haciendo una curva parabólica (se
+ * separa de la línea recta hasta [curve] veces lo recorrido) y vuelve, curvándose hacia el otro
+ * lado, hasta donde esté su dueño, donde desaparece. Si golpea a la ida, vuelve ya sin golpear;
+ * si no, a la vuelta puede golpear (se vuelve a tirar la confianza). Sale pequeño ([startSize]
+ * veces su tamaño, dibujo y zona de golpe), crece a la ida hasta [peakSize] al final del alcance y
+ * a la vuelta encoge otra vez hasta [startSize].
+ */
+data class BoomerangSkill(
+    val curve: Double = 0.12,
+    val startSize: Double = 1.0,
+    val peakSize: Double = 1.0,
+    override val hitSize: Double = 1.0,
+) : ShortShotSpecial
+
+/**
+ * Roca (tierra): va recto, pero sale **más grande** ([startSize] veces un proyectil, dibujo y
+ * zona de golpe) y encoge a lo largo de su alcance hasta su tamaño normal ([hitSize]): pega mejor
+ * de cerca.
+ */
+data class ShrinkingRockSkill(
+    val startSize: Double = 1.8,
+    override val hitSize: Double = 1.0,
+) : ShortShotSpecial
+
+/**
+ * Lenguas de fuego (fuego) y Marea (agua): ondulan (de [amplitude] lados de pájaro a cada lado,
+ * una onda cada [wavelength]) y dejan una **estela** de [trailBirds] lados de pájaro que también
+ * golpea (a cada enemigo, una vez). Al llegar al final de su alcance la cabeza estalla (solo se ve:
+ * su impacto, sin daño) y desaparece, y la estela la va alcanzando; cuando llega la cola, se acaba.
+ * Con [splashBirds] > 0 (Marea), ese estallido es un **salpicón** de ese radio (lados de pájaro) que,
+ * si el tiro acertaba, aplica sin daño el efecto de su elemento (enfría) a los enemigos que alcance
+ * y a los que la cabeza o la estela no hayan golpeado ya.
+ */
+data class TrailWaveSkill(
+    val trailBirds: Double = 1.2,
+    val amplitude: Double = 0.12,
+    val wavelength: Double = 1.6,
+    val splashBirds: Double = 0.0,
+    override val hitSize: Double = 1.0,
+) : ShortShotSpecial
+
+/**
+ * Lógica propia de un cono (activa de nivel 4). Todos salen del pájaro hacia donde apunta (largo
+ * DuelBalance.CONE_LENGTH_FRACTION, abertura DuelBalance.CONE_HALF_ANGLE a cada lado), no tiran la
+ * confianza (dan a quien esté dentro, como las áreas) y golpean **una vez** a cada enemigo, con
+ * DuelBalance.CONE_DAMAGE_FACTOR golpes y el efecto de su elemento; cada uno cambia **cuándo** y
+ * **dónde** golpea. Dura [seconds] en total.
+ */
+sealed interface ConeSpecial : SpecialSkillEntity {
+    val seconds: Double
+
+    /** Largo del cono respecto al normal (DuelBalance.CONE_LENGTH_FRACTION): los más fuertes, algo más cortos. */
+    val lengthFactor: Double get() = 1.0
+}
+
+/**
+ * Nevada (agua) y Deflagración (fuego): un **frente** que sale de donde se lanzó y avanza como un
+ * proyectil, abriéndose en cono, hasta el final en [frontSeconds] (frenando un poco al final).
+ * Golpea a cada enemigo cuando el frente pasa por encima de él (no a los que se metan detrás), igual
+ * en todo el cono. Lo que deja detrás se ve [lingerSeconds] más tras llegar al final. Si hay
+ * [frostBurstAt] (la Nevada), a esos segundos de lanzarlo estalla el frío en todo el cono: sin
+ * daño, enfría a quien esté dentro y, si ya estaba enfriado, lo congela (como el Círculo polar).
+ * El estallido se ve [burstSeconds].
+ */
+data class FrontConeSkill(
+    val frontSeconds: Double = 1.1,
+    val lingerSeconds: Double = 0.0,
+    val frostBurstAt: Double? = null,
+    val burstSeconds: Double = 0.45,
+    override val lengthFactor: Double = 1.0,
+) : ConeSpecial {
+    override val seconds get() = max(frontSeconds + lingerSeconds, (frostBurstAt ?: 0.0) + burstSeconds)
+}
+
+/**
+ * Tormenta en abanico (electricidad): rayos que nacen donde se lanzó y avanzan restallando hasta
+ * el final del cono en [travelSeconds]; después siguen restallando hasta [seconds]. Golpea a quien
+ * alcancen los rayos.
+ */
+data class StormConeSkill(
+    val travelSeconds: Double = 0.9,
+    override val seconds: Double = 1.3,
+    override val lengthFactor: Double = 0.85,
+) : ConeSpecial
+
+/**
+ * Corriente infinita (aire): no es un cono sino un **infinito** (una lemniscata centrada donde se
+ * lanza, de [lobeFraction] veces el largo del cono a cada lado). Una **ráfaga** lo recorre una vez
+ * en [seconds], como un proyectil: primero el lóbulo de delante (sale por un lado y vuelve por el
+ * otro) y luego el de detrás. Golpea al enemigo que alcance la ráfaga (su cabeza mide [gustBirds]
+ * lados de pájaro de radio) y lo **arrastra** en el sentido del flujo ([pushBirds] lados de pájaro
+ * en [pushSeconds]). El que la lanza siempre sale despedido hacia atrás (el retroceso del aire) y
+ * no se para.
+ */
+data class InfinityWindSkill(
+    override val seconds: Double = 1.6,
+    val lobeFraction: Double = 0.85,
+    val gustBirds: Double = 0.55,
+    val pushBirds: Double = 1.0,
+    val pushSeconds: Double = 0.4,
+) : ConeSpecial
+
+/**
+ * Perdigonada (tierra): durante unos 2 s dispara [volleys] perdigonadas, una cada [interval] s, que
+ * avanzan como un proyectil y recorren el cono en [flightSeconds]. Cada una apunta al rival, pero sin
+ * salirse del cono de la anterior (que queda en su centro), así que encadenarlas cuesta si el rival
+ * se aparta. Cada una que da hace [pelletDamage] golpes; el efecto de la tierra, una vez.
+ */
+data class PelletConeSkill(
+    val volleys: Int = 8,
+    val interval: Double = 0.25,
+    val pelletDamage: Double = 0.6,
+    val flightSeconds: Double = 0.8,
+    override val lengthFactor: Double = 1.0,
+) : ConeSpecial {
+    override val seconds get() = (volleys - 1) * interval + flightSeconds + 0.3
+}
+
+/**
+ * Estallido solar (luz): **avisa** antes de salir. Durante [warnSeconds] unas líneas doradas
+ * marcan el cono (sin daño); después sale una **onda de luz** que lo recorre en [waveSeconds] y
+ * golpea a quien alcanza.
+ */
+data class SolarBurstSkill(
+    val warnSeconds: Double = 0.45,
+    val waveSeconds: Double = 0.8,
+    override val lengthFactor: Double = 1.0,
+) : ConeSpecial {
+    override val seconds get() = warnSeconds + waveSeconds + 0.2
+}
+
+/**
+ * Zarcillos de oscuridad: [tendrils] tentáculos de sombra que salen del pico serpenteando, cada uno
+ * por un camino al azar (un cono deformado, hasta [reach] veces su largo) y crecen hasta su punta en
+ * [growSeconds]. Golpean al enemigo que toque cualquiera de ellos.
+ */
+data class ShadowTendrilsSkill(
+    val tendrils: Int = 4,
+    val growSeconds: Double = 0.6,
+    val reach: Double = 1.08,
+) : ConeSpecial {
+    override val seconds get() = growSeconds + 0.3
+}
+
+/**
+ * Fauces (sangre): unas garras espectrales de ave rapaz aparecen abiertas en el cono y se cierran
+ * de golpe a los [snapSeconds], desgarrando: el zarpazo golpea a quien esté dentro en ese momento.
+ * Los arañazos se quedan hasta [seconds].
+ */
+data class FangsConeSkill(
+    val snapSeconds: Double = 0.4,
+    override val seconds: Double = 0.9,
+    override val lengthFactor: Double = 0.82,
+) : ConeSpecial

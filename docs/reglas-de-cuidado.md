@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
+Última actualización: 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -130,7 +130,8 @@ descanso a 0 (y el clima lleno) ataca a la **mitad**; no hay corte.
 - En el **duelo**, el **pico y las garras** se afilan solos: durante los
   primeros **10 s** (la gracia), **+10 por segundo**, no pasan de 100, así que el que venía con el pico gastado recupera
   el daño que le faltaba por eso (a 0, llega justo a 100 a los 10 s). Después siguen por encima de
-  100, a **+5 por segundo**, y entra el **frenesí**: su daño se multiplica por afilado / 100 (×2 a los 30 s). Detalle en
+  100, a **+5 por segundo**, y entra el **frenesí**: su daño se multiplica por afilado / 100 (×2 a los 30 s), salvo si alguno de los que luchan
+  lleva 3 habilidades equipadas: entonces no hay frenesí y no pasan de 100. Detalle en
   [reglas-de-combate.md](reglas-de-combate.md), sección 0.
 
 **Cómo afecta el combate a los cuidados:** el **duelo** no las toca (el afilado del pico y las
@@ -222,7 +223,7 @@ ve (con sus estrellas) en su ficha. **De momento no tiene efecto en el juego.**
 - El oro se gana en combate (**10 monedas** por duelo ganado y **5** por duelo perdido; ver
   [reglas-de-combate.md](reglas-de-combate.md)).
 - Con el oro: un **huevo** cuesta **10** (el primero es gratis). Se compra con el **botón del
-  huevo** (abajo a la derecha) o tocando el contador de oro: directamente, sin elegir bioma
+  huevo** (arriba a la izquierda, junto al engranaje) o tocando el contador de oro: directamente, sin elegir bioma
   (nace en la pradera). El menú de huevos y biomas está **oculto** de momento.
 - **Máximo de mascotas: 5** (`GameRules.MAX_PETS`; huevos y polluelos incluidos). Con 5, al
   intentar comprar un huevo sale el aviso de que has llegado a la capacidad máxima y necesitas
@@ -239,7 +240,10 @@ ve (con sus estrellas) en su ficha. **De momento no tiene efecto en el juego.**
 
 Ya **no hay modo cuidado** (la pantalla de detalle de una mascota): en el móvil y el escritorio
 todo se hace desde el **bioma**. Las habilidades de la mascota seleccionada se abren con el
-**libro**, abajo a la derecha, encima del botón del huevo y del mismo tamaño.
+**libro**, solo, abajo a la derecha. Abajo a la izquierda, los **cuidados** (alimentar, dormir y
+limpiar) van juntos en una tarjeta y, debajo, más grande para que destaque, el botón de
+**combatir** (dos espadas cruzadas sobre un escudo). Arriba a la izquierda: engranaje, huevo,
+monedas y el nivel de la mascota seleccionada.
 
 En el flavor de **reloj** hay una sola pantalla (`WatchScreen`): el **bioma con una sola
 mascota visible**, la seleccionada, sin ampliar el fondo (a la resolución de su hoja, para que no

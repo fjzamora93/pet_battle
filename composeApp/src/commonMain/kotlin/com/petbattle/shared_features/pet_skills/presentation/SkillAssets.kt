@@ -8,8 +8,15 @@ import com.petbattle.resources.skill_air_zephyr
 import com.petbattle.resources.skill_earth_bugs
 import com.petbattle.resources.skill_earth_petrify
 import com.petbattle.resources.skill_earth_sand
+import com.petbattle.resources.skill_fire_burn
+import com.petbattle.resources.skill_icon_fire_burn
+import com.petbattle.resources.skill_water_slow
+import com.petbattle.resources.skill_icon_water_slow
+import com.petbattle.resources.skill_air_blizzard
+import com.petbattle.resources.skill_electric_spark
+import com.petbattle.resources.skill_air_static_rebound
 import com.petbattle.resources.skill_earth_stone
-import com.petbattle.resources.skill_fire_fireball
+import com.petbattle.resources.skill_fire_tongues
 import com.petbattle.resources.skill_fire_heat_laser
 import com.petbattle.resources.skill_fire_torch
 import com.petbattle.resources.skill_fire_tower
@@ -22,18 +29,18 @@ import com.petbattle.resources.skill_icon_earth_petrify
 import com.petbattle.resources.skill_icon_earth_sand
 import com.petbattle.resources.skill_icon_earth_rock
 import com.petbattle.resources.skill_icon_earth_stone
-import com.petbattle.resources.skill_icon_fire_fireball
+import com.petbattle.resources.skill_icon_fire_tongues
 import com.petbattle.resources.skill_icon_fire_heat_laser
 import com.petbattle.resources.skill_icon_fire_torch
 import com.petbattle.resources.skill_icon_fire_tower
 import com.petbattle.resources.skill_icon_water_glaciation
 import com.petbattle.resources.skill_icon_water_healing
 import com.petbattle.resources.skill_icon_water_ice_needle
-import com.petbattle.resources.skill_icon_water_shot
+import com.petbattle.resources.skill_icon_water_tide
 import com.petbattle.resources.skill_water_glaciation
 import com.petbattle.resources.skill_water_healing
 import com.petbattle.resources.skill_water_ice_needle
-import com.petbattle.resources.skill_water_shot
+import com.petbattle.resources.skill_water_tide
 import com.petbattle.resources.skill_air_chain_lightning
 import com.petbattle.resources.skill_earth_meteor_shower
 import com.petbattle.resources.skill_fire_purgatory
@@ -83,6 +90,14 @@ import com.petbattle.resources.ui_element_water
 import com.petbattle.resources.ui_type_darkness
 import com.petbattle.resources.ui_type_light
 import com.petbattle.resources.Res
+import com.petbattle.resources.skill_water_cone
+import com.petbattle.resources.skill_electric_cone
+import com.petbattle.resources.skill_air_cone
+import com.petbattle.resources.skill_fire_cone
+import com.petbattle.resources.skill_earth_cone
+import com.petbattle.resources.skill_light_cone
+import com.petbattle.resources.skill_darkness_cone
+import com.petbattle.resources.skill_blood_cone
 import com.petbattle.resources.skill_icon_fire_cone
 import com.petbattle.resources.skill_icon_water_cone
 import com.petbattle.resources.skill_icon_air_cone
@@ -106,11 +121,11 @@ import org.jetbrains.compose.resources.DrawableResource
 /** Icono de la habilidad para la cuadrícula (192 px); null si no está en la cuadrícula. */
 val PetSkillEntity.icon: DrawableResource?
     get() = when (id) {
-        "fire_fireball" -> Res.drawable.skill_icon_fire_fireball
+        "fire_tongues" -> Res.drawable.skill_icon_fire_tongues
         "fire_heat_laser" -> Res.drawable.skill_icon_fire_heat_laser
         "fire_torch" -> Res.drawable.skill_icon_fire_torch
         "fire_tower" -> Res.drawable.skill_icon_fire_tower
-        "water_shot" -> Res.drawable.skill_icon_water_shot
+        "water_tide" -> Res.drawable.skill_icon_water_tide
         "water_ice_needle" -> Res.drawable.skill_icon_water_ice_needle
         "water_healing" -> Res.drawable.skill_icon_water_healing
         "water_glaciation" -> Res.drawable.skill_icon_water_glaciation
@@ -122,7 +137,7 @@ val PetSkillEntity.icon: DrawableResource?
         "air_gale" -> Res.drawable.skill_icon_air_gale
         "air_cyclone" -> Res.drawable.skill_icon_air_cyclone
         "electric_storm" -> Res.drawable.skill_icon_electric_storm
-        // Chispazo (electricidad, corto alcance): usa la partícula de la electricidad.
+        // Chispazo (electricidad, corto alcance): icono propio; su hoja, con el estallido de rayos, también.
         "electric_spark" -> Res.drawable.skill_icon_electric_spark
         // Enraizar (la básica de tierra) lleva su propio icono de raíz, no el del elemento.
         "earth_rock" -> Res.drawable.skill_icon_earth_rock
@@ -130,9 +145,10 @@ val PetSkillEntity.icon: DrawableResource?
         "earth_sand" -> Res.drawable.skill_icon_earth_sand
         "earth_petrify" -> Res.drawable.skill_icon_earth_petrify
         "earth_bugs" -> Res.drawable.skill_icon_earth_bugs
-        // Las básicas (activas de nivel 1) y las pasivas de nivel 1 llevan el icono de su elemento.
-        "fire_burn" -> Res.drawable.ui_element_fire
-        "water_slow" -> Res.drawable.ui_element_water
+        // Bola de fuego y Disparo de agua (las básicas del fuego y del agua) llevan el suyo.
+        "fire_burn" -> Res.drawable.skill_icon_fire_burn
+        "water_slow" -> Res.drawable.skill_icon_water_slow
+        // Las demás básicas (activas de nivel 1) y las pasivas de nivel 1 llevan el icono de su elemento.
         "air_gust" -> Res.drawable.ui_element_air
         "electric_bolt" -> Res.drawable.ui_element_electric
         "blood_leech" -> Res.drawable.ui_element_blood
@@ -184,11 +200,26 @@ val PetSkillEntity.icon: DrawableResource?
  */
 val PetSkillEntity.particleSheet: DrawableResource?
     get() = when (id) {
-        "fire_fireball" -> Res.drawable.skill_fire_fireball
+        "fire_tongues" -> Res.drawable.skill_fire_tongues
+        // Conos (activas de nivel 4): cada uno, su hoja (ConeSpecial).
+        "water_cone" -> Res.drawable.skill_water_cone
+        "electric_cone" -> Res.drawable.skill_electric_cone
+        "air_cone" -> Res.drawable.skill_air_cone
+        "fire_cone" -> Res.drawable.skill_fire_cone
+        "earth_cone" -> Res.drawable.skill_earth_cone
+        "light_cone" -> Res.drawable.skill_light_cone
+        "darkness_cone" -> Res.drawable.skill_darkness_cone
+        "blood_cone" -> Res.drawable.skill_blood_cone
+        // Bola de fuego (la básica del fuego) tiene su propia hoja, no la del elemento.
+        "fire_burn" -> Res.drawable.skill_fire_burn
         "fire_heat_laser" -> Res.drawable.skill_fire_heat_laser
         "fire_torch" -> Res.drawable.skill_fire_torch
         "fire_tower" -> Res.drawable.skill_fire_tower
-        "water_shot" -> Res.drawable.skill_water_shot
+        "water_tide" -> Res.drawable.skill_water_tide
+        // Disparo de agua (la básica del agua) tiene su propia hoja, no la del elemento.
+        "water_slow" -> Res.drawable.skill_water_slow
+        "air_blizzard" -> Res.drawable.skill_air_blizzard
+        "electric_spark" -> Res.drawable.skill_electric_spark
         "water_ice_needle" -> Res.drawable.skill_water_ice_needle
         "water_healing" -> Res.drawable.skill_water_healing
         "water_glaciation" -> Res.drawable.skill_water_glaciation
@@ -233,6 +264,13 @@ val PetSkillEntity.absorbSheet: DrawableResource?
         "light_glare" -> Res.drawable.skill_light_glare_absorb
         "light_flash" -> Res.drawable.skill_light_flash_absorb
         "light_spear" -> Res.drawable.skill_light_spear_absorb
+        else -> null
+    }
+
+/** Hoja de rebote (una fila) de los anillos que devuelven un ataque al tocar uno enemigo. */
+val PetSkillEntity.reboundSheet: DrawableResource?
+    get() = when (id) {
+        "air_static" -> Res.drawable.skill_air_static_rebound
         else -> null
     }
 
