@@ -171,6 +171,9 @@ object DuelBalance {
     /** Lanza de luz: largo de la estela del rayo arcoíris, en pájaros (la que se ve y la que golpea). */
     const val LIGHT_BEAM_TRAIL_BIRDS = 5.0
 
+    /** Pájaros de haz que deja detrás la cabeza del Láser de calor (solo se ve: no golpea). */
+    const val HEAT_LASER_TRAIL_BIRDS = 3.5
+
     /**
      * Luz: cada acierto de luz (o choque de un pájaro de luz con el rival) le **sube la confianza**.
      * La primera vez, [LIGHT_CONFIDENCE_FIRST_GAIN] puntos; cada subida siguiente,

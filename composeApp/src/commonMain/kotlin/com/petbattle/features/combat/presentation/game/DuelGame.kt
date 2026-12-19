@@ -533,6 +533,14 @@ class DuelShot(
     /** Rayo arcoíris: su cabeza ha salido de la pantalla y la estela se apaga; segundos que le quedan (−1: no). */
     var fadeLeft = -1.0
 
+    /**
+     * Láser de calor que ya ha salido de la pantalla: sigue de largo (sin golpear) hasta que su haz
+     * sale entero; [exitX], [exitY] es por donde salió.
+     */
+    var leaving = false
+    var exitX = 0.0
+    var exitY = 0.0
+
     var age = 0.0
 
     /** Esquirla: el enemigo al que golpeó la aguja; no lo toca hasta que se separa de él. */
@@ -1628,6 +1636,14 @@ class DuelGame(
             }
             // El remolino del Vendaval atrae también mientras vuela.
             (s.skill.special as? GaleSkill)?.let { whirlPull(s, it, dt) }
+            // Láser de calor que ya ha salido: sigue de largo hasta que su haz sale entero de la pantalla.
+            if (s.leaving) {
+                s.x += s.vx * dt
+                s.y += s.vy * dt
+                val trail = min(birdSize * DuelBalance.HEAT_LASER_TRAIL_BIRDS, hypot(s.exitX - s.trailX, s.exitY - s.trailY))
+                if (hypot(s.x - s.exitX, s.y - s.exitY) >= trail) it.remove()
+                continue
+            }
             // Rayo arcoíris que ya ha salido de la pantalla: su estela se apaga y desaparece (y,
             // mientras, sigue golpeando a quien la toque).
             if (s.fadeLeft >= 0.0) {
@@ -1770,8 +1786,18 @@ class DuelGame(
                         s.trailY = s.y
                         s.beamStruck.clear()
                     }
+                    // Láser de calor: su haz (solo se dibuja) vuelve a salir del punto del rebote.
+                    if (s.skill.special is HeatLaserSkill) {
+                        s.trailX = s.x
+                        s.trailY = s.y
+                    }
                     // Tras rebotar se vuelve a tirar la confianza: si sale, ya puede dar al rival.
                     s.canHit = random.nextDouble() < flyer(s.owner).hitChance
+                } else if (s.skill.special is HeatLaserSkill) {
+                    // Láser de calor: no se corta en el borde; su haz sigue hasta salir de la pantalla.
+                    s.leaving = true
+                    s.exitX = s.x.coerceIn(0.0, width)
+                    s.exitY = s.y.coerceIn(0.0, height)
                 } else {
                     it.remove() // chocó con el borde de la pantalla: se pierde
                 }

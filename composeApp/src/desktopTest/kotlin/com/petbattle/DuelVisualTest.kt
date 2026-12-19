@@ -70,6 +70,7 @@ class DuelVisualTest {
         rebounds = listOfNotNull(game.player.fighter.passiveSkill, game.opponent.fighter.passiveSkill)
             .filter { File(res, "skill_${it.id}_rebound.png").exists() }
             .associate { it.id to img("skill_${it.id}_rebound") },
+        flameTongues = img("skill_fire_tongues"),
     )
 
     @Test
@@ -145,6 +146,27 @@ class DuelVisualTest {
         game.fireZones.forEach { it.age = 1.0 }
         game.update(0.05)
         assertTrue(render(game, "duel-fire-zones").length() > 0)
+    }
+
+    @Test
+    fun rendersHeatLaserAndFireBursts() {
+        // Láser de calor: el del jugador volando hacia la derecha (con su haz detrás) y, al lado,
+        // estallidos en llamas en distintos momentos (al empezar, a mitad y al final).
+        for ((seconds, name) in listOf(0.15 to "0.15", 0.35 to "0.35")) {
+            val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.heatLaser, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(2))
+            game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+            for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+            game.player.x = 150.0; game.player.y = 250.0
+            game.opponent.x = 900.0; game.opponent.y = 600.0
+            game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.heatLaser, 150.0, 250.0, 1400.0, 120.0, canHit = false)
+            var t = 0.0
+            while (t < seconds) { game.update(1.0 / 60); t += 1.0 / 60 }
+            for ((i, age) in listOf(0.03, 0.1, 0.2, 0.32, 0.45).withIndex()) {
+                game.effects += DuelEffect(DuelEffect.Kind.FireBurst, 150.0 + i * 160.0, 520.0, skill = PetSkillsCatalog.heatLaser, side = DuelSide.Player)
+                    .also { it.age = age }
+            }
+            assertTrue(render(game, "duel-heat-laser-$name").length() > 0)
+        }
     }
 
     @Test

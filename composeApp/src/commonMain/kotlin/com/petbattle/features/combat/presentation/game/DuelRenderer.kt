@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -77,6 +78,8 @@ class DuelSprites(
     val absorbs: Map<String, ImageBitmap> = emptyMap(),
     /** Hojas de rebote de los anillos (una fila), por id del anillo (ver DuelShot.reboundOf). */
     val rebounds: Map<String, ImageBitmap> = emptyMap(),
+    /** Hoja de las Lenguas de fuego: sus llamas (fila 0) brotan en los estallidos en llamas, sea cual sea el ataque. */
+    val flameTongues: ImageBitmap? = null,
 ) {
     /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales). */
     fun birdOf(f: DuelFlyer): ImageBitmap =
@@ -140,6 +143,11 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
             if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, head, ParticleSheet.SIZE * 1.3f * scale)
             continue
         }
+        if (s.skill.special is HeatLaserSkill) {
+            drawHeatLaser(game, s, image, scale)
+            if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, head, ParticleSheet.SIZE * 1.3f * scale)
+            continue
+        }
         // Los virotes de Vampirismo lanzados se ven más grandes; los de luz cargados, un 50 % más
         // (como su hitbox: DuelShot.hitSizeFactor).
         // Las esquirlas clavadas en el borde se ven algo más grandes (y se desvanecen al final).
@@ -199,7 +207,7 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
                     at - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,
                 )
             }
-            DuelEffect.Kind.FireBurst -> drawFireBurst(fx, at, game.birdSize.toFloat() * scale, sprites)
+            DuelEffect.Kind.FireBurst -> drawFireBurst(fx, at, game.birdSize.toFloat() * scale, sprites.flameTongues)
             DuelEffect.Kind.VeilBurst -> drawVeilBurst(fx, game, sprites, scale)
             DuelEffect.Kind.AuraBreak -> drawAuraBreak(fx, game, sprites, scale)
             DuelEffect.Kind.DamageText, DuelEffect.Kind.HealText -> {
@@ -225,45 +233,129 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
 }
 
 /**
- * Estallido en llamas (una quemadura que se colapsa, ver DuelGame.burn): un fogonazo que se
- * abre y se apaga, un aro de fuego que se expande, lenguas de llama hacia fuera y el impacto de
- * la partícula de fuego en grande. [bird] es el lado del pájaro en píxeles.
+ * Estallido en llamas (una quemadura que se colapsa, ver DuelGame.burn): una deflagración blanda,
+ * sin trazos duros. Un fogonazo blanco que ciega un instante; un resplandor que se abre;
+ * bocanadas de llama de amarillo a naranja y rojo; lenguas de fuego ([tongues], las de las Lenguas
+ * de fuego) que brotan hacia fuera, sobre todo hacia arriba; humo
+ * que sube al final, y brasas que saltan y caen. [bird] es el lado del pájaro en píxeles.
  */
-private fun DrawScope.drawFireBurst(fx: DuelEffect, at: Offset, bird: Float, sprites: DuelSprites) {
+private fun DrawScope.drawFireBurst(fx: DuelEffect, at: Offset, bird: Float, tongues: ImageBitmap?) {
     val t = (fx.age / fx.life).toFloat().coerceIn(0f, 1f)
+    val e = 1f - (1f - t) * (1f - t)
     val fade = 1f - t
-    val radius = bird * (0.35f + 0.75f * t)
-    // Fogonazo: amarillo en el centro, naranja y luego nada.
+    // Siempre igual para el mismo estallido (no salta de un frame a otro).
+    val rnd = Random((fx.x * 7919 + fx.y * 104729).toInt())
+    // Resplandor y onda de calor.
+    val glow = bird * (0.6f + 0.7f * e)
     drawCircle(
-        Brush.radialGradient(
-            listOf(Color(0xFFFFF3B0).copy(alpha = fade), Color(0xFFFF8A1E).copy(alpha = 0.8f * fade), Color.Transparent),
-            center = at, radius = radius,
-        ),
-        radius = radius, center = at,
+        Brush.radialGradient(listOf(FireOrange.copy(alpha = 0.55f * fade), FireRed.copy(alpha = 0.2f * fade), Color.Transparent), at, glow),
+        glow, at,
     )
-    // Aro que se expande.
-    drawCircle(Color(0xFFFF5A1E).copy(alpha = fade), radius = radius * 1.05f, center = at, style = Stroke(width = bird * 0.06f * fade + 1f))
-    // Ocho lenguas de llama que salen hacia fuera.
-    for (k in 0 until 8) {
-        val angle = k * PI / 4 + 0.3
-        val from = radius * 0.5f
-        val to = radius * (0.9f + 0.35f * fade)
-        val dx = kotlin.math.cos(angle).toFloat()
-        val dy = kotlin.math.sin(angle).toFloat()
-        drawLine(
-            Color(0xFFFFB13B).copy(alpha = fade), at + Offset(dx * from, dy * from), at + Offset(dx * to, dy * to),
-            strokeWidth = bird * 0.07f * fade + 1f, cap = StrokeCap.Round,
+    // Llamaradas: bocanadas que salen del centro, suben y se apagan de amarillo a rojo.
+    val puffs = 11
+    for (k in 0 until puffs) {
+        val a = 2 * PI * k / puffs + rnd.nextDouble(-0.25, 0.25)
+        val reach = bird * (0.25f + 0.55f * e) * rnd.nextDouble(0.15, 1.1).toFloat()
+        val lift = bird * 0.45f * t * t
+        val c = at + Offset((cos(a) * reach).toFloat(), (sin(a) * reach * 0.8f).toFloat() - lift)
+        val r = bird * (0.16f + 0.2f * e) * rnd.nextDouble(0.8, 1.2).toFloat()
+        val hot = (1f - t * 1.6f).coerceIn(0f, 1f)
+        drawCircle(
+            Brush.radialGradient(
+                listOf(lerp(FireOrange, FireYellow, hot).copy(alpha = 0.85f * fade), lerp(FireRed, FireOrange, hot).copy(alpha = 0.5f * fade), Color.Transparent),
+                c, r,
+            ),
+            r, c,
         )
     }
-    // El impacto de la partícula de fuego, en grande.
-    val image = sprites.sheetOf(fx.skill) ?: return
-    val size = bird * 1.4f
-    val frame = (t * ParticleSheet.COLUMNS).toInt().coerceIn(0, ParticleSheet.COLUMNS - 1)
-    drawSpriteFrame(
-        image, ParticleSheet.frameOf(image), frame, ParticleSheet.IMPACT_ROW,
-        at - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,
+    // Lenguas de fuego (la cabeza de las Lenguas de fuego) que brotan del centro hacia fuera, sobre
+    // todo hacia arriba: crecen de golpe, se alejan y se apagan.
+    tongues?.let { image ->
+        for (k in 0 until 8) {
+            val up = k < 6
+            val a = if (up) -PI / 2 + (k - 2.5) * 0.5 + rnd.nextDouble(-0.12, 0.12) else PI / 2 + (k - 6.5) * 1.1
+            val grow = (t / 0.25f).coerceIn(0f, 1f)
+            val side = bird * (if (up) 0.75f else 0.5f) * (0.5f + 0.5f * grow) * (1f - 0.35f * t) * rnd.nextDouble(0.85, 1.15).toFloat()
+            val c = at + Offset(cos(a).toFloat(), sin(a).toFloat()) * (bird * (0.12f + 0.4f * e) + side * 0.3f)
+            val col = (floor(fx.age / 0.05).toInt() + k) % ParticleSheet.COLUMNS
+            // La hoja apunta con la cabeza a la derecha: se gira al revés para que la punta fina de
+            // la llama quede hacia fuera y la base, en el centro.
+            rotate((a * 180 / PI + 180).toFloat(), pivot = c) {
+                drawSpriteFrame(
+                    image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
+                    c - Offset(side / 2, side / 2), side, alpha = fade * (0.6f + 0.4f * fade), filterQuality = FilterQuality.Medium,
+                )
+            }
+        }
+    }
+    // Fogonazo: blanco y amarillo en el centro, se apaga enseguida.
+    val flash = (1f - t * 2.5f).coerceIn(0f, 1f)
+    val core = bird * (0.18f + 0.3f * (1f - e))
+    drawCircle(
+        Brush.radialGradient(listOf(lerp(FireYellow, Color.White, flash).copy(alpha = fade), FireYellow.copy(alpha = 0.8f * fade), Color.Transparent), at, core * 1.4f),
+        core * 1.4f, at,
     )
+    // Humo que sube al final.
+    if (t > 0.45f) {
+        val u = (t - 0.45f) / 0.55f
+        for (k in 0 until 4) {
+            val c = at + Offset(bird * (-0.3f + 0.2f * k) + sin(k * 2.1f) * bird * 0.1f, -bird * (0.3f + 0.5f * u))
+            val r = bird * (0.18f + 0.14f * u)
+            drawCircle(Brush.radialGradient(listOf(FireSmoke.copy(alpha = 0.4f * (1f - u)), Color.Transparent), c, r), r, c)
+        }
+    }
+    // Brasas que saltan y caen.
+    for (k in 0 until 14) {
+        val a = rnd.nextDouble(0.0, 2 * PI)
+        val d = bird * (0.3f + 0.8f * e) * rnd.nextDouble(0.5, 1.0).toFloat()
+        val c = at + Offset((cos(a) * d).toFloat(), (sin(a) * d).toFloat() + bird * 0.6f * t * t)
+        drawCircle(if (t < 0.5f) FireYellow else FireOrange, bird * 0.025f * (1f - 0.5f * t) + 1f, c, alpha = fade)
+    }
 }
+
+/**
+ * Láser de calor: un haz al rojo blanco que deja detrás la cabeza (hasta
+ * DuelBalance.HEAT_LASER_TRAIL_BIRDS pájaros, sin pasar de donde salió o del último rebote), opaco
+ * junto a la cabeza y apagándose hacia atrás: un halo naranja difuminado, el haz amarillo y un
+ * núcleo blanco, que tiembla un poco. En la cabeza, la fila 0 de su hoja (la punta). Al salir de la
+ * pantalla sigue de largo (DuelShot.leaving), así que el haz no se corta en el borde.
+ */
+private fun DrawScope.drawHeatLaser(game: DuelGame, s: DuelShot, image: ImageBitmap, scale: Float) {
+    val head = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
+    val start = Offset(s.trailX.toFloat() * scale, s.trailY.toFloat() * scale)
+    val full = (head - start).getDistance()
+    val factor = s.sizeFactor.toFloat()
+    val length = min(full, (game.birdSize * DuelBalance.HEAT_LASER_TRAIL_BIRDS).toFloat() * scale)
+    if (length > 1f) {
+        val dir = (head - start) / full
+        val tail = head - dir * length
+        val w = (game.birdSize * 0.2).toFloat() * scale * factor * (1f + 0.08f * sin(game.time * 45).toFloat())
+        // Capas apiladas, de la más ancha y tenue a la más fina: juntas se difuminan hacia los
+        // bordes. Cada una, de transparente en la cola a opaca en la cabeza.
+        fun layer(color: Color, alpha: Float, width: Float) = drawLine(
+            Brush.linearGradient(listOf(color.copy(alpha = 0f), color.copy(alpha = alpha)), tail, head),
+            tail, head, strokeWidth = width, cap = StrokeCap.Butt,
+        )
+        for (i in 0 until 3) layer(FireOrange, 0.18f, w * (1.4f + 0.6f * i))
+        layer(FireYellow, 0.9f, w * 0.7f)
+        layer(Color.White, 1f, w * 0.28f)
+    }
+    if (s.leaving) return
+    val headSize = ParticleSheet.SIZE * factor * scale
+    val col = floor(s.age / 0.05).toInt() % ParticleSheet.COLUMNS
+    rotate((s.angle * 180 / PI).toFloat(), pivot = head) {
+        drawSpriteFrame(
+            image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
+            head - Offset(headSize * 0.8f, headSize / 2), headSize, filterQuality = FilterQuality.Medium,
+        )
+    }
+}
+
+/** Colores del fuego para el estallido en llamas y el Láser de calor. */
+private val FireYellow = Color(0xFFFFD85A)
+private val FireOrange = Color(0xFFFF8A1E)
+private val FireRed = Color(0xFFD8321A)
+private val FireSmoke = Color(0xFF6E625E)
 
 /** La imagen llenando toda la pantalla, centrada (lo que sobra queda fuera). */
 internal fun DrawScope.drawCover(image: ImageBitmap) {

@@ -942,6 +942,14 @@ class DuelGameTest {
         game.update(1.0 / 60)
         val zone = game.fireZones.single()
         assertEquals(game.width, zone.x, 1e-6)
+        // El láser no se corta en el borde: sigue de largo (sin dejar más zonas) hasta que su haz sale
+        // entero de la pantalla, y entonces desaparece.
+        val laser = game.shots.single()
+        assertTrue(laser.leaving)
+        game.update(1.0 / 60)
+        assertEquals(1, game.fireZones.size)
+        game.run(game.birdSize * DuelBalance.HEAT_LASER_TRAIL_BIRDS / 600.0 + 0.1)
+        assertTrue(laser !in game.shots)
         // El rival entra en ella: se quema (y no vuelve a quemarle hasta pasado su intervalo).
         game.opponent.x = zone.x - game.birdSize * 0.3; game.opponent.y = zone.y
         game.update(1.0 / 60)
@@ -1568,11 +1576,12 @@ class DuelGameTest {
         game.update(20 / DuelBalance.PROJECTILE_SPEED)
         assertTrue(short !in game.shots, "el de corto alcance se apaga")
         assertTrue(long in game.shots, "el de largo alcance sigue")
-        // El de largo alcance llega hasta el borde y ahí se pierde.
+        // El de largo alcance llega hasta el borde y ahí se pierde (el Láser de calor sigue de largo
+        // sin golpear, solo para que su haz salga de la pantalla).
         game.update((game.width - long.x - 5) / DuelBalance.PROJECTILE_SPEED)
-        assertTrue(long in game.shots)
+        assertTrue(long in game.shots && !long.leaving)
         game.update(10 / DuelBalance.PROJECTILE_SPEED)
-        assertTrue(long !in game.shots, "se pierde al chocar con el borde")
+        assertTrue(long !in game.shots || long.leaving, "se pierde al chocar con el borde")
     }
 
     @Test
@@ -1760,15 +1769,15 @@ class DuelGameTest {
     fun aConeStopsItsOwnerAndHitsOnceTheRivalInFrontWithItsElement() {
         val game = DuelGame(fighter(skill = PetSkillsCatalog.fireCone), harmless(), Random(4))
         game.opponent.paralyzedLeft = 1000.0
-        // El rival justo delante, a 2 lados: dentro del cono.
+        // El rival justo delante, a 1,5 lados: dentro del cono (la Deflagración mide 1,95 lados).
         game.player.x = 400.0; game.player.y = 450.0
-        game.opponent.x = 400.0 + game.birdSize * 2; game.opponent.y = 450.0
+        game.opponent.x = 400.0 + game.birdSize * 1.5; game.opponent.y = 450.0
         game.player.cooldown = 0.0
         game.update(1e-4)
         assertEquals(1, game.cones.size)
         assertTrue(game.player.isCasting)
         val (x, y) = game.player.x to game.player.y
-        // Deflagración: el frente avanza como un proyectil (3 lados en 1,1 s) y tarda ~0,45 s en alcanzarlo.
+        // Deflagración: el frente avanza como un proyectil (hasta el final en 1,1 s) y tarda ~0,45 s en alcanzarlo.
         game.update(0.3)
         assertTrue(!game.opponent.isBurning, "el frente aún no ha llegado")
         game.update(0.25)

@@ -25,13 +25,21 @@ un test normal: cada parte solo corre si existe su fichero «disparador» en `co
 - Se alterna quién es «jugador» y quién «rival», para que el lado no cuente.
 - Se anotan los duelos que **llegan a los 120 s** (columna `timeouts`), y las gráficas los muestran.
 
+> **El cono (activa 4) se simula siempre como manual**, como se usa en el juego: la IA lo lanza solo
+> cuando el enemigo está a su alcance (y con un retraso al azar de hasta 1 s), nunca en cuanto se
+> recarga. Si fuera la automática saldría esté donde esté el rival, y quien recarga antes (la
+> electricidad, con su velocidad de ataque) lo lanzaría mucho más: se compararían peras con
+> manzanas. Si el pájaro lleva otra activa, esa va como automática; si solo lleva el cono, no tiene
+> automática. Los dos bandos usan la misma IA (`DuelGame.playerManualAi`). Hasta el paso 72, en
+> `4`, `P1_4` y `P2_4` el cono iba como automática.
+
 | Disparador | Qué simula | Resultado (`composeApp/build/sim/`) |
 |---|---|---|
 | `RUN` | Todas las columnas (P1, P2 y 1–6), cada elemento contra cada rival, 20 duelos por pareja | `matchups.csv` |
 | `RUN_P1`, `RUN_P2` | Solo la pasiva de nivel 1 (al chocar) o de nivel 2 (aura), cada pareja de elementos distintos, 100 duelos | `level_P1.csv`, `level_P2.csv` |
-| `RUN_1` … `RUN_6` | Solo la activa de ese nivel (1 básica, 2 corto alcance, 3 largo alcance, 4 cono, 5 área, 6 especial), 100 duelos por pareja | `level_1.csv` … `level_6.csv` |
-| `RUN_P1_1` … `RUN_P1_4` | La pasiva de nivel 1 (al chocar) **y** la activa 1, 2, 3 o 4 (el cono) como automática (`simulateTouchWithActives`), 100 duelos por pareja | `level_P1_1.csv` … `level_P1_4.csv` |
-| `RUN_P2_1`, `RUN_P2_3`, `RUN_P2_4` | El aura (pasiva 2, sin mejoras) **y** la básica, la de largo alcance o el cono como automática (`simulateTouchWithActives`), 100 duelos por pareja | `level_P2_1.csv`, `level_P2_3.csv`, `level_P2_4.csv` |
+| `RUN_1` … `RUN_6` | Solo la activa de ese nivel (1 básica, 2 corto alcance, 3 largo alcance, 4 cono —como manual—, 5 área, 6 especial), 100 duelos por pareja | `level_1.csv` … `level_6.csv` |
+| `RUN_P1_1` … `RUN_P1_4` | La pasiva de nivel 1 (al chocar) **y** la activa 1, 2 o 3 como automática, o el cono (4) como manual (`simulateTouchWithActives`), 100 duelos por pareja | `level_P1_1.csv` … `level_P1_4.csv` |
+| `RUN_P2_1`, `RUN_P2_3`, `RUN_P2_4` | El aura (pasiva 2, sin mejoras) **y** la básica o la de largo alcance como automática, o el cono como manual (`simulateTouchWithActives`), 100 duelos por pareja | `level_P2_1.csv`, `level_P2_3.csv`, `level_P2_4.csv` |
 | `RUN_P2_3_4` | El aura **y** la de largo alcance como automática **y** el cono como manual, que lanza la IA del rival en los dos bandos (`simulateAuraWithLongAndCone`, `DuelGame.playerManualAi`), 100 duelos por pareja | `level_P2_3_4.csv` |
 
 Lo más cómodo es el script `tools/simulations/simular.sh`, que lo hace todo en local (Gradle para
@@ -1520,6 +1528,50 @@ acierto hasta el 10 %, sobre lo que de verdad le quitaba):
 Casi igual que el paso 71 (la sangre ya se curaba el 10 % desde el segundo acierto y la resistencia
 suele ser poca). La sangre sigue baja con el aura + largo alcance (40 %).
 
+### 73. El cono se simula siempre como manual (2026-12-19)
+
+Sin cambios de balance. Hasta aquí, en `4`, `P1_4` y `P2_4` el cono iba como **automática**: salía en
+cuanto se recargaba, estuviera donde estuviera el rival, y quien recarga antes (la electricidad, con
+su velocidad de ataque) lo lanzaba mucho más. En el juego el cono se usa como manual, así que ahora
+**siempre va como manual** en las simulaciones (la IA lo lanza solo con el enemigo a su alcance); si
+el pájaro lleva otra activa, esa va como automática. Los pasos 59–72 de `P2_4` (y `4`, `P1_4`) se
+hicieron con el cono como automática.
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_4 cono automático | 71 | 29 | 70 | 39 | 27 | 47 | 65 | 53 | 0 |
+| P2_4 cono manual | 85 | 48 | 54 | 25 | 28 | 41 | 54 | 66 | 0 |
+| P2_3_4 (ya era manual) | 45 | 52 | 33 | 43 | 60 | 55 | 47 | 64 | 4 |
+
+Con el cono como manual, la electricidad baja del 70 al 54 % con el aura y el cono (era su recarga
+rápida); el fuego sube al 85 % y el agua (25 %) y la tierra (28 %) se quedan cortas.
+
+### 74. Tamaño de los conos con el cono como manual (2026-12-19)
+
+Se reajusta el largo de los conos mirando **solo `P2_4`** (aura + cono, el cono como manual), con los
+rangos acordados: aire, fuego, tierra y agua entre el 38 y el 52 %; sangre, electricidad, luz y
+oscuridad entre el 45 y el 65 %. Luego se simula `P2_3_4` (con la de largo alcance) **sin corregir
+nada** por ella, solo para verlo.
+
+| Tanda | Cambio | P2_4 (Fu/Ai/El/Ag/Ti/Lu/Os/Sa) |
+|---|---|---|
+| Antes (73) | — | 85/48/54/25/28/41/54/66 |
+| 74a | Fuego × 0,7, agua × 1,45, tierra × 1,0, luz × 1,2, Fauces × 1,2 | 54/43/48/40/63/46/53/53 |
+| 74b (se queda) | Fuego × 0,65, tierra × 0,85 | 52/47/54/42/42/48/59/56 |
+
+Largos finales: Deflagración × 0,65 (1,95 lados), Nevada × 1,45 (4,35), Tormenta en abanico × 0,92
+(2,76), Perdigonada × 0,85 (2,55), Estallido solar × 1,2 (3,6), Fauces × 1,2 (3,6), Zarcillos 0,9 y
+Corriente infinita con lóbulos de 2,55 lados y ráfaga de 0,55.
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_4 | 52 | 47 | 54 | 42 | 42 | 48 | 59 | 56 | 0 |
+| P2_3_4 (sin corregir) | 32 | 48 | 32 | 57 | 67 | 57 | 48 | 58 | 0 |
+
+Con el aura y el cono, todos en su rango (el fuego justo en el borde). Con la de largo alcance, el
+fuego (32 %) y la electricidad (32 %) se quedan muy cortos y la tierra (67 %) y el agua (57 %) se
+pasan de su máximo del 52 %.
+
 ## Pendiente
 
 - **Luz (activa 3)**: la Lanza de luz rehecha (quieta 0,5 s al apuntar): 37 % sola, 41 % con la pasiva 1 y 57 % con el anillo.
@@ -1534,7 +1586,7 @@ suele ser poca). La sangre sigue baja con el aura + largo alcance (40 %).
 - **Auras con la básica (P2 + 1)**: luz (67 %) y sangre (74 %) altas; agua (27 %) y fuego (33 %) muy bajos.
 - **Oscuridad**: con el crecimiento por confianza perdida, alta en las activas 1 y 2 (64–72 %; 62–74 % con la pasiva 1); en la 3, con la zona de golpe × 1,1 de la Pesadilla, 55–60 %.
 - **Sangre** (paso 71): con largo alcance + cono gana unos 25–28 puntos más que con solo largo alcance; con la curación baja se queda en 39 % con el aura + largo alcance y 50 % con el aura + básica.
-- **Conos (activa 4)** (paso 70): con el fallo de las auras corregido, `P2_4` vuelve a estar fuera de rango (fuego 76 %, electricidad 74 %, oscuridad 69 %; agua 29 %, tierra 32 %); con largo alcance + cono, sangre 90 % y electricidad 30 %.
+- **Conos (activa 4)** (paso 74): en rango con el aura y el cono; con la de largo alcance, fuego 32 % y electricidad 32 % (muy cortos), tierra 67 % y agua 57 % (se pasan).
 - **Electricidad con largo alcance + cono** (33 %): es el elemento que menos gana al añadir su cono como manual (contra rivales con solo largo alcance pasa del 50 al 88 %; los demás suben 43–59 puntos, ella 38). La Tormenta en abanico es de los conos más cortos (2,76 lados, frente a 3,75 de la Nevada y 3,9 de las Fauces) y solo se lanza con el rival a su alcance; con el cono como automática (70 %) brilla porque su velocidad de ataque le acorta la recarga y lo lanza más a menudo. Quitar el frenesí le resta unos 5 puntos (32 % → 37 % con él).
 - **Espejos con aura + largo alcance**: tu pájaro gana el 57 % (debería ser ~50 %): queda por mirar si hay otra diferencia de bando.
 - **Aire**: con el Vendaval rehecho, 57 % sola y 42–48 % con pasiva.

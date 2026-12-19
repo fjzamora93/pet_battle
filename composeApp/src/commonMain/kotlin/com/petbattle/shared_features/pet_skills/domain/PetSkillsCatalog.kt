@@ -225,12 +225,12 @@ object PetSkillsCatalog {
     val fireCone = combat(
         "fire_cone", "Deflagración",
         "Te paras y la llama avanza en abanico como una alfombra: quema a quien alcanza el frente.",
-        PetElement.fire, SkillRange.cone, FrontConeSkill(frontSeconds = 1.1, lingerSeconds = 0.5, lengthFactor = 0.9),
+        PetElement.fire, SkillRange.cone, FrontConeSkill(frontSeconds = 1.1, lingerSeconds = 0.5, lengthFactor = 0.65),
     )
     val waterCone = combat(
         "water_cone", "Nevada",
         "Te paras y soplas nieve en abanico, que golpea y enfría; a los 2 s estalla el frío y congela a quien siga enfriado.",
-        PetElement.water, SkillRange.cone, FrontConeSkill(frontSeconds = 1.3, lingerSeconds = 0.7, frostBurstAt = 2.0, lengthFactor = 1.25),
+        PetElement.water, SkillRange.cone, FrontConeSkill(frontSeconds = 1.3, lingerSeconds = 0.7, frostBurstAt = 2.0, lengthFactor = 1.45),
     )
     val airCone = combat(
         "air_cone", "Corriente infinita",
@@ -245,12 +245,12 @@ object PetSkillsCatalog {
     val earthCone = combat(
         "earth_cone", "Perdigonada",
         "Disparas una perdigonada tras otra durante 2 s; cada una sigue al rival, sin salirse del cono de la anterior.",
-        PetElement.earth, SkillRange.cone, PelletConeSkill(lengthFactor = 0.8),
+        PetElement.earth, SkillRange.cone, PelletConeSkill(lengthFactor = 0.85),
     )
     val bloodCone = combat(
         "blood_cone", "Fauces",
         "Te paras y unas fauces espectrales se cierran delante de ti: el mordisco roba vida a quien esté dentro.",
-        PetElement.blood, SkillRange.cone, FangsConeSkill(lengthFactor = 1.3),
+        PetElement.blood, SkillRange.cone, FangsConeSkill(lengthFactor = 1.2),
     )
     val darkCone = combat(
         "darkness_cone", "Zarcillos de oscuridad",
@@ -260,7 +260,7 @@ object PetSkillsCatalog {
     val lightCone = combat(
         "light_cone", "Estallido solar",
         "Te paras y unas líneas de luz avisan del abanico; al momento estalla: golpea a quien esté dentro.",
-        PetElement.light, SkillRange.cone, SolarBurstSkill(lengthFactor = 1.1),
+        PetElement.light, SkillRange.cone, SolarBurstSkill(lengthFactor = 1.2),
     )
 
     val heatLaser = combat(

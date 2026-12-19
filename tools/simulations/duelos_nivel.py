@@ -17,14 +17,14 @@ def page(code):
     """Página (figura) con el mapa de calor y la clasificación de la columna [code]."""
     # Qué habilidad de cada elemento lucha en cada columna de la cuadrícula (sola: sin nada más).
     kind = {"P1": "solo la pasiva al chocar", "P2": "solo el halo", "1": "solo la básica", "2": "solo la de corto alcance",
-            "3": "solo la de largo alcance", "4": "solo el cono", "5": "solo la de área", "6": "solo la especial",
+            "3": "solo la de largo alcance", "4": "solo el cono (manual: solo con el rival a su alcance)", "5": "solo la de área", "6": "solo la especial",
             # La pasiva de nivel 1 combinada con una activa automática (SkillMatchupSimulation.simulateTouchWithActives).
             "P1_1": "la pasiva al chocar y la básica", "P1_2": "la pasiva al chocar y la de corto alcance",
-            "P1_3": "la pasiva al chocar y la de largo alcance", "P1_4": "la pasiva al chocar y el cono",
+            "P1_3": "la pasiva al chocar y la de largo alcance", "P1_4": "la pasiva al chocar y el cono (manual)",
             # El aura (pasiva 2, sin mejoras) con la básica, la de largo alcance o el cono.
-            "P2_1": "el anillo y la básica", "P2_3": "el anillo y la de largo alcance", "P2_4": "el anillo y el cono",
+            "P2_1": "el anillo y la básica", "P2_3": "el anillo y la de largo alcance", "P2_4": "el anillo y el cono (manual)",
             # El aura con la de largo alcance (automática) y el cono (manual).
-            "P2_3_4": "el anillo, la de largo alcance y el cono"}[code]
+            "P2_3_4": "el anillo, la de largo alcance y el cono (manual)"}[code]
     if "_" in code: title = f"pasiva {code[1]} + activa " + " + ".join(code.split('_')[1:])
     elif code.startswith("P"): title = f"pasiva de nivel {code[1:]}"
     else: title = f"activa de nivel {code}"

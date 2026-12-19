@@ -344,40 +344,63 @@ def fireball_hit(L, t, rnd):
 
 
 def heat_laser_proj(L, t, rnd):
-    """Láser de calor: haz con núcleo blanco, pulsos que avanzan y aire que tiembla alrededor."""
-    th = 0.2 * (1 + 0.15 * math.sin(TAU * t))
-    L.under.line([(-1.05, 0), (0.75, 0)], FIRE[0], th * 2.6, 0.55, blur=0.12)
-    for side in (-1, 1):
-        L.under.line(wave_path(-0.95, 0.6, side * 0.34, 0.05, t + (side > 0) * 0.5, freq=2.0), FIRE[2], 0.035, 0.5)
-    L.body.line([(-1.05, 0), (0.72, 0)], FIRE[1], th)
-    L.over.line([(-1.05, 0), (0.72, 0)], FIRE[3], th * 0.42)
-    for k in range(3):
-        x = -1 + 1.7 * ((t + k / 3) % 1)
-        L.over.ellipse(x, 0, 0.12, th * 0.5, (255, 255, 255))
-    L.under.glow(0.75, 0, 0.35, FIRE[2], 0.8)
-    L.body.poly(star(0.75, 0, 0.3, 0.1, 4, t * math.pi / 2), FIRE[2])
-    L.over.circle(0.75, 0, 0.1, (255, 255, 255))
+    """Láser de calor: la punta del haz (el juego dibuja el haz por detrás, ver DuelRenderer.drawHeatLaser),
+    limpia y sin contorno: el haz (halo naranja, amarillo y núcleo blanco) llega por la izquierda,
+    apagándose hacia el borde del frame para fundirse con el del juego, y acaba en un punto
+    blanco con su resplandor. Tiembla un poco."""
+    L.under.clean_blur = L.over.clean_blur = True
+    flick = 1 + 0.08 * math.sin(TAU * t * 2)
+    th = 0.2 * flick
+    L.under.glow(0.5, 0, 0.6, FIRE[1], 0.6)
+    pieces = 10
+    for i in range(pieces):
+        x0, x1 = -0.95 + 1.5 * i / pieces, -0.95 + 1.5 * (i + 1) / pieces + 0.02
+        f = (i + 0.5) / pieces
+        L.under.line([(x0, 0), (x1, 0)], FIRE[1], th * 2.4, 0.5 * f, blur=0.08)
+        L.over.line([(x0, 0), (x1, 0)], FIRE[2], th * 0.75, 0.95 * f, blur=0.02)
+        L.over.line([(x0, 0), (x1, 0)], (255, 255, 255), th * 0.3, f, blur=0.01)
+    L.over.circle(0.55, 0, 0.2 * flick, FIRE[2], 0.85, blur=0.05)
+    L.over.circle(0.55, 0, 0.1 * flick, (255, 255, 255), blur=0.02)
 
 
 def heat_laser_hit(L, t, rnd):
-    """Láser de calor: punto al rojo que se funde en el suelo, ondas de calor y marca quemada."""
-    rx = 0.22 + 0.4 * ease_out(t / 0.6)
-    cool = clamp01((t - 0.3) / 0.7)
-    col = mix(FIRE[2], FIRE[0], cool * 1.4) if cool < 0.7 else mix(FIRE[0], MAGMA[0], (cool - 0.7) / 0.3)
-    L.under.glow(0, 0.35, rx * 1.6, FIRE[1], 0.7 * (1 - cool))
-    L.body.ellipse(0, 0.35, rx, rx * 0.38, col)
-    L.over.ellipse(0, 0.33, rx * 0.55 * (1 - cool), rx * 0.2 * (1 - cool), FIRE[3], 1 - cool)
-    for k in range(3):
-        x = -0.3 + 0.3 * k
-        rise = 0.25 + 0.55 * t
-        pts = [(x + 0.06 * math.sin(TAU * (t * 1.5 + s * 1.3 + k * 0.3)), 0.25 - s * rise) for s in [i / 10 for i in range(11)]]
-        L.over.line(pts, FIRE[2] if t < 0.6 else SMOKE[2], 0.045, bump(t * 1.1) * 0.85)
-    for k in range(4):
-        if t > 0.5:
-            break
-        a = -math.pi / 2 + (k - 1.5) * 0.5
-        d = 0.15 + 0.9 * t
-        L.over.circle(d * math.cos(a), 0.3 + d * math.sin(a), 0.035, FIRE[3])
+    """Láser de calor: impacto fulminante, sin contornos: un fogonazo blanco que ciega un instante,
+    una onda de calor que se abre, chorros de llama que salen despedidos, brasas que saltan y caen
+    y un humo que sube al final."""
+    L.under.clean_blur = L.over.clean_blur = True
+    # Mismas direcciones en todos los frames (si no, las brasas saltarían de sitio).
+    rnd = random.Random(5)
+    e = ease_out(t)
+    fade = 1 - t
+    flash = clamp01(1 - t * 3)
+    L.under.glow(0, 0, 0.55 + 0.4 * e, FIRE[1], 0.75 * fade)
+    # Onda de calor que se abre.
+    L.under.circle(0, 0, 0.3 + 0.6 * e, FIRE[2], 0.25 * fade, blur=0.12)
+    # Chorros de llama hacia fuera.
+    for k in range(8):
+        a = TAU * k / 8 + 0.3 + rnd.uniform(-0.15, 0.15)
+        d0, d1 = 0.08, 0.25 + 0.6 * e * rnd.uniform(0.8, 1.1)
+        pts = [((d0 + (d1 - d0) * s) * math.cos(a), (d0 + (d1 - d0) * s) * math.sin(a) - 0.2 * t * s) for s in [i / 6 for i in range(7)]]
+        L.over.line(pts, FIRE[0] if t > 0.5 else FIRE[1], 0.16 * (1 - 0.6 * t), 0.7 * fade, blur=0.05)
+        L.over.line(pts[:5], FIRE[2], 0.07 * (1 - t), 0.85 * fade, blur=0.025)
+    # Bocanadas de llama.
+    for k in range(5):
+        a = TAU * k / 5 + 1.1
+        d = 0.12 + 0.35 * e
+        L.over.circle(d * math.cos(a), d * math.sin(a) - 0.12 * t, 0.2 + 0.08 * e, FIRE[1], 0.55 * fade, blur=0.06)
+    # Fogonazo blanco.
+    L.over.circle(0, 0, 0.32 * (1 - e) + 0.08, FIRE[3], 0.95 * fade, blur=0.04)
+    L.over.circle(0, 0, 0.22 * flash + 0.02, (255, 255, 255), flash, blur=0.02)
+    # Humo que sube al final.
+    if t > 0.5:
+        u = (t - 0.5) / 0.5
+        for k in range(3):
+            L.over.circle(-0.22 + 0.22 * k, -0.15 - 0.35 * u, 0.14 + 0.1 * u, SMOKE[1], 0.35 * (1 - u), blur=0.08)
+    # Brasas que saltan y caen.
+    for _ in range(9):
+        a = rnd.uniform(0, TAU)
+        d = (0.25 + 0.65 * e) * rnd.uniform(0.6, 1.0)
+        L.over.circle(d * math.cos(a), d * math.sin(a) + 0.35 * t * t, 0.025, FIRE[3] if t < 0.5 else FIRE[2], fade)
 
 
 def torch_proj(L, t, rnd):

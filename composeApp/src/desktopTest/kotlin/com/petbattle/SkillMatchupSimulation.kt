@@ -35,16 +35,27 @@ class SkillMatchupSimulation {
     private val STEP = 1.0 / 30
 
     /**
-     * Un pájaro con solo [skills]: la pasiva en su hueco, la primera activa como automática y la
-     * segunda (si la hay) como manual, que lanza la IA del duelo (DuelGame.playerManualAi).
+     * Un pájaro con solo [skills]: la pasiva en su hueco y las activas en sus huecos. **El cono va
+     * siempre como manual**, como en el juego: la IA del duelo (DuelGame.playerManualAi) solo lo
+     * lanza con el enemigo a su alcance. Si fuera automático saldría en cuanto se recarga, esté donde
+     * esté el rival, y no se compararía lo mismo. La otra activa (si la hay) va como automática; sin
+     * cono, la primera activa es la automática y la segunda la manual.
      */
+    /** Automática y manual de [skills] (ver [fighter]): el cono, siempre manual. */
+    private fun actives(skills: List<PetSkillEntity>): Pair<PetSkillEntity?, PetSkillEntity?> {
+        val actives = skills.filterNot { PetSkillsCatalog.isPassive(it) }
+        val cone = actives.firstOrNull { it.range == SkillRange.cone }
+            ?: return actives.getOrNull(0) to actives.getOrNull(1)
+        return actives.firstOrNull { it != cone } to cone
+    }
+
     private fun fighter(skills: List<PetSkillEntity>): DuelFighter {
         val element = skills.first().element!!
         val species = PetSpecies.adults.first { it.element == element }
         return DuelFighter(
             name = species.name, species = species, level = 5,
-            autoSkill = skills.filterNot { PetSkillsCatalog.isPassive(it) }.getOrNull(0),
-            manualSkill = skills.filterNot { PetSkillsCatalog.isPassive(it) }.getOrNull(1),
+            autoSkill = actives(skills).first,
+            manualSkill = actives(skills).second,
             passiveSkill = skills.firstOrNull { PetSkillsCatalog.isPassive(it) },
             element = element,
             stats = PetCombatStats(damage = 6.0, maxDamage = 6.0, attacksPerSecond = 1.4, maxAttacksPerSecond = 1.4, confidence = 100.0),
@@ -63,9 +74,10 @@ class SkillMatchupSimulation {
     }
 
     /**
-     * Una pasiva combinada con una activa automática: la pasiva 1 (al chocar) con la básica (activa
-     * 1), la de corto alcance (2), la de largo alcance (3) y el cono (4), y el aura (pasiva 2, sin
-     * mejoras) con la básica, con la de largo alcance y con el cono. Disparos
+     * Una pasiva combinada con una activa: la pasiva 1 (al chocar) con la básica (activa 1), la de
+     * corto alcance (2), la de largo alcance (3) y el cono (4), y el aura (pasiva 2, sin mejoras) con
+     * la básica, con la de largo alcance y con el cono. La activa va como automática, salvo el cono,
+     * que va como manual (ver [fighter]). Disparos
      * build/sim/RUN_<pasiva>_<activa> (p. ej. RUN_P1_2, RUN_P2_4); guarda build/sim/level_<…>.csv.
      */
     @Test
@@ -124,6 +136,7 @@ class SkillMatchupSimulation {
                 val shortIsPlayer = n % 2 == 0
                 val (first, second) = if (shortIsPlayer) short to long else long to short
                 val game = DuelGame(fighter(first), fighter(second), Random(seed++))
+                game.playerManualAi = true // los dos bandos, con la misma IA
                 var t = 0.0
                 while (t < MAX_SECONDS && !game.finished) {
                     game.update(STEP)
@@ -208,6 +221,7 @@ class SkillMatchupSimulation {
                 var timeouts = 0
                 repeat(DUELS) {
                     val game = DuelGame(fighter(skills.getValue(a)), fighter(skills.getValue(b)), Random(seed++))
+                    game.playerManualAi = true // los dos bandos, con la misma IA
                     var t = 0.0
                     while (t < MAX_SECONDS && !game.finished) {
                         game.update(STEP)

@@ -417,6 +417,8 @@ private fun rememberDuelSprites(game: DuelGame, background: DrawableResource, te
         elements = elements,
         absorbs = absorbs,
         rebounds = rebounds,
+        // Las llamas de los estallidos en llamas: las de las Lenguas de fuego.
+        flameTongues = PetSkillsCatalog.fireTongues.particleSheet?.let { imageResource(it) },
     )
 }
 
