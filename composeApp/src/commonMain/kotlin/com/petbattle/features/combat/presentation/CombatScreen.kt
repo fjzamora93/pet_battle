@@ -63,6 +63,9 @@ import com.petbattle.features.combat.presentation.widgets.DuelModeDialog
 import com.petbattle.features.combat.presentation.game.drawCover
 import com.petbattle.features.combat.domain.DuelMode
 import com.petbattle.resources.Res
+import com.petbattle.resources.decoy_1
+import com.petbattle.resources.decoy_2
+import com.petbattle.resources.decoy_3
 import com.petbattle.resources.skill_air
 import com.petbattle.resources.skill_electric
 import com.petbattle.resources.skill_earth
@@ -395,13 +398,13 @@ private data class DuelRewards(val message: String?, val skillPoints: Int, val x
 
 /** El fondo de la arena ([background]), detrás de los modales del principio. */
 @Composable
-private fun DuelBackdrop(background: DrawableResource) {
+internal fun DuelBackdrop(background: DrawableResource) {
     val image = imageResource(background)
     Canvas(Modifier.fillMaxSize()) { drawCover(image) }
 }
 
 @Composable
-private fun rememberDuelSprites(game: DuelGame, background: DrawableResource, team: List<PetEntity>, referenceModel: Boolean): DuelSprites {
+internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, team: List<PetEntity>, referenceModel: Boolean, decoys: Boolean = false): DuelSprites {
     val elements: Map<PetElement, ImageBitmap> = PetElement.entries.associateWith { imageResource(it.particles) }
     // Las hojas propias de las habilidades de todos, también la pasiva (el anillo de las auras);
     // las básicas usan la de su elemento.
@@ -430,6 +433,12 @@ private fun rememberDuelSprites(game: DuelGame, background: DrawableResource, te
         rebounds = rebounds,
         // Las llamas de los estallidos en llamas: las de las Lenguas de fuego.
         flameTongues = PetSkillsCatalog.fireTongues.particleSheet?.let { imageResource(it) },
+        // El señuelo de madera, una hoja por vida (1, 2 y 3).
+        decoys = if (decoys) {
+            mapOf(1 to imageResource(Res.drawable.decoy_1), 2 to imageResource(Res.drawable.decoy_2), 3 to imageResource(Res.drawable.decoy_3))
+        } else {
+            emptyMap()
+        },
     )
 }
 

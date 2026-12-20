@@ -27,7 +27,7 @@ import com.petbattle.resources.pet_jilguero
 import com.petbattle.resources.pet_mosquitero
 import com.petbattle.resources.pet_mirlo
 import com.petbattle.resources.pet_flamenco
-import com.petbattle.resources.pet_mandarin
+import com.petbattle.resources.pet_anade
 import com.petbattle.resources.pet_focha
 import com.petbattle.resources.pet_gaviota
 import com.petbattle.resources.pet_chotacabras
@@ -196,7 +196,7 @@ val PetSpecies.label: String
         PetSpecies.chiffchaff -> "Mosquitero"
         PetSpecies.blackbird -> "Mirlo"
         PetSpecies.flamingo -> "Flamenco"
-        PetSpecies.mandarinDuck -> "Pato mandarín"
+        PetSpecies.mallard -> "Ánade real"
         PetSpecies.coot -> "Focha común"
         PetSpecies.blackHeadedGull -> "Gaviota reidora"
         PetSpecies.nightjar -> "Chotacabras"
@@ -232,7 +232,7 @@ val PetSpecies.sheet: DrawableResource
         PetSpecies.chiffchaff -> Res.drawable.pet_mosquitero
         PetSpecies.blackbird -> Res.drawable.pet_mirlo
         PetSpecies.flamingo -> Res.drawable.pet_flamenco
-        PetSpecies.mandarinDuck -> Res.drawable.pet_mandarin
+        PetSpecies.mallard -> Res.drawable.pet_anade
         PetSpecies.coot -> Res.drawable.pet_focha
         PetSpecies.blackHeadedGull -> Res.drawable.pet_gaviota
         PetSpecies.nightjar -> Res.drawable.pet_chotacabras
@@ -243,11 +243,12 @@ val PetSpecies.sheet: DrawableResource
 /**
  * Tamaño relativo al dibujarla: el polluelo es el más pequeño, los pájaros pequeños (pocos
  * centímetros: mito, curruca, petirrojo...) se dibujan algo menores que el resto de adultos.
+ * El mito ya viene a 0,8 en su hoja (para que quepa su cola larga), así que se dibuja a 1.
  */
 val PetSpecies.spriteScale: Float
     get() = when (this) {
         PetSpecies.chick -> 0.6f
-        PetSpecies.longTailedTit,
+        PetSpecies.longTailedTit -> 1f
         PetSpecies.warbler,
         PetSpecies.robin,
         PetSpecies.waxbill,

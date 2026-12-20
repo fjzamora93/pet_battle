@@ -93,7 +93,7 @@ object CampaignCatalog {
 
     /**
      * Las especies adultas de la más común a la más rara: dentro de cada elemento, los jefes
-     * empiezan por las comunes y dejan las raras (pato mandarín, flamenco, abejaruco...) para los
+     * empiezan por las comunes y dejan las raras (ánade real, flamenco, abejaruco...) para los
      * escenarios avanzados. Sigue la rareza de cada especie (PetSpecies.rarity).
      */
     val bossOrder: List<PetSpecies> = listOf(
@@ -105,7 +105,7 @@ object CampaignCatalog {
         PetSpecies.swallow, PetSpecies.swift, PetSpecies.woodpecker,
         // Agua
         PetSpecies.blackHeadedGull, PetSpecies.coot, PetSpecies.blueJay, PetSpecies.kingfisher,
-        PetSpecies.mandarinDuck, PetSpecies.flamingo,
+        PetSpecies.mallard, PetSpecies.flamingo,
         // Tierra
         PetSpecies.sparrow, PetSpecies.magpie, PetSpecies.hoopoe,
         // Luz

@@ -23,7 +23,7 @@ class BirdSheetsTest {
         "pet_pescador", "pet_mochuelo", "pet_golondrina", "pet_lavandera", "pet_abubilla",
         "pet_milano", "pet_alcaudon", "pet_gorrion", "pet_carpintero", "pet_mito", "pet_petirrojo",
         "pet_estrilda", "pet_vencejo", "pet_jilguero", "pet_mosquitero", "pet_curruca", "pet_mirlo",
-        "pet_flamenco", "pet_mandarin", "pet_focha", "pet_gaviota", "pet_chotacabras", "pet_carabo",
+        "pet_flamenco", "pet_anade", "pet_focha", "pet_gaviota", "pet_chotacabras", "pet_carabo",
         "pet_garza",
     )
     private val sheets = files.associateWith {

@@ -45,6 +45,17 @@ class ShortPath(
     val trail = ArrayList<Pair<Double, Double>>()
     var trailLength = 0.0
 
+    /**
+     * Rebote (SkillUpgrade.bounce): el borde vertical (x) u horizontal (y) en el que ha rebotado;
+     * desde entonces el recorrido sale reflejado en él ([reflect]). Null: aún no.
+     */
+    var mirrorX: Double? = null
+    var mirrorY: Double? = null
+
+    /** El punto ([x], [y]) del recorrido, reflejado en los bordes en los que ha rebotado. */
+    fun reflect(x: Double, y: Double): Pair<Double, Double> =
+        (mirrorX?.let { 2 * it - x } ?: x) to (mirrorY?.let { 2 * it - y } ?: y)
+
     val dirX get() = cos(angle)
     val dirY get() = sin(angle)
 

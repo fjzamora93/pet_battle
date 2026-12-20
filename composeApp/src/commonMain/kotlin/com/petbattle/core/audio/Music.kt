@@ -12,7 +12,7 @@ enum class MusicTrack(val path: String) {
     /** Pantalla principal (la mascota en su bioma). */
     MainTheme("files/sounds/main_theme.ogg"),
 
-    /** Modo defensa: cada partida suena una de las tres al azar ([randomBattle]). */
+    /** Combate: cada duelo suena una de las tres al azar ([randomBattle]). */
     Battle1("files/sounds/battle_1.ogg"),
     Battle2("files/sounds/battle_2.ogg"),
     Battle3("files/sounds/battle_3.ogg");

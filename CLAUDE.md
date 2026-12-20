@@ -26,9 +26,6 @@ para comandos de compilación y reglas del juego.
     biomas, y ciclo del día.
   - **Compartido**: cómo afectan los cuidados a los stats de combate (y cómo el combate
     desgasta las necesidades) va en **los dos** documentos, aunque quede duplicado.
-- `docs/mapas-de-defensa.md` explica cómo se generan la ruta de los enemigos y las zonas
-  colocables de cada mapa de defensa a partir de su imagen (`tools/defense_maps/`). Si cambia
-  ese proceso o se añade un mapa, hay que actualizarlo.
 - `docs/habilidades.md` es el catálogo de las habilidades de combate equipables (cuadrícula de
   elemento × alcance) y su diseño; si se añade, cambia o se implementa una, hay que actualizarlo.
 - `docs/particulas/` tiene las partículas de las habilidades clasificadas por nivel, para revisarlas;

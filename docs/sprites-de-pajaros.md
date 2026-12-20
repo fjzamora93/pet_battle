@@ -1,10 +1,10 @@
 # Sprites de los pájaros
 
-Última actualización: 2026-12-20.
+Última actualización: 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
 
 ## Una hoja por especie
 
-Cada especie se dibuja con su hoja (en el bioma, el reloj, la exploración, la defensa y
+Cada especie se dibuja con su hoja (en el bioma, el reloj, la exploración, el duelo y
 las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 
 | Especie | Hoja | Fuente (`tools/bird_sprites/`) |
@@ -25,18 +25,18 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Alcaudón | `pet_alcaudon.png` | repintada de la hoja de abejaruco (`recolor_species.py`) |
 | Gorrión | `pet_gorrion.png` | repintada de la hoja de cernícalo (`recolor_species.py`) |
 | Pájaro carpintero | `pet_carpintero.png` | repintada de la hoja de abubilla (`recolor_species.py`) |
-| Mito | `pet_mito.png` | repintada de la hoja de lavandera (`recolor_species.py`) |
-| Curruca | `pet_curruca.png` | repintada de la hoja de urraca (`recolor_species.py`) |
+| Mito | `pet_mito.png` | pintada por partes sobre la hoja de referencia, a 0,8 y con la cola alargada (`pintar_por_partes.py`) |
+| Curruca (cabecinegra) | `pet_curruca.png` | pintada por partes sobre la hoja de lavandera (`pintar_por_partes.py`) |
 | Petirrojo | `pet_petirrojo.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
-| Estrilda común | `pet_estrilda.png` | repintada de la hoja de referencia (`recolor_species.py`) |
+| Estrilda común | `pet_estrilda.png` | pintada por partes sobre la hoja de cernícalo (`rasgos_especies.py`) |
 | Vencejo | `pet_vencejo.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
 | Jilguero | `pet_jilguero.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
 | Mosquitero | `pet_mosquitero.png` | repintada de la hoja de referencia (`recolor_species.py`) |
 | Mirlo | `pet_mirlo.png` | repintada de la hoja de referencia (`recolor_species.py`) |
 | Flamenco | `pet_flamenco.png` | repintada de la hoja de paloma (`recolor_species.py`) |
-| Pato mandarín | `pet_mandarin.png` | repintada de la hoja de arrendajo (`recolor_species.py`) |
+| Ánade real | `pet_anade.png` | pintada por partes sobre la hoja de referencia, con pico de pato dibujado (`pintar_por_partes.py`) |
 | Focha común | `pet_focha.png` | repintada de la hoja de cernícalo (`recolor_species.py`) |
-| Gaviota reidora | `pet_gaviota.png` | repintada de la hoja de lavandera (`recolor_species.py`) |
+| Gaviota reidora | `pet_gaviota.png` | pintada por partes sobre la hoja del martín pescador, con el pico acortado (`pintar_por_partes.py`) |
 | Chotacabras | `pet_chotacabras.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
 | Cárabo común | `pet_carabo.png` | repintada de la hoja de mochuelo (`recolor_species.py`) |
 | Garza bueyera | `pet_garza.png` | repintada y reformada de la hoja del martín pescador (`garza_bueyera.py`) |
@@ -48,6 +48,7 @@ animaciones valen para todas. En el código: `BirdSheet` (rejilla y hoja de refe
 
 Los pájaros pequeños (mito, curruca, petirrojo, estrilda, jilguero, mosquitero, lavandera y
 golondrina) se dibujan a 0,8 del tamaño de los demás (`PetSpecies.spriteScale`; el polluelo, a 0,6).
+El mito ya está a 0,8 dentro de su hoja (para que le quepa la cola larga), así que se dibuja a 1.
 
 Para añadir una especie: una fuente de Meshy con la misma disposición, montarla con
 `species_sheet_black.py` (abajo), o repintar una hoja que ya exista con `recolor_species.py`
@@ -83,7 +84,7 @@ Cada animación dice hacia qué lado mira su dibujo (`facesRight`); para mirar a
 
 | Animación | Casillas (fila: columnas) | Ciclo | Mira a | Cuándo se usa |
 |---|---|---|---|---|
-| `Idle` | 3: 1 (fijo) | — | frente | De pie, despierta (bioma, cuidado, defensa, fichas). Un solo frame: todos los de pie de la fuente mueven las patas, y quieta no debe moverlas (el juego ya le añade la respiración) |
+| `Idle` | 3: 1 (fijo) | — | frente | De pie, despierta (bioma, fichas). Un solo frame: todos los de pie de la fuente mueven las patas, y quieta no debe moverlas (el juego ya le añade la respiración) |
 | `FlyLeft` / `FlyRight` | 0: 0-7 | 0,5 s | izq. | Volando de lado (bioma, cuidado, exploración); a la derecha, reflejada |
 | `FlyFront` | 6: 0,1,2,1 | 0,4 s | frente | Exploración: hacia abajo (y quieta en el aire); patas recogidas, como de perfil |
 | `FlyBack` | 7: 0,1,2,3 | 0,4 s | espaldas | Exploración: hacia arriba; patas recogidas |
@@ -167,6 +168,17 @@ Falla si no salen los frames por fila esperados (`EXPECTED_ROWS`). Con `DEBUG=1`
 y ampliando ×4 con Real-ESRGAN mediante `upscale.py`). Ya no se usan, pero `reference_sheet.py`
 sigue haciendo falta: el nuevo montaje reutiliza sus funciones de separar y colocar pájaros.
 
+## El señuelo de madera (minijuego del señuelo)
+
+`decoy_1.png`, `decoy_2.png` y `decoy_3.png` (y el icono `ui_decoy.png`) salen de
+`tools/decoy_sprites/generate_decoy.py`, que repinta a madera la hoja de referencia
+(`pet_reference.png`): mismas casillas (176 × 176) y animaciones que cualquier pájaro. Una hoja
+por vida que le queda al señuelo: 1, madera clara con vetas; 2, pintado (cabeza verde, cuerpo
+pardo, pecho crema, algo gastado); 3, pintado y con dos bandas de metal con remaches. Es el
+sprite provisional: faltan las animaciones propias de golpe, rotura y huida (ver
+[propuesta-cuidados.md](propuesta-cuidados.md), sección 6). Para cambiarlo, se edita el script y se
+vuelve a lanzar desde la raíz del repositorio.
+
 ## Hojas antiguas (sin usar)
 
 `pet_care_bird_1.png`, `pet_vanilla_chick.png` y las herramientas de las hojas por especie
@@ -181,8 +193,9 @@ Sin una fuente de Meshy nueva, una especie puede salir de **repintar la hoja de 
 silueta, sus animaciones y su sombreado, y solo cambian los colores. Por eso se elige como base
 la especie de forma más parecida (el alcaudón, del abejaruco por su antifaz; el mirlo, del pájaro
 de referencia porque ya tiene el pico y las patas naranjas; la focha, del cernícalo, cuyo pico
-amarillo pasa a blanco). La silueta no cambia: el flamenco, el pato y la gaviota tienen la de su
-base.
+amarillo pasa a blanco). La silueta no cambia: el flamenco tiene la de su base. Repintar solo
+sirve si la especie se parece de color a la base; si tiene marcas propias (capucha, franjas,
+antifaz...), mejor pintarla por partes (`rasgos_especies.py`, abajo).
 
 ```bash
 python3 tools/bird_sprites/recolor_species.py            # todas
@@ -198,6 +211,74 @@ lleva su brillo al del color nuevo conservando el sombreado (`gain` lo aplana o 
 `chroma` cuánto conserva de la variación de tono de la base). Las zonas sin color nuevo no
 cambian (ojos, contorno). El blanco de los ojos y los reflejos (claro y sin color) se protegen;
 en una base blanca (la paloma) se protege solo lo claro pegado a la pupila (`eye_guard`).
+
+### Especies pintadas por partes (`tools/bird_sprites/rasgos_especies.py`)
+
+Para especies con marcas propias que un repintado por colores no saca (hoy solo la estrilda
+común; la gaviota y el pato mandarín se hacían aquí, ver `pintar_por_partes.py` abajo), la herramienta pinta cada **parte del cuerpo** de la hoja del
+**cernícalo** por separado y coloca las marcas según dónde están los ojos y el pico en cada
+casilla:
+
+1. **Partes.** En una copia suavizada (mediana de 7 px) de la hoja, cada píxel va a la clase de
+   su color más parecido: gris (cabeza, cola y plumas de vuelo), rojizo (espalda y alas), crema
+   (vientre), amarillo (pico, anillo del ojo y patas), oscuro y blanco (ojos). Las máscaras se
+   difuminan un poco para que los bordes no tengan dientes.
+2. **Geometría de cada casilla.** Caja del pájaro, ojos (lo oscuro y blanco grande de arriba),
+   pico (lo amarillo grande de arriba) y vista (perfil mirando a la izquierda, frente o
+   espaldas, según la fila; dormido, por casilla). De ahí salen la **cabeza** (un círculo junto a
+   los ojos; dormido, los dos tercios de arriba) y el **cuerpo** (centro y radio de lo rojizo y
+   crema). Las **puntas** son lo gris lejos del cuerpo (cola y plumas de vuelo; de espaldas,
+   también lo de abajo). Las marcas de la cara usan coordenadas relativas a cada ojo.
+3. **Pintado.** Cada parte toma su color conservando el sombreado de la base (brillo suavizado) y
+   algo del detalle fino; bajando ese detalle se borran las motas del cernícalo. Los ojos no se
+   tocan.
+
+- **Estrilda común**: parda con barrado fino ondulado, antifaz rojo del pico a detrás del ojo,
+  pico rojo, garganta blanquecina, vientre rosado con una mancha roja y cola parda oscura.
+
+```bash
+python3 tools/bird_sprites/rasgos_especies.py              # todas
+python3 tools/bird_sprites/rasgos_especies.py estrilda     # solo esa
+PREVIEW=/tmp/prev python3 tools/bird_sprites/rasgos_especies.py   # y una vista previa por especie
+```
+
+### Especies pintadas por partes sobre su mejor base (`tools/bird_sprites/pintar_por_partes.py`)
+
+Como `rasgos_especies.py`, pero cada especie parte de la hoja **de forma más parecida** (no siempre
+del cernícalo, que hacía a todas rechonchas y con pico ganchudo) y busca en ella las partes según
+cómo es esa base. Cada parte toma su color conservando el sombreado de la base.
+
+- **Gaviota reidora**, sobre el **martín pescador**: capucha marrón chocolate (cara, frente y
+  garganta; la nuca, blanca) con una media luna blanca detrás del ojo, cuerpo, cuello y cola
+  blancos, manto y alas gris perla con las puntas negras, y pico (acortado al 62 %, con la punta
+  redonda) y patas rojos. Ojos, pico y patas, con la detección de `garza_bueyera.parts`; las partes,
+  por los colores del martín pescador (azul: alas y cabeza; naranja: cuerpo; blanco: cuello).
+- **Curruca cabecinegra**, sobre la **lavandera**: capucha negra hasta algo por debajo del ojo,
+  anillo rojo alrededor del ojo, garganta blanca (el babero de la lavandera), espalda gris pizarra,
+  alas pardo grisáceas, vientre blanquecino y cola negruzca con los bordes blancos. Los ojos son los
+  discos negros rodeados casi del todo de blanco (lo negro de la capucha y del babero toca poco blanco).
+- **Mito**, sobre el **pájaro de referencia** (la bola de plumón): cabeza blanca con una franja
+  negra ancha por encima del ojo hasta la espalda, espalda negra, hombros y flancos rosados, alas
+  negruzcas, pico y patas negros y **cola muy larga**: de perfil se estira × 2,6 a lo largo de su eje
+  (sin engordarla), girada un poco hacia arriba y sin salirse de la casilla. Para que quepa, el
+  pájaro se dibuja a 0,8 en su casilla y, de perfil, 14 px a la izquierda (`ref_fit`).
+- **Ánade real** (macho), sobre el **pájaro de referencia**: cabeza verde botella, collar blanco,
+  pecho castaño, cuerpo gris claro, espalda y alas pardo grisáceas con el espejuelo azul (con borde
+  blanco) en el ala plegada, obispillo negro, cola blanca, patas naranjas (las de la referencia) y un
+  **pico de pato dibujado** (ancho, plano, de punta redonda, amarillo con la uña negra) en lugar del
+  pico pequeño de la referencia.
+
+En el pájaro de referencia todo es del mismo azul, así que las partes salen de la forma: el
+**cuerpo** es la silueta sin alas abiertas, cola, moño ni patas (una apertura morfológica de radio
+22, `CORE_RADIUS`); los ojos, lo blanco y negro grande de arriba; el pico, lo naranja de arriba (dormido,
+lo naranja más a la izquierda de perfil o más arriba de frente); y el ala plegada de perfil, una
+elipse en la parte de atrás del cuerpo. Al mito y al ánade se les quita el moño de la cabeza.
+
+```bash
+python3 tools/bird_sprites/pintar_por_partes.py              # todas
+python3 tools/bird_sprites/pintar_por_partes.py mito         # solo esa
+PREVIEW=/tmp/prev python3 tools/bird_sprites/pintar_por_partes.py   # y una vista previa por especie
+```
 
 ### La garza bueyera (`tools/bird_sprites/garza_bueyera.py`)
 

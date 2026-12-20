@@ -40,7 +40,7 @@ import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.features.combat.domain.DuelSetup
 import com.petbattle.features.combat.presentation.game.DuelFlyer
 import com.petbattle.features.combat.presentation.game.DuelSide
-import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
+import com.petbattle.design_system.components.upgradeName
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 
@@ -88,7 +88,7 @@ fun TeamPickerDialog(
                     val upgrades = rival.upgrades[skill.id].orEmpty()
                     if (upgrades.isEmpty()) continue
                     Text(
-                        "${skill.name}: " + upgrades.joinToString(", ") { it.label },
+                        "${skill.name}: " + upgrades.joinToString(", ") { upgradeName(it, skill).lowercase() },
                         style = GameUi.text(11.sp, GameUi.Gold), textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 4.dp),
                     )
@@ -123,20 +123,6 @@ fun TeamPickerDialog(
         }
     }
 }
-
-/** Nombre corto de cada mejora. */
-private val SkillUpgrade.label: String
-    get() = when (this) {
-        SkillUpgrade.speed -> "velocidad"
-        SkillUpgrade.size -> "tamaño"
-        SkillUpgrade.range -> "alcance"
-        SkillUpgrade.bounce -> "rebote"
-        SkillUpgrade.breaking -> "romper"
-        SkillUpgrade.plate -> "placa"
-        SkillUpgrade.chance -> "probabilidad"
-        SkillUpgrade.steadfast -> "sin enfriamiento"
-        SkillUpgrade.coolingTouch -> "choque en enfriamiento"
-    }
 
 /** Una mascota de la lista: su nombre, especie y nivel; si está en el equipo, su puesto ([place]). */
 @Composable

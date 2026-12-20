@@ -41,12 +41,16 @@ class SkillMatchupSimulation {
      * esté el rival, y no se compararía lo mismo. La otra activa (si la hay) va como automática; sin
      * cono, la primera activa es la automática y la segunda la manual.
      */
-    /** Automática y manual de [skills] (ver [fighter]): el cono, siempre manual. */
+    /**
+     * Automática y manual de [skills] (ver [fighter]): el cono y el área (activas 4 y 5), siempre
+     * manuales, como en el juego (el área, desde el paso de las simulaciones del nivel 5 con combos;
+     * antes iba como automática). La especial (6) sigue como antes.
+     */
     private fun actives(skills: List<PetSkillEntity>): Pair<PetSkillEntity?, PetSkillEntity?> {
         val actives = skills.filterNot { PetSkillsCatalog.isPassive(it) }
-        val cone = actives.firstOrNull { it.range == SkillRange.cone }
+        val manual = actives.firstOrNull { it.range == SkillRange.cone || it.range == SkillRange.area }
             ?: return actives.getOrNull(0) to actives.getOrNull(1)
-        return actives.firstOrNull { it != cone } to cone
+        return actives.firstOrNull { it != manual } to manual
     }
 
     private fun fighter(skills: List<PetSkillEntity>): DuelFighter {
@@ -111,6 +115,26 @@ class SkillMatchupSimulation {
     }
 
     /**
+     * Lo mismo que con el cono, con el área (activa 5) como manual: el aura con la de largo alcance
+     * (RUN_P2_3_5, level_P2_3_5.csv) o con la de corto alcance (RUN_P2_2_5, level_P2_2_5.csv) como automática.
+     */
+    @Test
+    fun simulateAuraWithActiveAndArea() {
+        simulateColumn(listOf(SkillRange.defensive, SkillRange.long, SkillRange.area), "RUN_P2_3_5", "level_P2_3_5.csv")
+        simulateColumn(listOf(SkillRange.defensive, SkillRange.short, SkillRange.area), "RUN_P2_2_5", "level_P2_2_5.csv")
+    }
+
+    /**
+     * Mismo elemento con el combo del área: aura + corto alcance + área contra aura + largo alcance +
+     * área (como [simulateConeComboShortAgainstLongSameElement]). Disparo build/sim/RUN_P2_2v3_5;
+     * guarda build/sim/level_P2_2v3_5.csv.
+     */
+    @Test
+    fun simulateAreaComboShortAgainstLongSameElement() {
+        sameElementShortVsLong(listOf(SkillRange.defensive, SkillRange.area), "RUN_P2_2v3_5", "level_P2_2v3_5.csv")
+    }
+
+    /**
      * Mismo elemento, dos columnas: para cada elemento, su activa de corto alcance (2) contra su
      * activa de largo alcance (3), [LEVEL_DUELS] × 2 duelos alternando lados, en tres escenarios:
      * sin pasivas (disparo build/sim/RUN_2v3, guarda level_2v3.csv), los dos con la pasiva 1 de su
@@ -136,6 +160,60 @@ class SkillMatchupSimulation {
     @Test
     fun simulateConeComboShortAgainstLongSameElement() {
         sameElementShortVsLong(listOf(SkillRange.defensive, SkillRange.cone), "RUN_P2_2v3_4", "level_P2_2v3_4.csv")
+    }
+
+    /**
+     * Puro contra híbrido, con el combo de [simulateAuraWithShortAndCone] (aura + corto alcance como
+     * automática + cono como manual), para cada elemento. El puro lleva las tres de su elemento; cada
+     * híbrido lleva el aura de ese elemento y cambia una de las dos activas por la de otro: el cono
+     * (activa 4) del otro elemento, o su corto alcance (activa 2) con el cono propio. Para ver si
+     * mezclar elementos sale a cuenta. [LEVEL_DUELS] duelos por híbrido, alternando lados. Disparo
+     * build/sim/RUN_HYBRIDS; guarda build/sim/level_hybrids.csv (elemento base, activa cambiada,
+     * elemento de esa activa, victorias del puro, del híbrido, empates y duelos que acabaron por
+     * tiempo). PDF: tools/simulations/hibridos.py.
+     */
+    @Test
+    fun simulatePureAgainstHybrids() {
+        val out = File("build/sim").apply { mkdirs() }
+        if (!File(out, "RUN_HYBRIDS").exists()) return
+        fun skill(e: PetElement, range: SkillRange) =
+            PetSkillsCatalog.skillAt(PetSkillsCatalog.combatGrid.first { it.first().element == e }, range)!!
+        val lines = mutableListOf("base,swapped,element,winsPure,winsHybrid,draws,timeouts")
+        var seed = 1
+        for (base in PetElement.entries) {
+            // La pasiva va la primera: fighter() saca de ella el elemento (y la especie) del pájaro.
+            val pure = listOf(skill(base, SkillRange.defensive), skill(base, SkillRange.short), skill(base, SkillRange.cone))
+            for (swapped in listOf(SkillRange.cone, SkillRange.short)) for (e in PetElement.entries.filter { it != base }) {
+                val hybrid = listOf(
+                    skill(base, SkillRange.defensive),
+                    skill(if (swapped == SkillRange.short) e else base, SkillRange.short),
+                    skill(if (swapped == SkillRange.cone) e else base, SkillRange.cone),
+                )
+                var winsPure = 0
+                var winsHybrid = 0
+                var draws = 0
+                var timeouts = 0
+                repeat(LEVEL_DUELS) { n ->
+                    val pureIsPlayer = n % 2 == 0
+                    val (first, second) = if (pureIsPlayer) pure to hybrid else hybrid to pure
+                    val game = DuelGame(fighter(first), fighter(second), Random(seed++))
+                    game.playerManualAi = true // los dos bandos, con la misma IA
+                    var t = 0.0
+                    while (t < MAX_SECONDS && !game.finished) {
+                        game.update(STEP)
+                        t += STEP
+                    }
+                    if (endedByTime(game)) timeouts++
+                    when (game.winner) {
+                        null -> draws++
+                        DuelSide.Player -> if (pureIsPlayer) winsPure++ else winsHybrid++
+                        DuelSide.Opponent -> if (pureIsPlayer) winsHybrid++ else winsPure++
+                    }
+                }
+                lines += "${base.name},${swapped.code},${e.name},$winsPure,$winsHybrid,$draws,$timeouts"
+            }
+        }
+        File(out, "level_hybrids.csv").writeText(lines.joinToString("\n"))
     }
 
     /**

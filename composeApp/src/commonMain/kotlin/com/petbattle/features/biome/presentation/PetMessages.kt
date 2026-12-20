@@ -1,6 +1,7 @@
 package com.petbattle.features.biome.presentation
 
 import com.petbattle.shared_features.pet_food.domain.Food
+import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_food.presentation.label
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.application.PetController
@@ -15,6 +16,9 @@ fun lifeEventMessage(event: LifeEvent): String = when (event) {
     is LifeEvent.EggLaid -> "¡${event.parents.first} y ${event.parents.second} han puesto un huevo!"
     is LifeEvent.Hatched -> "¡Ha nacido ${event.name}!"
 }
+
+/** Nombre de una pluma con su rareza: "pluma de abejaruco (rareza 3)". */
+fun featherLabel(feather: FeatherEntity): String = "pluma de ${feather.species.label.lowercase()} (rareza ${feather.rarity})"
 
 /** Por qué no se ha podido limpiar a [pet]. */
 fun cleanRefusedMessage(pet: PetEntity): String =

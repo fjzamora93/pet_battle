@@ -85,8 +85,8 @@ enum class PetSpecies {
     /** Flamenco común (hoja pet_flamenco). */
     flamingo,
 
-    /** Pato mandarín (hoja pet_mandarin). */
-    mandarinDuck,
+    /** Ánade real (hoja pet_anade). */
+    mallard,
 
     /** Focha común: casi negra de pico blanco (hoja pet_focha). */
     coot,
@@ -145,7 +145,7 @@ val PetSpecies.biomes: List<Biome>
         PetSpecies.chiffchaff -> listOf(Biome.woodland, Biome.meadow, Biome.coniferForest)
         PetSpecies.blackbird -> listOf(Biome.woodland, Biome.meadow, Biome.grassland)
         PetSpecies.flamingo -> listOf(Biome.coast)
-        PetSpecies.mandarinDuck -> listOf(Biome.woodland, Biome.meadow)
+        PetSpecies.mallard -> listOf(Biome.woodland, Biome.meadow)
         PetSpecies.coot -> listOf(Biome.meadow, Biome.coast)
         PetSpecies.blackHeadedGull -> listOf(Biome.coast, Biome.tundra)
         PetSpecies.nightjar -> listOf(Biome.meadow, Biome.woodland, Biome.coniferForest, Biome.highlands)
@@ -186,7 +186,7 @@ val PetSpecies.diet: List<Food>
         PetSpecies.chiffchaff -> listOf(Food.insects)
         PetSpecies.blackbird -> listOf(Food.worms, Food.fruit, Food.insects)
         PetSpecies.flamingo -> listOf(Food.fish)
-        PetSpecies.mandarinDuck -> listOf(Food.seeds, Food.nuts, Food.insects)
+        PetSpecies.mallard -> listOf(Food.seeds, Food.nuts, Food.insects)
         PetSpecies.coot -> listOf(Food.seeds, Food.insects)
         PetSpecies.blackHeadedGull -> listOf(Food.fish, Food.carrion, Food.worms)
         PetSpecies.nightjar -> listOf(Food.insects)
@@ -222,7 +222,7 @@ val PetSpecies.rarity: Int
         PetSpecies.coot -> 1
         PetSpecies.blueJay -> 2
         PetSpecies.kingfisher -> 3
-        PetSpecies.mandarinDuck -> 4
+        PetSpecies.mallard -> 4
         PetSpecies.flamingo -> 5
         // Tierra
         PetSpecies.sparrow -> 1

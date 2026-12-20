@@ -5,7 +5,7 @@ import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
-import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.secondaryElements
@@ -62,7 +62,7 @@ data class DuelFighter(
     val element: PetElement,
     val stats: PetCombatStats,
     val health: Double,
-    /** Mejoras de sus habilidades de proyectil (por id; ver SkillUpgradeTree). */
+    /** Mejoras de sus habilidades de proyectil (por id; ver SkillUpgrades). */
     val upgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
     /** La mascota de la partida que es (null en el rival). */
     val petId: String? = null,
@@ -77,6 +77,8 @@ data class DuelFighter(
     val beakAndClaws: Double = DuelBalance.SHARP_FULL,
     /** Su pasiva (hueco pasivo): una al chocar (nivel 1) o un halo (nivel 2); null, ninguna. */
     val passiveSkill: PetSkillEntity? = null,
+    /** Es un señuelo de madera (minijuego del señuelo): no ataca y cada golpe le quita 1 de vida. */
+    val decoy: Boolean = false,
 ) {
     /** Sus habilidades activas: la automática y la manual, las que tenga. */
     val skills: List<PetSkillEntity> get() = listOfNotNull(autoSkill, manualSkill)
@@ -194,9 +196,9 @@ object DuelSetup {
      *   columnas automáticas: niveles 1, 2 y 3).
      * - **Pasiva**: del nivel de pasiva más alto que lleve tu equipo (1 o 2); si nadie lleva, ninguna.
      * - **Activa**: si alguna de tu equipo lleva una, de la columna activa más alta del equipo.
-     * - **Mejoras** de su automática (si es de proyectil): las más que lleve una automática de tu
-     *   equipo, más los niveles de arriba, más una con un [RIVAL_EXTRA_UPGRADE_CHANCE] (al azar en
-     *   cada nivel del árbol).
+     * - **Mejoras** de su automática: tantas como las más que lleve una automática de tu equipo,
+     *   más los niveles de arriba, más una con un [RIVAL_EXTRA_UPGRADE_CHANCE]; elegidas al azar
+     *   de su árbol, respetando las ramas (SkillUpgrades.randomPath).
      * Si a su fila le faltara esa columna (hoy están todas llenas), usaría la anterior del mismo hueco.
      */
     fun normalOpponent(
@@ -227,15 +229,13 @@ object DuelSetup {
         val highestManual = fighters.mapNotNull { f -> f.manualSkill?.range?.let { manualColumns.indexOf(it) } }.maxOrNull()
         val manual = highestManual?.let { pick(manualColumns, it) }
 
-        // Mejoras: las más que lleve una automática del equipo, más los niveles de arriba y, a veces, una más.
-        val upgrades = if (SkillUpgradeTree.upgradable(auto)) {
+        // Mejoras: tantas como las más que lleve una automática del equipo, más los niveles de arriba y, a veces, una más.
+        val upgrades = run {
             val base = fighters.maxOf { f -> f.autoSkill?.let { f.upgrades[it.id] }.orEmpty().size }
             val extra = if (random.nextDouble() < RIVAL_EXTRA_UPGRADE_CHANCE) 1 else 0
-            val levels = SkillUpgradeTree.levelsFor(auto)
-            val chosen = levels.take((base + steps + extra).coerceIn(0, levels.size)).map { it.options.random(random) }
+            // Al azar por el árbol, respetando las ramas (SkillUpgrades.randomPath).
+            val chosen = SkillUpgrades.randomPath(auto, (base + steps + extra).coerceAtLeast(0), random)
             mapOf(auto.id to chosen)
-        } else {
-            emptyMap()
         }
         val lead = fighters.maxBy { it.level }
         val health = fighters.maxOf { it.health } * (1 + RIVAL_HEALTH_PER_EXTRA_PET * (fighters.size - 1))

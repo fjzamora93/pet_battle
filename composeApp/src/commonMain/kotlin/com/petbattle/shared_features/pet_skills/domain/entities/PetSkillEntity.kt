@@ -27,7 +27,20 @@ class PetSkillEntity(
     val hitSize: Double = 1.0,
     /** Velocidad de su proyectil respecto a lo normal (ajuste de balance de las básicas; ver PetSkillsCatalog.SPEEDS). */
     val speedFactor: Double = 1.0,
+    /**
+     * Solo en el duelo: daño respecto al de la habilidad (1: el suyo). Lo bajan la réplica y el
+     * segundo proyectil de la mejora de Réplica (SkillUpgrade.replica), que son copias ([replica]).
+     */
+    val power: Double = 1.0,
+    /** Solo en el duelo: tamaño respecto al de la habilidad (la réplica de las activas 4 y 5, la mitad). */
+    val scale: Double = 1.0,
 ) {
+    /** Una copia de esta habilidad (la misma, por [id]) con [power] y [scale] multiplicados. */
+    fun replica(power: Double, scale: Double = 1.0) = PetSkillEntity(
+        id, name, description, unlockLevel, effect, element, range, special, hitSize, speedFactor,
+        this.power * power, this.scale * scale,
+    )
+
     override fun equals(other: Any?) = other is PetSkillEntity && other.id == id
     override fun hashCode() = id.hashCode()
     override fun toString() = "PetSkillEntity($id)"

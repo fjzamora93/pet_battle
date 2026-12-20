@@ -5,7 +5,7 @@ import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
-import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
@@ -40,8 +40,8 @@ import kotlin.random.Random
  * 3. **La mejor activa** (en el otro hueco): la de más nivel ya enseñada, de sus elementos, que
  *    quepa en los puntos y no sea del nivel de la otra. Si la del escenario es pasiva, sus dos
  *    activas así (la primera, si no cabe ninguna, la básica de su elemento, gratis).
- * 4. Lo que quede, en **mejoras** (1 punto cada una) de sus habilidades de proyectil, al azar,
- *    hasta llenar sus árboles; si aun así sobran, se quedan sin repartir.
+ * 4. Lo que quede, en **mejoras** (1 punto cada una) de sus dos activas, al azar (cada mejora,
+ *    una vez y respetando las ramas: SkillUpgrades.unlockable); si aun así sobran, se quedan sin repartir.
  *
  * **Una activa por nivel**: sus dos activas son de niveles distintos.
  *
@@ -81,7 +81,7 @@ object CampaignBoss {
         val adults = pets.filter { !it.isEgg && !it.species.isChick }
         val known = adults.flatMap { pet -> PetSkillsCatalog.combatSkills.filter { PetSkillsCatalog.knows(pet.progression, it) } }
         val (passives, actives) = known.partition { PetSkillsCatalog.isPassive(it) }
-        val upgrades = adults.flatMap { pet -> pet.progression.skillUpgrades.values.map { it.size } }
+        val upgrades = adults.flatMap { pet -> pet.progression.upgrades.values.map { it.size } }
         return (passives.maxOfOrNull { it.column } ?: 0) +
             actives.map { it.column }.sortedDescending().take(2).sum() +
             upgrades.sortedDescending().take(2).sum()
@@ -183,15 +183,16 @@ object CampaignBoss {
         val auto = if (firstManual) second ?: rowBasic(species) else first
         val manual = if (firstManual) first else second
 
-        // Las mejoras, de una en una, en las de proyectil que aún tengan sitio en su árbol.
-        val upgradable = listOfNotNull(first, second).filter { SkillUpgradeTree.upgradable(it) }
+        // Las mejoras, de una en una y al azar, en sus dos activas (cada mejora, una vez, y respetando
+        // las ramas de su árbol: SkillUpgrades.unlockable).
+        val upgradable = listOfNotNull(first, second)
         val upgrades = upgradable.associateWith { mutableListOf<SkillUpgrade>() }
         while (left > 0) {
-            val withRoom = upgradable.filter { s -> upgrades.getValue(s).size < SkillUpgradeTree.levelsFor(s).size }
-            if (withRoom.isEmpty()) break // no tiene nivel para más: se quedan sin repartir
+            val withRoom = upgradable.filter { s -> SkillUpgrades.unlockable(s, upgrades.getValue(s)).isNotEmpty() }
+            if (withRoom.isEmpty()) break // ya las tiene todas: se quedan sin repartir
             val s = withRoom.random(random)
             val chosen = upgrades.getValue(s)
-            chosen += SkillUpgradeTree.levelsFor(s)[chosen.size].options.random(random)
+            chosen += SkillUpgrades.unlockable(s, chosen).random(random)
             left--
         }
 

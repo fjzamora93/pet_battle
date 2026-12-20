@@ -16,9 +16,9 @@
   controlador (`PetController`) como `StateFlow`. La interfaz lo observa y le manda las
   acciones del jugador. Cada cambio se guarda solo, como un documento JSON.
 - **Dos compilaciones de Android.** El *flavor* `normal` (móvil y tableta, con bioma,
-  combate y defensa) y el `watch` (reloj Wear OS, una sola pantalla: el bioma con una mascota). El código es el
+  combate) y el `watch` (reloj Wear OS, una sola pantalla: el bioma con una mascota). El código es el
   mismo: la variante llega a `App()` como `AppVariant`.
-- **Sin motor de juego.** Las escenas (el bioma, el reloj, el duelo y el modo defensa) se dibujan en un `Canvas`
+- **Sin motor de juego.** Las escenas (el bioma, el reloj y el duelo) se dibujan en un `Canvas`
   de Compose con un bucle propio por frame (`withFrameNanos`).
 - **Pocas dependencias.** Compose, corrutinas y kotlinx.serialization. No hay inyección de
   dependencias, librería de navegación ni base de datos.
@@ -47,7 +47,7 @@ La app Android tiene una dimensión de *flavor*, `device`, con dos valores:
 
 | Flavor | Dispositivo | Pantallas | Manifiesto propio |
 |---|---|---|---|
-| `normal` | Móvil y tableta | Bioma (entrada), cuidado y defensa | `src/androidNormal/AndroidManifest.xml`: siempre en horizontal |
+| `normal` | Móvil y tableta | Bioma (entrada) y combate | `src/androidNormal/AndroidManifest.xml`: siempre en horizontal |
 | `watch` | Reloj: Wear OS o Android normal, como el SaveWatch 2 (Android 8.1); minSdk 24 | Solo cuidado (entrada) | `src/androidWatch/AndroidManifest.xml`: `uses-feature android.hardware.type.watch` y app independiente (`com.google.android.wearable.standalone`) |
 
 Cada flavor fija `BuildConfig.APP_VARIANT` (`"normal"` o `"watch"`); `MainActivity` lo
@@ -107,9 +107,6 @@ composeApp/src/
                                 mascota (desplegable para cambiarla), a 30 fps
         combat/                 combate 1 contra 1 (duelo): reglas, bucle y renderizado; se
                                 entra desde el botón de combatir del bioma
-        defense/                modo defensa (reglas, mapa, bucle, renderizado); sin botón que
-                                lleve a él de momento; los mapas
-                                se generan con tools/defense_maps (ver mapas-de-defensa.md)
     composeResources/
       drawable/                 sprites, fondos, iconos (PNG)
       files/sounds/             música (OGG); en sfx/, un efecto por habilidad que se lanza (WAV, tools/sounds/generate_sfx.py)
@@ -146,7 +143,7 @@ biomes, pet_food  ◄──  pet_species  ◄──  pet_skills  ◄──  pet_
                                                                   ▲
                                   design_system (componentes compartidos; usa core y shared_features)
                                                                   ▲
-                                  features/biome, features/care, features/defense (usan todas)
+                                  features/biome, features/combat (usan todas)
 ```
 
 - **Todo componente de interfaz que use más de una pantalla va en
@@ -183,7 +180,7 @@ App(controller, music, variant)   // variant: AppVariant.normal o .watch
 ```
 
 `App()` aplica el tema Material 3 y decide qué pantalla se ve (`BiomeScreen`, `CareScreen`
-o `DefenseScreen`) con un simple `enum` y `mutableStateOf`: no hay librería de navegación.
+o `ExplorationScreen`) con un simple `enum` y `mutableStateOf`: no hay librería de navegación.
 También elige la música de cada pantalla. Con `AppVariant.watch` arranca en `CareScreen` y
 no ofrece salir de ella; en escritorio la variante sale de `-Pwatch` (propiedad
 `petbattle.variant`).
@@ -218,10 +215,10 @@ no ofrece salir de ella; en escritorio la variante sale de `-Pwatch` (propiedad
   los tests usan relojes falsos.
 - La interfaz lee el estado con `collectAsState()`.
 
-El estado del **combate** (enemigos, proyectiles, vidas) no pasa por el controlador: vive en
-`DefenseGame`, cambia en cada frame y no se guarda. Solo los efectos que deben persistir se
-mandan al controlador: XP (`awardXp`), oro (`awardGold`) y el desgaste de cada disparo
-(`petFired`).
+El estado del **combate** (pájaros, proyectiles, vidas) no pasa por el controlador: vive en
+`DuelGame`, cambia en cada frame y no se guarda. Solo lo que debe persistir se manda al
+controlador al acabar: la experiencia (`awardDuelXp`), el oro y lo aprendido (`rewardTraining`,
+`rewardCampaign`).
 
 ## 6. Persistencia
 
@@ -255,7 +252,6 @@ No se usa un motor de juego. Las dos escenas siguen el mismo patrón:
 | Bioma (`features/biome/presentation/game/BiomeScene.kt`) | Estado interno de la escena: las mascotas andan, vuelan, comen y duermen; comida en el suelo | Fondo por capas (cielo que se desplaza + paisaje), mascotas, filtro de color según el momento del día (`DayLight.kt`) |
 | Reloj (`features/watch/presentation/WatchScreen.kt`) | La misma `BiomeScene` con una sola mascota, un rango de profundidad (`depthRange`) al fondo, un techo de vuelo (`flightCeiling`) bajo el HUD, sin nombres (`showNames = false`) y a 30 fps (`maxFps`) | Sin ampliar: a la resolución de la hoja |
 | Duelo (`features/combat/presentation/game/DuelGame.kt`) | `DuelGame.update(dt)`: vuelo con rebotes, disparos rectos, efectos de elemento, ganador | `DuelRenderer.kt`. Las fichas de vida y el cartel del ganador son Compose, encima del `Canvas` |
-| Defensa (`features/defense/presentation/game/DefenseGame.kt`) | `DefenseGame.update(dt)`: aparición de enemigos, movimiento por rutas (`RoutePath`), disparos, habilidades | `DefenseRenderer.kt`. El HUD es Compose normal, encima del `Canvas`, alimentado con `DefenseHudState` |
 
 **Shader de viento.** La hierba y los árboles del bioma se mecen con un shader escrito una
 vez (`WIND_SHADER_SOURCE` en `core/ui/WindShader.kt`). El mismo texto vale como **SkSL**
@@ -356,8 +352,8 @@ Ejecuta `commonTest` y `desktopTest` en la JVM.
   el guardado y la migración de partidas (`LocalPetRepository` sobre
   `InMemoryKeyValueStore`, con `kotlinx-coroutines-test`).
 - **`desktopTest`**: comprobaciones de recursos (que las *spritesheets* y las pistas de
-  música existen y tienen el formato esperado) y **tests visuales** que renderizan el modo
-  defensa, el viento de la pradera y la pantalla del reloj (redondo, con la esfera
+  música existen y tienen el formato esperado) y **tests visuales** que renderizan el duelo,
+  el viento de la pradera y la pantalla del reloj (redondo, con la esfera
   marcada, y rectangular) fuera de pantalla, en `build/visual/`.
 
 ## 12. Convenciones

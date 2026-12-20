@@ -1,7 +1,14 @@
 package com.petbattle.shared_features.pet_status.application
 
+import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
+import com.petbattle.shared_features.pet_skills.domain.FeatherResult
+import com.petbattle.shared_features.pet_skills.domain.FeatherRules
+import com.petbattle.shared_features.pet_species.domain.isChick
+import com.petbattle.shared_features.pet_skills.domain.GroundFeather
+import com.petbattle.shared_features.pet_status.domain.GiftRules
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
+import com.petbattle.shared_features.pet_status.domain.entities.DecoySettings
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.core.config.AppConfig
 import com.petbattle.core.time.Clock
@@ -196,6 +203,35 @@ class PetController(
         set(GameRules.setGameMode(gameState, mode), saveNow = true)
     }
 
+    /** Da una pluma de la bolsa a la mascota [petId] (ver FeatherRules.give); se guarda al momento. */
+    fun giveFeather(feather: FeatherEntity, petId: String): FeatherResult {
+        val gameState = _gameState.value ?: return FeatherResult.Missing
+        val (next, result) = FeatherRules.give(gameState, feather, petId)
+        set(next, saveNow = true)
+        return result
+    }
+
+    /** Recoge la pluma del suelo [id] y la mete en la bolsa (ver FeatherRules.pickUp); se guarda al momento. */
+    fun pickUpFeather(id: String): GroundFeather? {
+        val gameState = _gameState.value ?: return null
+        val (next, picked) = FeatherRules.pickUp(gameState, id)
+        set(next, saveNow = true)
+        return picked
+    }
+
+    /** Modo de pruebas: deja en el suelo del bioma una pluma regalada por la mascota [petId], para probar la recogida. */
+    fun dropFeatherForTesting(petId: String) {
+        val gameState = _gameState.value?.takeIf { it.gameMode == GameMode.test } ?: return
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg && !it.species.isChick } ?: return
+        set(FeatherRules.dropOnGround(gameState, pet, FeatherRules.drop(pet.species, random), clock.nowMillis(), random))
+    }
+
+    /** Modo de pruebas: mete [feather] en la bolsa (en la partida normal solo llegan como regalo). */
+    fun addFeatherForTesting(feather: FeatherEntity) {
+        val gameState = _gameState.value?.takeIf { it.gameMode == GameMode.test } ?: return
+        set(FeatherRules.add(gameState, feather))
+    }
+
     /** Compra una mejora de habilidad (ver GameRules.upgradeSkill); se guarda al momento. */
     fun upgradeSkill(petId: String, skillId: String, upgrade: SkillUpgrade) {
         val gameState = _gameState.value ?: return
@@ -234,17 +270,30 @@ class PetController(
         return award
     }
 
-    /** Experiencia ganada por la mascota [petId] (p. ej. enemigos derrotados). */
+    /** Guarda las opciones del señuelo (ver GameRules.setDecoySettings). */
+    fun setDecoySettings(settings: DecoySettings) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.setDecoySettings(gameState, settings), saveNow = true)
+    }
+
+    /** Fin de una partida del señuelo (ver GameRules.finishDecoy); se guarda al momento. */
+    fun finishDecoy(petId: String, downed: Int) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.finishDecoy(advanceAll(gameState, clock.nowMillis()), petId, downed), saveNow = true)
+    }
+
+    /** Modo de pruebas: sube o baja a mano el nivel de [petId] (ver GameRules.changeLevelForTesting). */
+    fun changeLevelForTesting(petId: String, delta: Int) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.changeLevelForTesting(gameState, petId, delta), saveNow = true)
+    }
+
+    /** Experiencia ganada por la mascota [petId], tal cual. */
     fun awardXp(petId: String, amount: Int) {
         val gameState = _gameState.value ?: return
         set(GameRules.awardXp(gameState, petId, amount))
     }
 
-    /** La mascota [petId] disparó en combate: se cansa y afila el pico y las garras. */
-    fun petFired(petId: String) {
-        val gameState = _gameState.value ?: return
-        set(GameRules.petFired(gameState, petId))
-    }
 
     /** Equipa la habilidad de combate [skillId] a la mascota [petId] (ver GameRules.equipSkill). */
     fun equipSkill(petId: String, skillId: String, slot: Int? = null) {
@@ -258,17 +307,7 @@ class PetController(
         set(GameRules.unequipSlot(gameState, petId, slot), saveNow = true)
     }
 
-    /** La mascota [petId] descansa en la reserva del combate (ver GameRules.restInBattle). */
-    fun restInBattle(petId: String, amount: Double, cap: Double) {
-        val gameState = _gameState.value ?: return
-        set(GameRules.restInBattle(gameState, petId, amount, cap))
-    }
 
-    /** La mascota [petId] se cansó luchando. */
-    fun spendEnergy(petId: String, amount: Double) {
-        val gameState = _gameState.value ?: return
-        set(GameRules.spendEnergy(gameState, petId, amount))
-    }
 
     /** Ayuda de depuración: borra la partida (todas las mascotas criadas). */
     fun reset() {
@@ -332,9 +371,11 @@ class PetController(
         events.forEach { _events.trySend(it) }
     }
 
-    /** Eclosiones y crías del día (ver BreedingRules). */
-    private fun live(gameState: GameStateEntity, now: Long) =
-        BreedingRules.step(gameState, now, dayAt(now), random)
+    /** Eclosiones y crías del día (ver BreedingRules) y regalos de las bien cuidadas (ver GiftRules). */
+    private fun live(gameState: GameStateEntity, now: Long): Pair<GameStateEntity, List<LifeEvent>> {
+        val (bred, lifeEvents) = BreedingRules.step(gameState, now, dayAt(now), random)
+        return GiftRules.step(bred, now, random) to lifeEvents
+    }
 
     private fun startTicker() {
         if (ticker != null) return

@@ -1,5 +1,6 @@
 package com.petbattle
 
+import com.petbattle.features.decoy.presentation.DecoyScreen
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.lightColorScheme
@@ -18,12 +19,11 @@ import com.petbattle.design_system.components.GameModeDialog
 import com.petbattle.design_system.components.OptionsDialog
 import com.petbattle.features.biome.presentation.BiomeScreen
 import com.petbattle.features.combat.presentation.CombatScreen
-import com.petbattle.features.defense.presentation.DefenseScreen
 import com.petbattle.features.exploration.presentation.ExplorationScreen
 import com.petbattle.features.watch.presentation.WatchScreen
 import com.petbattle.shared_features.pet_status.application.PetController
 
-private enum class Screen { Biome, Combat, Defense, Exploration }
+private enum class Screen { Biome, Combat, Exploration, Decoy }
 
 private val AppColors = lightColorScheme(
     primary = Color(0xFF1F6B4F),
@@ -34,9 +34,9 @@ private val AppColors = lightColorScheme(
 )
 
 /**
- * Raíz: decide qué pantalla se ve (bioma, combate, defensa o exploración), cada una con su
- * música en bucle. El botón de combatir del bioma lleva al combate 1 contra 1; el modo defensa y
- * la exploración siguen aquí, pero sin botón que lleve a ellos.
+ * Raíz: decide qué pantalla se ve (bioma, combate o exploración), cada una con su música en
+ * bucle. El botón de combatir del bioma lleva al combate 1 contra 1; la exploración sigue aquí,
+ * pero sin botón que lleve a ella.
  * En la variante [AppVariant.watch] hay una sola pantalla, WatchScreen (el bioma con una sola
  * mascota visible), y no se sale de ella.
  */
@@ -47,7 +47,7 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
     val soundEnabled by music.soundEnabled.collectAsState()
 
     LaunchedEffect(screen) {
-        music.setTrack(if (screen == Screen.Defense || screen == Screen.Combat) MusicTrack.randomBattle() else MusicTrack.MainTheme)
+        music.setTrack(if (screen == Screen.Combat) MusicTrack.randomBattle() else MusicTrack.MainTheme)
     }
 
     MaterialTheme(colorScheme = AppColors) {
@@ -58,12 +58,13 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                 when (screen) {
                     Screen.Biome -> BiomeScreen(
                         controller,
-                        onDefend = { screen = Screen.Combat },
+                        onFight = { screen = Screen.Combat },
                         onOptions = { optionsOpen = true },
+                        onDecoy = { screen = Screen.Decoy },
                     )
+                    Screen.Decoy -> DecoyScreen(controller, onExit = { screen = Screen.Biome }, onSound = music::playEffect)
                     Screen.Exploration -> ExplorationScreen(controller, onExit = { screen = Screen.Biome })
                     Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome }, onSound = music::playEffect)
-                    Screen.Defense -> DefenseScreen(controller, onExit = { screen = Screen.Biome })
                 }
             }
             // Cada vez que se abre el juego se pregunta el modo (se puede cambiar en cada sesión).

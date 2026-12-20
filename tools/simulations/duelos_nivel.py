@@ -100,11 +100,14 @@ def page(code):
             "P1_5": "la pasiva al chocar y la de área", "P1_6": "la pasiva al chocar y la especial",
             # El aura (pasiva 2, sin mejoras) con cada activa.
             "P2_1": "el anillo y la básica", "P2_2": "el anillo y la de corto alcance", "P2_3": "el anillo y la de largo alcance",
-            "P2_4": "el anillo y el cono (manual)", "P2_5": "el anillo y la de área", "P2_6": "el anillo y la especial",
+            "P2_4": "el anillo y el cono (manual)", "P2_5": "el anillo y la de área (manual)", "P2_6": "el anillo y la especial",
             # El aura con la de largo alcance (automática) y el cono (manual).
             "P2_3_4": "el anillo, la de largo alcance y el cono (manual)",
             # El aura con la de corto alcance (automática) y el cono (manual).
-            "P2_2_4": "el anillo, la de corto alcance y el cono (manual)"}[code]
+            "P2_2_4": "el anillo, la de corto alcance y el cono (manual)",
+            # Lo mismo con el área (manual).
+            "P2_3_5": "el anillo, la de largo alcance y la de área (manual)",
+            "P2_2_5": "el anillo, la de corto alcance y la de área (manual)"}[code]
     title = title_of(code)
     els = ELS; es = ES
 
@@ -179,6 +182,7 @@ with PdfPages(out) as pdf:
     for code in mirror:
         import mismo_elemento
         rows = list(csv.DictReader(open(os.path.join(root, "composeApp/build/sim", f"level_{code}.csv"))))
-        mismo_elemento.page(pdf, rows, "con aura y cono (automática: la 2 o la 3)",
-                            short_label="cono con la activa 2",
-                            long_label="cono con la activa 3")
+        manual = "área" if code.endswith("_5") else "cono"
+        mismo_elemento.page(pdf, rows, f"con aura y {manual} (automática: la 2 o la 3)",
+                            short_label=f"{manual} con la activa 2",
+                            long_label=f"{manual} con la activa 3")

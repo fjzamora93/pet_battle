@@ -13,6 +13,7 @@ import com.petbattle.features.combat.presentation.game.DuelEffect
 import com.petbattle.features.combat.presentation.game.DuelGame
 import com.petbattle.features.combat.presentation.game.DuelMeteor
 import com.petbattle.features.combat.presentation.game.DuelParalysis
+import com.petbattle.features.combat.presentation.game.DuelCone
 import com.petbattle.features.combat.presentation.game.DuelShot
 import com.petbattle.features.combat.presentation.game.ShortPath
 import com.petbattle.features.combat.presentation.game.DuelSide
@@ -58,7 +59,9 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.sin
 import kotlin.math.cos
-import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
+import com.petbattle.features.combat.presentation.game.DecoyRun
+import com.petbattle.shared_features.pet_status.domain.entities.DecoySettings
 import kotlin.test.Test
 import com.petbattle.shared_features.pet_skills.domain.entities.HeatLaserSkill
 import kotlin.test.assertEquals
@@ -199,19 +202,112 @@ class DuelGameTest {
     }
 
     @Test
-    fun upgradedShotsAreFasterBiggerAndBounceOffTheEdge() {
-        val upgrades = mapOf(PetSkillsCatalog.earthRock.id to listOf(SkillUpgrade.speed, SkillUpgrade.bounce, SkillUpgrade.size))
-        val game = DuelGame(fighter().copy(upgrades = upgrades), harmless(), Random(1))
+    fun upgradedShotsAreFasterAndBigger() {
+        val tree = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.cooldown, SkillUpgrade.projectileSpeed, SkillUpgrade.damage, SkillUpgrade.hitbox)
+        val game = DuelGame(fighter().copy(upgrades = mapOf(PetSkillsCatalog.earthRock.id to tree)), harmless(), Random(1))
         game.opponent.x = -10_000.0
         game.opponent.paralyzedLeft = 1e9
         while (game.shots.none { it.owner == DuelSide.Player }) game.update(1.0 / 60)
         val shot = game.shots.first { it.owner == DuelSide.Player }
-        assertEquals(DuelBalance.PROJECTILE_SPEED * 1.25, hypot(shot.vx, shot.vy), 1e-6)
-        assertEquals(1.3, shot.sizeFactor, 1e-9)
+        assertEquals(DuelBalance.PROJECTILE_SPEED * 1.2, hypot(shot.vx, shot.vy), 1e-6)
+        assertEquals(1 + SkillUpgrades.AREA_SIZE + SkillUpgrades.HITBOX_SIZE, shot.sizeFactor, 1e-9)
+    }
+
+    @Test
+    fun theBounceUpgradeBouncesOffTheEdgeAndBreakingIsCarriedByTheShot() {
+        val tree = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.damage, SkillUpgrade.hitbox, SkillUpgrade.bounce,
+            SkillUpgrade.effect, SkillUpgrade.replica, SkillUpgrade.breaking)
+        val game = DuelGame(fighter().copy(upgrades = mapOf(PetSkillsCatalog.earthRock.id to tree)), harmless(), Random(1))
+        game.opponent.x = -10_000.0
+        game.opponent.paralyzedLeft = 1e9
+        while (game.shots.none { it.owner == DuelSide.Player }) game.update(1.0 / 60)
+        val shot = game.shots.first { it.owner == DuelSide.Player }
         assertEquals(1, shot.bouncesLeft)
+        assertEquals(SkillUpgrades.BREAK_CHANCE, shot.breakBonus, 1e-9)
         // Llega al borde y rebota en vez de perderse.
         while (shot.bouncesLeft > 0 && shot in game.shots) game.update(1.0 / 60)
         assertTrue(shot in game.shots, "rebota")
+    }
+
+    @Test
+    fun theRangeUpgradeMakesShortShotsTravelFurther() {
+        val short = PetSkillsCatalog.combatSkills.first { it.range == SkillRange.short && it.special is ShrinkingRockSkill }
+        fun travel(upgrades: List<SkillUpgrade>): Double {
+            val game = DuelGame(fighter(skill = short).copy(upgrades = mapOf(short.id to upgrades)), harmless(), Random(1))
+            game.opponent.x = -10_000.0
+            game.opponent.paralyzedLeft = 1e9
+            game.player.x = game.width / 2; game.player.y = game.height / 2
+            var steps = 0
+            while (game.shots.none { it.owner == DuelSide.Player } && steps++ < 600) game.update(1.0 / 60)
+            val s = game.shots.first { it.owner == DuelSide.Player }
+            return s.path!!.length / game.birdSize
+        }
+        assertEquals(DuelBalance.SHORT_RANGE_FRACTION, travel(emptyList()), 1e-9)
+        val tree = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.damage, SkillUpgrade.hitbox, SkillUpgrade.range)
+        assertEquals(DuelBalance.SHORT_RANGE_FRACTION + SkillUpgrades.RANGE_BONUS, travel(tree), 1e-9)
+    }
+
+    @Test
+    fun aConeWithBreakingBreaksSomeOfTheAttacksThatEnterIt() {
+        val cone = PetSkillsCatalog.electricCone
+        val tree = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.effect, SkillUpgrade.effect2, SkillUpgrade.breaking)
+        for (upgraded in listOf(false, true)) {
+            val game = DuelGame(fighter(skill = cone).copy(upgrades = if (upgraded) mapOf(cone.id to tree) else emptyMap()), harmless(), Random(5))
+            for (f in game.flyers) f.paralyzedLeft = 1e9
+            game.opponent.x = game.width - 1.0
+            val me = game.player
+            me.x = game.width * 0.2; me.y = game.height / 2
+            game.cones += DuelCone(DuelSide.Player, cone, 0.0, originX = me.x, originY = me.y)
+            // 60 proyectiles quietos del rival dentro del cono.
+            val enemy = List(60) { DuelShot(DuelSide.Opponent, PetSkillsCatalog.tide, me.x + game.birdSize * 1.2, me.y, 0.0, 0.0) }
+            game.shots += enemy
+            game.update(1e-3)
+            val broken = enemy.count { it !in game.shots }
+            if (upgraded) assertTrue(broken in 2..30, "rompe algunos: $broken") else assertEquals(0, broken)
+            // Cada uno tira una sola vez.
+            game.update(1e-3)
+            assertEquals(broken, enemy.count { it !in game.shots })
+        }
+    }
+
+    @Test
+    fun theAuraCenterAppliesTheTouchPassiveWhileCoolingDown() {
+        // Aura de oscuridad apagada: sin la mejora, chocar no hace nada; con ella, aplica Penumbra.
+        for (upgraded in listOf(false, true)) {
+            val game = auraDuel(PetSkillsCatalog.drain, upgrades = if (upgraded) listOf(SkillUpgrade.coolingTouch) else emptyList())
+            val me = game.player
+            me.auraCooldown = 5.0
+            game.opponent.x = me.x + game.birdSize * 0.5; game.opponent.y = me.y
+            game.update(1e-4)
+            assertEquals(upgraded, game.opponent.confidence < 100.0, "mejora: $upgraded")
+        }
+    }
+
+    @Test
+    fun theReplicaUpgradeSometimesFiresASecondHalfDamageShot() {
+        val rock = PetSkillsCatalog.earthRock
+        val tree = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.effect, SkillUpgrade.replica)
+        val game = DuelGame(fighter().copy(upgrades = mapOf(rock.id to tree)), harmless(), Random(3))
+        game.opponent.x = -10_000.0
+        game.opponent.paralyzedLeft = 1e9
+        val seen = mutableSetOf<DuelShot>()
+        var t = 0.0
+        while (t < 60.0) {
+            game.update(1.0 / 60); t += 1.0 / 60
+            seen += game.shots.filter { it.owner == DuelSide.Player }
+        }
+        val replicas = seen.filter { it.skill.power < 1.0 }
+        assertTrue(replicas.isNotEmpty(), "alguna réplica en 60 s")
+        assertTrue(replicas.size < seen.size - replicas.size, "solo a veces (${replicas.size} de ${seen.size})")
+        assertTrue(replicas.all { it.skill.power == SkillUpgrades.REPLICA_POWER && it.skill.id == rock.id })
+        // Sin la mejora, ninguna.
+        val plain = DuelGame(fighter(), harmless(), Random(3))
+        plain.opponent.x = -10_000.0
+        plain.opponent.paralyzedLeft = 1e9
+        repeat(60 * 30) {
+            plain.update(1.0 / 60)
+            assertTrue(plain.shots.none { it.skill.power < 1.0 })
+        }
     }
 
     @Test
@@ -220,7 +316,7 @@ class DuelGameTest {
             it.copy(progression = PetProgressionEntity.forSpecies(PetSpecies.kestrel).copy(level = 3))
         }
         val player = fighter(skill = PetSkillsCatalog.fireTongues).copy(
-            upgrades = mapOf(PetSkillsCatalog.fireTongues.id to listOf(SkillUpgrade.speed)),
+            upgrades = mapOf(PetSkillsCatalog.fireTongues.id to listOf(SkillUpgrade.areaOfEffect)),
         )
         val autos = SkillRange.auto
         repeat(40) { seed ->
@@ -335,6 +431,82 @@ class DuelGameTest {
 
     /** Un rival que no hace daño, para que el duelo no acabe mientras se observa la especial. */
     private fun harmless() = fighter(damage = 0.0)
+
+    @Test
+    fun sizeAndCooldownUpgradesWorkForEverySkill() {
+        // Enfriamiento: la recarga de cualquier habilidad baja un 10 %.
+        for (skill in listOf(PetSkillsCatalog.earthRock, PetSkillsCatalog.torch, PetSkillsCatalog.purgatory)) {
+            val plain = DuelGame(fighter(skill = skill), harmless(), Random(1)).player
+            val fast = DuelGame(fighter(skill = skill).copy(upgrades = mapOf(skill.id to listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.cooldown))), harmless(), Random(1)).player
+            assertEquals(plain.cooldownOf(skill)!! * (1 - SkillUpgrades.COOLDOWN_1), fast.cooldownOf(skill)!!, 1e-9, skill.id)
+        }
+        // Tamaño: el anillo de un aura (sin Área de efecto en su árbol) crece un 10 % con Zona de golpe.
+        val ring = auraDuel(PetSkillsCatalog.torch)
+        val bigRing = auraDuel(PetSkillsCatalog.torch, upgrades = listOf(SkillUpgrade.coolingTouch, SkillUpgrade.damage, SkillUpgrade.hitbox))
+        assertEquals(ring.auraRadius(ring.player) * (1 + SkillUpgrades.HITBOX_SIZE), bigRing.auraRadius(bigRing.player), 1e-9)
+        // Tamaño en las especiales con objetos propios: las llamas del Purgatorio salen más grandes.
+        val purgatory = PetSkillsCatalog.purgatory
+        val game = DuelGame(
+            fighter(manual = purgatory).copy(upgrades = mapOf(purgatory.id to listOf(SkillUpgrade.areaOfEffect))), harmless(), Random(2),
+        )
+        game.opponent.paralyzedLeft = 1000.0
+        game.player.manualCooldown = 0.0
+        assertTrue(game.tapManual(game.width / 2, game.height / 2))
+        assertEquals(1 + SkillUpgrades.AREA_SIZE, game.purgatories.single().size, 1e-9)
+    }
+
+    @Test
+    fun decoysLoseOneLifePerHitAndWavesGrowUntilTimeRunsOut() {
+        val player = fighter(damage = 50.0)
+        fun decoy(health: Int) = fighter(health = health.toDouble(), skill = PetSkillsCatalog.earthRock)
+            .copy(autoSkill = null, manualSkill = null, passiveSkill = null, decoy = true)
+        val run = DecoyRun(DecoySettings(startCount = 2, minHealth = 3), ::decoy)
+        val first = run.fightersFor(0)
+        assertEquals(2, first.size)
+        val game = DuelGame(player, first.first(), Random(4), waves = listOf(first), decoyRun = run)
+        // Un golpe quita 1 de vida aunque haga mucho daño; justo después, no quita otra.
+        val target = game.opponents.first()
+        game.player.x = target.x - 40.0
+        game.player.y = target.y
+        game.player.cooldown = 0.0
+        var steps = 0
+        while (target.health == 3.0 && steps++ < 600) game.update(1.0 / 60)
+        assertEquals(2.0, target.health, 1e-9)
+        // Si no se derriban a tiempo, huyen y se acaba sin que tu pájaro pierda vida.
+        game.player.paralyzedLeft = 1e9
+        var t = 0.0
+        while (!game.finished && t < 30.0) {
+            game.update(1.0 / 60)
+            t += 1.0 / 60
+        }
+        assertTrue(game.finished)
+        assertEquals(DecoyRun.Phase.Over, run.phase)
+        assertEquals(100.0, game.player.health, 1e-9, "los señuelos no atacan")
+        assertEquals(0, run.waveIndex, "no superó la primera")
+    }
+
+    @Test
+    fun clearingADecoyWaveBringsTheNextOneAfterAPause() {
+        val player = fighter()
+        fun decoy(health: Int) = fighter(health = health.toDouble()).copy(autoSkill = null, manualSkill = null, decoy = true)
+        val run = DecoyRun(DecoySettings(startCount = 1, minHealth = 1), ::decoy)
+        val first = run.fightersFor(0)
+        val game = DuelGame(player, first.first(), Random(5), waves = listOf(first), decoyRun = run)
+        game.player.paralyzedLeft = 1e9
+        // Se derriba el señuelo (vida a 0) y empieza la pausa; luego la oleada 2: 1 señuelo de 2 vidas.
+        game.opponents.first().health = 0.0
+        game.update(1.0 / 60)
+        assertEquals(1, run.downed)
+        assertEquals(DecoyRun.Phase.Pause, run.phase)
+        var t = 0.0
+        while (run.phase == DecoyRun.Phase.Pause && t < 5.0) {
+            game.update(1.0 / 60)
+            t += 1.0 / 60
+        }
+        assertEquals(DecoyRun.Phase.Fighting, run.phase)
+        assertEquals(1, run.waveIndex)
+        assertEquals(listOf(2.0), game.opponents.map { it.health })
+    }
 
     @Test
     fun purgatoriesHaveNoLimitNeverExpireAndMoveAtHalfTheBirdsSpeed() {
@@ -1457,7 +1629,7 @@ class DuelGameTest {
     @Test
     fun megasparkTrailHitsEndsTheRayAndItBouncesOffItsOwnerIfItMisses() {
         val game = DuelGame(
-            fighter(skill = PetSkillsCatalog.megaspark).copy(upgrades = mapOf(PetSkillsCatalog.megaspark.id to listOf(SkillUpgrade.speed, SkillUpgrade.bounce))),
+            fighter(skill = PetSkillsCatalog.megaspark),
             harmless(), Random(1),
         )
         val me = game.player
@@ -2546,20 +2718,6 @@ class DuelGameTest {
         assertTrue(shot !in game.shots)
         assertEquals(100.0 - hit * DuelBalance.BIND_REFLECT_FRACTION, game.opponent.health, 1e-6, "le devuelve la mitad")
         assertEquals(100.0 - hit * (1 - DuelBalance.BIND_REFLECT_FRACTION), game.player.health, 1e-6, "y recibe el resto")
-    }
-
-    @Test
-    fun aurasHaveOneUpgradeThatAppliesTheTouchPassiveWhileCoolingDown() {
-        assertEquals(listOf(SkillUpgrade.coolingTouch), SkillUpgradeTree.levelsFor(PetSkillsCatalog.torch).single().options)
-        // Aura de oscuridad apagada: sin la mejora, chocar no hace nada; con ella, aplica Penumbra.
-        for (upgraded in listOf(false, true)) {
-            val game = auraDuel(PetSkillsCatalog.drain, upgrades = if (upgraded) listOf(SkillUpgrade.coolingTouch) else emptyList())
-            val me = game.player
-            me.auraCooldown = 5.0
-            game.opponent.x = me.x + game.birdSize * 0.5; game.opponent.y = me.y
-            game.update(1e-4)
-            assertEquals(upgraded, game.opponent.confidence < 100.0, "mejora: $upgraded")
-        }
     }
 
     @Test

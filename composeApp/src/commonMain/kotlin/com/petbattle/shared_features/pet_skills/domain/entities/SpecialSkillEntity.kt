@@ -5,8 +5,7 @@ import kotlin.math.max
 /**
  * Lógica propia de una habilidad en el duelo: la de las especiales (quinta columna de la
  * cuadrícula, una distinta por elemento), Geomancia, Velo, Aura sagrada y Juicio. Solo
- * datos; el duelo (DuelGame) la interpreta. En defensa todavía se comportan como las demás
- * habilidades equipables (partícula propia y efecto básico del elemento).
+ * datos; el duelo (DuelGame) la interpreta.
  */
 sealed interface SpecialSkillEntity
 
@@ -96,7 +95,7 @@ data class VampirismSkill(
 
 /**
  * Lógica propia de un **disparo** (activas de largo alcance que la tienen): sigue siendo un
- * proyectil con su árbol de mejoras (SkillUpgradeTree.upgradable), pero hace algo más.
+ * proyectil (SkillUpgrades.isProjectile), pero hace algo más.
  */
 sealed interface ShotSpecial : SpecialSkillEntity
 

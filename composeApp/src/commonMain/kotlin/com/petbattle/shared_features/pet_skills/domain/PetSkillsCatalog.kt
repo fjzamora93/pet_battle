@@ -87,7 +87,7 @@ object PetSkillsCatalog {
     val fireBurn = PetSkillEntity(
         id = "fire_burn",
         name = "Bola de fuego",
-        description = "Bola de fuego. Aplica quemadura; si el objetivo ya arde, el daño restante se inflige de inmediato.",
+        description = "Bola de fuego. Aplica quemadura.\nCombustión: si el objetivo ya arde, el daño restante se inflige de inmediato.",
         unlockLevel = 0,
         element = PetElement.fire,
         range = SkillRange.basic,
@@ -100,7 +100,7 @@ object PetSkillsCatalog {
     val waterSlow = PetSkillEntity(
         id = "water_slow",
         name = "Disparo de agua",
-        description = "Disparo de agua. Aplica enfriado: reduce la velocidad de vuelo y de ataque del objetivo.",
+        description = "Disparo de agua.\nEnfriado: reduce la velocidad de vuelo y de ataque del objetivo.",
         unlockLevel = 0,
         element = PetElement.water,
         range = SkillRange.basic,
@@ -109,7 +109,7 @@ object PetSkillsCatalog {
         effect = SlowEffect(speedFactor = 0.7, seconds = 3.0),
     )
 
-    /** Aire: en el duelo, al disparar sale despedido hacia atrás quien dispara; en defensa, empuja al objetivo por su camino. */
+    /** Aire: al disparar sale despedido hacia atrás quien dispara. */
     val airGust = PetSkillEntity(
         id = "air_gust",
         name = "Ráfaga",
@@ -664,11 +664,4 @@ object PetSkillsCatalog {
 
     /** La que el jugador lanza tocando la pantalla en el duelo (null si el hueco manual está vacío). */
     fun manualSkillFor(skills: PetProgressionEntity): PetSkillEntity? = combatSkill(skills.manualSkillId)
-
-    /**
-     * Con qué ataca una mascota en el modo defensa: sus activas equipadas, por turnos (cada ataque,
-     * la siguiente); sin ninguna, la básica de su elemento. Las pasivas no cuentan.
-     */
-    fun attacksFor(skills: PetProgressionEntity): List<PetSkillEntity> =
-        equippedFor(skills).ifEmpty { listOf(basicAttackFor(skills)) }
 }

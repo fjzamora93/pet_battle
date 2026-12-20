@@ -36,7 +36,7 @@ val PetSpecies.element: PetElement
         PetSpecies.chiffchaff -> PetElement.light
         PetSpecies.blackbird -> PetElement.darkness
         PetSpecies.flamingo -> PetElement.water
-        PetSpecies.mandarinDuck -> PetElement.water
+        PetSpecies.mallard -> PetElement.water
         PetSpecies.coot -> PetElement.water
         PetSpecies.blackHeadedGull -> PetElement.water
         PetSpecies.nightjar -> PetElement.darkness
@@ -77,7 +77,7 @@ val PetSpecies.secondaryElements: List<PetElement>
         PetSpecies.chiffchaff -> listOf(PetElement.air)
         PetSpecies.blackbird -> listOf(PetElement.earth)
         PetSpecies.flamingo -> listOf(PetElement.light)
-        PetSpecies.mandarinDuck -> listOf(PetElement.fire)
+        PetSpecies.mallard -> listOf(PetElement.fire)
         PetSpecies.coot -> listOf(PetElement.darkness)
         PetSpecies.blackHeadedGull -> listOf(PetElement.air)
         PetSpecies.nightjar -> listOf(PetElement.air)

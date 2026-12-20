@@ -57,6 +57,7 @@ import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.shared_features.pet_food.presentation.icon
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.domain.GameRules
+import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
 import kotlinx.coroutines.delay
 
@@ -294,6 +295,7 @@ fun WatchScreen(
                 submit = { name, species -> controller.hatch(name, species) },
                 onDismiss = { naming = false },
                 pickSpecies = current.gameMode == GameMode.test,
+                defaultName = { GameRules.defaultName(current, it.label) },
             )
         }
     }

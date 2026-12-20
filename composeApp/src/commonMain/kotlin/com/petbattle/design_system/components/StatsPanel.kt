@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +43,7 @@ import com.petbattle.design_system.GameUi
 import com.petbattle.shared_features.pet_combat.domain.PetCombatBalance
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
+import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.BreedingRules
 import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
@@ -74,6 +77,8 @@ fun StatsPanel(
     onRelease: (() -> Unit)?,
     modifier: Modifier = Modifier,
     arrowButtonSize: Dp? = null,
+    /** Modo de pruebas: sube (+1) o baja (−1) su nivel a mano; null en la partida normal. */
+    onChangeLevel: ((Int) -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(StatsTab.needs) }
@@ -116,6 +121,19 @@ fun StatsPanel(
                     if (canBreedNow) "Puede criar con otra de su especie" else "Cría con más de ${BreedingRules.SATISFACTION_TO_BREED.format(0)} %",
                     style = GameUi.text(10.sp, if (canBreedNow) GameUi.Gold else Color(0xFFE8DCC8)),
                 )
+                // Modo de pruebas: el nivel se cambia a mano (no se gana experiencia), y con él los puntos de habilidad.
+                if (onChangeLevel != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "Nivel ${pet.progression.level} · ${pet.progression.skillPoints} pts",
+                            style = GameUi.text(13.sp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        LevelStepButton("−", pet.progression.level > 0) { onChangeLevel(-1) }
+                        LevelStepButton("+", pet.progression.level < PetProgression.MAX_LEVEL) { onChangeLevel(1) }
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TabChip("Necesidades", tab == StatsTab.needs, { tab = StatsTab.needs }, Modifier.weight(1f))
@@ -161,6 +179,23 @@ fun StatsPanel(
 }
 
 /** Título de un grupo de necesidades. */
+/** Botón pequeño para subir o bajar el nivel en el modo de pruebas ([enabled]: si aún se puede). */
+@Composable
+private fun LevelStepButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Box(
+        Modifier
+            .size(30.dp)
+            .clip(shape)
+            .background(if (enabled) GameUi.WoodLight else GameUi.Inset)
+            .border(2.dp, GameUi.Outline, shape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = GameUi.text(16.sp, if (enabled) Color.White else Color(0x88FFFFFF)))
+    }
+}
+
 @Composable
 private fun SectionTitle(text: String) {
     Text(text, style = GameUi.text(12.sp, GameUi.Gold), modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))

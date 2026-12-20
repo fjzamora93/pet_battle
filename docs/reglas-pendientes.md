@@ -5,28 +5,11 @@ Ideas y sistemas **aún no implementados**. A diferencia de
 que describen lo que hace el código, aquí se apunta lo planeado. Cuando algo se implemente,
 se pasa al documento que corresponda y se quita de aquí.
 
-Última actualización: 2026-12-15.
+Última actualización: 2026-12-20 (quitado el modo defensa, y con él la rotación de mascotas en la reserva y las especiales en defensa).
 
 ---
 
-## 1. Rotación de mascotas durante el combate (la reserva)
-
-Poder cambiar las mascotas que están en el mapa por otras que esperan en **la reserva**.
-
-- Estar en la reserva **recupera el cansancio temporal** provocado durante el combate.
-- **Límite de la recuperación**: lo que marcan las necesidades con las que entró al combate.
-  Si entró con el descanso al 80 %, en la reserva puede recuperar como máximo hasta el 80 %,
-  no más.
-
-Por definir:
-- A qué ritmo se recupera en la reserva.
-- Si "cansancio temporal" es solo el descanso o también otras necesidades que el combate
-  desgasta (higiene y plumaje).
-- Cuántas mascotas caben en el mapa y en la reserva, y si el cambio tiene coste o tiempo de
-  espera.
-- Si la reserva solo existe dentro de la partida o deja rastro en las necesidades guardadas.
-
-## 2. Combate entre jugadores (PvP)
+## 1. Combate entre jugadores (PvP)
 
 Diseñar y crear una mecánica de combate entre varios usuarios.
 
@@ -37,7 +20,7 @@ Por definir:
   el dispositivo).
 - Cómo influyen las necesidades y el nivel de cada mascota en el combate PvP.
 
-## 3. Clima real (API meteorológica)
+## 2. Clima real (API meteorológica)
 
 Hoy la necesidad **clima** vale siempre 100. La idea es calcularla con el tiempo real.
 
@@ -77,18 +60,10 @@ Por definir:
   tiempo actual).
 - Si la ubicación siempre es fija o se usa la del dispositivo.
 
-## 4. Lógica de las habilidades de combate
+## 3. Lógica de las habilidades de combate
 
 En el duelo, los disparos (activas 1, 2 y 3: básica, corto y largo alcance), los conos (activa 4),
 las auras (pasiva 2, con su lógica propia) y los golpes en área (activa 5) ya funcionan (ver
 [habilidades.md](habilidades.md)). Falta la lógica propia que describen las áreas
 de fuego y aire (arrastrar, subir la velocidad de ataque de los cercanos…), además de decidir si se
 desbloquean por nivel.
-
-Las **especiales** (columna 6: purgatorio, relámpago en cadena, toque helado y lluvia de
-meteoros) ya funcionan en el **duelo**, pero en **defensa** todavía se comportan como las demás
-(partícula propia y efecto básico del elemento): falta decidir cómo se traducen a un mapa con
-mascotas quietas (no hay "velocidad del pájaro" ni rebotes en la pantalla). Lo mismo con
-**sangre, oscuridad y luz**: en defensa las mascotas no tienen vida que recuperar y los enemigos
-no tienen confianza ni atacan, así que sus efectos son un golpe normal; falta decidir qué les
-hacen allí.

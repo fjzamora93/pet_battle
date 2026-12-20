@@ -46,7 +46,7 @@ class BiomeScreenVisualTest {
         val out = File("build/visual").apply { mkdirs() }
         // Móvil en apaisado (800 x 400 dp) a densidad 2.
         ImageComposeScene(1600, 800, Density(2f)).use { scene ->
-            scene.setContent { BiomeScreen(controller, onDefend = {}, onOptions = {}) }
+            scene.setContent { BiomeScreen(controller, onFight = {}, onOptions = {}) }
             var t = 0L
             repeat(40) {
                 scene.render(t)

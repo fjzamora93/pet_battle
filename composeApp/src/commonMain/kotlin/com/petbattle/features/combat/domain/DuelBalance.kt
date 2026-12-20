@@ -48,8 +48,7 @@ object DuelBalance {
 
     /**
      * Alcance de los proyectiles de corto alcance (activas de nivel 2), en lados de pájaro desde donde
-     * salen: al recorrerlo se apagan. Los demás llegan hasta el borde de la pantalla. Con la mejora
-     * de alcance (SkillUpgradeTree.RANGE_PER_UPGRADE) llega a 3, el máximo.
+     * salen: al recorrerlo se apagan. Los demás llegan hasta el borde de la pantalla.
      */
     const val SHORT_RANGE_FRACTION = 2.5
 

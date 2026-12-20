@@ -22,6 +22,8 @@ class DuelPurgatory(
     var y: Double,
     var dirX: Double,
     var dirY: Double,
+    /** Tamaño sobre el normal (mejora de Tamaño): radio de contacto y dibujo. */
+    val size: Double = 1.0,
 ) {
     var age = 0.0
 
@@ -39,13 +41,13 @@ class DuelFireZone(val owner: DuelSide, val skill: PetSkillEntity, val x: Double
 }
 
 /** Toque helado: un virote que gira alrededor de su dueño, a [angle] radianes. */
-class DuelIceBolt(val owner: DuelSide, val skill: PetSkillEntity, var angle: Double) {
+class DuelIceBolt(val owner: DuelSide, val skill: PetSkillEntity, var angle: Double, val size: Double = 1.0) {
     var x = 0.0
     var y = 0.0
 }
 
 /** Lluvia de meteoros: un meteorito que cae sobre ([x], [y]); golpea al terminar de caer. */
-class DuelMeteor(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double) {
+class DuelMeteor(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double, val size: Double = 1.0) {
     var age = 0.0
 }
 
@@ -61,6 +63,8 @@ class DuelChainBolt(
     var vx: Double,
     var vy: Double,
     var bouncesLeft: Int,
+    /** Tamaño sobre el normal (mejora de Tamaño): el orbe y los rayos golpean más ancho. */
+    val size: Double = 1.0,
 ) {
     var age = 0.0
     val nodes = mutableListOf<Pair<Double, Double>>()
@@ -77,6 +81,7 @@ class DuelChainLine(
     val x2: Double,
     val y2: Double,
     val life: Double,
+    val size: Double = 1.0,
 ) {
     var age = 0.0
 
@@ -127,7 +132,7 @@ class DuelBlast(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, v
 }
 
 /** Tornado: atrae al rival hacia ([x], [y]) durante [life] segundos. */
-class DuelTornado(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double, val life: Double) {
+class DuelTornado(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double, val life: Double, val size: Double = 1.0) {
     var age = 0.0
     val done get() = age >= life
 }

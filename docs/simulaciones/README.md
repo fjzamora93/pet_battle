@@ -1,6 +1,6 @@
 # Simulaciones de equilibrio del duelo 1v1
 
-Última actualización: 2026-12-19.
+Última actualización: 2026-12-20.
 
 Este documento explica cómo se simulan los duelos para medir el equilibrio entre elementos, qué
 genera cada herramienta y el **historial de ajustes** de balance que se han hecho a partir de las
@@ -32,6 +32,9 @@ un test normal: cada parte solo corre si existe su fichero «disparador» en `co
 > manzanas. Si el pájaro lleva otra activa, esa va como automática; si solo lleva el cono, no tiene
 > automática. Los dos bandos usan la misma IA (`DuelGame.playerManualAi`). Hasta el paso 72, en
 > `4`, `P1_4` y `P2_4` el cono iba como automática.
+>
+> **El área (activa 5) también va siempre como manual** desde el paso 96 (con la misma IA, que la
+> lanza en cuanto está lista, apuntando al rival). Antes iba como automática en `5`, `P1_5` y `P2_5`.
 
 | Disparador | Qué simula | Resultado (`composeApp/build/sim/`) |
 |---|---|---|
@@ -42,6 +45,10 @@ un test normal: cada parte solo corre si existe su fichero «disparador» en `co
 | `RUN_P2_1` … `RUN_P2_6` | El aura (pasiva 2, sin mejoras) **y** la activa 1, 2, 3, 5 o 6 como automática, o el cono (4) como manual (`simulateTouchWithActives`), 100 duelos por pareja | `level_P2_<n>.csv` |
 | `RUN_P2_3_4` | El aura **y** la de largo alcance como automática **y** el cono como manual, que lanza la IA del rival en los dos bandos (`simulateAuraWithLongAndCone`, `DuelGame.playerManualAi`), 300 duelos por pareja | `level_P2_3_4.csv` |
 | `RUN_P2_2_4` | Lo mismo con la de corto alcance como automática (`simulateAuraWithShortAndCone`) | `level_P2_2_4.csv` |
+| `RUN_P2_2v3_4` | Mismo elemento: aura + corto alcance + cono contra aura + largo alcance + cono (`simulateConeComboShortAgainstLongSameElement`), 600 duelos por elemento | `level_P2_2v3_4.csv` |
+| `RUN_HYBRIDS` | Puro contra híbrido en cada elemento, con el combo de `P2_2_4`: el puro lleva aura + corto alcance + cono de su elemento; cada híbrido, su aura y el cono de otro elemento con su corto alcance, o el corto alcance de otro elemento con su cono (`simulatePureAgainstHybrids`), 300 duelos por híbrido (112 híbridos). **Solo se lanza cuando se pide**: no entra en `simular.sh --todo` | `level_hybrids.csv` |
+| `RUN_P2_3_5`, `RUN_P2_2_5` | Como `P2_3_4` y `P2_2_4`, con el área como manual en lugar del cono (`simulateAuraWithActiveAndArea`), 300 duelos por pareja | `level_P2_3_5.csv`, `level_P2_2_5.csv` |
+| `RUN_P2_2v3_5` | Como `P2_2v3_4`, con el área (`simulateAreaComboShortAgainstLongSameElement`) | `level_P2_2v3_5.csv` |
 
 Lo más cómodo es el script `tools/simulations/simular.sh`, que lo hace todo en local (Gradle para
 simular, Python para los PDF; unos 20 s): guarda los CSV anteriores en `composeApp/build/sim/antes/`,
@@ -104,6 +111,7 @@ python3 tools/simulations/duelos_sin_oscuridad.py . docs/simulaciones/duelos-sin
 | `duelos-activa-<n>.pdf` (1, 2, 3, 5 y 6) | La activa *n* con la pasiva de su nivel (la 1 con la pasiva 1, las demás con el aura): primero el resumen de balance, luego el mapa de calor (300 duelos por pareja) |
 | `duelos-activa-4.pdf` | El cono, solo con el aura: sin automática (`P2_4`) y con la de largo alcance (`P2_3_4`) o la de corto alcance (`P2_2_4`) como automática |
 | `duelos-mismo-elemento-2-contra-3.pdf` | Dentro de cada elemento, su activa 2 contra su activa 3 (200 duelos por elemento), en tres páginas: sin pasivas, los dos con pasiva 1 y los dos con pasiva 2: cuánto gana cada una |
+| `duelos-hibridos.pdf` | Puro contra híbrido (`RUN_HYBRIDS`): ¿sale a cuenta mezclar elementos? Resumen con dos mapas de calor (% del híbrido, cambiando el cono o el corto alcance), la lista de híbridos que no pierden contra su puro y una página por elemento. Se genera con `python3 tools/simulations/hibridos.py . docs/simulaciones/duelos-hibridos.pdf` |
 | `duelos-sin-oscuridad.pdf` | Las columnas simuladas sin los duelos de la oscuridad (no se vuelve a simular): resumen de medias con y sin ella, y un mapa 7 × 7 por columna. Sirve para ver el equilibrio de los demás sin que la oscuridad hunda sus medias. Con un 3.er argumento se puede quitar otro elemento |
 
 Los elementos van siempre en el orden de `PetElement`: fuego, aire, electricidad, agua, tierra,
@@ -2077,6 +2085,36 @@ Se pasa de largo: se deja en el punto intermedio, **1,875 veces** (×1,5 de radi
 Balance de la luz: P1_2 **−1**, P2_2 **+4**, P2_2_4 **+1** (con 1,25: −5, −1, −1; con 2,5: +6, +7,
 +5). Espejo del cono: Destello 51 % contra Lanza de luz.
 
+### 96. El área como manual y sus combos, como el cono (P2_3_5, P2_2_5, P2_2v3_5) (2026-12-20)
+
+Sin cambios de balance. El área (activa 5) pasa a simularse como manual, igual que el cono, y
+`duelos-activa-5.pdf` lleva el mismo juego de páginas que el del nivel 4: aura + área (`P2_5`), aura +
+largo alcance (automática) + área (`P2_3_5`), aura + corto alcance (automática) + área (`P2_2_5`) y la
+página de mismo elemento (`P2_2v3_5`). 300 duelos por pareja (P2_5, 100).
+
+| % victorias | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P2_5 antes (automática) | 76 | 72 | 75 | 7 | 27 | 41 | 62 | 41 |
+| P2_5 (manual) | 80 | 75 | 73 | 10 | 28 | 35 | 60 | 40 |
+| P2_3_5 | 59 | 67 | 63 | 16 | 59 | 42 | 44 | 50 |
+| P2_2_5 | 56 | 67 | 58 | 27 | 57 | 38 | 43 | 54 |
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P2_5 | +6 | +5 | +4 | −7 | −5 | −3 | +1 | −1 |
+| P2_3_5 | +4 | +4 | +5 | −7 | +2 | −3 | −4 | −1 |
+| P2_2_5 | +4 | +5 | +4 | −7 | +1 | −3 | −4 | 0 |
+
+Mismo elemento (`P2_2v3_5`), % del combo con la activa 2 / con la 3:
+
+| Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|
+| 39 / 61 | 44 / 56 | 30 / 70 | 61 / 39 | 64 / 36 | 70 / 30 | 23 / 77 | 71 / 29 |
+
+El agua se queda muy abajo en las tres (10–27 %). Fuego, aire y electricidad salen altos en las tres.
+La tierra sube mucho con una automática (del 28 a casi el 60 %). En el espejo de la tierra, 469 de
+los 600 duelos acaban por tiempo.
+
 ## Pendiente
 
 - **Luz (activa 3)**: la Lanza de luz rehecha (quieta 0,5 s al apuntar): 37 % sola, 41 % con la pasiva 1 y 57 % con el anillo.
@@ -2087,7 +2125,7 @@ Balance de la luz: P1_2 **−1**, P2_2 **+4**, P2_2_4 **+1** (con 1,25: −5, �
   imbatible sola.
 - **Láser de calor** (65 %, zonas de 5 s) algo alto en la activa 3.
 - **Activa 6**: Purgatorio 98 % y sangre 84 %; aire (7 %) y luz (12 %) muy bajos.
-- **Activa 5**: sangre 89 %; agua (20 %) y oscuridad (29 %) bajos.
+- **Activa 5** (paso 96, área como manual): el agua, muy baja en todas (10 % con el aura, 16–27 % con automática); fuego, aire y electricidad, altos (56–80 %). Espejo de la tierra: casi todo por tiempo.
 - **Auras con la básica (P2 + 1)**: luz (67 %) y sangre (74 %) altas; agua (27 %) y fuego (33 %) muy bajos.
 - **Oscuridad**: con el crecimiento por confianza perdida, alta en las activas 1 y 2 (64–72 %; 62–74 % con la pasiva 1); en la 3, con la zona de golpe × 1,1 de la Pesadilla, 55–60 %.
 - **Sangre** (paso 71): con largo alcance + cono gana unos 25–28 puntos más que con solo largo alcance; con la curación baja se queda en 39 % con el aura + largo alcance y 50 % con el aura + básica.

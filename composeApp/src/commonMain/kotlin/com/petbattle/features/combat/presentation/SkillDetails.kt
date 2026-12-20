@@ -8,7 +8,7 @@ import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
-import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.ParalyzeEffect
@@ -57,7 +57,7 @@ fun duelSkillStats(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<
     val hit = DuelBalance.HIT_DAMAGE * damageRatio
     val speed = if (stats.maxAttacksPerSecond <= 0.0) 0.0 else stats.attacksPerSecond / stats.maxAttacksPerSecond
     val range = skill.range
-    val projectile = SkillUpgradeTree.upgradable(skill)
+    val projectile = SkillUpgrades.isProjectile(skill)
 
     // Golpes que hace cada impacto (null: no hace daño).
     val hits: Double? = when (skill.special) {
@@ -89,7 +89,7 @@ fun duelSkillStats(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<
             range != SkillRange.touch && speed > 0.0 ->
                 add(SkillStat("Enfriamiento", (DuelBalance.cooldownFor(range) / speed).fmt() + " s"))
         }
-        if (projectile) add(SkillStat("Velocidad", "${(SkillUpgradeTree.speedFactor(upgrades) * 100).toInt()} %"))
+        if (projectile) add(SkillStat("Velocidad", "${(SkillUpgrades.speedFactor(upgrades) * 100).toInt()} %"))
         val reach = when {
             skill.special != null && skill.special !is ShotSpecial -> null
             range == SkillRange.short -> "corto"
@@ -106,7 +106,7 @@ fun duelSkillStats(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<
 
 /** Lo que enseña el libro de habilidades de [skill]: descripción técnica, números clave y texto de su mejora de aura. */
 fun duelSkillInfo(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<SkillUpgrade> = emptyList()): SkillInfo =
-    SkillInfo(duelSkillDescription(skill), duelSkillStats(skill, stats, upgrades), coolingTouchText(skill.element))
+    SkillInfo(duelSkillDescription(skill), duelSkillStats(skill, stats, upgrades))
 
 /** Con un decimal (sin él si es entero) y coma decimal. */
 private fun Double.fmt(): String {
@@ -144,7 +144,7 @@ fun duelSkillDescription(skill: PetSkillEntity): String {
     val element = skill.element ?: return skill.description
     val name = elementName(element)
     // La Lanza de luz explica su absorción (la del láser) en su texto: no se repite.
-    val effect = elementEffectText(element, projectile = SkillUpgradeTree.upgradable(skill) && skill.special !is LightBeamSkill)
+    val effect = elementEffectText(element, projectile = SkillUpgrades.isProjectile(skill) && skill.special !is LightBeamSkill)
     val how: String = when (val special = skill.special) {
         is PurgatorySkill ->
             "Crea una llama que rebota por la arena al ${pct(special.speedFactor)} de la velocidad del lanzador. Las llamas se acumulan sin límite. " +
@@ -212,8 +212,8 @@ fun duelSkillDescription(skill: PetSkillEntity): String {
         is FrontConeSkill -> coneText(element, special.lengthFactor) + (
             if (special.frostBurstAt != null) {
                 " Una ventisca lo recorre en ${special.frontSeconds.fmt()} s y golpea por igual en todo el cono. " +
-                    "A los ${special.frostBurstAt.fmt()} s del lanzamiento, el frío estalla en todo el cono: enfría a los enemigos que estén dentro " +
-                    "y congela ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s a los que ya estuvieran enfriados, que pierden el enfriado."
+                    "A los ${special.frostBurstAt.fmt()} s del lanzamiento, el frío estalla en todo el cono: enfría a los enemigos que estén dentro.\n" +
+                    "Congelado: los que ya estuvieran enfriados quedan congelados ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s (inmóviles y sin atacar) y pierden el enfriado."
             } else {
                 " Un frente de llamas lo recorre en ${special.frontSeconds.fmt()} s y golpea a los enemigos que alcanza."
             })
@@ -262,27 +262,11 @@ fun duelSkillDescription(skill: PetSkillEntity): String {
         }
     }
     // El aire, al disparar un proyectil, empuja hacia atrás a quien dispara.
-    val recoil = if (element == PetElement.air && SkillUpgradeTree.upgradable(skill)) " Retroceso al disparar." else ""
+    val recoil = if (element == PetElement.air && SkillUpgrades.isProjectile(skill)) " Retroceso al disparar." else ""
     return when (skill.special) {
         is TornadoSkill, is PrismSkill, is DarkCloneSkill -> how
         else -> "$how$recoil\n$effect"
     }
-}
-
-/**
- * Lo que añade la mejora de un aura ([SkillUpgrade.coolingTouch]) del elemento [element]: el
- * efecto de la pasiva de nivel 1 de ese elemento, resumido.
- */
-fun coolingTouchText(element: PetElement?): String = "En enfriamiento, al chocar: " + when (element) {
-    PetElement.fire -> "quemadura"
-    PetElement.water -> "enfriado (−${pct(1 - WATER_SLOW)} vuelo y ataque)"
-    PetElement.air -> "golpe, +${pct(DuelBalance.AIR_FLIGHT_PER_HIT)} vuelo"
-    PetElement.electric -> "parálisis ${PARALYSIS.fmt()} s, +${pct(DuelBalance.ELECTRIC_ATTACK_PER_HIT)} vel. ataque"
-    PetElement.earth -> "golpe, +${pct(DuelBalance.RESISTANCE_PER_EARTH_HIT)} resistencia"
-    PetElement.light -> "golpe, +confianza"
-    PetElement.darkness -> "−${CONFIDENCE_LOSS.fmt()} confianza, +${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s recargas"
-    PetElement.blood -> "robo de vida"
-    null -> "nada"
 }
 
 private fun areaText(element: PetElement? = null): String {
@@ -291,7 +275,7 @@ private fun areaText(element: PetElement? = null): String {
         if (delay == 0.0) "al instante." else "a los ${delay.fmt()} s."
     val second = DuelBalance.areaSecondHitSeconds(element) ?: return first
     return when (element) {
-        PetElement.water -> "$first Segundo golpe igual a los ${second.fmt()} s. Congela ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s a quien ya estuviera enfriado."
+        PetElement.water -> "$first Segundo golpe igual a los ${second.fmt()} s.\nCongelado: quien ya estuviera enfriado queda congelado ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s (inmóvil y sin atacar) y pierde el enfriado."
         else -> "$first Réplica a los ${second.fmt()} s: radio × ${DuelBalance.areaSecondHitRadius(element).fmt()}, daño × ${DuelBalance.areaSecondHitDamage(element).fmt()}."
     }
 }
@@ -318,7 +302,7 @@ private fun ringText(element: PetElement, name: String): String {
     }
     // Círculo polar: al enemigo que ya estaba enfriado, además lo congela.
     val freeze = if (element == PetElement.water) {
-        " Si ya estaba enfriado, lo congela ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s: queda inmóvil, sin atacar, y pierde el enfriado."
+        "\nCongelado: si ya estaba enfriado, lo congela ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s: queda inmóvil, sin atacar, y pierde el enfriado."
     } else ""
     return "Anillo de $name alrededor del lanzador (radio ${DuelBalance.AURA_RADIUS_FRACTION.fmt()} cuerpos).\n" +
         "Al tocar al enemigo: golpe de $name.$freeze\nAl tocar un ataque: $onAttack\n" +
@@ -332,8 +316,8 @@ private fun elementEffectText(element: PetElement, projectile: Boolean): String 
     val perTick = pct(1.0 / DuelBalance.DOT_BASE_TICKS)
     return when (element) {
         PetElement.fire ->
-            "Quemadura: el daño se inflige en $dot s (+$tick s y +$perTick de daño por cada acierto de fuego anterior). " +
-                "Si el objetivo ya arde, el daño restante y el nuevo se infligen de inmediato."
+            "Quemadura: el daño se inflige en $dot s (+$tick s y +$perTick de daño por cada acierto de fuego anterior).\n" +
+                "Combustión: si el objetivo ya arde, el daño que le queda por quemar y el del nuevo golpe se infligen de inmediato, de golpe."
         PetElement.water ->
             "Enfriado: −${pct(1 - WATER_SLOW)} de velocidad de vuelo y de ataque, que se disipa en $dot s. Acumulable hasta −${pct(DuelBalance.WATER_MAX_SLOW)}."
         PetElement.air ->

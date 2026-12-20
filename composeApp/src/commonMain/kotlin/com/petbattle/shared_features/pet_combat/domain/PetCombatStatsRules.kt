@@ -59,7 +59,7 @@ object PetCombatBalance {
         PetSpecies.chiffchaff -> 300.0 // ~11 cm
         PetSpecies.blackbird -> 320.0 // ~25 cm
         PetSpecies.flamingo -> 375.0 // ~120 cm (por debajo del cuervo, el de mayor alcance)
-        PetSpecies.mandarinDuck -> 345.0 // ~43 cm
+        PetSpecies.mallard -> 345.0 // ~58 cm (el valor del pato mandarín al que sustituye, para no cambiar el balance)
         PetSpecies.coot -> 345.0 // ~38 cm
         PetSpecies.blackHeadedGull -> 350.0 // ~38 cm
         PetSpecies.nightjar -> 320.0 // ~26 cm

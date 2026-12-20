@@ -57,6 +57,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -81,10 +82,13 @@ class DuelSprites(
     val rebounds: Map<String, ImageBitmap> = emptyMap(),
     /** Hoja de las Lenguas de fuego: sus llamas (fila 0) brotan en los estallidos en llamas, sea cual sea el ataque. */
     val flameTongues: ImageBitmap? = null,
+    /** Hojas del señuelo de madera por vida que le queda (1, 2 y 3: ver tools/decoy_sprites). */
+    val decoys: Map<Int, ImageBitmap> = emptyMap(),
 ) {
-    /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales). */
+    /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales); el señuelo, la de su vida. */
     fun birdOf(f: DuelFlyer): ImageBitmap =
-        if (f.side == DuelSide.Opponent) opponents[f.fighter.species] ?: opponents.values.first()
+        if (f.fighter.decoy && decoys.isNotEmpty()) decoys[ceil(f.health).toInt().coerceIn(1, decoys.size)] ?: decoys.values.first()
+        else if (f.side == DuelSide.Opponent) opponents[f.fighter.species] ?: opponents.values.first()
         else team[f.fighter.species] ?: team.values.first()
 
     /** Hoja de partícula de [skill]: la suya o, si no tiene (las básicas), la de su elemento. */
@@ -97,7 +101,7 @@ class DuelSprites(
  * proyectil, fila 1 impacto, fila 2 capa de estado (solo las de elemento). El lado del frame
  * se deduce del ancho.
  */
-private object ParticleSheet {
+internal object ParticleSheet {
     const val COLUMNS = 6
     const val PROJECTILE_ROW = 0
     const val IMPACT_ROW = 1
@@ -757,7 +761,7 @@ private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: 
         val u = (m.age / DuelBalance.METEOR_FALL_SECONDS).toFloat().coerceIn(0f, 1f)
         val at = Offset(m.x.toFloat() * scale, m.y.toFloat() * scale)
         // La sombra crece mientras cae; el aro marca hasta dónde golpea.
-        val r = (game.birdSize * DuelBalance.METEOR_BLAST_FRACTION).toFloat() * scale
+        val r = (game.birdSize * DuelBalance.METEOR_BLAST_FRACTION * m.size).toFloat() * scale
         val sr = r * (0.3f + 0.6f * u)
         drawOval(Color.Black.copy(alpha = 0.12f + 0.25f * u), at - Offset(sr, sr * 0.4f), Size(sr * 2, sr * 0.8f))
         drawOval(Color(0xFFFF7043).copy(alpha = 0.25f + 0.35f * u), at - Offset(r, r * 0.4f), Size(r * 2, r * 0.8f), style = Stroke(2.5f * scale))
@@ -771,7 +775,7 @@ private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: 
         val fade = min(1.0, p.age / 0.3).toFloat()
         val center = Offset(p.x.toFloat() * scale, p.y.toFloat() * scale)
         // Algo más grande que su radio de contacto: las puntas de las llamas no queman.
-        sprite(p.skill, center, (game.birdSize * DuelBalance.PURGATORY_RADIUS_FRACTION * 2.4).toFloat() * scale, p.age, 0.08, alpha = fade)
+        sprite(p.skill, center, (game.birdSize * DuelBalance.PURGATORY_RADIUS_FRACTION * 2.4 * p.size).toFloat() * scale, p.age, 0.08, alpha = fade)
     }
 
     for (l in game.chainLines) {
@@ -802,7 +806,7 @@ private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: 
         val degrees = ((b.angle + PI / 2) * 180 / PI).toFloat()
         // Los de Vampirismo, más grandes también mientras giran.
         val orbitSize = if (b.skill.special is VampirismSkill) 1.1f else 0.7f
-        sprite(b.skill, center, ParticleSheet.SIZE * orbitSize * scale, game.time, 0.07, degrees = degrees)
+        sprite(b.skill, center, ParticleSheet.SIZE * orbitSize * b.size.toFloat() * scale, game.time, 0.07, degrees = degrees)
     }
 }
 
@@ -979,7 +983,7 @@ private fun DrawScope.drawTornadoes(game: DuelGame, sprites: DuelSprites, scale:
     for (t in game.tornadoes) {
         val rules = t.skill.special as? TornadoSkill ?: continue
         val at = Offset(t.x.toFloat() * scale, t.y.toFloat() * scale)
-        val r = (game.birdSize * rules.radiusFraction).toFloat() * scale
+        val r = (game.birdSize * rules.radiusFraction * t.size).toFloat() * scale
         // Aparece y se desvanece en medio segundo.
         val fade = min(min(1.0, t.age / 0.5), min(1.0, (t.life - t.age) / 0.5)).toFloat().coerceIn(0f, 1f)
         // El aro de hasta dónde atrae y, en el centro, el embudo (fila 0 de su hoja).

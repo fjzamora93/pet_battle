@@ -31,7 +31,7 @@ Requisitos: JDK 17 y, para Android, el Android SDK (`local.properties` con `sdk.
 # Escritorio simulando el reloj (ventana pequeña, una sola pantalla con una mascota)
 ./gradlew :composeApp:run -Pwatch
 
-# Tests (dominio + pruebas visuales que renderizan defensa, reloj y duelo fuera de pantalla)
+# Tests (dominio + pruebas visuales que renderizan el bioma, el reloj y el duelo fuera de pantalla)
 ./gradlew :composeApp:desktopTest
 ```
 
@@ -63,12 +63,10 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
 - **Habilidades**: el libro del bioma (solo, abajo a la derecha) abre las habilidades de combate de la
   mascota seleccionada.
 - **Reloj**: una sola pantalla, el bioma con una sola mascota visible (se cambia con un
-  desplegable), a 30 fps; con alimentar, limpiar, dormir y habilidades. No hay combate ni
-  defensa.
-- **Defender**: coloca en la hierba tus mascotas adultas, de cualquier bioma (los polluelos no luchan). Los enemigos
-  avanzan por el camino y aceleran cada 10 s; suben de nivel cada 20 s.
-- **Progresión**: 1 XP por enemigo derrotado; pasar del nivel n al n+1 cuesta
-  10·(n+1) XP. Máximo nivel 10.
+  desplegable), a 30 fps; con alimentar, limpiar, dormir y habilidades. No hay combate.
+- **Progresión**: la mascota que gana un duelo se lleva 1 XP por golpe de su equipo, según lo
+  bien cuidada que esté; pasar del nivel n al n+1 cuesta 10·(n+1) XP y da 1 punto de habilidad.
+  Máximo nivel 10.
 - **Necesidades y stats de combate**: cada stat de combate rinde su total (según
   el nivel) por la media de sus necesidades: daño ← hambre, plumaje, pico y
   garras; velocidad ← descanso, clima; confianza (% de acierto) ← diversión,
@@ -96,8 +94,6 @@ composeApp/src/
     features/
       biome/                   pantalla del bioma (escena en Canvas + UI)
       watch/                   pantalla única del reloj: el bioma con una sola mascota
-      defense/                 domain/entities (EnemyEntity, DefenseMapEntity),
-                               reglas de combate, motor del juego y renderizado
   androidMain/                 MainActivity, SharedPreferences
   androidNormal/ androidWatch/ manifiesto de cada flavor (móvil en horizontal / Wear OS)
   desktopMain/                 ventana, almacenamiento en fichero

@@ -5,7 +5,11 @@ entonces lo que vale es lo que describen [reglas-de-cuidado.md](reglas-de-cuidad
 [reglas-de-combate.md](reglas-de-combate.md)) o ⏳ **pendiente**. El resumen de lo que falta está
 al final, en "Pendientes".
 
-Fecha: 2026-12-20 (cuarta versión: decididos los puntos de habilidad por nivel, la experiencia
+Fecha: 2026-12-20 (séptima versión: las plumas dan 1 punto de habilidad y las mejoras pasan a un árbol de constelación. Sexta versión: hecho el señuelo con su sprite provisional; mejoras sin árbol,
+todas al mismo nivel, con Tamaño y Enfriamiento en todas las habilidades; las plumas regaladas
+caen al suelo y se quedan hasta que se recogen. Quinta versión: hechas las plumas (bolsa, darlas a una mascota, mejoras
+ocultas hasta desbloquearlas) con regalos provisionales sin vínculo; quitado el modo defensa;
+en el modo de pruebas no se gana experiencia y el nivel se sube y baja a mano. Cuarta versión: decididos los puntos de habilidad por nivel, la experiencia
 según el cuidado, las plumas que se aplican a una mascota y se acumulan, las mejoras comunes a
 todas las habilidades y abrir todos los biomas; hechos la rareza por especie, los biomas, los
 puntos de habilidad, la experiencia y el oro según el cuidado).
@@ -22,7 +26,7 @@ puntos de habilidad, la experiencia y el oro según el cuidado).
 **La idea central:** dejar de pedirle al jugador que vigile barras y pasar a que **la mascota
 pida lo que quiere**. Cada petición se resuelve con **un solo gesto con sentido**, y cuidar
 **hace avanzar algo que se conserva**. Lo más importante que se gana cuidando son las **plumas
-de colección**, la única forma de desbloquear las mejoras de combate. Así, el cuidado alimenta
+de colección**, que dan puntos de habilidad para las mejoras de combate (además de los niveles). Así, el cuidado alimenta
 directamente al combate.
 
 | # | Propuesta | En una frase | Estado |
@@ -32,10 +36,10 @@ directamente al combate.
 | 3 | **Antojos de comida** | Cuando tiene hambre, pide una comida concreta de su dieta. Darle su antojo vale más. | ⏳ |
 | 4 | **Charco de baño** (en lugar de la ducha) | Se deja un charco en el suelo y la mascota va a bañarse sola. La suciedad se ve en el sprite. | ⏳ |
 | 5 | **Sueño por especie y siesta** | Diurnas, crepusculares y nocturnas duermen a distintas horas. Fuera de su horario, la siesta recupera la energía en tiempo real. Dormida no pelea. | ⏳ |
-| 6 | **El señuelo** (en lugar de los mimos) | Juego de puntería con la habilidad equipada: oleadas de señuelos de madera que hay que derribar en 10 s, cada vez más y más duros, hasta que no puedas con la oleada. | ⏳ |
+| 6 | **El señuelo** (en lugar de los mimos) | Juego de puntería con la habilidad equipada: oleadas de señuelos de madera que hay que derribar en 10 s, cada vez más y más duros, hasta que no puedas con la oleada. | ✅ (falta el botón Probar del libro y el vínculo) |
 | 7 | **Vínculo** | Progresión por mascota (corazones) que solo sube. Desbloquea nombre, regalos, trucos y accesorios. | ⏳ |
-| 8 | **Regalos** | Una mascota con vínculo y bien cuidada deja a veces un regalo: monedas, comida rara o una **pluma de colección**. | ⏳ |
-| 9 | **Plumas y mejoras** | En la partida normal las mejoras están ocultas. Cada pluma se da a una mascota y le desbloquea una mejora al azar de la habilidad de su elemento del nivel que marca su rareza. Luego se compra con puntos de habilidad. | ⏳ (los puntos por nivel, ✅) |
+| 8 | **Regalos** | Una mascota con vínculo y bien cuidada deja a veces un regalo: monedas, comida rara o una **pluma de colección**. | ⏳ (versión provisional de plumas, ✅) |
+| 9 | **Plumas y mejoras** | Cada pluma se da a una mascota de su elemento y le da **1 punto de habilidad**, que se gasta libremente en el **árbol de constelación** de mejoras de cualquier habilidad (cada mejora pide la anterior de su rama). | ✅ (falta el álbum) |
 | 10 | **Rareza por especie y biomas abiertos** | La rareza (1 a 5 estrellas) es de cada especie y decide lo fácil que es conseguirla. Todos los biomas se pueden comprar y visitar. | ✅ |
 | 11 | **Rutina diaria y racha** | 3 tareas pequeñas al día; completarlas da un cofre y alarga una racha con premios. | ⏳ |
 | 12 | **"Bien cuidada" y experiencia según el cuidado** | +50 % de oro si todo el equipo entra bien cuidado; la experiencia del duelo, proporcional al cuidado (nada sin cuidar, × 1,5 con todo lleno). | ✅ |
@@ -151,7 +155,7 @@ Se **reemplaza el modelo** de 6 necesidades por 4, cada una con **una sola forma
 | Ritmo | Duerme sola | Especies |
 |---|---|---|
 | **Diurna** | 0:00–6:00 (la noche) | Arrendajo, cuervo, urraca, abejaruco, paloma blanca, cernícalo, martín pescador, golondrina, lavandera, abubilla, milano real, alcaudón, gorrión, pito real, mito, curruca cabecinegra, estrilda, vencejo, jilguero, mosquitero, focha, gaviota reidora y garza bueyera |
-| **Crepuscular** | 1:00–4:00 y 13:00–16:00 (dos sueños cortos) | Mirlo, petirrojo, pato mandarín y flamenco |
+| **Crepuscular** | 1:00–4:00 y 13:00–16:00 (dos sueños cortos) | Mirlo, petirrojo, ánade real y flamenco |
 | **Nocturna** | 12:00–18:00 (el mediodía) | Mochuelo, cárabo y chotacabras |
 | **Polluelo** | Como la especie a la que crecerá si viene de cría; si no, diurno | — |
 
@@ -175,7 +179,15 @@ Se **reemplaza el modelo** de 6 necesidades por 4, cada una con **una sola forma
 el ritmo de recuperación. La simulación de la app cerrada cambia "¿era de noche?" por "¿era su
 horario de sueño?".
 
-### 6. El señuelo (minijuego de puntería con la habilidad equipada) ⏳
+### 6. El señuelo (minijuego de puntería con la habilidad equipada) ✅
+
+**Hecho ✅** como se describe en las reglas (reglas-de-cuidado.md, sección 2): botón del señuelo en
+la barra de acciones, opciones recordadas, oleadas de 10 s, 1 de vida por golpe (con 0,3 s de
+gracia en vez de "una por lanzamiento"), huida, récord, +2 de ánimo por derribado y −5 de
+energía. Sprite provisional: la hoja de referencia repintada a madera, una por vida (sin las
+animaciones de golpe, rotura y huida, que siguen pendientes). Falta: el botón **Probar** del libro
+y el vínculo (no existe aún).
+
 
 Sustituye a los mimos. Es **el único minijuego** y sirve también de **entrenamiento**: se ve
 cómo funcionan las habilidades equipadas y se practica la puntería antes del combate.
@@ -289,7 +301,13 @@ ejemplo, 10, 20, 35, 50 y 75 puntos).
 - **Cría (opcional):** cambiar "los dos por encima del 90 % de satisfacción" por "los dos con 2
   corazones o más y bien cuidados".
 
-### 8. Regalos ⏳
+### 8. Regalos ⏳ (versión provisional ✅)
+
+**Versión provisional ✅** (`GiftRules`), para que la partida normal tenga plumas mientras no hay
+vínculo: cada 8 h, cada adulta bien cuidada tiene un **30 %** de regalar una **pluma de su
+especie**, que **cae al suelo de su bioma** y se queda allí hasta que se recoge con un toque
+(entonces sale el aviso y pasa a la bolsa). Sin monedas ni comida rara. Lo que sigue es la
+versión completa, aún pendiente.
 
 **Quién.** Una mascota con **2 corazones o más** y **bien cuidada** (sus 4 necesidades por
 encima de 70; ver 12).
@@ -323,24 +341,26 @@ mascota o guardarla.
 **Coste técnico.** Por mascota, la hora del último regalo y el regalo pendiente. Una tirada al
 azar en la simulación del tiempo.
 
-### 9. Plumas y mejoras de combate (puntos por nivel ✅; plumas ⏳)
+### 9. Plumas y mejoras de combate ✅ (álbum y mejoras de Tamaño y Enfriamiento ⏳)
 
 **Puntos de habilidad ✅.** Cada nivel que sube una mascota le da **1 punto de habilidad**; es la
 única forma de conseguirlos (ya no los dan el entrenamiento ni los escenarios intermedios de la
 campaña). Siguen sirviendo para comprar mejoras. El ritmo de subida de nivel queda como está y
-se debatirá aparte (ver "Pendientes").
+se debatirá aparte (ver "Pendientes"). En el **modo de pruebas** no se gana experiencia: el nivel
+se sube y se baja a mano en el panel de la mascota, y con él sus puntos de habilidad ✅.
 
-**Mejoras ocultas ⏳.** En la **partida normal**, las mejoras de las habilidades están
+**Mejoras ocultas ✅.** En la **partida normal**, las mejoras de las habilidades están
 **bloqueadas e invisibles**. La única forma de desbloquearlas son las **plumas de colección**.
 Una mejora desbloqueada se ve en el árbol de esa mascota y **se puede comprar o no** con puntos
 de habilidad, como ahora (una de dos en cada nivel del árbol). En el **modo de pruebas** todas
 están visibles y son gratis, como hoy.
 
-**La pluma ⏳.** Cada pluma tiene **una especie** ("pluma de abejaruco") y **una rareza** (1 a 5
+**La pluma ✅.** Cada pluma tiene **una especie** ("pluma de abejaruco") y **una rareza** (1 a 5
 estrellas). Una especie de rareza N da plumas de rareza **entre 1 y N** (ver 10): un ave rara da
 plumas de su rareza o inferiores.
 
-**Las plumas se acumulan y se dan a una mascota ⏳.**
+**Las plumas se acumulan y se dan a una mascota ✅** (botón de la pluma en el bioma; en el modo de
+pruebas, con botones para conseguir una de cada rareza).
 - Las plumas van a una **bolsa** y se **acumulan** por tipo (especie y rareza): "Pluma de
   abejaruco ★★★ × 3".
 - **Una pluma desbloquea una mejora para una sola mascota.** Al usarla se elige **qué mascota**
@@ -360,9 +380,10 @@ plumas de su rareza o inferiores.
     | ★★★★★ | Activa 5 (área) o activa 6 (especial), al azar entre las que tengan mejoras por desbloquear |
 
   - dentro de esa habilidad, una mejora al azar entre las que esa mascota aún no tiene
-    desbloqueadas, empezando por el nivel más bajo del árbol. El árbol se abre de abajo arriba.
+    desbloqueadas. **No hay árbol**: todas las mejoras están al mismo nivel.
+  - ★ también puede tocar la pasiva 1 (al chocar).
 - Ejemplo: una **pluma de abejaruco ★★★** dada a una lavandera (aire) le desbloquea una mejora
-  del **Vendaval** (aire, activa 3), por ejemplo Tamaño del nivel 1. Luego la compra con sus
+  del **Vendaval** (aire, activa 3), por ejemplo Tamaño. Luego la compra con sus
   puntos si quiere.
 - Se puede desbloquear aunque la mascota aún no conozca esa habilidad: la tendrá lista cuando la
   aprenda.
@@ -370,15 +391,16 @@ plumas de su rareza o inferiores.
 - **Plumas que no sirven:** si esa habilidad ya tiene todo desbloqueado para esa mascota, la
   pluma no se gasta y se avisa. Se puede probar con otra mascota.
 
-**Mejoras de todas las habilidades ⏳.** Todas las habilidades (pasivas y activas, de la 1 a la 6)
-tendrán estas dos mejoras:
+**Mejoras de todas las habilidades ✅.** Sin árbol: cada habilidad tiene su lista, cada mejora se
+compra una vez por 1 punto, en cualquier orden. Todas las habilidades (pasivas y activas, de la 1 a
+la 6) tienen estas dos:
 1. **Tamaño:** zona de golpe más grande.
 2. **Enfriamiento:** recarga más corta.
 
-El resto de mejoras de cada habilidad están **por decidir** (las irás pensando). Hoy solo tienen
-árbol las activas 1, 2 y 3 (velocidad, tamaño, rebote, romper, alcance) y el anillo (una mejora).
-Hasta que los conos, las áreas, las especiales y las pasivas 1 tengan su árbol, las plumas que
-les toquen solo pueden desbloquear Tamaño y Enfriamiento.
+Además, las activas 1 y 3 tienen velocidad, rebote y romper; la activa 2, velocidad, alcance y
+romper; el anillo, su efecto en enfriamiento. El resto de mejoras de las pasivas 1, los conos, las
+áreas y las especiales están **por decidir** (las irás pensando); de momento solo tienen Tamaño y
+Enfriamiento.
 
 **El álbum ⏳.** Una página por especie con una casilla por cada rareza que puede dar (de 1 a la
 suya), con cuántas has conseguido de cada una (aunque ya las hayas usado).
@@ -405,7 +427,7 @@ En resumen:
   | Fuego | Petirrojo | | Cernícalo | | Estrilda común |
   | Aire | Lavandera | | Mito | | Abejaruco |
   | Electricidad | Golondrina | | Vencejo | | Pito real |
-  | Agua | Gaviota reidora, focha común | Arrendajo | Martín pescador | Pato mandarín | Flamenco |
+  | Agua | Gaviota reidora, focha común | Arrendajo | Martín pescador | Ánade real | Flamenco |
   | Tierra | Gorrión | | Urraca | | Abubilla |
   | Luz | Jilguero | Mosquitero | Garza bueyera | | Paloma blanca |
   | Oscuridad | Mirlo | Curruca cabecinegra | Mochuelo | Cárabo común | Chotacabras |
@@ -452,7 +474,6 @@ Hecho tal como se describe en las dos reglas (sección 2 de cuidado, sección 4 
   los duelos ni las simulaciones.
 - ⏳ Falta: el corazón brillante de "bien cuidada" junto al nombre y el aviso en la elección de
   equipo (qué mascota falla y qué le falta). Es también la condición de los regalos (8).
-- En **defensa**, la experiencia (1 por enemigo) no depende del cuidado.
 
 ### 13. Ritmo de sesiones ⏳
 
@@ -497,10 +518,10 @@ En el orden sugerido:
 4. **Charco de baño** y suciedad visible (4).
 5. **Horario de sueño por especie** y siesta en tiempo real (5).
 6. **Indicadores de "bien cuidada"** en el bioma y en la elección de equipo (12).
-7. **Vínculo** (7) y **regalos** (8).
-8. **Plumas** (9): bolsa acumulable, darlas a una mascota, mejoras ocultas hasta desbloquearlas.
-9. **Mejoras de Tamaño y Enfriamiento** en todas las habilidades (9).
-10. **El señuelo** (6), primero con el sprite provisional, y el botón Probar del libro.
+7. **Vínculo** (7) y **regalos** completos (8), que sustituyen a la versión provisional.
+8. ~~**Plumas** (9)~~ ✅ hecho.
+9. ~~**Mejoras de Tamaño y Enfriamiento** (9)~~ ✅ hecho.
+10. ~~**El señuelo** (6)~~ ✅ hecho con el sprite provisional; falta el botón Probar del libro.
 11. **Rutina diaria y racha** (11).
 12. **Deseos** (1).
 13. **Contenido:** sprite definitivo del señuelo, álbum de plumas, trucos y accesorios por vínculo.

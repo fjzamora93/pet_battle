@@ -1,6 +1,6 @@
 package com.petbattle
 
-import com.petbattle.features.defense.presentation.game.SkillSheet
+import com.petbattle.features.combat.presentation.game.ParticleSheet
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
 import java.io.File
@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 /**
  * Las hojas de partícula (`skill_<elemento>.png` y `skill_<id>.png`, no los iconos) tienen
- * [SkillSheet.COLUMNS] frames cuadrados por fila (las de luz cargada, `skill_<id>_absorb.png`,
+ * [ParticleSheet.COLUMNS] frames cuadrados por fila (las de luz cargada, `skill_<id>_absorb.png`,
  * una sola fila), todos con dibujo (si no, la partícula
  * parpadearía al pasar por un frame vacío). Las montan tools/skill_sprites/generate_skills.py y
  * forge_sheet.py.
@@ -42,8 +42,8 @@ class SkillSheetsTest {
     @Test
     fun theSheetsAreGridsOfSquareFrames() {
         for ((name, sheet) in sheets) {
-            val s = sheet.width / SkillSheet.COLUMNS
-            assertEquals(SkillSheet.COLUMNS * s, sheet.width, name)
+            val s = sheet.width / ParticleSheet.COLUMNS
+            assertEquals(ParticleSheet.COLUMNS * s, sheet.width, name)
             val rows = when {
                 name in elements -> 3
                 // Hojas propias con capa de estado (fila 2) sobre el pájaro afectado.
@@ -62,8 +62,8 @@ class SkillSheetsTest {
     @Test
     fun everyFrameHasDrawing() {
         for ((name, sheet) in sheets) {
-            val s = sheet.width / SkillSheet.COLUMNS
-            for (row in 0 until sheet.height / s) for (col in 0 until SkillSheet.COLUMNS) {
+            val s = sheet.width / ParticleSheet.COLUMNS
+            for (row in 0 until sheet.height / s) for (col in 0 until ParticleSheet.COLUMNS) {
                 assertTrue(hasDrawing(sheet, s, col, row), "$name: frame $col de la fila $row vacío")
             }
         }

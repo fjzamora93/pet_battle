@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-20 (rareza por especie, ya no al azar por mascota, y el polluelo crece con más probabilidad a las comunes; todos los biomas se pueden comprar y visitar, con un botón de biomas arriba a la izquierda; bien cuidada: +50 % de oro en el duelo y experiencia proporcional al cuidado; modo de pruebas: al comprar un huevo se elige su especie, y las adultas salen ya crecidas; 3 especies nuevas: chotacabras, cárabo común y garza bueyera; 16 especies nuevas: milano real, alcaudón, gorrión, pájaro carpintero, mito, curruca, petirrojo, estrilda común, vencejo, jilguero, mosquitero, mirlo, flamenco, pato mandarín, focha común y gaviota reidora; comida nueva: pescado). 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
+Última actualización: 2026-12-20 (cada pluma de colección da 1 punto de habilidad en vez de desbloquear mejoras; el pato mandarín pasa a ser el ánade real, con las mismas reglas; nombre por defecto: el nombre común de la especie; rareza en estrellas al elegir especie en el modo de pruebas; minijuego del señuelo, sección 2; las plumas regaladas caen al suelo del bioma y se quedan hasta que se recogen; mejoras sin árbol, con Tamaño y Enfriamiento en todas; las plumas de 1★ también mejoran la pasiva 1; regalos: las mascotas bien cuidadas regalan plumas de colección de su especie, con una bolsa para dárselas a una mascota y desbloquear mejoras; quitado el modo defensa: el combate ya no desgasta necesidades ni hay reserva; modo de pruebas: no se gana experiencia, el nivel se sube y baja a mano en el panel de la mascota; rareza por especie, ya no al azar por mascota, y el polluelo crece con más probabilidad a las comunes; todos los biomas se pueden comprar y visitar, con un botón de biomas arriba a la izquierda; bien cuidada: +50 % de oro en el duelo y experiencia proporcional al cuidado; modo de pruebas: al comprar un huevo se elige su especie, y las adultas salen ya crecidas; 3 especies nuevas: chotacabras, cárabo común y garza bueyera; 16 especies nuevas: milano real, alcaudón, gorrión, pájaro carpintero, mito, curruca, petirrojo, estrilda común, vencejo, jilguero, mosquitero, mirlo, flamenco, pato mandarín, focha común y gaviota reidora; comida nueva: pescado). 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -29,11 +29,11 @@ también mientras la app está cerrada).
 | Necesidad | Grupo | Baja con el tiempo | Mejora con | Empeora con | Stat de combate (por punto que falta) |
 |---|---|---|---|---|---|
 | Hambre (saciedad) | — | −18/h | Comida de su dieta: +25 | El tiempo | Daño: −0,33 % |
-| Descanso (energía) | — | −4/h despierta | Dormir o la noche: de 0 a 100 en ~10 s | Combate: −1 por disparo | Velocidad: −0,5 % (a 0: la mitad) |
+| Descanso (energía) | — | −4/h despierta | Dormir o la noche: de 0 a 100 en ~10 s | El tiempo | Velocidad: −0,5 % (a 0: la mitad) |
 | Diversión | — | −12/h (+50% por cada necesidad básica descuidada) | Interacción directa (mimos): +10 por toque | El tiempo | Confianza: −0,5 puntos |
-| Higiene | **Salud** | −8/h | Ducha: +45 cada 0,5 s | Combate: −0,5 por disparo | Confianza: −0,5 puntos |
-| Plumaje | **Salud** | −3/h | Ducha: +20 cada 0,5 s | Combate: −0,5 por disparo | Daño: −0,33 % |
-| Pico y garras | **Salud** | −6/h | Ducha: +15 cada 0,5 s · combate: +0,5 por disparo | El tiempo | Daño: −0,33 % |
+| Higiene | **Salud** | −8/h | Ducha: +45 cada 0,5 s | El tiempo | Confianza: −0,5 puntos |
+| Plumaje | **Salud** | −3/h | Ducha: +20 cada 0,5 s | El tiempo | Daño: −0,33 % |
+| Pico y garras | **Salud** | −6/h | Ducha: +15 cada 0,5 s | El tiempo | Daño: −0,33 % |
 | Social | **Ambientales** | No (se calcula) | Otra de su especie en el bioma: 100 · solo otras especies: 50 | Estar sola: 0 | Ninguno (no influye en el combate; sí en la satisfacción) |
 | Clima | **Ambientales** | No (se calcula) | — | — (siempre 100, pendiente de reglas) | Velocidad: −0,33 % |
 
@@ -48,8 +48,13 @@ Las **ambientales** no dependen de la interacción del jugador y no se guardan.
   vuelven a poner a 100 (`GameRules.withTestNeeds`, desde `PetController`). Dormir no se toca.
   Así sus stats de combate están siempre a tope. En la partida normal todo funciona como se
   describe aquí.
+- **Nombre**: si al comprar un huevo no se escribe ninguno, la mascota se llama como el nombre común
+  de su especie ("Polluelo"; en el modo de pruebas, la adulta elegida: "Mito", "Cárabo común"…), que
+  sale de pista en el campo; si ya hay otra con ese nombre, con un número detrás ("Mito 2").
+  Máximo 20 caracteres (`GameRules.defaultName`, `MAX_NAME_LENGTH`).
 - **Huevos en el modo de pruebas**: al comprar un huevo, el diálogo del nombre muestra además una
-  cuadrícula con todas las especies (el polluelo primero, elegido por defecto). Si se elige una
+  cuadrícula con todas las especies (el polluelo primero, elegido por defecto), cada una con su
+  rareza en estrellas, y debajo la rareza de la elegida. Si se elige una
   adulta, el huevo sale **ya de esa especie adulta**, en su nivel 0 y en el bioma actual (aunque no
   sea uno de los suyos); con el polluelo, todo sigue igual que en la partida normal. El precio,
   como siempre, y la rareza, la de su especie (`GameRules.hatch` con `species`, que la partida
@@ -138,6 +143,8 @@ descanso a 0 (y el clima lleno) ataca a la **mitad**; no hay corte.
   de cuidado** de la ganadora (la media de esas necesidades, de 0 a 1): con todo lleno, × 1,5; a
   la mitad, × 0,75; sin cuidar, nada (`PetCare.xpFor`). Los puntos de habilidad se ganan al subir
   de nivel, así que cuidar también acelera las mejoras.
+- **Regalos:** una adulta bien cuidada regala de vez en cuando **plumas de colección** de su
+  especie, que dan puntos de habilidad para las mejoras de combate (detalle en la sección 4).
 - En el **combate 1 contra 1 (duelo)**, la **vida** de la mascota es su **satisfacción global**
   (la media de todas sus necesidades): descuidada, empieza el duelo con menos vida, además de
   con menos daño, velocidad y confianza. El rival tiene siempre todas sus necesidades al máximo.
@@ -149,15 +156,34 @@ descanso a 0 (y el clima lleno) ataca a la **mitad**; no hay corte.
   [reglas-de-combate.md](reglas-de-combate.md), sección 0.
 
 **Cómo afecta el combate a los cuidados:** el **duelo** no las toca (el afilado del pico y las
-garras solo dura el duelo: al salir, la necesidad está como entró). En defensa, **cada disparo** gasta **1 de descanso**, resta
-**0,5** de higiene y de plumaje, y afila **+0,5** el pico y las garras. Una mascota retirada a la
-**reserva** en plena partida **descansa**: recupera **5 de descanso por segundo** de partida,
-pero **solo hasta el descanso con el que entró al combate** (la primera vez que se colocó en esa
-partida; si entró con 80, ese es su máximo). Reintentar empieza una partida nueva: el tope pasa
-a ser el descanso que tenga en ese momento.
+garras solo dura el duelo: al salir, la necesidad está como entró). El combate no desgasta
+ninguna necesidad.
 
 Los totales de cada stat, el rango por especie y el resto del combate están en
 [reglas-de-combate.md](reglas-de-combate.md).
+
+**El señuelo (minijuego)** (`DecoyRules`, `DecoyScreen`; compartido con reglas-de-cuidado.md y
+reglas-de-combate.md). Juego de puntería con las habilidades equipadas, en la arena del duelo
+(`DuelGame` con `DecoyRun`). Se abre con el botón del señuelo de la barra de acciones del bioma
+(no con un polluelo ni dormida).
+- **Antes de empezar** se eligen los **señuelos de la primera oleada** (1 a 10) y la **vida
+  mínima** de cada uno (1, 2 o 3). Se recuerdan en la partida (`GameStateEntity.decoySettings`).
+- **Oleadas** (`DecoyRules.wave`): primero sube la vida, de la mínima a 3, y luego un señuelo más
+  (con 3 y mínima 2: 3 × 2, 3 × 3, 4 × 2, 4 × 3…). Sin final.
+- Cada oleada dura **10 s**. Si se derriban todos, pausa de 1,5 s con el aviso de la siguiente. Si
+  queda alguno, **huye** de la pantalla (1,2 s) y se acaba la partida.
+- Tu mascota sale como al duelo (sus stats según sus cuidados; en el modo de pruebas, al máximo)
+  con sus tres huecos: la automática dispara sola al señuelo más cercano, la manual se lanza
+  tocando la pantalla y la pasiva actúa al chocar. **La confianza cuenta** (falla igual que en el duelo).
+- Los señuelos vuelan como un rival (con los stats de tu mascota) pero **no atacan**. **Cada golpe
+  les quita 1 de vida**, sea cual sea su daño, y tras un golpe no pierden otra en 0,3 s
+  (`HIT_GRACE_SECONDS`), para que una ráfaga o una estela no lo derribe de una vez. Las quemaduras,
+  sangrados y demás efectos que duran no les quitan vida. Sin frenesí.
+- El señuelo se ve de madera según la vida que le queda: 1 madera clara, 2 pintado, 3 pintado con
+  refuerzos de metal (`decoy_1..3.png`, `tools/decoy_sprites/generate_decoy.py`).
+- **Al acabar**: derribados, oleada a la que se llegó y **récord** de la mascota
+  (`PetEntity.decoyRecord`). En la partida normal da **+2 de ánimo por derribado** (sin pasar de
+  100) y gasta **5 de energía** (`GameRules.finishDecoy`). No da oro ni experiencia.
 
 ## 3. Especies y cría
 
@@ -196,7 +222,7 @@ legendaria 4. Así, entre una común y una legendaria que encajen, la común sal
 | Mosquitero | Bosque, prado, coníferas | Insectos | Luz | ★★ |
 | Mirlo | Bosque, prado, pradera | Gusanos, fruta, insectos | Oscuridad | ★ |
 | Flamenco | Costa | Pescado | Agua | ★★★★★ |
-| Pato mandarín | Bosque, prado | Semillas, frutos secos, insectos | Agua | ★★★★ |
+| Ánade real | Bosque, prado | Semillas, frutos secos, insectos | Agua | ★★★★ |
 | Focha común | Prado, costa | Semillas, insectos | Agua | ★ |
 | Gaviota reidora | Costa, tundra | Pescado, carroña, gusanos | Agua | ★ |
 | Chotacabras | Prado, bosque, coníferas, tierras altas | Insectos | Oscuridad | ★★★★★ |
@@ -238,9 +264,8 @@ pinzón en cernícalo, zorzal en arrendajo, petirrojo americano en urraca y el r
 
 La **rareza** (de 1 a 5 estrellas) es **de cada especie**, no de cada mascota
 (`PetSpecies.rarity`; tabla de la sección 3). Colorea el escudo de su nivel y se ve (con sus
-estrellas) en su ficha. Por ahora solo decide **lo fácil que es conseguirla** al crecer un
-polluelo (sección 3); está pensada para decidir también qué plumas de colección da cada especie
-(ver [propuesta-cuidados.md](propuesta-cuidados.md)).
+estrellas) en su ficha. Decide **lo fácil que es conseguirla** al crecer un polluelo (sección 3)
+y **qué plumas de colección** puede regalar (abajo).
 
 | Estrellas | Rareza | Escudo |
 |---|---|---|
@@ -257,6 +282,27 @@ polluelo (sección 3); está pensada para decidir también qué plumas de colecc
   de la especie a la que crecerá.
 - **Cría**: dos de la misma especie crían esa especie, así que su cría tiene su misma rareza.
 - No hay tiradas al comprar huevos ni al criar.
+
+**Plumas de colección (partida normal)** (`FeatherRules`, `GiftRules`; compartido con
+reglas-de-cuidado.md y reglas-de-combate.md). Cada pluma da **1 punto de habilidad**
+(`FeatherRules.POINTS_PER_FEATHER`), que se suma a los que dan los niveles y se gasta libremente
+en el árbol de mejoras de cualquier habilidad. La rareza de la pluma ya solo es de colección.
+- **Cómo llegan (provisional, hasta el vínculo):** cada 8 h, cada adulta de la partida normal tira
+  un dado; si en ese momento está **bien cuidada**, con un **30 %** regala una pluma de su especie
+  (`GiftRules.ROLL_INTERVAL_MS`, `GIFT_CHANCE`, `PetEntity.lastGiftRollAt`). La pluma **cae al
+  suelo de su bioma** (con un brillo dorado que late) y se queda ahí **hasta que se recoge** con un
+  toque; no desaparece sola (`GameStateEntity.groundFeathers`). Al recogerla sale el aviso
+  ("¡X te ha regalado una pluma de…!") y pasa a la bolsa. La primera tirada solo pone en marcha el reloj.
+- **La pluma:** de una especie y con una rareza **entre 1 y la de la especie**, al azar
+  (`FeatherRules.drop`): las comunes solo dan plumas de 1 estrella; las legendarias, de 1 a 5.
+- **La bolsa** (botón de la pluma, arriba a la izquierda del bioma): las plumas se **acumulan** por
+  especie y rareza (`GameStateEntity.feathers`). Se toca una y se elige **qué mascota** la recibe:
+  solo las adultas que tienen el **elemento de la pluma** (el primario de su especie) como
+  primario o secundario; las demás salen apagadas, con el motivo. Al dársela gana **1 punto de
+  habilidad** (`FeatherRules.give`, `FeatherResult.PointGained`) y se gasta la pluma.
+- **Modo de pruebas:** la bolsa tiene botones para conseguir una pluma de cada rareza (de una
+  especie al azar que pueda darla) y otro para que la mascota seleccionada deje una pluma de
+  regalo en el suelo (para probar la recogida). No hay regalos solos.
 
 ## 5. Tienda y biomas
 
@@ -298,7 +344,7 @@ se pixele) y a **30 fotogramas por segundo**. Sus necesidades y stats son los de
   botones no le tape las patas, y al volar no sube por encima de la fila de arriba. En el reloj
   redondo no se acerca a las esquinas (se quedarían fuera de la esfera). No se dibuja su nombre
   encima: ya sale en el panel.
-- **Lo que no hay:** combate, defensa, exploración, cambio de bioma ni el botón de liberar.
+- **Lo que no hay:** combate, exploración, cambio de bioma ni el botón de liberar.
 - **Sin mascotas en el bioma:** se puede comprar un huevo desde ahí mismo (el primero es gratis).
 
 Las reglas de necesidades, cría, rareza y economía son las mismas en el reloj y en el bioma.
@@ -333,5 +379,3 @@ fueron de noche), con un máximo de 7 días.
 4. *(Compartida)* El descanso se rellena casi al instante (10 s durmiendo, o al llegar la
    noche): pese a que ahora baja con el tiempo (−4/h), sigue siendo fácil de mantener.
 5. *(Compartida)* El clima siempre vale 100: un tercio de la velocidad no se puede perder.
-6. *(Compartida)* Limpiar a menudo compensa de sobra lo que el combate ensucia y despeina
-   (0,5 por disparo frente a +45 / +20 por cada 0,5 s de ducha).

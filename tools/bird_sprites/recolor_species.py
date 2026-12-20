@@ -96,19 +96,6 @@ SPECIES = {
     ]),
     # --- Aire ---
     # Mito, de la lavandera: cabeza blanca con lista negra y escapulares rosadas.
-    'mito': dict(base='pet_lavandera.png', out='pet_mito.png', zones=[
-        zone((109, 105, 113), (176, 128, 138)),
-        zone((140, 136, 143), (206, 166, 172)),
-        zone((180, 173, 175), (228, 206, 206)),
-        zone((213, 207, 206), (238, 228, 226)),
-        zone((73, 70, 77), (86, 66, 72)),
-        zone((241, 240, 238)),
-        zone((43, 43, 49)),
-        zone((19, 19, 23)),
-    ]),
-    # --- Fuego ---
-    # Petirrojo, de la golondrina: cara y pecho naranjas, dorso pardo oliváceo y vientre
-    # blanquecino.
     'petirrojo': dict(base='pet_golondrina.png', out='pet_petirrojo.png', zones=[
         zone((180, 74, 53), (230, 112, 40)),
         zone((103, 62, 63), (170, 80, 34)),
@@ -118,16 +105,6 @@ SPECIES = {
         zone((19, 18, 38), (36, 30, 24)),
         zone((236, 216, 197), (234, 230, 224)),
         zone((200, 157, 136), (192, 182, 172)),
-    ]),
-    # Estrilda común, del pájaro de referencia: pardo grisáceo, pecho rosado y pico rojo.
-    'estrilda': dict(base='pet_reference.png', out='pet_estrilda.png', zones=[
-        zone((57, 191, 239), (152, 130, 114)),
-        zone((33, 161, 207), (126, 104, 90)),
-        zone((102, 214, 245), (196, 172, 158)),
-        zone((38, 112, 147), (88, 72, 62)),
-        zone((215, 240, 240), (238, 206, 202)),
-        zone((226, 121, 20), (216, 32, 36)),
-        zone((35, 27, 30)),
     ]),
     # --- Electricidad ---
     # Vencejo, de la golondrina: todo pardo negruzco, con la garganta clara.
@@ -166,18 +143,6 @@ SPECIES = {
     ]),
     # --- Oscuridad ---
     # Curruca cabecinegra, de la urraca: gris oscuro, cabeza negra y vientre gris claro.
-    'curruca': dict(base='pet_magpie.png', out='pet_curruca.png', zones=[
-        zone((32, 41, 59), (92, 92, 98), chroma=0.2),
-        zone((18, 22, 31), (34, 34, 38), chroma=0.2),
-        zone((56, 69, 91), (124, 124, 130), chroma=0.2),
-        zone((84, 106, 139), (150, 150, 156), chroma=0.2),
-        zone((33, 60, 143), (110, 110, 116), chroma=0.2),
-        zone((136, 146, 163), (170, 170, 174), chroma=0.2),
-        zone((189, 192, 197), (196, 194, 192)),
-        zone((234, 235, 237), (222, 220, 216)),
-    ]),
-    # Mirlo, del pájaro de referencia: negro, con el pico y las patas naranjas (el cuervo es
-    # más grande y de pico gris).
     'mirlo': dict(base='pet_reference.png', out='pet_mirlo.png', zones=[
         zone((57, 191, 239), (40, 38, 40), gain=0.6, chroma=0.1),
         zone((33, 161, 207), (30, 28, 30), gain=0.6, chroma=0.1),
@@ -222,17 +187,6 @@ SPECIES = {
         zone((118, 58, 58), (30, 22, 24)),
         zone((27, 16, 16)),
     ]),
-    # Pato mandarín, del arrendajo: flancos naranjas, pecho morado y cara blanca.
-    'mandarin': dict(base='pet_blue_jay.png', out='pet_mandarin.png', zones=[
-        zone((185, 136, 124), (222, 136, 54)),
-        zone((159, 106, 97), (176, 92, 36)),
-        zone((208, 174, 165), (240, 186, 120)),
-        zone((104, 76, 77), (96, 50, 110)),
-        zone((81, 112, 162), (40, 120, 110)),
-        zone((234, 220, 215), (244, 242, 238)),
-        zone((50, 47, 62)),
-        zone((22, 21, 27)),
-    ]),
     # Focha común, del cernícalo: gris pizarra casi negro, con el pico (y las patas) blancos.
     'focha': dict(base='pet_kestrel.png', out='pet_focha.png', highlight=88, zones=[
         zone((210, 157, 120), (58, 58, 64), gain=0.6, chroma=0.1),
@@ -243,17 +197,6 @@ SPECIES = {
         zone((105, 83, 82), (28, 28, 32), gain=0.6, chroma=0.1),
         zone((237, 168, 32), (242, 240, 234), gain=0.5, chroma=0),
         zone((38, 29, 30)),
-    ]),
-    # Gaviota reidora, de la lavandera: capucha parda, dorso gris perla y vientre blanco.
-    'gaviota': dict(base='pet_lavandera.png', out='pet_gaviota.png', zones=[
-        zone((43, 43, 49), (104, 66, 44)),
-        zone((19, 19, 23), (66, 40, 26)),
-        zone((73, 70, 77), (150, 154, 164)),
-        zone((109, 105, 113), (172, 176, 186)),
-        zone((140, 136, 143), (194, 198, 206)),
-        zone((180, 173, 175), (218, 220, 226)),
-        zone((213, 207, 206)),
-        zone((241, 240, 238)),
     ]),
 }
 

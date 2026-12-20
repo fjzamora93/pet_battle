@@ -37,6 +37,10 @@ data class PetEntity(
     val hatchesAt: Long? = null,
     /** Último día (fecha local, ver DayCycle.dayAt) en que intentó criar con su pareja. */
     val lastBreedingDay: Long = -1,
+    /** Última vez (ms epoch) que se tiró el dado de su regalo (GiftRules); 0 = aún nunca. */
+    val lastGiftRollAt: Long = 0,
+    /** Su récord en el minijuego del señuelo: señuelos derribados en una partida. */
+    val decoyRecord: Int = 0,
 ) {
     /**
      * Rareza, de 1 a 5 estrellas: la de su especie (PetSpecies.rarity); en un huevo o polluelo de

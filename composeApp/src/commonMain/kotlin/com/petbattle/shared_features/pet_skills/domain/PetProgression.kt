@@ -3,14 +3,13 @@ package com.petbattle.shared_features.pet_skills.domain
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
 
 /**
- * Experiencia y niveles. 1 enemigo derrotado = 1 XP. Subir del nivel n al n+1 cuesta
+ * Experiencia y niveles. La da el duelo (XP_PER_DUEL_HIT por golpe del equipo). Subir del nivel n al n+1 cuesta
  * `10 * (n + 1)` XP (10, 20, 30...), y el contador de XP vuelve a 0 en cada subida de nivel.
  * El nivel 10 es el máximo. Cada subida de nivel da [SKILL_POINTS_PER_LEVEL] puntos de habilidad:
  * es la única forma de conseguirlos.
  */
 object PetProgression {
     const val MAX_LEVEL = 10
-    const val XP_PER_ENEMY = 1
 
     /** Experiencia por cada golpe que da tu mascota en un duelo. */
     const val XP_PER_DUEL_HIT = 1

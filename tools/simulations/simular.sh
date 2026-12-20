@@ -8,7 +8,7 @@
 #   Cada una va en un PDF, docs/simulaciones/duelos-activa-<n>.pdf (con su resumen de balance al
 #   principio). El cono (4), sin automática (P2_4) y con la de largo alcance (P2_3_4) o la de corto
 #   alcance (P2_2_4) como automática, y una página de mismo elemento: el cono con la activa 2
-#   contra el cono con la activa 3 (P2_2v3_4).
+#   contra el cono con la activa 3 (P2_2v3_4). El área (5), igual: P2_5, P2_3_5, P2_2_5 y P2_2v3_5.
 # Con --conjunto <nombre> <código>..., simula esos códigos tal cual (P1_2, P2_3_4…) en un PDF
 # docs/simulaciones/<nombre>.pdf (para pruebas sueltas).
 # Ejemplo: tools/simulations/simular.sh 1 3        tools/simulations/simular.sh --todo
@@ -33,6 +33,7 @@ codes_of() {
   case "$1" in
     1) echo "P1_1" ;;
     4) echo "P2_4 P2_3_4 P2_2_4 P2_2v3_4" ;;
+    5) echo "P2_5 P2_3_5 P2_2_5 P2_2v3_5" ;;   # el área, como el cono: manual, sola y con la 3 o la 2
     2) echo "P1_2 P2_2" ;;   # la activa 2 se aprende antes que la pasiva 2, y se sigue usando con ella
     [2-6]) echo "P2_$1" ;;
     *) echo "Activa desconocida: $1" >&2; exit 1 ;;

@@ -1,7 +1,7 @@
 package com.petbattle.design_system.components
 
 import androidx.compose.foundation.clickable
-import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
@@ -79,8 +79,9 @@ private val WideLayout = 720.dp
  *
  * Qué se puede equipar depende del modo de la partida ([gameMode]): en el de pruebas, todas; en la
  * normal, solo las que conoce (las demás se ven oscurecidas, aunque se puede consultar su
- * descripción). Las de proyectil (activas de niveles 1, 2 y 3) tienen además un árbol de mejoras en el panel
- * de detalle ([onUpgrade]). Un toque en una casilla muestra su descripción completa y los botones
+ * descripción). Todas tienen además un **árbol de mejoras** (una constelación): el panel de detalle
+ * enseña las que lleva y el botón "Árbol de mejoras", que cambia la cuadrícula por la constelación
+ * (ver UpgradeConstellation; [onUpgrade] desbloquea una). Un toque en una casilla muestra su descripción completa y los botones
  * para ponerla en cada hueco; un **doble toque** la pone en el hueco pensado para su columna (el
  * pasivo para las pasivas, el manual para las activas de niveles 4, 5 y 6; el automático para el resto). El botón "i" explica cómo
  * funcionan los huecos y qué hace cada columna.
@@ -105,6 +106,8 @@ fun SkillsDialog(
 ) {
     var selected by remember { mutableStateOf(initialSelected) }
     var showInfo by remember { mutableStateOf(false) }
+    // Habilidad cuyo árbol de mejoras ocupa el sitio de la cuadrícula (null: la cuadrícula).
+    var treeFor by remember { mutableStateOf<PetSkillEntity?>(null) }
     val equipped = PetSkillsCatalog.equippedFor(pet.progression)
 
     /** Pone [skill] en el hueco [slot] (por defecto, el pensado para su columna). */
@@ -124,7 +127,22 @@ fun SkillsDialog(
             // dos tablas) caben en un móvil de 360 dp.
             val tile = if (wide) 50.dp else 32.dp
             val grid = @Composable {
-                SkillGrid(
+                val tree = treeFor
+                if (tree != null) {
+                    val chosen = pet.progression.upgradesFor(gameMode)[tree.id].orEmpty()
+                    val free = gameMode != GameMode.normal
+                    val points = pet.progression.skillPoints
+                    UpgradeConstellation(
+                        skill = tree,
+                        chosen = chosen,
+                        canAfford = free || points >= SkillUpgrades.UPGRADE_COST,
+                        pointsText = if (free) "Gratis en el modo de pruebas" else "Puntos de habilidad: $points · 1 por mejora",
+                        onUnlock = { onUpgrade(tree.id, it) },
+                        onReset = { onResetUpgrades(tree.id) },
+                        onClose = { treeFor = null },
+                        modifier = if (wide) Modifier.width(tile * 10) else Modifier.fillMaxWidth(),
+                    )
+                } else SkillGrid(
                     tile = tile,
                     selected = selected,
                     enabled = { PetSkillsCatalog.canEquip(pet.progression, it, gameMode) },
@@ -154,7 +172,7 @@ fun SkillsDialog(
                 val detail = @Composable { mod: Modifier ->
                     DetailPanel(
                         pet, equipped, selected, showInfo, ::tryEquip, mod, info, gameMode,
-                        onUpgrade, onResetUpgrades, onUnequip,
+                        onOpenTree = { treeFor = it }, onUnequip = onUnequip,
                     )
                 }
                 if (wide) {
@@ -245,59 +263,38 @@ private fun EquippedSlots(pet: PetEntity, tile: Dp, onSelect: (PetSkillEntity) -
 }
 
 /**
- * Árbol de mejoras de [skill] (de proyectil): un nivel por fila, con su coste y sus dos opciones.
- * Las ya compradas, con aro dorado; las del siguiente nivel, tocables si alcanzan los puntos (en
- * el modo de pruebas son gratis); las de los niveles siguientes, apagadas. Con alguna comprada,
- * el botón "Reset" las quita y devuelve sus puntos ([onReset]).
+ * Las mejoras que lleva [skill] (en el modo de la partida), con el color de su rama, y el botón
+ * "Árbol de mejoras" que abre la constelación ([onOpenTree]).
  */
 @Composable
-private fun UpgradeTree(
-    pet: PetEntity,
-    skill: PetSkillEntity,
-    gameMode: GameMode?,
-    info: SkillInfo?,
-    onUpgrade: (String, SkillUpgrade) -> Unit,
-    onReset: (String) -> Unit,
-) {
+private fun UpgradeSummary(pet: PetEntity, skill: PetSkillEntity, gameMode: GameMode?, onOpenTree: (PetSkillEntity) -> Unit) {
     val chosen = pet.progression.upgradesFor(gameMode)[skill.id].orEmpty()
-    val points = pet.progression.skillPoints
-    val free = gameMode != GameMode.normal
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "Mejoras" + if (free) " (gratis en modo de pruebas)" else " · $points puntos de habilidad",
-            style = GameUi.text(13.sp, GameUi.Gold),
-            modifier = Modifier.weight(1f),
-        )
-        if (chosen.isNotEmpty()) {
-            val refund = if (free) "" else " (+${SkillUpgradeTree.costOf(skill, chosen)})"
-            UpgradeChip("Reset$refund", picked = false, enabled = true) { onReset(skill.id) }
-        }
-    }
+    val total = SkillUpgrades.optionsFor(skill).size
+    Text("Mejoras (${chosen.size} de $total)", style = GameUi.text(13.sp, GameUi.Gold))
     Spacer(Modifier.height(4.dp))
-    SkillUpgradeTree.levelsFor(skill).forEachIndexed { index, level ->
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+    if (chosen.isEmpty()) {
+        Text("Aún no tiene ninguna.", style = GameUi.bodyText(13.sp))
+    } else {
+        for (u in chosen) {
             Text(
-                "Nv. ${index + 1}" + if (free) "" else " (${level.cost})",
-                style = GameUi.text(11.sp), modifier = Modifier.width(58.dp),
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = upgradeColor(u.kind), fontWeight = FontWeight.Bold)) { append("${upgradeName(u, skill)}: ") }
+                    append(upgradeDescription(u, skill))
+                },
+                style = GameUi.bodyText(13.sp),
+                modifier = Modifier.padding(bottom = 3.dp),
             )
-            for (option in level.options) {
-                val picked = chosen.getOrNull(index) == option
-                val enabled = index == chosen.size && (free || points >= level.cost)
-                UpgradeChip(upgradeLabel(option, info), picked, enabled) { onUpgrade(skill.id, option) }
-                Spacer(Modifier.width(4.dp))
-            }
         }
     }
+    Spacer(Modifier.height(6.dp))
+    WoodButton("Árbol de mejoras", { onOpenTree(skill) }, icon = GameIcon.Star)
 }
 
 /** Un número clave de una habilidad: "Daño" y "5", "Enfriamiento" y "2 s"… */
 data class SkillStat(val label: String, val value: String)
 
-/**
- * Lo que se enseña de una habilidad: su descripción técnica, sus números clave y, en las auras, el
- * texto de su mejora ([coolingTouch]).
- */
-data class SkillInfo(val description: String, val stats: List<SkillStat>, val coolingTouch: String? = null)
+/** Lo que se enseña de una habilidad: su descripción técnica y sus números clave. */
+data class SkillInfo(val description: String, val stats: List<SkillStat>)
 
 /** La columna de números clave de una habilidad, en una caja oscura. */
 @Composable
@@ -319,36 +316,6 @@ private fun SkillStatsColumn(stats: List<SkillStat>) {
     }
 }
 
-/** Una opción del árbol: comprada (aro dorado), comprable o apagada. */
-@Composable
-private fun UpgradeChip(label: String, picked: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
-    Box(
-        Modifier
-            .clip(shape)
-            .background(if (picked) GameUi.WoodDark else GameUi.Inset)
-            .border(2.dp, if (picked) GameUi.Gold else if (enabled) Color.White else GameUi.Outline, shape)
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .alpha(if (picked || enabled) 1f else 0.45f)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-    ) {
-        Text(label, style = GameUi.text(10.sp))
-    }
-}
-
-/** Texto de cada mejora (la de las auras, con lo que hace según su elemento, de [info]). */
-private fun upgradeLabel(upgrade: SkillUpgrade, info: SkillInfo?) = when (upgrade) {
-    SkillUpgrade.speed -> "Velocidad +25 %"
-    SkillUpgrade.size -> "Tamaño +30 %"
-    SkillUpgrade.range -> "Alcance +${SkillUpgradeTree.RANGE_PER_UPGRADE.toString().replace('.', ',')} cuerpos"
-    SkillUpgrade.bounce -> "+1 rebote"
-    SkillUpgrade.breaking -> "Romper +${(SkillUpgradeTree.BREAK_PER_UPGRADE * 100).toInt()} %"
-    SkillUpgrade.plate -> "+1 placa"
-    SkillUpgrade.chance -> "Probabilidad +"
-    SkillUpgrade.steadfast -> "No se apaga con ataques"
-    SkillUpgrade.coolingTouch -> info?.coolingTouch ?: "En enfriamiento, al chocar: pasiva de nivel 1"
-}
-
 /** Nombre de cada hueco. */
 private fun slotLabel(slot: Int) = when (slot) {
     PetSkillsCatalog.PASSIVE_SLOT -> "Pasiva"
@@ -367,8 +334,7 @@ private fun DetailPanel(
     modifier: Modifier,
     info: ((PetSkillEntity) -> SkillInfo)?,
     gameMode: GameMode?,
-    onUpgrade: (String, SkillUpgrade) -> Unit,
-    onResetUpgrades: (String) -> Unit,
+    onOpenTree: (PetSkillEntity) -> Unit,
     onUnequip: (Int) -> Unit,
 ) {
     val shape = RoundedCornerShape(12.dp)
@@ -479,10 +445,10 @@ private fun DetailPanel(
                         style = GameUi.text(12.sp, Color(0xFFFFB4A8)),
                     )
                 }
-                // Árbol de mejoras de las de proyectil que puede usar.
-                if (canEquip && SkillUpgradeTree.hasTree(selected)) {
+                // Las mejoras que lleva y el botón del árbol (en las que puede usar).
+                if (canEquip && SkillUpgrades.hasTree(selected)) {
                     Spacer(Modifier.height(10.dp))
-                    UpgradeTree(pet, selected, gameMode, details, onUpgrade, onResetUpgrades)
+                    UpgradeSummary(pet, selected, gameMode, onOpenTree)
                 }
             }
             else -> {

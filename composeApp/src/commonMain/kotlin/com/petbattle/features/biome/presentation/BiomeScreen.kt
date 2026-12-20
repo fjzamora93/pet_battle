@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -54,6 +55,9 @@ import com.petbattle.features.biome.presentation.game.BiomeScene
 import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.biome.presentation.game.GroundFood
 import com.petbattle.features.biome.presentation.game.HandTool
+import com.petbattle.features.biome.presentation.widgets.GroundFeatherSize
+import com.petbattle.features.biome.presentation.widgets.GroundFeatherView
+import com.petbattle.features.biome.presentation.widgets.FeatherBagDialog
 import com.petbattle.features.biome.presentation.widgets.MenuTab
 import com.petbattle.features.biome.presentation.widgets.GameMenuDrawer
 import com.petbattle.features.biome.presentation.widgets.ActionBar
@@ -64,6 +68,7 @@ import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.domain.GameRules
+import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlinx.coroutines.delay
@@ -93,7 +98,7 @@ private val EggButtonSize = 48.dp
  * El único lugar donde se encuentran el controlador y la escena.
  */
 @Composable
-fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -> Unit) {
+fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () -> Unit, onDecoy: () -> Unit = {}) {
     val gameState by controller.gameState.collectAsState()
     val dayPhase by controller.dayPhase.collectAsState()
     var naming by remember { mutableStateOf(false) }
@@ -101,6 +106,7 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
     var confirmRelease by remember { mutableStateOf<PetEntity?>(null) }
     var showingSkills by remember { mutableStateOf(false) }
     var showingBiomes by remember { mutableStateOf(false) }
+    var showingFeathers by remember { mutableStateOf(false) }
     var menuTab by remember { mutableStateOf(MenuTab.biomes) }
     var feedback by remember { mutableStateOf<String?>(null) } // aviso breve (comida, compras...)
     var handTool by remember { mutableStateOf<HandTool?>(null) }
@@ -193,6 +199,21 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
             },
         )
 
+        // Las plumas regaladas, en el suelo de este bioma hasta que se recogen con un toque.
+        for (ground in current.groundFeathers.filter { it.biome == biome }) {
+            key(ground.id) {
+                GroundFeatherView(
+                    ground,
+                    Modifier.offset(x = maxWidth * ground.x.toFloat() - GroundFeatherSize / 2, y = maxHeight * ground.y.toFloat() - GroundFeatherSize / 2),
+                ) {
+                    handTool = null
+                    controller.pickUpFeather(ground.id)?.let { picked ->
+                        feedback = "¡${picked.giver} te ha regalado una ${featherLabel(picked.feather)}! Ya está en la bolsa de plumas"
+                    }
+                }
+            }
+        }
+
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
             Row(Modifier.align(Alignment.TopStart), verticalAlignment = Alignment.CenterVertically) {
                 OptionsButton({
@@ -206,6 +227,11 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                     handTool = null
                     showingBiomes = true
                 }, Modifier.padding(start = 6.dp), size = EggButtonSize)
+                // La bolsa de plumas: darlas a una mascota para desbloquear mejoras.
+                WoodIconButton(GameIcon.Plumage, "Bolsa de plumas", {
+                    handTool = null
+                    showingFeathers = true
+                }, Modifier.padding(start = 6.dp), size = EggButtonSize)
                 CoinCounter(current.gold, onShop = ::requestEgg, Modifier.padding(start = 6.dp))
                 // El nivel de la mascota seleccionada, a continuación (centrado chocaba con las monedas).
                 if (pet != null) LevelBadge(pet, Modifier.padding(start = 16.dp))
@@ -218,6 +244,10 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                     satisfaction = PetDerivedNeeds.satisfaction(pet, current),
                     combat = PetCombatStatsRules.statsFor(pet),
                     onRelease = { confirmRelease = pet },
+                    // Modo de pruebas: el nivel se sube y baja a mano (los polluelos no tienen).
+                    onChangeLevel = if (current.gameMode == GameMode.test && !pet.species.isChick) {
+                        { delta -> controller.changeLevelForTesting(pet.id, delta) }
+                    } else null,
                     // Acaba por encima del botón de habilidades; si no cabe, hace scroll.
                     modifier = Modifier.align(Alignment.TopEnd)
                         .heightIn(max = screenHeight - SkillsButtonSize - 40.dp),
@@ -245,17 +275,25 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                         controller.wake()
                         handTool = if (handTool == HandTool.Water) null else HandTool.Water
                     },
-                    onDefend = {
+                    onFight = {
                         handTool = null
                         // Hace falta alguna mascota adulta (la seleccionada no tiene por qué luchar).
                         if (current.pets.none { !it.isEgg && !it.species.isChick }) {
                             feedback = "Aún no tienes ninguna mascota que sepa luchar"
                         } else {
                             controller.wake()
-                            onDefend()
+                            onFight()
                         }
                     },
                     modifier = Modifier.align(Alignment.BottomStart),
+                    onDecoy = {
+                        handTool = null
+                        when {
+                            pet.species.isChick -> feedback = "${pet.name} aún es un polluelo: todavía no sabe usar habilidades"
+                            pet.needs.isSleeping -> feedback = "${pet.name} está durmiendo"
+                            else -> onDecoy()
+                        }
+                    },
                 )
             } else {
                 EmptyBiomeCard(
@@ -301,6 +339,15 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
             onClose = { showingBiomes = false },
         )
 
+        if (showingFeathers) {
+            FeatherBagDialog(
+                gameState = current,
+                onGive = controller::giveFeather,
+                onAddForTesting = controller::addFeatherForTesting,
+                onDropForTesting = current.activeId?.let { id -> { controller.dropFeatherForTesting(id) } },
+                onDismiss = { showingFeathers = false },
+            )
+        }
         if (choosingFood) {
             FoodPickerSheet(
                 onPicked = { food ->
@@ -336,6 +383,7 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                 submit = { name, species -> controller.hatch(name, species) },
                 onDismiss = { naming = false },
                 pickSpecies = current.gameMode == GameMode.test,
+                defaultName = { GameRules.defaultName(current, it.label) },
             )
         }
         confirmRelease?.let { target ->

@@ -2,7 +2,10 @@ package com.petbattle.shared_features.pet_status.domain
 
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.secondaryElements
-import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
+import com.petbattle.shared_features.pet_skills.domain.FeatherRules
+import com.petbattle.features.decoy.domain.DecoyRules
+import com.petbattle.shared_features.pet_status.domain.entities.DecoySettings
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import com.petbattle.shared_features.pet_skills.domain.withUpgrades
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
@@ -19,6 +22,7 @@ import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
+import kotlin.math.max
 import kotlin.random.Random
 
 /** Motivo por el que no se puede usar un nombre. La UI asigna un mensaje a cada caso. */
@@ -28,15 +32,14 @@ enum class PetNameError { empty, tooLong, taken }
  * Reglas puras sobre toda la partida.
  * - El jugador elige bioma, nunca especie. Una mascota nueva es siempre un polluelo del bioma
  *   actual (hay que ponerle nombre); varias mascotas pueden convivir en el mismo bioma.
- * - Economía: cada enemigo derrotado da [GOLD_PER_ENEMY] de oro. Un huevo cuesta [EGG_PRICE]
+ * - Economía: el oro se gana en los duelos ([duelGold]). Un huevo cuesta [EGG_PRICE]
  *   (el primero es gratis) y desbloquear un bioma [BIOME_PRICE] (la pradera viene gratis).
  * - Solo se puede ir a biomas comprados; cada uno muestra las mascotas que viven allí.
  * - El tiempo es absoluto y común: todas las mascotas viven en tiempo real (sus necesidades
  *   avanzan igual estén seleccionadas o no, y en cualquier bioma).
  */
 object GameRules {
-    const val MAX_NAME_LENGTH = 16
-    const val GOLD_PER_ENEMY = 1
+    const val MAX_NAME_LENGTH = 20
     const val EGG_PRICE = 10
     const val BIOME_PRICE = 20
 
@@ -89,6 +92,22 @@ object GameRules {
         if (name.length > MAX_NAME_LENGTH) return PetNameError.tooLong
         if (gameState.pets.any { it.name.equals(name, ignoreCase = true) }) return PetNameError.taken
         return null
+    }
+
+    /**
+     * Nombre por defecto de una mascota nueva si no se escribe ninguno: [base] (el nombre común de
+     * su especie), o con un número detrás ("Mito 2", "Mito 3"…) si ya hay otra que se llama así.
+     */
+    fun defaultName(gameState: GameStateEntity, base: String): String {
+        val clean = normalizeName(base).take(MAX_NAME_LENGTH)
+        if (validateName(gameState, clean) == null) return clean
+        var n = 2
+        while (true) {
+            val suffix = " $n"
+            val candidate = clean.take(MAX_NAME_LENGTH - suffix.length).trimEnd() + suffix
+            if (validateName(gameState, candidate) == null) return candidate
+            n++
+        }
     }
 
     /** Hace falta estar en un bioma y tener oro para el huevo. */
@@ -211,7 +230,6 @@ object GameRules {
             .map(::withSpeciesElement)
             .map(::withValidEquipped)
             .map { if (gameState.gameMode == GameMode.normal) withoutUnknownPassive(it) else it }
-            .map(::withoutObsoleteAuraUpgrades)
         val wanted = gameState.currentBiome ?: (gameState.active ?: gameState.pets.firstOrNull())?.biome ?: Biome.grassland
         val current = wanted
         val unlocked = (gameState.unlockedBiomes + Biome.grassland + current + gameState.pets.map { it.biome }).distinct()
@@ -220,30 +238,6 @@ object GameRules {
             currentBiome = current,
             unlockedBiomes = unlocked,
             freeEggUsed = gameState.freeEggUsed || gameState.pets.isNotEmpty(),
-        )
-    }
-
-    /**
-     * Las auras tuvieron otro árbol de mejoras (placas, probabilidad, no apagarse). Si alguna aura
-     * tiene esas mejoras obsoletas, se le quitan todas y, en la partida normal, se devuelven los
-     * puntos que costaron (1 + 2 + … por cada una). Las de pruebas se quitan sin más. La mejora
-     * actual (SkillUpgrade.coolingTouch) no se toca.
-     */
-    private fun withoutObsoleteAuraUpgrades(pet: PetEntity): PetEntity {
-        val obsolete = setOf(SkillUpgrade.plate, SkillUpgrade.chance, SkillUpgrade.steadfast)
-        fun stale(upgrades: Map<String, List<SkillUpgrade>>) =
-            upgrades.filter { (id, chosen) -> chosen.any { it in obsolete } && PetSkillsCatalog.combatSkill(id)?.range == SkillRange.defensive }
-        val p = pet.progression
-        val normal = stale(p.skillUpgrades)
-        val test = stale(p.testSkillUpgrades)
-        if (normal.isEmpty() && test.isEmpty()) return pet
-        val refund = normal.values.sumOf { chosen -> (1..chosen.size).sum() }
-        return pet.copy(
-            progression = p.copy(
-                skillPoints = p.skillPoints + refund,
-                skillUpgrades = p.skillUpgrades - normal.keys,
-                testSkillUpgrades = p.testSkillUpgrades - test.keys,
-            ),
         )
     }
 
@@ -331,11 +325,6 @@ object GameRules {
             else pet.copy(needs = PetNeedsRules.advanceTo(pet.needs, now, isNight = isNight))
         })
 
-    /** La mascota [petId] dispara en combate: se cansa y se le afilan el pico y las garras. */
-    fun petFired(gameState: GameStateEntity, petId: String): GameStateEntity {
-        val pet = gameState.byId(petId) ?: return gameState
-        return gameState.replace(pet.copy(needs = PetNeedsRules.fire(pet.needs)))
-    }
 
     /** Da [amount] XP a la mascota [petId] (cualquiera, activa o en reposo), tal cual. */
     fun awardXp(gameState: GameStateEntity, petId: String, amount: Int): GameStateEntity {
@@ -346,9 +335,12 @@ object GameRules {
     /**
      * Experiencia de un duelo para la mascota [petId]: [baseXp] multiplicada por lo bien cuidada
      * que está (PetCare.xpFor: proporcional al cuidado, de nada a × 1,5). Cada nivel que sube le da
-     * PetProgression.SKILL_POINTS_PER_LEVEL puntos de habilidad. Devuelve la partida y lo ganado.
+     * PetProgression.SKILL_POINTS_PER_LEVEL puntos de habilidad. Solo en la partida normal: en el
+     * modo de pruebas no se gana experiencia (el nivel se cambia a mano, [changeLevelForTesting]).
+     * Devuelve la partida y lo ganado.
      */
     fun awardDuelXp(gameState: GameStateEntity, petId: String, baseXp: Int): Pair<GameStateEntity, XpAward> {
+        if (gameState.gameMode != GameMode.normal) return gameState to XpAward(0, 0)
         val pet = gameState.byId(petId) ?: return gameState to XpAward(0, 0)
         val xp = PetCare.xpFor(baseXp, pet.needs)
         val before = pet.progression
@@ -356,15 +348,39 @@ object GameRules {
         return gameState.replace(pet.copy(progression = after)) to XpAward(xp, after.skillPoints - before.skillPoints)
     }
 
+
+    /** Guarda las opciones del señuelo de esta vez (se recuerdan para la siguiente). */
+    fun setDecoySettings(gameState: GameStateEntity, settings: DecoySettings): GameStateEntity =
+        gameState.copy(decoySettings = DecoyRules.clamp(settings))
+
     /**
-     * La mascota [petId] descansa en la reserva durante un combate: recupera [amount] de
-     * energía, sin pasar de [cap] (la energía con la que entró al combate).
+     * Fin de una partida del señuelo de [petId] con [downed] señuelos derribados: +ánimo por cada uno
+     * (DecoyRules.HAPPINESS_PER_DECOY, sin pasar de 100), −DecoyRules.ENERGY_COST de energía y, si es
+     * su mejor partida, su récord. No da oro ni experiencia.
      */
-    fun restInBattle(gameState: GameStateEntity, petId: String, amount: Double, cap: Double): GameStateEntity {
-        val pet = gameState.byId(petId) ?: return gameState
-        if (amount <= 0 || pet.needs.energy >= cap) return gameState
-        val energy = minOf(cap, pet.needs.energy + amount)
-        return gameState.replace(pet.copy(needs = pet.needs.copy(energy = energy)))
+    fun finishDecoy(gameState: GameStateEntity, petId: String, downed: Int): GameStateEntity {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
+        val needs = pet.needs.copy(
+            happiness = DecoyRules.happinessFor(pet.needs.happiness, downed, PetNeedsBalance.MAX_STAT),
+            energy = max(0.0, pet.needs.energy - DecoyRules.ENERGY_COST),
+        )
+        return gameState.replace(pet.copy(needs = needs, decoyRecord = max(pet.decoyRecord, downed)))
+    }
+
+    /**
+     * **Modo de pruebas:** sube ([delta] > 0) o baja ([delta] < 0) a mano el nivel de la mascota
+     * [petId], entre 0 y PetProgression.MAX_LEVEL. Sus puntos de habilidad suben o bajan igual
+     * (PetProgression.SKILL_POINTS_PER_LEVEL por nivel, sin bajar de 0) y la experiencia vuelve a 0.
+     * En la partida normal, en huevos y en polluelos no hace nada.
+     */
+    fun changeLevelForTesting(gameState: GameStateEntity, petId: String, delta: Int): GameStateEntity {
+        if (gameState.gameMode != GameMode.test) return gameState
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg && !it.species.isChick } ?: return gameState
+        val p = pet.progression
+        val level = (p.level + delta).coerceIn(0, PetProgression.MAX_LEVEL)
+        if (level == p.level) return gameState
+        val points = (p.skillPoints + (level - p.level) * PetProgression.SKILL_POINTS_PER_LEVEL).coerceAtLeast(0)
+        return gameState.replace(pet.copy(progression = p.copy(level = level, xp = 0, skillPoints = points)))
     }
 
     /**
@@ -507,23 +523,21 @@ object GameRules {
     }
 
     /**
-     * Compra la siguiente mejora de la habilidad [skillId] de la mascota [petId]: la opción
-     * [upgrade] de su siguiente nivel del árbol (SkillUpgradeTree), pagando su coste en puntos de
-     * habilidad. En el modo de pruebas es gratis. No hace nada si la habilidad no tiene árbol, no
-     * la puede usar, ya tiene todos los niveles, la opción no es de ese nivel o no le alcanzan los
-     * puntos.
+     * Desbloquea la mejora [upgrade] del árbol de la habilidad [skillId] de la mascota [petId],
+     * pagando SkillUpgrades.UPGRADE_COST punto de habilidad (en el modo de pruebas, gratis). No hace
+     * nada si no puede usar la habilidad, la mejora no es de su árbol, ya la tiene, le falta la
+     * anterior de su rama (SkillUpgrades.canUnlock) o no le alcanzan los puntos.
      */
     fun upgradeSkill(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): GameStateEntity {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
         val skill = PetSkillsCatalog.combatSkill(skillId) ?: return gameState
         val p = pet.progression
-        if (!SkillUpgradeTree.hasTree(skill) || !PetSkillsCatalog.canEquip(p, skill, gameState.gameMode)) return gameState
+        if (!SkillUpgrades.hasTree(skill) || !PetSkillsCatalog.canEquip(p, skill, gameState.gameMode)) return gameState
         val mode = gameState.gameMode
         val upgrades = p.upgradesFor(mode)
         val chosen = upgrades[skillId].orEmpty()
-        val level = SkillUpgradeTree.nextLevel(skill, chosen) ?: return gameState
-        if (upgrade !in level.options) return gameState
-        val cost = if (gameState.gameMode == GameMode.normal) level.cost else 0
+        if (!SkillUpgrades.canUnlock(skill, chosen, upgrade)) return gameState
+        val cost = if (gameState.gameMode == GameMode.normal) SkillUpgrades.UPGRADE_COST else 0
         if (p.skillPoints < cost) return gameState
         val progression = p.copy(skillPoints = p.skillPoints - cost).withUpgrades(mode, upgrades + (skillId to chosen + upgrade))
         return gameState.replace(pet.copy(progression = progression))
@@ -542,16 +556,11 @@ object GameRules {
         val chosen = upgrades[skillId].orEmpty()
         val skill = PetSkillsCatalog.combatSkill(skillId)
         if (chosen.isEmpty() || skill == null) return gameState
-        val refund = if (mode == GameMode.normal) SkillUpgradeTree.costOf(skill, chosen) else 0
+        val refund = if (mode == GameMode.normal) SkillUpgrades.costOf(chosen) else 0
         val progression = p.copy(skillPoints = p.skillPoints + refund).withUpgrades(mode, upgrades - skillId)
         return gameState.replace(pet.copy(progression = progression))
     }
 
-    /** La mascota [petId] se cansa por luchar (cualquiera, activa o en reposo). */
-    fun spendEnergy(gameState: GameStateEntity, petId: String, amount: Double): GameStateEntity {
-        val pet = gameState.byId(petId) ?: return gameState
-        return gameState.replace(pet.copy(needs = PetNeedsRules.spendEnergy(pet.needs, amount)))
-    }
 }
 
 /** Lo que se aprende al vencer a un jefe de la campaña: [pet] (ya con ella) ha aprendido [skill]. */

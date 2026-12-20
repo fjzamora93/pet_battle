@@ -56,12 +56,6 @@ object PetNeedsBalance {
     /** Segundos de ducha que equivalen a un lavado completo. */
     const val SHOWER_SECONDS = 0.5
 
-    // --- Combate (por cada disparo) ------------------------------------------------------
-    const val ENERGY_PER_SHOT = 1.0
-    const val HYGIENE_PER_SHOT = 0.5 // se ensucia
-    const val PLUMAGE_PER_SHOT = 0.5 // se despeina
-    const val BEAK_PER_SHOT = 0.5 // se afilan
-
     /** Granularidad (ms) y límite (ms) de la puesta al día sin conexión. */
     const val SIMULATION_STEP_MS = 60_000L
     const val MAX_OFFLINE_CATCH_UP_MS = 7L * 24 * 3600 * 1000

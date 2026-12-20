@@ -45,7 +45,7 @@ import com.petbattle.design_system.components.GameBar
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.combat.presentation.game.DuelFlyer
-import com.petbattle.shared_features.pet_skills.domain.SkillUpgradeTree
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.presentation.icon
 import org.jetbrains.compose.resources.painterResource
@@ -256,15 +256,14 @@ private fun SkillLine(skill: PetSkillEntity, note: String? = null) {
 }
 
 /**
- * Probabilidad de romper (o, en las de luz, de absorber) los ataques enemigos con los que choca
- * el proyectil de [skill]: sus mejoras de romper más, si es de luz, el extra de luz de [flyer].
- * Null si no tiene (0 %) o no dispara proyectiles.
+ * Probabilidad de romper los ataques enemigos de [skill]: la de su mejora de Romper y, en los
+ * proyectiles de luz, también el extra de luz de [flyer] (absorben en vez de romper). Null si es 0 %.
  */
 private fun breakNote(flyer: DuelFlyer, skill: PetSkillEntity): String? {
-    if (!SkillUpgradeTree.upgradable(skill)) return null
-    val light = skill.element == PetElement.light
-    val chance = (if (light) flyer.lightExtra else 0.0) +
-        SkillUpgradeTree.breakChance(flyer.fighter.upgrades[skill.id].orEmpty())
+    // Romper (rango 3 del árbol) más, en las de luz, su extra de luz (que absorbe en vez de romper).
+    val bonus = SkillUpgrades.breakChance(flyer.upgradesOf(skill))
+    val light = skill.element == PetElement.light && SkillUpgrades.isProjectile(skill)
+    val chance = bonus + if (light) flyer.lightExtra else 0.0
     if (chance <= 0.0) return null
     return "${if (light) "absorbe" else "rompe"} ${(chance * 100).roundToInt()} %"
 }

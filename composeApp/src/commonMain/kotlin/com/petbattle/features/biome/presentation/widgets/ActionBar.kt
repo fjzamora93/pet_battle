@@ -37,8 +37,10 @@ fun ActionBar(
     onFeed: () -> Unit,
     onToggleSleep: () -> Unit,
     onClean: () -> Unit,
-    onDefend: () -> Unit,
+    onFight: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Abre el minijuego del señuelo (null: no se muestra el botón). */
+    onDecoy: (() -> Unit)? = null,
 ) {
     val sleeping = pet.needs.isSleeping
     val food = (handTool as? HandTool.FoodItem)?.food
@@ -54,6 +56,8 @@ fun ActionBar(
                 WoodIconButton(GameIcon.Wash, "Limpiar", onClean, size = CareButtonSize, selected = handTool == HandTool.Water)
             }
         }
-        WoodIconButton(GameIcon.Combat, "Combatir", onDefend, size = CombatButtonSize)
+        // El señuelo: práctica de puntería con las habilidades equipadas.
+        onDecoy?.let { WoodIconButton(GameIcon.Decoy, "Señuelo", it, size = CareButtonSize) }
+        WoodIconButton(GameIcon.Combat, "Combatir", onFight, size = CombatButtonSize)
     }
 }

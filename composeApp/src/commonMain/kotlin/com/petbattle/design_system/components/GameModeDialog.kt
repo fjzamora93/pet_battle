@@ -45,7 +45,7 @@ fun GameModeDialog(current: GameMode?, onPick: (GameMode) -> Unit) {
                 }
                 WoodButton("Partida normal", { onPick(GameMode.normal) }, icon = GameIcon.Play)
                 Text(
-                    "Cada mascota empieza con la básica de su tipo principal. En la campaña, cada jefe vencido enseña una habilidad; en el entrenamiento se ganan oro, experiencia y puntos de habilidad para mejorarlas.",
+                    "Cada mascota empieza con la básica de su tipo principal. En la campaña, cada jefe vencido enseña una habilidad; en el entrenamiento se ganan oro y experiencia. Cada nivel da un punto de habilidad, y las mejoras se desbloquean con las plumas que regalan las mascotas bien cuidadas.",
                     style = GameUi.text(11.sp, GameUi.Gold), textAlign = TextAlign.Center,
                 )
                 WoodButton("Modo de pruebas", { onPick(GameMode.test) }, icon = GameIcon.Skills)

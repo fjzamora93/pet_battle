@@ -121,7 +121,12 @@ private fun PetSheet(pet: PetEntity) {
                 }
             } else {
                 val skills = pet.progression
-                val attacks = PetSkillsCatalog.attacksFor(skills)
+                // Lo que lleva al duelo: su pasiva, la automática (o la básica) y la manual.
+                val attacks = listOfNotNull(
+                    PetSkillsCatalog.combatSkill(skills.passiveSkillId),
+                    PetSkillsCatalog.autoSkillFor(skills),
+                    PetSkillsCatalog.manualSkillFor(skills),
+                )
                 SheetLine(skills.element.gameIcon, "Elemento primario", skills.element.label)
                 SheetLine(
                     skills.secondaryElements.firstOrNull()?.gameIcon, "Elementos secundarios",
@@ -130,7 +135,7 @@ private fun PetSheet(pet: PetEntity) {
                 if (attacks.size == 1) {
                     SheetLine(skills.element.gameIcon, "Habilidad", "${attacks[0].name}: ${attacks[0].description}")
                 } else {
-                    SheetLine(skills.element.gameIcon, "Habilidades", attacks.joinToString { it.name } + " (por turnos)")
+                    SheetLine(skills.element.gameIcon, "Habilidades", attacks.joinToString { it.name })
                 }
             }
             SheetLine(GameIcon.Biome, "Vive en", pet.biome.label.lowercase())

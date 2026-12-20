@@ -132,18 +132,5 @@ object PetNeedsRules {
     fun cuddle(pet: PetNeedsEntity) =
         if (pet.isSleeping) pet else pet.copy(happiness = clamp(pet.happiness + PetNeedsBalance.CUDDLE_HAPPINESS))
 
-    /** Un disparo en combate: cansa, ensucia y despeina, y afila el pico y las garras. */
-    fun fire(pet: PetNeedsEntity) = spendEnergy(pet, PetNeedsBalance.ENERGY_PER_SHOT).let {
-        it.copy(
-            hygiene = clamp(it.hygiene - PetNeedsBalance.HYGIENE_PER_SHOT),
-            plumage = clamp(it.plumage - PetNeedsBalance.PLUMAGE_PER_SHOT),
-            beakAndClaws = clamp(it.beakAndClaws + PetNeedsBalance.BEAK_PER_SHOT),
-        )
-    }
-
-    /** Cansancio por luchar. */
-    fun spendEnergy(pet: PetNeedsEntity, amount: Double) =
-        if (amount <= 0) pet else pet.copy(energy = clamp(pet.energy - amount))
-
     private fun clamp(v: Double) = v.coerceIn(PetNeedsBalance.MIN_STAT, PetNeedsBalance.MAX_STAT)
 }

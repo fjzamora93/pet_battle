@@ -1,6 +1,8 @@
 package com.petbattle.shared_features.pet_status.domain.entities
 
 import com.petbattle.shared_features.biomes.domain.Biome
+import com.petbattle.shared_features.pet_skills.domain.FeatherStack
+import com.petbattle.shared_features.pet_skills.domain.GroundFeather
 import kotlinx.serialization.Serializable
 
 /**
@@ -10,7 +12,7 @@ import kotlinx.serialization.Serializable
  *   copia en memoria de la partida y al cerrar el juego se pierde (PetController.persistent).
  * - [normal] ("Partida normal"): cada mascota solo puede usar las de sus elementos que haya aprendido
  *   (empieza con la básica de su elemento primario). En el combate elige entre el **entrenamiento**
- *   (oro, experiencia y puntos de habilidad para mejorarlas; rival ajustado a tu equipo) y la
+ *   (oro y experiencia; rival ajustado a tu equipo) y la
  *   **campaña** (cada escenario enseña una habilidad: ver CampaignRules).
  */
 @Serializable
@@ -47,6 +49,12 @@ data class GameStateEntity(
      * pasiva, la automática y la manual; null si no llevaba). Se recuerdan de un combate a otro.
      */
     val rivalSkillIds: RivalSkillIds? = null,
+    /** La bolsa de plumas de colección, acumuladas por especie y rareza (ver FeatherRules). */
+    val feathers: List<FeatherStack> = emptyList(),
+    /** Plumas regaladas que están en el suelo de los biomas hasta que se recogen (ver FeatherRules). */
+    val groundFeathers: List<GroundFeather> = emptyList(),
+    /** Las opciones del minijuego del señuelo de la última vez (se recuerdan). */
+    val decoySettings: DecoySettings = DecoySettings(),
 ) {
     val active: PetEntity? get() = pets.firstOrNull { it.id == activeId }
 
@@ -74,3 +82,10 @@ data class GameStateEntity(
 /** Ids de las habilidades elegidas para el rival (ver [GameStateEntity.rivalSkillIds]). */
 @Serializable
 data class RivalSkillIds(val passive: String? = null, val auto: String? = null, val manual: String? = null)
+
+/**
+ * Opciones del minijuego del señuelo (ver DecoyRules): cuántos señuelos salen en la primera oleada
+ * ([startCount], de 1 a 10) y la vida mínima de cada uno ([minHealth], de 1 a 3).
+ */
+@Serializable
+data class DecoySettings(val startCount: Int = 1, val minHealth: Int = 1)
