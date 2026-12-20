@@ -16,11 +16,13 @@ import com.petbattle.shared_features.pet_status.domain.PetNameError
 import com.petbattle.shared_features.pet_status.domain.PetRepository
 import com.petbattle.shared_features.pet_status.domain.PetNeedsRules
 import com.petbattle.shared_features.pet_status.domain.GameRules
+import com.petbattle.shared_features.pet_status.domain.XpAward
 import com.petbattle.shared_features.pet_status.domain.CampaignLearning
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
 import com.petbattle.shared_features.pet_status.domain.entities.RivalSkillIds
+import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -128,13 +130,14 @@ class PetController(
     /**
      * Compra un huevo y cría un polluelo llamado [name] en el bioma actual; devuelve por qué se
      * rechazó el nombre. Quien llama debe comprobar antes que alcanza el oro (GameRules.canHatch).
+     * [species] solo cuenta en el modo de pruebas (ver GameRules.hatch).
      */
-    fun hatch(name: String): PetNameError? {
+    fun hatch(name: String, species: PetSpecies? = null): PetNameError? {
         val gameState = _gameState.value ?: return null
         if (!GameRules.canHatch(gameState)) return null
         GameRules.validateName(gameState, name)?.let { return it }
         val now = clock.nowMillis()
-        set(GameRules.hatch(advanceAll(gameState, now), name, now, random), saveNow = true)
+        set(GameRules.hatch(advanceAll(gameState, now), name, now, random, species), saveNow = true)
         return null
     }
 
@@ -167,12 +170,12 @@ class PetController(
     }
 
     /**
-     * Un entrenamiento terminado de la mascota [petId]: el oro y, en la partida normal y si ha
-     * ganado, puntos de habilidad (ver GameRules.trainingOutcome). Se guarda al momento.
+     * Un entrenamiento terminado del equipo [team] (ids): el oro, con el 50 % de más si todo el
+     * equipo está bien cuidado (ver GameRules.trainingOutcome). Se guarda al momento.
      */
-    fun rewardTraining(petId: String, won: Boolean) {
+    fun rewardTraining(team: List<String>, won: Boolean) {
         val gameState = _gameState.value ?: return
-        set(GameRules.trainingOutcome(gameState, petId, won), saveNow = true)
+        set(GameRules.trainingOutcome(gameState, team, won), saveNow = true)
     }
 
     /**
@@ -180,9 +183,9 @@ class PetController(
      * GameRules.campaignOutcome); se guarda al momento. Devuelve quién ha aprendido qué habilidad
      * del jefe (null si ninguna o si no era un jefe).
      */
-    fun rewardCampaign(node: Int, won: Boolean, fought: List<String>, winnerId: String?): CampaignLearning? {
+    fun rewardCampaign(node: Int, won: Boolean, fought: List<String>, winnerId: String?, team: List<String>): CampaignLearning? {
         val gameState = _gameState.value ?: return null
-        val (next, learner) = GameRules.campaignOutcome(gameState, node, won, fought, winnerId)
+        val (next, learner) = GameRules.campaignOutcome(gameState, node, won, fought, winnerId, team = team)
         set(next, saveNow = true)
         return learner
     }
@@ -218,6 +221,17 @@ class PetController(
         val now = clock.nowMillis()
         set(GameRules.enterBiome(GameRules.buyBiome(advanceAll(gameState, now), biome), biome), saveNow = true)
         return true
+    }
+
+    /**
+     * Experiencia de un duelo para la mascota [petId]: [baseXp] según lo bien cuidada que está, y
+     * los puntos de habilidad de los niveles que suba (ver GameRules.awardDuelXp). Devuelve lo ganado.
+     */
+    fun awardDuelXp(petId: String, baseXp: Int): XpAward {
+        val gameState = _gameState.value ?: return XpAward(0, 0)
+        val (next, award) = GameRules.awardDuelXp(gameState, petId, baseXp)
+        set(next, saveNow = true)
+        return award
     }
 
     /** Experiencia ganada por la mascota [petId] (p. ej. enemigos derrotados). */

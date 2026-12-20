@@ -44,9 +44,66 @@ enum class PetSpecies {
     wagtail,
 
     /** Abubilla (hoja pet_abubilla). */
-    hoopoe;
+    hoopoe,
 
-    // Las especies retiradas (cardenal, ampelis, carbonero, pinzón, colibrí, petirrojo, zorzal y
+    /** Milano real: rapaz grande y rojiza (hoja pet_milano). */
+    redKite,
+
+    /** Alcaudón común (hoja pet_alcaudon). */
+    shrike,
+
+    /** Gorrión común (hoja pet_gorrion). */
+    sparrow,
+
+    /** Pito real, el pájaro carpintero verde (hoja pet_carpintero). */
+    woodpecker,
+
+    /** Mito (hoja pet_mito). */
+    longTailedTit,
+
+    /** Curruca cabecinegra (hoja pet_curruca). */
+    warbler,
+
+    /** Petirrojo europeo (hoja pet_petirrojo). */
+    robin,
+
+    /** Estrilda común (hoja pet_estrilda). */
+    waxbill,
+
+    /** Vencejo común (hoja pet_vencejo). */
+    swift,
+
+    /** Jilguero o colorín (hoja pet_jilguero). */
+    goldfinch,
+
+    /** Mosquitero común (hoja pet_mosquitero). */
+    chiffchaff,
+
+    /** Mirlo común: negro de pico naranja (hoja pet_mirlo). */
+    blackbird,
+
+    /** Flamenco común (hoja pet_flamenco). */
+    flamingo,
+
+    /** Pato mandarín (hoja pet_mandarin). */
+    mandarinDuck,
+
+    /** Focha común: casi negra de pico blanco (hoja pet_focha). */
+    coot,
+
+    /** Gaviota reidora (hoja pet_gaviota). */
+    blackHeadedGull,
+
+    /** Chotacabras europeo: nocturno, de plumaje críptico (hoja pet_chotacabras). */
+    nightjar,
+
+    /** Cárabo común: rapaz nocturna (hoja pet_carabo). */
+    tawnyOwl,
+
+    /** Garza bueyera (hoja pet_garza: la única con forma propia, más alta y de patas largas). */
+    cattleEgret;
+
+    // Las especies retiradas (cardenal, ampelis, carbonero, pinzón, colibrí, petirrojo americano, zorzal y
     // chucao) se convierten al cargar una partida en una de estas (ver LocalPetRepository).
 
     companion object {
@@ -75,6 +132,25 @@ val PetSpecies.biomes: List<Biome>
         PetSpecies.swallow -> listOf(Biome.grassland, Biome.meadow, Biome.coast)
         PetSpecies.wagtail -> listOf(Biome.grassland, Biome.meadow, Biome.coast)
         PetSpecies.hoopoe -> listOf(Biome.grassland, Biome.meadow, Biome.highlands)
+        PetSpecies.redKite -> listOf(Biome.grassland, Biome.highlands, Biome.mountain)
+        PetSpecies.shrike -> listOf(Biome.grassland, Biome.meadow, Biome.highlands)
+        PetSpecies.sparrow -> listOf(Biome.grassland, Biome.meadow, Biome.woodland, Biome.coast)
+        PetSpecies.woodpecker -> listOf(Biome.woodland, Biome.coniferForest)
+        PetSpecies.longTailedTit -> listOf(Biome.woodland, Biome.coniferForest)
+        PetSpecies.warbler -> listOf(Biome.meadow, Biome.woodland, Biome.coast)
+        PetSpecies.robin -> listOf(Biome.woodland, Biome.coniferForest, Biome.meadow)
+        PetSpecies.waxbill -> listOf(Biome.meadow, Biome.coast)
+        PetSpecies.swift -> listOf(Biome.grassland, Biome.highlands, Biome.mountain, Biome.coast)
+        PetSpecies.goldfinch -> listOf(Biome.grassland, Biome.meadow, Biome.woodland)
+        PetSpecies.chiffchaff -> listOf(Biome.woodland, Biome.meadow, Biome.coniferForest)
+        PetSpecies.blackbird -> listOf(Biome.woodland, Biome.meadow, Biome.grassland)
+        PetSpecies.flamingo -> listOf(Biome.coast)
+        PetSpecies.mandarinDuck -> listOf(Biome.woodland, Biome.meadow)
+        PetSpecies.coot -> listOf(Biome.meadow, Biome.coast)
+        PetSpecies.blackHeadedGull -> listOf(Biome.coast, Biome.tundra)
+        PetSpecies.nightjar -> listOf(Biome.meadow, Biome.woodland, Biome.coniferForest, Biome.highlands)
+        PetSpecies.tawnyOwl -> listOf(Biome.woodland, Biome.coniferForest)
+        PetSpecies.cattleEgret -> listOf(Biome.grassland, Biome.meadow, Biome.coast)
     }
 
 /**
@@ -92,9 +168,97 @@ val PetSpecies.diet: List<Food>
         PetSpecies.beeEater -> listOf(Food.insects, Food.nectar)
         PetSpecies.whiteDove -> listOf(Food.seeds)
         PetSpecies.kestrel -> listOf(Food.carrion, Food.insects)
-        PetSpecies.kingfisher -> listOf(Food.insects, Food.worms)
+        PetSpecies.kingfisher -> listOf(Food.fish, Food.insects, Food.worms)
         PetSpecies.littleOwl -> listOf(Food.insects, Food.worms, Food.carrion)
         PetSpecies.swallow -> listOf(Food.insects)
         PetSpecies.wagtail -> listOf(Food.insects, Food.seeds)
         PetSpecies.hoopoe -> listOf(Food.insects, Food.worms)
+        PetSpecies.redKite -> listOf(Food.carrion, Food.fish)
+        PetSpecies.shrike -> listOf(Food.insects)
+        PetSpecies.sparrow -> listOf(Food.seeds, Food.insects)
+        PetSpecies.woodpecker -> listOf(Food.insects, Food.nuts)
+        PetSpecies.longTailedTit -> listOf(Food.insects)
+        PetSpecies.warbler -> listOf(Food.insects, Food.fruit)
+        PetSpecies.robin -> listOf(Food.insects, Food.worms, Food.fruit)
+        PetSpecies.waxbill -> listOf(Food.seeds)
+        PetSpecies.swift -> listOf(Food.insects)
+        PetSpecies.goldfinch -> listOf(Food.seeds)
+        PetSpecies.chiffchaff -> listOf(Food.insects)
+        PetSpecies.blackbird -> listOf(Food.worms, Food.fruit, Food.insects)
+        PetSpecies.flamingo -> listOf(Food.fish)
+        PetSpecies.mandarinDuck -> listOf(Food.seeds, Food.nuts, Food.insects)
+        PetSpecies.coot -> listOf(Food.seeds, Food.insects)
+        PetSpecies.blackHeadedGull -> listOf(Food.fish, Food.carrion, Food.worms)
+        PetSpecies.nightjar -> listOf(Food.insects)
+        PetSpecies.tawnyOwl -> listOf(Food.carrion, Food.worms, Food.insects)
+        PetSpecies.cattleEgret -> listOf(Food.insects, Food.worms, Food.fish)
     }
+
+/**
+ * Rareza de cada especie, de [SpeciesRarity.MIN] (común) a [SpeciesRarity.MAX] (legendaria): la
+ * rareza ya no es de cada mascota (al azar), sino de su especie. Dentro de cada elemento primario
+ * va de la más común a la más rara (el mismo orden que los jefes de la campaña,
+ * CampaignCatalog.bossOrder), con una legendaria por elemento. Decide lo fácil que es conseguirla
+ * al crecer un polluelo ([SpeciesRarity.growthWeight]). El polluelo cuenta como común. Ver
+ * docs/reglas-de-cuidado.md.
+ */
+val PetSpecies.rarity: Int
+    get() = when (this) {
+        PetSpecies.chick -> 1
+        // Fuego
+        PetSpecies.robin -> 1
+        PetSpecies.kestrel -> 3
+        PetSpecies.waxbill -> 5
+        // Aire
+        PetSpecies.wagtail -> 1
+        PetSpecies.longTailedTit -> 3
+        PetSpecies.beeEater -> 5
+        // Electricidad
+        PetSpecies.swallow -> 1
+        PetSpecies.swift -> 3
+        PetSpecies.woodpecker -> 5
+        // Agua
+        PetSpecies.blackHeadedGull -> 1
+        PetSpecies.coot -> 1
+        PetSpecies.blueJay -> 2
+        PetSpecies.kingfisher -> 3
+        PetSpecies.mandarinDuck -> 4
+        PetSpecies.flamingo -> 5
+        // Tierra
+        PetSpecies.sparrow -> 1
+        PetSpecies.magpie -> 3
+        PetSpecies.hoopoe -> 5
+        // Luz
+        PetSpecies.goldfinch -> 1
+        PetSpecies.chiffchaff -> 2
+        PetSpecies.cattleEgret -> 3
+        PetSpecies.whiteDove -> 5
+        // Oscuridad
+        PetSpecies.blackbird -> 1
+        PetSpecies.warbler -> 2
+        PetSpecies.littleOwl -> 3
+        PetSpecies.tawnyOwl -> 4
+        PetSpecies.nightjar -> 5
+        // Sangre
+        PetSpecies.crow -> 1
+        PetSpecies.shrike -> 3
+        PetSpecies.redKite -> 5
+    }
+
+/** Límites de la rareza de las especies y su peso al crecer un polluelo. */
+object SpeciesRarity {
+    const val MIN = 1
+    const val MAX = 5
+
+    /**
+     * Peso de una especie de rareza [rarity] al sortear en qué crece un polluelo: cuanto más común,
+     * más probable (100, 50, 25, 10 y 4).
+     */
+    fun growthWeight(rarity: Int): Int = when (rarity) {
+        1 -> 100
+        2 -> 50
+        3 -> 25
+        4 -> 10
+        else -> 4
+    }
+}

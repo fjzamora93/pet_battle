@@ -26,8 +26,9 @@ COLUMNS = [
     "1 - Pasiva 1 (al chocar)", "2 - Pasiva 2 (anillo)", "3 - Activa 1 (básica)", "4 - Activa 2 (corto alcance)",
     "5 - Activa 3 (largo alcance)", "6 - Activa 4 (cono)", "7 - Activa 5 (área)", "8 - Activa 6 (especial)",
 ]
-ELEMENTS = [("fire", "Fuego"), ("air", "Aire"), ("electric", "Electricidad"), ("water", "Agua"),
-            ("earth", "Tierra"), ("light", "Luz"), ("darkness", "Oscuridad"), ("blood", "Sangre")]
+# En el orden de las filas de PetSkillsCatalog.combatGrid (el orden en que se aprenden en la campaña).
+ELEMENTS = [("fire", "Fuego"), ("air", "Aire"), ("water", "Agua"), ("earth", "Tierra"),
+            ("electric", "Electricidad"), ("light", "Luz"), ("darkness", "Oscuridad"), ("blood", "Sangre")]
 STATUS = {"fire": "ardiendo", "air": "—", "electric": "paralizado", "water": "enfriado", "earth": "—",
           "light": "—", "darkness": "oscurecido", "blood": "sangrando"}
 

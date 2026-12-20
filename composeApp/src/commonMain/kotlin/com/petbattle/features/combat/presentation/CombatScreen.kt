@@ -82,6 +82,7 @@ import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_species.presentation.sheet
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.domain.GameRules
+import com.petbattle.shared_features.pet_status.domain.XpAward
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
@@ -102,9 +103,10 @@ import kotlin.math.min
  * último, en una misma pantalla, el orden del equipo y quién es el rival (TeamPickerDialog), con
  * el play para empezar. Al acabar se anuncia el ganador y se
  * vuelve solo al cabo de unos segundos. La experiencia (1 por cada golpe del equipo,
- * PetProgression.XP_PER_DUEL_HIT), los puntos de habilidad y lo que se aprende son solo para la
- * mascota que gana (la que deja sin vida al rival); aparte de eso y del oro, el duelo no cambia
- * la partida guardada (ni las necesidades).
+ * PetProgression.XP_PER_DUEL_HIT, por lo bien cuidada que esté: PetCare.xpFor), los puntos de
+ * habilidad si sube de nivel y lo que se aprende son solo para la mascota que gana (la que deja sin
+ * vida al rival); aparte de eso y del oro (con el 50 % de más si todo el equipo está bien cuidado),
+ * el duelo no cambia la partida guardada (ni las necesidades).
  */
 @Composable
 fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEffect) -> Unit = {}) {
@@ -139,8 +141,12 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
     }
     val node = campaignNode?.let { CampaignCatalog.nodes[it] }
     if (chosen == DuelMode.Campaign && node == null) {
-        // El mapa de la campaña, a pantalla completa.
-        CampaignMap(progress = state.campaignProgress, onPick = { campaignNode = it }, onBack = { mode = null })
+        // El mapa de la campaña, a pantalla completa. En el modo de pruebas, todo desbloqueado.
+        CampaignMap(
+            progress = if (normalGame) state.campaignProgress else CampaignCatalog.nodes.size,
+            onPick = { campaignNode = it },
+            onBack = { mode = null },
+        )
         return
     }
     if (chosen.pickRivalSkills && rivalSkills == null) {
@@ -235,14 +241,18 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
     DuelContent(
         game, arena, members, onExit,
         onFinished = { won ->
-            // La ganadora (la que lucha al acabar) se lleva la experiencia de todo el equipo; en el
-            // entrenamiento, también los puntos de habilidad. En la campaña, la habilidad del jefe
-            // la aprende una de las que han luchado contra él. Perdiendo, solo el oro.
+            // La ganadora (la que lucha al acabar) se lleva la experiencia de todo el equipo, según
+            // lo bien cuidada que esté (y los puntos de habilidad si sube de nivel). En la campaña,
+            // la habilidad del jefe la aprende una de las que han luchado contra él. Perdiendo, solo
+            // el oro (con el 50 % de más si todo el equipo estaba bien cuidado).
             val winnerId = game.player.fighter.petId ?: members.first().id
-            val xp = if (won) game.teamHits * PetProgression.XP_PER_DUEL_HIT else 0
-            if (xp > 0) controller.awardXp(winnerId, xp)
-            if (chosen == DuelMode.Campaign && node != null) {
-                val learning = controller.rewardCampaign(node.index, won, game.fought, winnerId)
+            val team = members.map { it.id }
+            val wellCared = GameRules.wellCaredTeam(state, team)
+            val baseXp = if (won) game.teamHits * PetProgression.XP_PER_DUEL_HIT else 0
+            val award = if (baseXp > 0) controller.awardDuelXp(winnerId, baseXp) else XpAward(0, 0)
+            // En el modo de pruebas, la campaña no cuenta: ni progreso ni habilidades (como un entrenamiento).
+            if (chosen == DuelMode.Campaign && node != null && normalGame) {
+                val learning = controller.rewardCampaign(node.index, won, game.fought, winnerId, team)
                 // Los jefes de nivel 1 enseñan dos (su pasiva 1 o su básica): "Brasas ni Bola de fuego".
                 val taught = CampaignCatalog.teaches(node.level).joinToString(" ni ") { it.name }
                 val message = when {
@@ -250,11 +260,10 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
                     learning != null -> "¡${learning.pet.name} ha aprendido ${learning.skill.name}!"
                     else -> "¡Ups! Parece que ninguno de tus pájaros podía aprender $taught"
                 }
-                // Los intermedios dan puntos de habilidad, como el entrenamiento.
-                DuelRewards(message, if (won && !node.isBoss) GameRules.SKILL_POINTS_PER_WIN else 0, xp)
+                DuelRewards(message, award.skillPoints, award.xp, GameRules.duelGold(won, wellCared), wellCared)
             } else {
-                controller.rewardTraining(winnerId, won)
-                DuelRewards(null, if (normalGame && won) GameRules.SKILL_POINTS_PER_WIN else 0, xp)
+                controller.rewardTraining(team, won)
+                DuelRewards(null, award.skillPoints, award.xp, GameRules.duelGold(won, wellCared), wellCared)
             }
         },
         // En los entrenamientos, el rival con el modelo de referencia (tu mascota, con el suyo).
@@ -274,7 +283,7 @@ private fun DuelContent(
 ) {
     var frame by remember { mutableLongStateOf(0L) }
     var winner by remember { mutableStateOf<DuelSide?>(null) }
-    var rewards by remember { mutableStateOf(DuelRewards(null, 0, 0)) }
+    var rewards by remember { mutableStateOf(DuelRewards(null, 0, 0, 0, false)) }
 
     LaunchedEffect(game) {
         var last = 0L
@@ -334,9 +343,10 @@ private fun DuelContent(
                     val fighter: DuelFighter = if (side == DuelSide.Player) game.player.fighter else game.opponent.fighter
                     val won = side == DuelSide.Player
                     DuelResult(
-                        won, fighter.name, GameRules.duelGold(won), onExit,
+                        won, fighter.name, rewards.gold, onExit,
                         game.playerStats, game.opponentStats, game.totalFightSeconds, Modifier.align(Alignment.Center),
                         skillPoints = rewards.skillPoints, message = rewards.message, xp = rewards.xp,
+                        wellCaredBonus = rewards.wellCared,
                     )
                 }
             }
@@ -380,7 +390,8 @@ private fun DuelContent(
  * Lo que se lleva tu equipo además del oro: en la campaña, el aviso de quién ha aprendido la
  * habilidad del jefe ([message]); los puntos de habilidad (entrenamiento) y la experiencia de la ganadora.
  */
-private data class DuelRewards(val message: String?, val skillPoints: Int, val xp: Int)
+/** Lo ganado en un duelo: el mensaje de la campaña, los puntos de habilidad (por subir de nivel), la XP, el oro y si llevaba el 50 % de más por equipo bien cuidado. */
+private data class DuelRewards(val message: String?, val skillPoints: Int, val xp: Int, val gold: Int, val wellCared: Boolean)
 
 /** El fondo de la arena ([background]), detrás de los modales del principio. */
 @Composable

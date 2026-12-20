@@ -24,35 +24,33 @@ import kotlin.random.Random
  * de nivel más alto**, las **2 activas de nivel más alto** y las mejoras de las **2 habilidades
  * más mejoradas** (que no tienen por qué ser esas).
  *
- * **Ningún rival de un escenario usa habilidades de más nivel que la que enseña su jefe** (se
- * compara el número de nivel, sea pasiva o activa: un jefe de una pasiva de nivel 2 no lleva
- * activas de nivel 3; los intermedios de antes de él, tampoco).
+ * **Sin tope de nivel, pero solo con lo ya enseñado**: un rival solo lleva habilidades que la
+ * campaña ya ha enseñado ([taughtBefore]: las de los escenarios anteriores y, el jefe, también la
+ * del suyo), de cualquier nivel. Como cada elemento enseña las suyas en orden, las de más nivel
+ * que la del escenario solo pueden venir de su elemento secundario.
  *
- * El **jefe** ([boss]) tiene todos los puntos:
- * 1. Es de una especie cuyo elemento **primario** es el de la habilidad del escenario (siempre la
- *    misma para cada escenario: CampaignCatalog.bossSpecies), y la lleva equipada en su hueco
- *    (pasivo, automático o manual, según su columna). Cuesta su nivel.
- * 2. Si no es pasiva, una **pasiva**: la de más nivel que quepa en los puntos (de su elemento
- *    primario o del secundario); si no cabe ninguna, la de nivel 1 de su elemento, gratis.
- * 3. Con lo que quede, la **otra activa** (en el otro hueco), de su elemento primario o del
- *    secundario, de un nivel que quepa en los puntos (al azar entre las que, contando las mejoras
- *    que caben después, dejan menos puntos sin repartir). Si la del escenario es pasiva, sus dos
- *    activas: la primera, la de más nivel que quepa (o la básica de su elemento, gratis), y la
- *    segunda como esta.
+ * Los jefes pueden llevar siempre sus tres huecos (pasiva, automática y manual). El **jefe**
+ * ([boss]) tiene todos los puntos y los reparte en este orden:
+ * 1. **La habilidad que enseña**, obligatoria, en su hueco (pasivo, automático o manual, según su
+ *    columna). Es de una especie cuyo elemento **primario** es el de esa habilidad (siempre la
+ *    misma para cada escenario: CampaignCatalog.bossSpecies). Cuesta su nivel, quepa o no. Los
+ *    escenarios de nivel 1 enseñan dos (la pasiva 1 y la básica): lleva las dos y paga una.
+ * 2. **La mejor pasiva**: la de más nivel ya enseñada, de sus elementos, que quepa en los puntos;
+ *    si no cabe ninguna, la de nivel 1 de su elemento, gratis.
+ * 3. **La mejor activa** (en el otro hueco): la de más nivel ya enseñada, de sus elementos, que
+ *    quepa en los puntos y no sea del nivel de la otra. Si la del escenario es pasiva, sus dos
+ *    activas así (la primera, si no cabe ninguna, la básica de su elemento, gratis).
  * 4. Lo que quede, en **mejoras** (1 punto cada una) de sus habilidades de proyectil, al azar,
- *    hasta llenar sus árboles.
- * 5. Si aun así sobran puntos (no tiene nivel para más), se quedan sin repartir. Si la habilidad
- *    del escenario ya pasa de tus puntos, el jefe sale con ella igualmente.
+ *    hasta llenar sus árboles; si aun así sobran, se quedan sin repartir.
  *
  * **Una activa por nivel**: sus dos activas son de niveles distintos.
  *
  * Los **escenarios intermedios** son **oleadas** de rivales ([stageWaves]): tantas como el nivel
  * de la habilidad del jefe que viene después (con un jefe de nivel 2, 2 oleadas). Cada oleada, de un
  * tipo al azar ([WaveKind]): un rival, dos o tres a la vez (más pequeños y con menos vida) o uno
- * gigante. Cada rival se monta como el jefe con **la mitad de los puntos** ([STAGE_POINTS_FACTOR]),
- * el mismo tope de nivel, una especie al azar y habilidades cualesquiera de sus elementos (la
- * primera activa, la que más cueste de las que caben), sin conos ni especiales (activas de
- * niveles 4 y 6). Su vida es una parte de la tuya (la de tu mascota con más vida).
+ * gigante. Cada rival se monta como el jefe (pasos 2 a 4) con **la mitad de los puntos**
+ * ([STAGE_POINTS_FACTOR]), una especie al azar y lo ya enseñado antes de ese jefe, sin conos ni
+ * especiales (activas de niveles 4 y 6). Su vida es una parte de la tuya (la de tu mascota con más vida).
  *
  * Su nivel es el de tu mascota de más nivel, con todas sus necesidades al máximo (vida 100 el jefe).
  */
@@ -98,16 +96,19 @@ object CampaignBoss {
      */
     fun boss(level: Int, pets: List<PetEntity>, nameOf: (PetSpecies) -> String, random: Random = Random.Default): DuelFighter {
         val skill = CampaignCatalog.levels[level]
-        return build(CampaignCatalog.bossSpecies(level), skill, skill.column, difficultyPoints(pets), pets, nameOf, random)
+        return build(CampaignCatalog.bossSpecies(level), CampaignCatalog.teaches(level), taughtBefore(level + 1), difficultyPoints(pets), pets, nameOf, random)
     }
+
+    /** Las habilidades que enseñan los escenarios anteriores al [level] (índice desde 0). */
+    fun taughtBefore(level: Int): Set<PetSkillEntity> = (0 until level).flatMap { CampaignCatalog.teaches(it) }.toSet()
 
     /**
      * El rival del escenario intermedio que hay antes del jefe del escenario [level]: la mitad de
-     * los puntos y nada de más nivel que la habilidad de ese jefe.
+     * los puntos y solo lo enseñado antes de ese jefe.
      */
     fun stage(level: Int, pets: List<PetEntity>, nameOf: (PetSpecies) -> String, random: Random = Random.Default): DuelFighter {
         val points = (difficultyPoints(pets) * STAGE_POINTS_FACTOR).toInt()
-        return build(PetSpecies.adults.random(random), null, CampaignCatalog.levels[level].column, points, pets, nameOf, random, simple = true)
+        return build(PetSpecies.adults.random(random), emptyList(), taughtBefore(level), points, pets, nameOf, random, simple = true)
     }
 
     /** Número de oleadas del escenario intermedio antes del jefe del escenario [level]: el nivel de su habilidad. */
@@ -137,14 +138,14 @@ object CampaignBoss {
     }
 
     /**
-     * Monta un rival de [species] con [points] puntos de dificultad, sin pasar de la columna
-     * [maxColumn]. [fixed] es la habilidad que lleva sí o sí (la del jefe), en su hueco; sin ella,
-     * la primera es la que más cueste de las que caben.
+     * Monta un rival de [species] con [points] puntos de dificultad, solo con habilidades de
+     * [taught] (y las de nivel 1 de su elemento, gratis, si no le cabe otra). [fixed] son las que
+     * lleva sí o sí (las que enseña el jefe), en su hueco; las demás, las de más nivel que quepan.
      */
     private fun build(
         species: PetSpecies,
-        fixed: PetSkillEntity?,
-        maxColumn: Int,
+        fixed: List<PetSkillEntity>,
+        taught: Set<PetSkillEntity>,
         points: Int,
         pets: List<PetEntity>,
         nameOf: (PetSpecies) -> String,
@@ -153,7 +154,7 @@ object CampaignBoss {
     ): DuelFighter {
         // Los de las oleadas, sin conos ni especiales (activas de niveles 4 y 6): solo disparos, halos y áreas.
         val own = DuelSetup.rowsOf(species).flatten().filter {
-            it.column <= maxColumn && (!simple || (it.range != SkillRange.cone && it.range != SkillRange.special))
+            it in taught && (!simple || (it.range != SkillRange.cone && it.range != SkillRange.special))
         }
         val (ownPassives, ownActives) = own.partition { PetSkillsCatalog.isPassive(it) }
         var left = points
@@ -165,26 +166,17 @@ object CampaignBoss {
             return affordable.filter { it.column == affordable.maxOf { s -> s.column } }.random(random)
         }
 
-        // La del escenario (si la hay) se paga entera, quepa o no.
-        fixed?.let { left -= it.column }
-        // Jefe de nivel 1: siempre la pasiva 1 y la básica de su elemento (el del escenario), sin
-        // mezclar con su secundario: son las dos que se pueden aprender (CampaignCatalog.teaches).
-        val firstLevel = fixed != null && maxColumn == 1
-        // La pasiva: la del escenario, o la más cara que quepa (si no, la de nivel 1 de su elemento, gratis).
-        val passive = if (fixed != null && PetSkillsCatalog.isPassive(fixed)) fixed
-        else if (firstLevel) rowTouch(species)
-        else pickBest(ownPassives)?.also { left -= it.column } ?: rowTouch(species)
-        // La primera activa: la del escenario, o la más cara que quepa (si no, la básica, gratis).
-        val first = if (fixed != null && !PetSkillsCatalog.isPassive(fixed)) fixed
-        else if (firstLevel) rowBasic(species)
-        else pickBest(ownActives)?.also { left -= it.column } ?: rowBasic(species)
-        // La segunda: al azar entre las que dejan menos puntos sin repartir (contando el sitio que
-        // queda en los árboles de mejoras): solo sobran si no tiene nivel para más.
-        fun room(skill: PetSkillEntity) = if (SkillUpgradeTree.upgradable(skill)) SkillUpgradeTree.levelsFor(skill).size else 0
-        // Una por nivel: la segunda no puede ser del mismo nivel que la primera.
-        val options = (ownActives - first).filter { it.column <= left && it.range != first.range }
-        val second = options.groupBy { (left - it.column - room(first) - room(it)).coerceAtLeast(0) }
-            .minByOrNull { it.key }?.value?.random(random)
+        // 1. Las que enseña (si las hay) se pagan, quepan o no. Los escenarios de nivel 1 enseñan
+        // dos (la pasiva 1 y la básica), pero solo se paga una: la otra va gratis, como siempre.
+        left -= fixed.maxOfOrNull { it.column } ?: 0
+        val fixedPassive = fixed.firstOrNull { PetSkillsCatalog.isPassive(it) }
+        val fixedActive = fixed.firstOrNull { !PetSkillsCatalog.isPassive(it) }
+        // 2. La pasiva: la que enseña, o la de más nivel ya enseñada que quepa (si no, la de nivel 1 de su elemento, gratis).
+        val passive = fixedPassive ?: pickBest(ownPassives)?.also { left -= it.column } ?: rowTouch(species)
+        // 3. La primera activa: la que enseña, o la de más nivel ya enseñada que quepa (si no, la básica, gratis).
+        val first = fixedActive ?: pickBest(ownActives)?.also { left -= it.column } ?: rowBasic(species)
+        // La segunda, igual (una por nivel: no puede ser del nivel de la primera).
+        val second = pickBest((ownActives - first).filter { it.range != first.range })
         second?.let { left -= it.column }
         // La primera va a su hueco (manual si es de las columnas pensadas como manuales) y la otra, al otro.
         val firstManual = first.range?.isManual == true

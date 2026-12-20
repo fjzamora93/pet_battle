@@ -71,6 +71,10 @@ fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit, normalGame: B
                     "Entrenamiento completo",
                     "Tu mascota con la vida y los stats al máximo; eliges las habilidades del rival.",
                 ) { onPick(DuelMode.Test) }
+                ModeOption(
+                    "Campaña",
+                    "Cualquier escenario del mapa de la campaña, sin bloqueos. No cuenta para el progreso ni enseña habilidades.",
+                ) { onPick(DuelMode.Campaign) }
             }
         }
     }

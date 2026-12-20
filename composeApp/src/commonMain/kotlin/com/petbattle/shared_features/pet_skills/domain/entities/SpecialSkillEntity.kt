@@ -156,11 +156,15 @@ data class IceNeedleSkill(
 data object MegasparkSkill : ShotSpecial
 
 /**
- * Arenal (tierra, largo alcance): un puñado de arena que, además del efecto de la tierra (ganas
- * resistencia), **ciega** al enemigo que golpea durante [blindSeconds]: mientras dura, su confianza
- * cuenta como 0 % y falla todos sus ataques. Un cegado nuevo lo renueva (no se suma).
+ * Arenal (tierra, largo alcance): un puñado de arena con el efecto de la tierra (ganas resistencia).
+ * Según viaja, la arena se abre: a lo largo de [spreadBirds] lados de recorrido su zona de golpe
+ * (y su dibujo) crece hasta × [maxSize] y su daño baja hasta × [minDamage]; luego se queda así.
  */
-data class SandSkill(val blindSeconds: Double = 0.5) : ShotSpecial
+data class SandSkill(
+    val spreadBirds: Double = 5.0,
+    val maxSize: Double = 1.5,
+    val minDamage: Double = 0.5,
+) : ShotSpecial
 
 /**
  * Pesadilla (oscuridad, largo alcance): al golpear al enemigo **vuelve** en línea recta hacia donde
@@ -276,11 +280,11 @@ data class SparkBurstSkill(
 /**
  * Destello (luz): va recto y, al llegar al final de su alcance, **se queda** ahí [lingerSeconds]
  * (con un arcoíris alrededor; sigue golpeando a quien lo toque). Luego colapsa: golpea a quien esté
- * a [collapseSize] veces su zona de golpe (un estallido pequeño) y desaparece.
+ * a [collapseSize] veces su zona de golpe y desaparece.
  */
 data class LingerSkill(
     val lingerSeconds: Double = 0.4,
-    val collapseSize: Double = 1.25,
+    val collapseSize: Double = 1.875,
     override val hitSize: Double = 1.0,
 ) : ShortShotSpecial
 
@@ -391,12 +395,13 @@ data class InfinityWindSkill(
  * Perdigonada (tierra): durante unos 2 s dispara [volleys] perdigonadas, una cada [interval] s, que
  * avanzan como un proyectil y recorren el cono en [flightSeconds]. Cada una apunta al rival, pero sin
  * salirse del cono de la anterior (que queda en su centro), así que encadenarlas cuesta si el rival
- * se aparta. Cada una que da hace [pelletDamage] golpes; el efecto de la tierra, una vez.
+ * se aparta. Cada una que da hace [pelletDamage] golpes y gana la parte que le toca de la resistencia
+ * de un golpe de tierra (1 / [volleys]): si dan todas, la de un golpe entero.
  */
 data class PelletConeSkill(
-    val volleys: Int = 8,
-    val interval: Double = 0.25,
-    val pelletDamage: Double = 0.6,
+    val volleys: Int = 10,
+    val interval: Double = 0.2,
+    val pelletDamage: Double = 0.5,
     val flightSeconds: Double = 0.8,
     override val lengthFactor: Double = 1.0,
 ) : ConeSpecial {

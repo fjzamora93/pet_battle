@@ -127,8 +127,7 @@ fun FighterCard(
             // Todo con el valor de ahora: dorado si está por encima de lo normal y rojo si por debajo (p. ej. enfriado).
             val attacks = flyer.currentAttacksPerSecond
             StatLine(GameIcon.Speed, "Velocidad de ataque", "${attacks.format(2)}/s", changedColor(attacks, fighter.stats.attacksPerSecond))
-            // Cegado (Arenal): cuenta como 0 mientras dura.
-            StatLine(GameIcon.Confidence, "Confianza", "${flyer.currentConfidence.roundToInt()}", changedColor(flyer.currentConfidence, fighter.stats.confidence))
+            StatLine(GameIcon.Confidence, "Confianza", "${flyer.confidence.roundToInt()}", changedColor(flyer.confidence, fighter.stats.confidence))
             // Siempre a la vista, aunque estén a 0 (empiezan así y suben en el duelo).
             StatLine(GameIcon.Earth, "Resistencia", "${(flyer.resistance * 100).roundToInt()} %", if (flyer.resistance > 0.0) GameUi.Gold else Color.White)
             val flight = flyer.currentFlightFactor
@@ -292,8 +291,9 @@ private fun Double.format(decimals: Int): String {
 }
 
 /**
- * Resumen del final: quién ha ganado, lo que se lleva la mascota ganadora (el oro, [gold]; la
- * experiencia, [xp]; en el entrenamiento, los puntos de habilidad [skillPoints]; en la campaña,
+ * Resumen del final: quién ha ganado, lo que se lleva la mascota ganadora (el oro, [gold], con el
+ * aviso del 50 % de más si todo el equipo estaba bien cuidado, [wellCaredBonus]; la experiencia,
+ * [xp]; los puntos de habilidad [skillPoints] si ha subido de nivel; en la campaña,
  * quién ha aprendido la habilidad del jefe, [message]), las estadísticas de los dos bandos
  * ([playerStats], [opponentStats]) y lo que ha durado ([seconds]). No se cierra solo: se vuelve
  * con el botón Aceptar ([onExit]).
@@ -311,6 +311,7 @@ fun DuelResult(
     skillPoints: Int = 0,
     message: String? = null,
     xp: Int = 0,
+    wellCaredBonus: Boolean = false,
 ) {
     WoodPanel(modifier) {
         Column(
@@ -324,8 +325,9 @@ fun DuelResult(
             Text("$winnerName gana el combate", style = GameUi.text(15.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
             Text("+$gold de oro", style = GameUi.text(15.sp, GameUi.Gold))
+            if (wellCaredBonus) Text("(+50 % por equipo bien cuidado)", style = GameUi.text(12.sp, GameUi.Gold))
             if (xp > 0) Text("+$xp de experiencia para $winnerName", style = GameUi.text(14.sp, GameUi.Gold), textAlign = TextAlign.Center)
-            if (skillPoints > 0) Text("+$skillPoints punto de habilidad", style = GameUi.text(14.sp, GameUi.Gold))
+            if (skillPoints > 0) Text("¡Sube de nivel! +$skillPoints punto de habilidad", style = GameUi.text(14.sp, GameUi.Gold))
             message?.let { Text(it, style = GameUi.text(14.sp, Color(0xFF9CE59C)), textAlign = TextAlign.Center) }
             Spacer(Modifier.height(10.dp))
             StatsTable(playerStats, opponentStats, seconds)

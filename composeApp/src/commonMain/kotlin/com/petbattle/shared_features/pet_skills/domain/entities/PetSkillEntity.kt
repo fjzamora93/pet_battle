@@ -20,6 +20,13 @@ class PetSkillEntity(
     val range: SkillRange? = null,
     /** Lógica propia de las habilidades especiales (activas de nivel 6); null en las demás. */
     val special: SpecialSkillEntity? = null,
+    /**
+     * Tamaño de la partícula y de su zona de golpe respecto a lo normal (ajuste de balance por
+     * habilidad; ver PetSkillsCatalog.HIT_SIZES). 1: lo normal.
+     */
+    val hitSize: Double = 1.0,
+    /** Velocidad de su proyectil respecto a lo normal (ajuste de balance de las básicas; ver PetSkillsCatalog.SPEEDS). */
+    val speedFactor: Double = 1.0,
 ) {
     override fun equals(other: Any?) = other is PetSkillEntity && other.id == id
     override fun hashCode() = id.hashCode()

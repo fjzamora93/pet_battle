@@ -4,6 +4,8 @@ import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
+import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
+import com.petbattle.shared_features.pet_species.domain.rarity
 import com.petbattle.shared_features.pet_species.domain.biomes
 import com.petbattle.shared_features.pet_species.domain.diet
 import com.petbattle.shared_features.pet_species.domain.isChick
@@ -13,8 +15,10 @@ import kotlin.random.Random
 /**
  * Cómo crece un polluelo. Al comer [MEALS_TO_GROW] veces se convierte en una especie adulta
  * de su bioma cuya dieta incluya su comida favorita (la que más veces ha comido):
- * - si hay empate entre varias comidas o varias especies encajan, se elige al azar entre ellas;
- * - si ninguna especie de ese bioma come eso, se elige al azar cualquiera del bioma.
+ * - si hay empate entre varias comidas o varias especies encajan, se sortea entre ellas;
+ * - si ninguna especie de ese bioma come eso, se sortea entre todas las del bioma.
+ * El sorteo pesa la rareza de cada especie (SpeciesRarity.growthWeight): las comunes salen mucho
+ * más que las raras.
  */
 object GrowthRules {
     const val MEALS_TO_GROW = 10
@@ -34,7 +38,18 @@ object GrowthRules {
         val top = meals.values.maxOrNull() ?: 0
         val favourites = meals.filterValues { it == top && it > 0 }.keys
         val matching = inBiome.filter { species -> species.diet.any { it in favourites } }
-        return matching.ifEmpty { inBiome }.random(random)
+        return weightedByRarity(matching.ifEmpty { inBiome }, random)
+    }
+
+    /** Una de [candidates] al azar, con más probabilidad cuanto más común (SpeciesRarity.growthWeight). */
+    fun weightedByRarity(candidates: List<PetSpecies>, random: Random): PetSpecies {
+        val weights = candidates.map { SpeciesRarity.growthWeight(it.rarity) }
+        var roll = random.nextInt(weights.sum())
+        for ((i, w) in weights.withIndex()) {
+            if (roll < w) return candidates[i]
+            roll -= w
+        }
+        return candidates.last()
     }
 
     /**

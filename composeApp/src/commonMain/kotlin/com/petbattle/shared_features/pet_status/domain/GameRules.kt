@@ -9,7 +9,6 @@ import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.biomes.domain.Biome
-import com.petbattle.shared_features.biomes.domain.isPlayable
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
@@ -45,8 +44,20 @@ object GameRules {
     const val DUEL_WIN_GOLD = 10
     const val DUEL_LOSS_GOLD = 5
 
-    /** El oro que da un duelo según se haya ganado ([won]) o perdido. */
-    fun duelGold(won: Boolean) = if (won) DUEL_WIN_GOLD else DUEL_LOSS_GOLD
+    /**
+     * El oro que da un duelo según se haya ganado ([won]) o perdido; un 50 % más si todo el equipo
+     * entró bien cuidado ([wellCaredTeam], ver PetCare.duelGold).
+     */
+    fun duelGold(won: Boolean, wellCaredTeam: Boolean = false) =
+        PetCare.duelGold(if (won) DUEL_WIN_GOLD else DUEL_LOSS_GOLD, wellCaredTeam)
+
+    /**
+     * Si todo el equipo [team] (ids) está bien cuidado (PetCare.isWellCared) y da el oro de más.
+     * Solo en la partida normal: en el modo de pruebas las necesidades están siempre al máximo.
+     */
+    fun wellCaredTeam(gameState: GameStateEntity, team: List<String>): Boolean =
+        gameState.gameMode == GameMode.normal && team.isNotEmpty() &&
+            team.all { id -> gameState.byId(id)?.let { PetCare.isWellCared(it.needs) } == true }
 
     /** Lo que dura la comida dejada en el suelo si nadie se la come. */
     const val GROUND_FOOD_LIFETIME_MS = 10_000L
@@ -57,9 +68,9 @@ object GameRules {
     /** Oro que falta para el próximo huevo (0 si alcanza). */
     fun goldMissingForEgg(gameState: GameStateEntity) = (eggPrice(gameState) - gameState.gold).coerceAtLeast(0)
 
-    /** Se puede comprar si es jugable (Biome.isPlayable), aún no es tuyo y alcanza el oro. */
+    /** Se puede comprar si aún no es tuyo y alcanza el oro. */
     fun canBuyBiome(gameState: GameStateEntity, biome: Biome) =
-        biome.isPlayable && !gameState.isUnlocked(biome) && gameState.gold >= BIOME_PRICE
+        !gameState.isUnlocked(biome) && gameState.gold >= BIOME_PRICE
 
     /** Compra [biome] (sin viajar a él). No hace nada si ya está comprado o no alcanza el oro. */
     fun buyBiome(gameState: GameStateEntity, biome: Biome): GameStateEntity =
@@ -91,18 +102,28 @@ object GameRules {
     fun isFull(gameState: GameStateEntity) = gameState.pets.size >= MAX_PETS
 
     /**
-     * Compra un huevo y añade el polluelo al bioma actual, activo, con su rareza sorteada
-     * (TierRules.purchased). Quien llama debe validar antes.
+     * Compra un huevo y añade el polluelo al bioma actual, activo. Quien llama debe validar antes. Solo en el modo de pruebas se puede
+     * elegir la especie del huevo ([species]): sale ya adulta, en su nivel 0; en la partida normal
+     * se ignora y siempre sale un polluelo.
      */
-    fun hatch(gameState: GameStateEntity, name: String, now: Long, random: Random = Random.Default): GameStateEntity {
+    fun hatch(
+        gameState: GameStateEntity,
+        name: String,
+        now: Long,
+        random: Random = Random.Default,
+        species: PetSpecies? = null,
+    ): GameStateEntity {
         val biome = requireNotNull(gameState.currentBiome) { "no biome chosen" }
         require(canHatch(gameState)) { "not enough gold or no room" }
         val error = validateName(gameState, name)
         require(error == null) { "invalid name: $error" }
         // El número de mascotas evita ids repetidos si se crían dos en el mismo milisegundo.
         val id = "chick-$now-${gameState.pets.size}"
-        val pet = PetEntity.hatch(name = normalizeName(name), biome = biome, now = now, id = id)
-            .copy(tier = TierRules.purchased(random))
+        val chosen = species?.takeIf { gameState.gameMode == GameMode.test }
+        val pet = (
+            if (chosen == null) PetEntity.hatch(name = normalizeName(name), biome = biome, now = now, id = id)
+            else PetEntity.newborn(normalizeName(name), chosen, now, id = id, biome = biome)
+        )
         return gameState.copy(
             pets = gameState.pets + pet,
             activeId = pet.id,
@@ -113,7 +134,7 @@ object GameRules {
 
     /** Viaja a [biome] (si está comprado): se activa su primera mascota, o ninguna si está vacío. */
     fun enterBiome(gameState: GameStateEntity, biome: Biome): GameStateEntity {
-        if (biome == gameState.currentBiome || !gameState.isUnlocked(biome) || !biome.isPlayable) return gameState
+        if (biome == gameState.currentBiome || !gameState.isUnlocked(biome)) return gameState
         val first = gameState.petsIn(biome).firstOrNull { !it.isEgg }
         val moved = gameState.copy(currentBiome = biome, activeId = null)
         return if (first == null) moved else switchTo(moved, first.id)
@@ -180,22 +201,19 @@ object GameRules {
     /**
      * Pone al día partidas antiguas: sin bioma actual, se coloca al jugador en el de su mascota
      * activa (o en la pradera); se dan por comprados la pradera y los biomas donde ya vive
-     * alguna mascota, y si ya había mascotas el huevo gratis se considera usado. Las mascotas
-     * que vivían en biomas que aún no se pueden jugar (Biome.isPlayable) se mudan a la pradera,
-     * para que no queden abandonadas donde no se puede ir. Las adultas toman el elemento actual
+     * alguna mascota, y si ya había mascotas el huevo gratis se considera usado. Las adultas toman el elemento actual
      * de su especie (el cuervo pasó a oscuridad y la paloma blanca a luz); si su habilidad
      * equipada ya no es de su elemento, se desequipa. En la partida normal, se quita la pasiva
      * equipada que no conozca ([withoutUnknownPassive]).
      */
     fun migrate(gameState: GameStateEntity): GameStateEntity {
         val pets = gameState.pets
-            .map { if (it.biome.isPlayable) it else it.copy(biome = Biome.grassland) }
             .map(::withSpeciesElement)
             .map(::withValidEquipped)
             .map { if (gameState.gameMode == GameMode.normal) withoutUnknownPassive(it) else it }
             .map(::withoutObsoleteAuraUpgrades)
         val wanted = gameState.currentBiome ?: (gameState.active ?: gameState.pets.firstOrNull())?.biome ?: Biome.grassland
-        val current = if (wanted.isPlayable) wanted else Biome.grassland
+        val current = wanted
         val unlocked = (gameState.unlockedBiomes + Biome.grassland + current + gameState.pets.map { it.biome }).distinct()
         return gameState.copy(
             pets = pets,
@@ -319,10 +337,23 @@ object GameRules {
         return gameState.replace(pet.copy(needs = PetNeedsRules.fire(pet.needs)))
     }
 
-    /** Da [amount] XP a la mascota [petId] (cualquiera, activa o en reposo). */
+    /** Da [amount] XP a la mascota [petId] (cualquiera, activa o en reposo), tal cual. */
     fun awardXp(gameState: GameStateEntity, petId: String, amount: Int): GameStateEntity {
         val pet = gameState.byId(petId) ?: return gameState
         return gameState.replace(pet.copy(progression = PetProgression.gainXp(pet.progression, amount)))
+    }
+
+    /**
+     * Experiencia de un duelo para la mascota [petId]: [baseXp] multiplicada por lo bien cuidada
+     * que está (PetCare.xpFor: proporcional al cuidado, de nada a × 1,5). Cada nivel que sube le da
+     * PetProgression.SKILL_POINTS_PER_LEVEL puntos de habilidad. Devuelve la partida y lo ganado.
+     */
+    fun awardDuelXp(gameState: GameStateEntity, petId: String, baseXp: Int): Pair<GameStateEntity, XpAward> {
+        val pet = gameState.byId(petId) ?: return gameState to XpAward(0, 0)
+        val xp = PetCare.xpFor(baseXp, pet.needs)
+        val before = pet.progression
+        val after = PetProgression.gainXp(before, xp)
+        return gameState.replace(pet.copy(progression = after)) to XpAward(xp, after.skillPoints - before.skillPoints)
     }
 
     /**
@@ -399,9 +430,6 @@ object GameRules {
 
     // --- Modo de la partida, aprendizaje y mejoras de habilidades ---------------------------
 
-    /** Puntos de habilidad que gana una mascota por cada duelo ganado (partida normal). */
-    const val SKILL_POINTS_PER_WIN = 1
-
     /**
      * Elige el modo de la partida. Al pasar a la normal, cada mascota se queda solo con las
      * equipadas que conoce (las demás se desequipan: ataca con la básica). Las mejoras de cada
@@ -429,16 +457,12 @@ object GameRules {
 
     /**
      * Resultado de un **entrenamiento** (o de un combate del modo de pruebas) ganado o perdido por
-     * la mascota [petId]: el oro (GameRules.duelGold) y, en la partida normal y si ha ganado,
-     * [SKILL_POINTS_PER_WIN] puntos de habilidad. En el entrenamiento **no se aprende** nada: las
-     * habilidades se aprenden en la campaña ([campaignOutcome]).
+     * el equipo [team] (ids): solo el oro (GameRules.duelGold, con el 50 % de más si todo el equipo
+     * está bien cuidado). En el entrenamiento **no se aprende** nada (las habilidades se aprenden en
+     * la campaña, [campaignOutcome]) y no da puntos de habilidad: se ganan al subir de nivel.
      */
-    fun trainingOutcome(gameState: GameStateEntity, petId: String, won: Boolean): GameStateEntity {
-        val withGold = awardGold(gameState, duelGold(won))
-        val pet = withGold.byId(petId)
-        if (!won || withGold.gameMode != GameMode.normal || pet == null) return withGold
-        return withGold.replace(pet.copy(progression = pet.progression.copy(skillPoints = pet.progression.skillPoints + SKILL_POINTS_PER_WIN)))
-    }
+    fun trainingOutcome(gameState: GameStateEntity, team: List<String>, won: Boolean): GameStateEntity =
+        awardGold(gameState, duelGold(won, wellCaredTeam(gameState, team)))
 
     /** Si el punto [node] del recorrido de la campaña (índice desde 0) se puede jugar: los superados y el siguiente. */
     fun campaignUnlocked(gameState: GameStateEntity, node: Int) =
@@ -446,10 +470,8 @@ object GameRules {
 
     /**
      * Resultado de un combate del punto [node] del recorrido de la campaña: el oro (como en
-     * cualquier combate) y, si se ha ganado, el siguiente punto desbloqueado y además:
-     * - en un **escenario intermedio**, [SKILL_POINTS_PER_WIN] puntos de habilidad para la
-     *   ganadora ([winnerId]), como en el entrenamiento;
-     * - en un **jefe**, una habilidad de las que enseña (CampaignCatalog.teaches: la suya o, en
+     * cualquier combate, con el 50 % de más si todo el equipo [team] está bien cuidado) y, si se ha
+     * ganado, el siguiente punto desbloqueado y además, en un **jefe**, una habilidad de las que enseña (CampaignCatalog.teaches: la suya o, en
      *   los jefes de nivel 1, su pasiva 1 o su básica), aprendida **por una sola mascota**: de las
      *   que han salido a luchar contra él ([fought], en el orden en que salieron), la ganadora si
      *   puede aprender alguna y si no, la primera que pueda (que sea de sus elementos y aún no la
@@ -464,16 +486,13 @@ object GameRules {
         fought: List<String>,
         winnerId: String?,
         random: Random = Random.Default,
+        team: List<String> = fought,
     ): Pair<GameStateEntity, CampaignLearning?> {
-        val withGold = awardGold(gameState, duelGold(won))
+        val withGold = awardGold(gameState, duelGold(won, wellCaredTeam(gameState, team)))
         val point = CampaignCatalog.nodes.getOrNull(node)
         if (!won || point == null) return withGold to null
         val progressed = withGold.copy(campaignProgress = maxOf(withGold.campaignProgress, node + 1))
-        if (!point.isBoss) {
-            val winner = winnerId?.let(progressed::byId) ?: return progressed to null
-            val p = winner.progression
-            return progressed.replace(winner.copy(progression = p.copy(skillPoints = p.skillPoints + SKILL_POINTS_PER_WIN))) to null
-        }
+        if (!point.isBoss) return progressed to null
         val skills = CampaignCatalog.teaches(point.level)
         fun learnable(pet: PetEntity): List<PetSkillEntity> =
             if (pet.isEgg || pet.species.isChick) emptyList()
@@ -537,3 +556,6 @@ object GameRules {
 
 /** Lo que se aprende al vencer a un jefe de la campaña: [pet] (ya con ella) ha aprendido [skill]. */
 data class CampaignLearning(val pet: PetEntity, val skill: PetSkillEntity)
+
+/** Lo que gana una mascota con la experiencia de un duelo: [xp] y los puntos de habilidad de los niveles que ha subido. */
+data class XpAward(val xp: Int, val skillPoints: Int)

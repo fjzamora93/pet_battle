@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
+Última actualización: 2026-12-20 (rareza por especie, ya no al azar por mascota, y el polluelo crece con más probabilidad a las comunes; todos los biomas se pueden comprar y visitar, con un botón de biomas arriba a la izquierda; bien cuidada: +50 % de oro en el duelo y experiencia proporcional al cuidado; modo de pruebas: al comprar un huevo se elige su especie, y las adultas salen ya crecidas; 3 especies nuevas: chotacabras, cárabo común y garza bueyera; 16 especies nuevas: milano real, alcaudón, gorrión, pájaro carpintero, mito, curruca, petirrojo, estrilda común, vencejo, jilguero, mosquitero, mirlo, flamenco, pato mandarín, focha común y gaviota reidora; comida nueva: pescado). 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -48,6 +48,12 @@ Las **ambientales** no dependen de la interacción del jugador y no se guardan.
   vuelven a poner a 100 (`GameRules.withTestNeeds`, desde `PetController`). Dormir no se toca.
   Así sus stats de combate están siempre a tope. En la partida normal todo funciona como se
   describe aquí.
+- **Huevos en el modo de pruebas**: al comprar un huevo, el diálogo del nombre muestra además una
+  cuadrícula con todas las especies (el polluelo primero, elegido por defecto). Si se elige una
+  adulta, el huevo sale **ya de esa especie adulta**, en su nivel 0 y en el bioma actual (aunque no
+  sea uno de los suyos); con el polluelo, todo sigue igual que en la partida normal. El precio,
+  como siempre, y la rareza, la de su especie (`GameRules.hatch` con `species`, que la partida
+  normal ignora).
 - **Descansando** (dormida o de noche) todo lo que baja con el tiempo baja al **40%**, y el
   descanso se recupera en vez de bajar.
 - **Descuido**: hambre, descanso o higiene por debajo de **20** cuentan como descuidadas;
@@ -124,6 +130,14 @@ descanso a 0 (y el clima lleno) ataca a la **mitad**; no hay corte.
 
 - **Sin energía no se agota**: sigue atacando, a la mitad de velocidad (si el clima está lleno).
 - El **clima** vale siempre 100 (pendiente de reglas).
+- **Bien cuidada** (`PetCare`): sus necesidades que dependen del jugador (hambre, descanso,
+  diversión, higiene, plumaje y pico y garras; no social ni clima) **todas por encima de 70**. Si
+  todo el equipo que entra a un duelo lo está, el duelo da un **50 % más de oro** (10 → 15,
+  5 → 8). Solo en la partida normal.
+- **Experiencia según el cuidado:** la experiencia del duelo se multiplica por **1,5 × el nivel
+  de cuidado** de la ganadora (la media de esas necesidades, de 0 a 1): con todo lleno, × 1,5; a
+  la mitad, × 0,75; sin cuidar, nada (`PetCare.xpFor`). Los puntos de habilidad se ganan al subir
+  de nivel, así que cuidar también acelera las mejoras.
 - En el **combate 1 contra 1 (duelo)**, la **vida** de la mascota es su **satisfacción global**
   (la media de todas sus necesidades): descuidada, empieza el duelo con menos vida, además de
   con menos daño, velocidad y confianza. El rival tiene siempre todas sus necesidades al máximo.
@@ -151,34 +165,56 @@ Los totales de cada stat, el rango por especie y el resto del combate están en
 
 Toda mascota nace **polluelo** (come de todo, vive en cualquier bioma y no combate). A las
 **10 comidas** crece a una especie adulta de su bioma cuya dieta incluya su comida favorita (la
-que más veces ha comido); con empate, o si encajan varias, al azar entre ellas; si ninguna de
-su bioma la come, cualquiera del bioma.
+que más veces ha comido); con empate, o si encajan varias, se sortea entre ellas; si ninguna de
+su bioma la come, entre todas las del bioma. **El sorteo pesa la rareza** de cada especie
+(sección 4; `SpeciesRarity.growthWeight`): común 100, poco común 50, rara 25, épica 10 y
+legendaria 4. Así, entre una común y una legendaria que encajen, la común sale 25 veces más.
 
-| Especie | Biomas | Dieta | Elemento |
-|---|---|---|---|
-| Arrendajo | Bosque, coníferas | Frutos secos, semillas, insectos | Agua |
-| Cuervo | Pradera, bosque, tundra, costa | Carroña, semillas, insectos, gusanos, frutos secos | Sangre |
-| Urraca | Pradera, tierras altas | Carroña, insectos, fruta | Tierra |
-| Abejaruco | Prado, pradera, montaña | Insectos, néctar | Aire |
-| Paloma blanca | Tierras altas, costa | Semillas | Luz |
-| Cernícalo | Pradera, tierras altas, montaña, costa | Carroña, insectos | Fuego |
-| Martín pescador | Pradera, prado, costa | Insectos, gusanos | Agua |
-| Mochuelo | Pradera, tierras altas | Insectos, gusanos, carroña | Oscuridad |
-| Golondrina | Pradera, prado, costa | Insectos | Electricidad |
-| Lavandera | Pradera, prado, costa | Insectos, semillas | Aire |
-| Abubilla | Pradera, prado, tierras altas | Insectos, gusanos | Tierra |
+| Especie | Biomas | Dieta | Elemento | Rareza |
+|---|---|---|---|---|
+| Arrendajo | Bosque, coníferas | Frutos secos, semillas, insectos | Agua | ★★ |
+| Cuervo | Pradera, bosque, tundra, costa | Carroña, semillas, insectos, gusanos, frutos secos | Sangre | ★ |
+| Urraca | Pradera, tierras altas | Carroña, insectos, fruta | Tierra | ★★★ |
+| Abejaruco | Prado, pradera, montaña | Insectos, néctar | Aire | ★★★★★ |
+| Paloma blanca | Tierras altas, costa | Semillas | Luz | ★★★★★ |
+| Cernícalo | Pradera, tierras altas, montaña, costa | Carroña, insectos | Fuego | ★★★ |
+| Martín pescador | Pradera, prado, costa | Pescado, insectos, gusanos | Agua | ★★★ |
+| Mochuelo | Pradera, tierras altas | Insectos, gusanos, carroña | Oscuridad | ★★★ |
+| Golondrina | Pradera, prado, costa | Insectos | Electricidad | ★ |
+| Lavandera | Pradera, prado, costa | Insectos, semillas | Aire | ★ |
+| Abubilla | Pradera, prado, tierras altas | Insectos, gusanos | Tierra | ★★★★★ |
+| Milano real | Pradera, tierras altas, montaña | Carroña, pescado | Sangre | ★★★★★ |
+| Alcaudón | Pradera, prado, tierras altas | Insectos | Sangre | ★★★ |
+| Gorrión | Pradera, prado, bosque, costa | Semillas, insectos | Tierra | ★ |
+| Pájaro carpintero | Bosque, coníferas | Insectos, frutos secos | Electricidad | ★★★★★ |
+| Mito | Bosque, coníferas | Insectos | Aire | ★★★ |
+| Curruca | Prado, bosque, costa | Insectos, fruta | Oscuridad | ★★ |
+| Petirrojo | Bosque, coníferas, prado | Insectos, gusanos, fruta | Fuego | ★ |
+| Estrilda común | Prado, costa | Semillas | Fuego | ★★★★★ |
+| Vencejo | Pradera, tierras altas, montaña, costa | Insectos | Electricidad | ★★★ |
+| Jilguero | Pradera, prado, bosque | Semillas | Luz | ★ |
+| Mosquitero | Bosque, prado, coníferas | Insectos | Luz | ★★ |
+| Mirlo | Bosque, prado, pradera | Gusanos, fruta, insectos | Oscuridad | ★ |
+| Flamenco | Costa | Pescado | Agua | ★★★★★ |
+| Pato mandarín | Bosque, prado | Semillas, frutos secos, insectos | Agua | ★★★★ |
+| Focha común | Prado, costa | Semillas, insectos | Agua | ★ |
+| Gaviota reidora | Costa, tundra | Pescado, carroña, gusanos | Agua | ★ |
+| Chotacabras | Prado, bosque, coníferas, tierras altas | Insectos | Oscuridad | ★★★★★ |
+| Cárabo común | Bosque, coníferas | Carroña, gusanos, insectos | Oscuridad | ★★★★ |
+| Garza bueyera | Pradera, prado, costa | Insectos, gusanos, pescado | Luz | ★★★ |
 
-Como de momento solo se juega en la pradera, un polluelo solo puede crecer a una de las que viven
-en ella (cuervo, urraca, abejaruco, cernícalo, martín pescador, mochuelo, golondrina, lavandera
-y abubilla); el arrendajo y la paloma blanca, de momento, no salen (sí como rivales y jefes).
+Todos los biomas se pueden jugar (sección 5), así que cada especie sale en los suyos.
+
+Las comidas son semillas, frutos secos, fruta, insectos, gusanos, néctar, carroña y **pescado**
+(este último lo comen el martín pescador, el milano real, el flamenco, la gaviota reidora y la garza bueyera).
 
 Al cargar una partida, las adultas toman el elemento actual de su especie (el cuervo fue de
 tierra, luego de oscuridad y ahora de sangre; la paloma blanca era de aire); si su habilidad equipada ya no es de su elemento, se
 desequipa y vuelven a atacar con la básica.
 
-Las especies retiradas (cardenal, pinzón, zorzal, petirrojo, ampelis, carbonero, colibrí y
+Las especies retiradas (cardenal, pinzón, zorzal, petirrojo americano, ampelis, carbonero, colibrí y
 chucao) se convierten al cargar una partida en una de estas del mismo elemento: cardenal y
-pinzón en cernícalo, zorzal en arrendajo, petirrojo en urraca y el resto en abejaruco.
+pinzón en cernícalo, zorzal en arrendajo, petirrojo americano en urraca y el resto en abejaruco.
 
 ### Cría
 
@@ -200,8 +236,11 @@ pinzón en cernícalo, zorzal en arrendajo, petirrojo en urraca y el resto en ab
 
 ## 4. Rareza (tier)
 
-Cada mascota tiene una **rareza** de 1 a 5 estrellas, que colorea el escudo de su nivel y se
-ve (con sus estrellas) en su ficha. **De momento no tiene efecto en el juego.**
+La **rareza** (de 1 a 5 estrellas) es **de cada especie**, no de cada mascota
+(`PetSpecies.rarity`; tabla de la sección 3). Colorea el escudo de su nivel y se ve (con sus
+estrellas) en su ficha. Por ahora solo decide **lo fácil que es conseguirla** al crecer un
+polluelo (sección 3); está pensada para decidir también qué plumas de colección da cada especie
+(ver [propuesta-cuidados.md](propuesta-cuidados.md)).
 
 | Estrellas | Rareza | Escudo |
 |---|---|---|
@@ -211,30 +250,31 @@ ve (con sus estrellas) en su ficha. **De momento no tiene efecto en el juego.**
 | 4 | Épico | Morado |
 | 5 | Legendario | Dorado |
 
-- **Huevos comprados**: 90 % de 1 estrella, 10 % de 2.
-- **Cría, padres del mismo tier**: 20 % de que la cría nazca con **una estrella más** (máximo 5);
-  si no, con el tier de sus padres.
-- **Cría, padres de distinto tier**: cualquiera entre el más bajo y el más alto, todos igual de
-  probables (2 + 4 → 2, 3 o 4).
-- Las mascotas de partidas anteriores tienen 1 estrella.
+- Dentro de cada elemento primario va de la más común a la más rara, con **una legendaria por
+  elemento** (el mismo orden que siguen los jefes de la campaña: `CampaignCatalog.bossOrder`).
+  En total: 9 comunes, 3 poco comunes, 8 raras, 2 épicas y 8 legendarias.
+- **El polluelo** cuenta como común; el **huevo o polluelo de una pareja** muestra ya la rareza
+  de la especie a la que crecerá.
+- **Cría**: dos de la misma especie crían esa especie, así que su cría tiene su misma rareza.
+- No hay tiradas al comprar huevos ni al criar.
 
 ## 5. Tienda y biomas
 
-- El oro se gana en combate (**10 monedas** por duelo ganado y **5** por duelo perdido; ver
+- El oro se gana en combate (**10 monedas** por duelo ganado y **5** por duelo perdido, un 50 %
+  más con el equipo bien cuidado; ver la sección 2 y
   [reglas-de-combate.md](reglas-de-combate.md)).
 - Con el oro: un **huevo** cuesta **10** (el primero es gratis). Se compra con el **botón del
-  huevo** (arriba a la izquierda, junto al engranaje) o tocando el contador de oro: directamente, sin elegir bioma
-  (nace en la pradera). El menú de huevos y biomas está **oculto** de momento.
+  huevo** (arriba a la izquierda, junto al engranaje) o tocando el contador de oro:
+  directamente, y nace en el **bioma actual**.
 - **Máximo de mascotas: 5** (`GameRules.MAX_PETS`; huevos y polluelos incluidos). Con 5, al
   intentar comprar un huevo sale el aviso de que has llegado a la capacidad máxima y necesitas
   liberar a alguna para hacer sitio; tampoco se crían huevos nuevos.
-- Un **bioma** costaría **20** de oro (la pradera viene gratis), pero de momento no se pueden
-  comprar (abajo).
-- **Biomas jugables**: de momento **solo la pradera** (gratis). Los demás, también el
-  **bosque** (que ya tiene su fondo por capas), están **bloqueados**: salen como "Próximamente",
-  no se pueden comprar ni visitar. Al cargar la partida, las mascotas que vivían en cualquier otro
-  bioma (también el bosque) se mudan a la pradera. Un bioma ya comprado sigue comprado para
-  cuando se desbloquee.
+- **Biomas**: **todos se pueden jugar**. La pradera viene gratis y cada uno de los demás cuesta
+  **20** de oro. El **botón de biomas** (arriba a la izquierda, junto al huevo) abre el menú de
+  huevos y biomas por la pestaña de biomas: tocar uno comprado viaja a él y uno sin comprar lo
+  compra y viaja (si no alcanza el oro, avisa de lo que falta). Cada mascota sigue viviendo en su
+  bioma; los huevos nacen en el bioma en que se está, y el polluelo crece a una especie de ese
+  bioma (sección 3).
 
 ## 6. Pantalla del reloj (una sola mascota)
 

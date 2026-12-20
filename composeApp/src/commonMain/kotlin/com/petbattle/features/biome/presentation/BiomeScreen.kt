@@ -1,5 +1,6 @@
 package com.petbattle.features.biome.presentation
 
+import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -53,6 +54,8 @@ import com.petbattle.features.biome.presentation.game.BiomeScene
 import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.biome.presentation.game.GroundFood
 import com.petbattle.features.biome.presentation.game.HandTool
+import com.petbattle.features.biome.presentation.widgets.MenuTab
+import com.petbattle.features.biome.presentation.widgets.GameMenuDrawer
 import com.petbattle.features.biome.presentation.widgets.ActionBar
 import com.petbattle.features.biome.presentation.widgets.ActionBarWidth
 import com.petbattle.features.biome.presentation.widgets.CoinCounter
@@ -97,6 +100,8 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
     var choosingFood by remember { mutableStateOf(false) }
     var confirmRelease by remember { mutableStateOf<PetEntity?>(null) }
     var showingSkills by remember { mutableStateOf(false) }
+    var showingBiomes by remember { mutableStateOf(false) }
+    var menuTab by remember { mutableStateOf(MenuTab.biomes) }
     var feedback by remember { mutableStateOf<String?>(null) } // aviso breve (comida, compras...)
     var handTool by remember { mutableStateOf<HandTool?>(null) }
     val groundFood = remember { mutableStateListOf<GroundFood>() }
@@ -194,8 +199,13 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
                     handTool = null
                     onOptions()
                 })
-                // El huevo: compra uno nuevo directamente, en la pradera (de momento no se cambia de bioma).
+                // El huevo: compra uno nuevo directamente, en el bioma actual.
                 WoodIconButton(GameIcon.Egg, "Comprar huevo", ::requestEgg, Modifier.padding(start = 6.dp), size = EggButtonSize)
+                // Los biomas: abre el menú para viajar a otro o comprarlo.
+                WoodIconButton(GameIcon.Biome, "Biomas", {
+                    handTool = null
+                    showingBiomes = true
+                }, Modifier.padding(start = 6.dp), size = EggButtonSize)
                 CoinCounter(current.gold, onShop = ::requestEgg, Modifier.padding(start = 6.dp))
                 // El nivel de la mascota seleccionada, a continuación (centrado chocaba con las monedas).
                 if (pet != null) LevelBadge(pet, Modifier.padding(start = 16.dp))
@@ -268,8 +278,28 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
             feedback?.let { FeedbackBubble(it, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) }
         }
 
-        // El menú de huevos y biomas (GameMenuDrawer) está oculto de momento: solo se juega en la
-        // pradera y el botón del huevo compra uno directamente.
+        // El menú de biomas: elegir uno comprado viaja a él; uno sin comprar, lo compra (si alcanza el oro) y viaja.
+        GameMenuDrawer(
+            open = showingBiomes,
+            tab = menuTab,
+            gameState = current,
+            onTab = { menuTab = it },
+            onBuyEgg = {
+                showingBiomes = false
+                requestEgg()
+            },
+            onPickBiome = { picked ->
+                if (current.isUnlocked(picked)) {
+                    controller.enterBiome(picked)
+                    showingBiomes = false
+                } else if (controller.buyBiome(picked)) {
+                    showingBiomes = false
+                } else {
+                    feedback = "Te faltan ${GameRules.BIOME_PRICE - current.gold} de oro para este bioma (cuesta ${GameRules.BIOME_PRICE})"
+                }
+            },
+            onClose = { showingBiomes = false },
+        )
 
         if (choosingFood) {
             FoodPickerSheet(
@@ -303,8 +333,9 @@ fun BiomeScreen(controller: PetController, onDefend: () -> Unit, onOptions: () -
             PetNameDialog(
                 biome = biome,
                 price = GameRules.eggPrice(current),
-                submit = { name -> controller.hatch(name) },
+                submit = { name, species -> controller.hatch(name, species) },
                 onDismiss = { naming = false },
+                pickSpecies = current.gameMode == GameMode.test,
             )
         }
         confirmRelease?.let { target ->

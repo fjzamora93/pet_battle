@@ -38,20 +38,37 @@ un test normal: cada parte solo corre si existe su fichero «disparador» en `co
 | `RUN` | Todas las columnas (P1, P2 y 1–6), cada elemento contra cada rival, 20 duelos por pareja | `matchups.csv` |
 | `RUN_P1`, `RUN_P2` | Solo la pasiva de nivel 1 (al chocar) o de nivel 2 (aura), cada pareja de elementos distintos, 100 duelos | `level_P1.csv`, `level_P2.csv` |
 | `RUN_1` … `RUN_6` | Solo la activa de ese nivel (1 básica, 2 corto alcance, 3 largo alcance, 4 cono —como manual—, 5 área, 6 especial), 100 duelos por pareja | `level_1.csv` … `level_6.csv` |
-| `RUN_P1_1` … `RUN_P1_4` | La pasiva de nivel 1 (al chocar) **y** la activa 1, 2 o 3 como automática, o el cono (4) como manual (`simulateTouchWithActives`), 100 duelos por pareja | `level_P1_1.csv` … `level_P1_4.csv` |
-| `RUN_P2_1`, `RUN_P2_3`, `RUN_P2_4` | El aura (pasiva 2, sin mejoras) **y** la básica o la de largo alcance como automática, o el cono como manual (`simulateTouchWithActives`), 100 duelos por pareja | `level_P2_1.csv`, `level_P2_3.csv`, `level_P2_4.csv` |
-| `RUN_P2_3_4` | El aura **y** la de largo alcance como automática **y** el cono como manual, que lanza la IA del rival en los dos bandos (`simulateAuraWithLongAndCone`, `DuelGame.playerManualAi`), 100 duelos por pareja | `level_P2_3_4.csv` |
+| `RUN_P1_1` … `RUN_P1_6` (sin `P1_4`) | La pasiva de nivel 1 (al chocar) **y** la activa 1, 2, 3, 5 o 6 como automática (`simulateTouchWithActives`), 100 duelos por pareja | `level_P1_<n>.csv` |
+| `RUN_P2_1` … `RUN_P2_6` | El aura (pasiva 2, sin mejoras) **y** la activa 1, 2, 3, 5 o 6 como automática, o el cono (4) como manual (`simulateTouchWithActives`), 100 duelos por pareja | `level_P2_<n>.csv` |
+| `RUN_P2_3_4` | El aura **y** la de largo alcance como automática **y** el cono como manual, que lanza la IA del rival en los dos bandos (`simulateAuraWithLongAndCone`, `DuelGame.playerManualAi`), 300 duelos por pareja | `level_P2_3_4.csv` |
+| `RUN_P2_2_4` | Lo mismo con la de corto alcance como automática (`simulateAuraWithShortAndCone`) | `level_P2_2_4.csv` |
 
 Lo más cómodo es el script `tools/simulations/simular.sh`, que lo hace todo en local (Gradle para
 simular, Python para los PDF; unos 20 s): guarda los CSV anteriores en `composeApp/build/sim/antes/`,
-simula las columnas pedidas, enseña la tabla de victorias comparada con la anterior
-(`tools/simulations/resumen.py`) y regenera sus PDF:
+simula las activas pedidas, enseña la tabla de victorias y la de balance comparadas con las
+anteriores (`tools/simulations/resumen.py`) y regenera sus PDF. **Nunca se simula sin pasiva**: cada
+activa va con la pasiva de su nivel, la que ya tiene el pájaro cuando la consigue: **la activa 1 con
+la pasiva 1** (`P1_1`), **la activa 2 con las dos pasivas** (`P1_2` y `P2_2`, en el mismo PDF: en la
+campaña se aprende antes que la pasiva 2 y luego se usa con ella) y **de la activa 3 en adelante solo con el aura** (`P2_<n>`); el cono, sin automática (`P2_4`) y con
+la de largo alcance (`P2_3_4`) o la de corto alcance (`P2_2_4`) como automática. Un PDF por activa, `duelos-activa-<n>.pdf`. **300
+duelos por pareja** (con 100, una casilla cerca del 45 o del 55 % cambia de lado por azar).
 
 ```sh
-tools/simulations/simular.sh P1 1 2 3 P1_1 P1_2 P1_3                  # todos los elementos
-tools/simulations/simular.sh --elemento fire P1 1 2 3 P1_1 P1_2 P1_3  # la tabla, solo del fuego
-tools/simulations/simular.sh --conjunto duelos-activa-2-conjunto 2 P1_2  # un solo PDF, una página por código
+tools/simulations/simular.sh --todo                  # las seis activas (seis PDF)
+tools/simulations/simular.sh 1 3                     # solo la activa 1 y la 3
+tools/simulations/simular.sh --elemento fire 2       # la tabla, solo del fuego
+tools/simulations/simular.sh --conjunto prueba P1_2 P2_3_4  # códigos sueltos en docs/simulaciones/prueba.pdf
 ```
+
+### Balance de cada elemento (cómo leer los resultados)
+
+Lo que de verdad importa no es la media de victorias, sino el **balance**: contra cada uno de los
+otros siete elementos, un elemento es **fuerte** si gana más del 55 % de los duelos (+1),
+**igualado** si gana del 45 al 55 % (no suma ni resta) y **débil** si gana menos del 45 % (−1). El
+balance es la suma (de −7 a +7). Cada PDF de duelos (`duelos_nivel.py`) empieza con una página de
+resumen (dos códigos por página) con el balance de cada elemento, contra quién es fuerte, con cuántos
+está igualado, contra quién es débil y su media; detrás van los mapas de calor desglosados.
+`resumen.py` (y por tanto `simular.sh`) enseña también una tabla con el balance de cada código.
 
 A mano (no la ejecutes a la vez que otros tests: comparten `build/`):
 
@@ -76,9 +93,7 @@ Gráficas (PDF, en esta carpeta):
 
 ```sh
 python3 tools/simulations/duelos_por_nivel.py . docs/simulaciones/duelos-por-nivel.pdf   # de matchups.csv
-python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-pasiva-1.pdf P1      # de level_P1.csv
-python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-activa-2-conjunto.pdf 2 P1_2  # varias: un PDF conjunto
-python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-pasiva-1-activa-3.pdf P1_3  # de level_P1_3.csv
+python3 tools/simulations/duelos_nivel.py . docs/simulaciones/duelos-activa-2.pdf P1_2 P2_2  # un PDF con varias páginas
 python3 tools/simulations/duelos_sin_oscuridad.py . docs/simulaciones/duelos-sin-oscuridad.pdf  # las columnas simuladas, sin oscuridad
 ```
 
@@ -86,11 +101,8 @@ python3 tools/simulations/duelos_sin_oscuridad.py . docs/simulaciones/duelos-sin
 |---|---|
 | `combate-mas-intenso.pdf` | Informe inicial: cómo acortar los combates (propuesta del frenesí) |
 | `duelos-por-nivel.pdf` | Mapas de calor de `matchups.csv`, una página por columna (de antes de las pasivas: está por regenerar) |
-| `duelos-pasiva-<n>.pdf` | Mapa de calor de la pasiva de nivel *n* sola (100 duelos por pareja) y % de victorias por elemento |
-| `duelos-activa-<n>.pdf` | Lo mismo con la activa de nivel *n* sola |
-| `duelos-pasiva-1-activa-<n>.pdf` | Lo mismo con la pasiva 1 y la activa *n* (1 o 3) juntas |
-| `duelos-activa-2-conjunto.pdf` | La activa 2: una página sola (2 contra 2) y otra con la pasiva 1 (`P1_2`) |
-| `duelos-activa-4-conjunto.pdf` | La activa 4 (el cono): con el aura (`P2_4`) y con el aura, la de largo alcance y el cono (`P2_3_4`); sustituye a `duelos-activa-4.pdf` |
+| `duelos-activa-<n>.pdf` (1, 2, 3, 5 y 6) | La activa *n* con la pasiva de su nivel (la 1 con la pasiva 1, las demás con el aura): primero el resumen de balance, luego el mapa de calor (300 duelos por pareja) |
+| `duelos-activa-4.pdf` | El cono, solo con el aura: sin automática (`P2_4`) y con la de largo alcance (`P2_3_4`) o la de corto alcance (`P2_2_4`) como automática |
 | `duelos-mismo-elemento-2-contra-3.pdf` | Dentro de cada elemento, su activa 2 contra su activa 3 (200 duelos por elemento), en tres páginas: sin pasivas, los dos con pasiva 1 y los dos con pasiva 2: cuánto gana cada una |
 | `duelos-sin-oscuridad.pdf` | Las columnas simuladas sin los duelos de la oscuridad (no se vuelve a simular): resumen de medias con y sin ella, y un mapa 7 × 7 por columna. Sirve para ver el equilibrio de los demás sin que la oscuridad hunda sus medias. Con un 3.er argumento se puede quitar otro elemento |
 
@@ -1571,6 +1583,499 @@ Corriente infinita con lóbulos de 2,55 lados y ráfaga de 0,55.
 Con el aura y el cono, todos en su rango (el fuego justo en el borde). Con la de largo alcance, el
 fuego (32 %) y la electricidad (32 %) se quedan muy cortos y la tierra (67 %) y el agua (57 %) se
 pasan de su máximo del 52 %.
+
+### 75. Perdigonada con media resistencia (2026-12-20)
+
+La Perdigonada sigue dando la resistencia de la tierra una sola vez por lanzamiento, pero ahora la
+**mitad** de la de un golpe de tierra (`PelletConeSkill.resistanceFactor` = 0,5). Nada más cambia
+(`simular.sh --conjunto duelos-activa-4-conjunto P2_4 P2_3_4`):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_4 antes | 52 | 47 | 54 | 42 | 42 | 48 | 59 | 56 | 0 |
+| P2_4 ahora | 53 | 48 | 54 | 43 | **36** | 49 | 59 | 57 | 0 |
+| P2_3_4 antes | 32 | 48 | 32 | 57 | 67 | 57 | 48 | 58 | 0 |
+| P2_3_4 ahora | 33 | 49 | 33 | 59 | **59** | 59 | 49 | 60 | 0 |
+
+La tierra baja 6 puntos con el aura y el cono (queda por debajo de su mínimo del 38 %) y 8 con la de
+largo alcance (sigue por encima de su máximo del 52 %).
+
+### 76. Perdigonada: 10 perdigonadas con su parte de resistencia (2026-12-20)
+
+En vez de la media resistencia del paso 75: **10 perdigonadas** (antes 8), una cada **0,2 s** (siguen
+siendo 2 s), de **0,5 golpes** cada una (antes 0,6) y cada una que da gana **1/10 de la resistencia**
+de un golpe de tierra (si dan todas, la de un golpe entero; antes, la de un golpe entero con la
+primera). La ficha de la habilidad enseña el daño de cada perdigonada (antes, el de un cono entero).
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_4 (74) | 52 | 47 | 54 | 42 | 42 | 48 | 59 | 56 | 0 |
+| P2_4 (75, media resistencia) | 53 | 48 | 54 | 43 | 36 | 49 | 59 | 57 | 0 |
+| **P2_4 ahora** | 53 | 47 | 54 | 43 | **37** | 49 | 59 | 57 | 0 |
+| P2_3_4 (74) | 32 | 48 | 32 | 57 | 67 | 57 | 48 | 58 | 0 |
+| P2_3_4 (75, media resistencia) | 33 | 49 | 33 | 59 | 59 | 59 | 49 | 60 | 0 |
+| **P2_3_4 ahora** | 33 | 49 | 33 | 58 | **60** | 58 | 48 | 60 | 0 |
+
+Casi igual que con la media resistencia: la tierra, 37 % con el aura y el cono (mínimo 38) y 60 %
+con la de largo alcance (máximo 52).
+
+### 77. Arenal que se abre según viaja (2026-12-20)
+
+Para bajar la tierra con la activa 3: el Arenal crece y pierde daño según viaja. A lo largo de
+**5 lados** de recorrido su zona de golpe (y su dibujo) pasa de × 1 a **× 1,5** y su daño de × 1 a
+**× 0,5** (`SandSkill.spreadBirds`, `maxSize`, `minDamage`); después se queda así. La fila «antes»
+se ha simulado con el código de ahora sin este cambio (la de P1_3 del PDF anterior era antigua).
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P1_3 antes | 65 | 46 | 64 | 53 | 44 | 39 | 60 | 28 | 0 |
+| P1_3 ahora | 65 | 45 | 62 | 52 | **52** | 38 | 60 | 26 | 0 |
+| P2_3 antes | 55 | 49 | 56 | 40 | 49 | 58 | 54 | 40 | 0 |
+| P2_3 ahora | 55 | 48 | 54 | 38 | **56** | 56 | 53 | 40 | 0 |
+| P2_3_4 antes | 33 | 49 | 33 | 58 | 60 | 58 | 48 | 60 | 0 |
+| P2_3_4 ahora | 33 | 49 | 32 | 57 | **63** | 57 | 49 | 59 | 0 |
+
+Sale al revés de lo buscado: la tierra **sube** 8, 7 y 3 puntos. Con la zona de golpe más grande
+acierta más a menudo, y cada acierto le da resistencia y ciega al rival; eso pesa más que la mitad
+de daño.
+
+### 78. Arenal sin cegar (2026-12-20)
+
+Sobre el paso 77 (se abre según viaja), el Arenal **deja de cegar** (se quita el cegado del juego:
+era lo único que cegaba).
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P1_3 (77) | 65 | 45 | 62 | 52 | 52 | 38 | 60 | 26 | 0 |
+| P1_3 ahora | 65 | 45 | 63 | 54 | **46** | 38 | 61 | 27 | 0 |
+| P2_3 (77) | 55 | 48 | 54 | 38 | 56 | 56 | 53 | 40 | 0 |
+| P2_3 ahora | 56 | 47 | 56 | 39 | **48** | 58 | 56 | 40 | 0 |
+| P2_3_4 (77) | 33 | 49 | 32 | 57 | 63 | 57 | 49 | 59 | 0 |
+| P2_3_4 ahora | 33 | 49 | 33 | 57 | **61** | 57 | 50 | 59 | 0 |
+
+La tierra baja 6, 8 y 2 puntos: con las pasivas y la activa 3 vuelve a su franja (46 y 48 %), pero
+con el aura, la de largo alcance y el cono sigue alta (61 %).
+
+### 79. Balance por elemento en los PDF; todas las columnas de nuevo (2026-12-20)
+
+Sin cambios de balance. Los PDF de duelos empiezan con una página de resumen con el **balance** de
+cada elemento (+1 por rival al que gana más del 60 %, −1 por el que gana menos del 40 %; ver «Balance
+de cada elemento» arriba) y se vuelven a simular todas las columnas con el código de ahora (varias
+no se simulaban desde antes de los cambios de la sangre, pasos 71 y 72, y del Arenal). Balance:
+
+| Código | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P1 | +2 | −4 | −4 | −4 | +6 | +3 | −4 | +5 |
+| P2 | +5 | −3 | +3 | −3 | −3 | −3 | +7 | −3 |
+| 1 | −2 | +2 | 0 | −1 | −2 | +1 | +6 | −4 |
+| 2 | 0 | +4 | +2 | 0 | −5 | +3 | +1 | −5 |
+| 5 | −1 | −1 | +7 | −7 | +1 | +3 | −4 | +2 |
+| 6 | +7 | −6 | +3 | −1 | −3 | −6 | +1 | +5 |
+| P1_1 | 0 | −1 | 0 | −1 | −1 | +2 | +5 | −4 |
+| P1_2 | +1 | +1 | 0 | −2 | +2 | +4 | +1 | −7 |
+| P1_3 | +4 | −1 | +3 | +1 | −1 | −3 | +3 | −6 |
+| P2_1 | −2 | −1 | −1 | −6 | −1 | +6 | +4 | +1 |
+| P2_3 | +1 | −2 | +3 | −3 | +1 | +2 | +2 | −4 |
+| P2_4 | +1 | −1 | +2 | −2 | −3 | −2 | +4 | +1 |
+| P2_3_4 | −6 | 0 | −5 | +2 | +2 | +2 | +2 | +3 |
+
+% de victorias de las que cambian respecto a su última simulación (las demás salen igual):
+
+| Columna | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 39 | 57 | 55 | 45 | 43 | 54 | 67 | 39 (antes 65) |
+| 2 | 48 | 61 | 57 | 51 | 39 | 58 | 52 | 34 (antes 56) |
+| 5 | 44 | 49 | 72 | 20 | 58 | 60 | 41 | 56 (antes 89) |
+| P1_1 | 51 | 45 | 48 | 47 | 48 | 57 | 65 | 38 (antes 71) |
+| P1_2 | 55 | 47 | 53 | 45 | 51 | 62 | 54 | 33 (antes 65) |
+
+Lectura: con la curación de la sangre fija (paso 72), la sangre se hunde en las columnas sin aura
+con la básica o la de corto alcance (balance −4 a −7). Los peores balances: sangre con pasiva 1 +
+activa 2 (−7), agua con la de área (−7), aire y luz con la especial (−6), agua con el aura y la
+básica (−6), y fuego y electricidad con el aura, la de largo alcance y el cono (−6 y −5).
+
+### 80. Vuelve la curación de la sangre de antes; balance con franja de 45 a 55 (2026-12-20)
+
+Se deshace el paso 72 (y el tope del 71): la sangre vuelve a curarse el **50 % de lo que quita cada
+tick** con su primer acierto, **+5 % por cada acierto siguiente**, sin tope (`BLOOD_HEAL_FRACTION`
+0,5, `BLOOD_HEAL_PER_HIT` 0,05). Además, el balance se cuenta ahora con **igualado del 45 al 55 %**
+(antes 40–60): fuerte por encima del 55 % (+1) y débil por debajo del 45 % (−1). Todas las columnas
+de nuevo:
+
+| Columna (% de victorias) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P1 | 55 | 24 | 24 | 23 | 85 | 65 | 24 | 100 | 452 |
+| P2 | 88 | 29 | 75 | 29 | 29 | 29 | 93 | 29 | 1097 |
+| 1 | 36 | 53 | 51 | 42 | 40 | 49 | 64 | 65 | 0 |
+| 2 | 44 | 56 | 55 | 47 | 36 | 55 | 51 | 56 | 1 |
+| 5 | 42 | 46 | 65 | 17 | 54 | 52 | 36 | 89 | 0 |
+| 6 | 98 | 7 | 65 | 46 | 29 | 12 | 58 | 84 | 391 |
+| P1_1 | 46 | 40 | 42 | 44 | 44 | 52 | 62 | 71 | 0 |
+| P1_2 | 51 | 41 | 50 | 39 | 46 | 57 | 49 | 65 | 0 |
+| P1_3 | 60 | 39 | 57 | 48 | 42 | 34 | 57 | 63 | 0 |
+| P2_1 | 38 | 45 | 46 | 24 | 49 | 69 | 58 | 71 | 0 |
+| P2_3 | 53 | 43 | 53 | 36 | 45 | 55 | 53 | 61 | 0 |
+| P2_4 | 48 | 45 | 48 | 40 | 34 | 40 | 52 | 92 | 0 |
+| P2_3_4 | 30 | 46 | 28 | 50 | 57 | 50 | 45 | 93 | 0 |
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P1 | +2 | −4 | −4 | −4 | +5 | +2 | −4 | +7 |
+| P2 | +5 | −3 | +3 | −3 | −3 | −3 | +7 | −3 |
+| 1 | −6 | +2 | +2 | −2 | −6 | 0 | +5 | +5 |
+| 2 | −4 | +3 | +2 | −2 | −6 | +2 | +2 | +3 |
+| 5 | −1 | −2 | +5 | −7 | +1 | +1 | −4 | +7 |
+| 6 | +7 | −6 | +3 | −1 | −3 | −6 | +1 | +5 |
+| P1_1 | −1 | −3 | −3 | −2 | −3 | +2 | +4 | +6 |
+| P1_2 | +1 | −4 | −1 | −4 | −1 | +3 | 0 | +6 |
+| P1_3 | +3 | −4 | +2 | 0 | −3 | −5 | +2 | +5 |
+| P2_1 | −6 | −2 | −1 | −6 | 0 | +5 | +3 | +7 |
+| P2_3 | +3 | −2 | 0 | −5 | −2 | +1 | 0 | +5 |
+| P2_4 | −1 | −1 | +2 | −3 | −5 | −1 | +2 | +7 |
+| P2_3_4 | −6 | 0 | −5 | 0 | +2 | +1 | +1 | +7 |
+
+Lectura: la sangre vuelve a estar arriba en casi todo (+5 a +7), y con el cono, muy por encima
+(92–93 %). Con la franja más estrecha salen más fuertes y débiles: fuego y tierra −6 con la básica,
+agua −7 con la de área y −6 con el aura y la básica.
+
+### 81. Sangre: curación del 10 % que crece hasta el 100 % (2026-12-20)
+
+La sangre se cura el **10 %** de lo que quita cada tick con su primer acierto (antes 50 %), **+5 % por
+cada acierto siguiente**, con **tope del 100 %** (`BLOOD_HEAL_FRACTION` 0,1, `BLOOD_HEAL_PER_HIT`
+0,05, `BLOOD_HEAL_MAX` 1). Todas las columnas de nuevo; balance con la franja de 45 a 55:
+
+| Columna (% de victorias) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P1 | 56 | 24 | 24 | 23 | 87 | 66 | 24 | 96 | 450 |
+| P2 | 88 | 29 | 75 | 29 | 29 | 29 | 93 | 29 | 1097 |
+| 1 | 39 | 54 | 53 | 44 | 41 | 53 | 66 | 50 | 0 |
+| 2 | 46 | 60 | 57 | 48 | 37 | 57 | 51 | 43 | 1 |
+| 5 | 43 | 46 | 67 | 18 | 57 | 54 | 38 | 77 | 0 |
+| 6 | 99 | 7 | 65 | 46 | 29 | 13 | 58 | 83 | 383 |
+| P1_1 | 49 | 42 | 45 | 46 | 45 | 55 | 64 | 53 | 0 |
+| P1_2 | 54 | 45 | 52 | 43 | 49 | 60 | 52 | 46 | 0 |
+| P1_3 | 63 | 42 | 61 | 51 | 45 | 36 | 59 | 43 | 0 |
+| P2_1 | 39 | 47 | 48 | 25 | 51 | 72 | 60 | 57 | 0 |
+| P2_3 | 55 | 45 | 55 | 38 | 47 | 57 | 54 | 48 | 0 |
+| P2_4 | 52 | 46 | 52 | 41 | 36 | 45 | 57 | 70 | 0 |
+| P2_3_4 | 31 | 47 | 31 | 53 | 58 | 52 | 47 | 80 | 0 |
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P1 | +2 | −4 | −4 | −4 | +5 | +2 | −4 | +7 |
+| P2 | +5 | −3 | +3 | −3 | −3 | −3 | +7 | −3 |
+| 1 | −6 | +3 | +3 | −1 | −6 | +1 | +5 | +1 |
+| 2 | −3 | +5 | +2 | −1 | −5 | +3 | +2 | −3 |
+| 5 | −1 | −2 | +5 | −7 | +1 | +1 | −4 | +7 |
+| 6 | +7 | −6 | +3 | −1 | −3 | −6 | +1 | +5 |
+| P1_1 | 0 | −3 | −2 | −2 | −3 | +3 | +5 | +2 |
+| P1_2 | +3 | −3 | 0 | −3 | 0 | +4 | +2 | −3 |
+| P1_3 | +4 | −4 | +4 | +2 | −1 | −5 | +3 | −3 |
+| P2_1 | −6 | −2 | 0 | −6 | +1 | +7 | +4 | +2 |
+| P2_3 | +4 | −1 | +2 | −4 | −1 | +2 | +1 | −3 |
+| P2_4 | 0 | −1 | +2 | −3 | −5 | −1 | +3 | +5 |
+| P2_3_4 | −6 | 0 | −5 | 0 | +2 | +1 | +1 | +7 |
+
+Lectura: la sangre queda entre medias en las columnas de activas sueltas (balance de −3 a +2), pero
+sigue arriba con el cono (+5 y +7; 70 y 80 %), con la de área (+7) y con la especial (+5).
+
+### 82. Simulaciones agrupadas por activa (2026-12-20)
+
+Sin cambios de balance. Ya no se simulan las pasivas solas ni las activas solas: **cada activa con
+las dos pasivas**, en un solo PDF (`duelos-activa-<n>.pdf`), y **el cono solo con el aura**, sin y con
+la de largo alcance (`duelos-activa-4.pdf`). Se añaden `P2_2`, `P1_5`, `P2_5`, `P1_6` y `P2_6`
+(`simular.sh --todo`). Las demás salen igual que en el paso 81.
+
+| Código (% de victorias) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P2_2 | 52 | 53 | 53 | 26 | 38 | 68 | 65 | 44 | 1 |
+| P1_5 | 55 | 36 | 58 | 45 | 57 | 42 | 28 | 78 | 0 |
+| P2_5 | 76 | 73 | 70 | 8 | 27 | 42 | 64 | 40 | 0 |
+| P1_6 | 97 | 0 | 64 | 46 | 33 | 20 | 56 | 84 | 22 |
+| P2_6 | 93 | 7 | 69 | 39 | 29 | 13 | 62 | 87 | 419 |
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P1_1 | 0 | −3 | −2 | −2 | −3 | +3 | +5 | +2 |
+| P2_1 | −6 | −2 | 0 | −6 | +1 | +7 | +4 | +2 |
+| P1_2 | +3 | −3 | 0 | −3 | 0 | +4 | +2 | −3 |
+| P2_2 | 0 | +2 | 0 | −7 | −4 | +7 | +4 | −2 |
+| P1_3 | +4 | −4 | +4 | +2 | −1 | −5 | +3 | −3 |
+| P2_3 | +4 | −1 | +2 | −4 | −1 | +2 | +1 | −3 |
+| P2_4 | 0 | −1 | +2 | −3 | −5 | −1 | +3 | +5 |
+| P2_3_4 | −6 | 0 | −5 | 0 | +2 | +1 | +1 | +7 |
+| P1_5 | +2 | −4 | +3 | −2 | +2 | −3 | −5 | +7 |
+| P2_5 | +6 | +3 | +4 | −7 | −5 | −1 | +3 | −3 |
+| P1_6 | +7 | −7 | +3 | −1 | −3 | −5 | +1 | +5 |
+| P2_6 | +6 | −6 | +3 | −1 | −3 | −6 | +1 | +6 |
+
+Lectura: con el aura, el agua es débil contra casi todos con la básica, la de corto alcance y la de
+área (−6, −7, −7) y la luz fuerte contra todos con la básica y la de corto alcance (+7). La especial
+sigue muy rota (fuego +7/+6, aire −7/−6; con el aura, 419 duelos llegan a los 120 s).
+
+### 83. Intento de equilibrar por balance la activa 1 con el tamaño (2026-12-20) — atascado
+
+Objetivo (balance, franja 45–55), en todas las combinaciones: agua, fuego, tierra y aire entre −4
+y +1; sangre, oscuridad, electricidad y luz entre −1 y +4. Solo se puede tocar el tamaño de la
+partícula y de su zona de golpe (nuevo `PetSkillEntity.hitSize`, por id en
+`PetSkillsCatalog.HIT_SIZES`; vacío = todo × 1), nunca las pasivas. Para que el balance no dependa
+del ruido se probó con 300 duelos por pareja (con 100, una casilla cerca del 45 o del 55 % cambia
+de lado por azar).
+
+Partida (300 duelos): P1_1 aire −6, oscuridad +5; P2_1 fuego −5, agua −7, luz +7.
+
+| Tamaño probado | P1_1 | P2_1 |
+|---|---|---|
+| Agua × 1 / × 1,15 / × 1,35 | agua +1 / +5 / +7 | agua −7 / −6 / −1 |
+| Luz × 0,8 / × 0,9 / × 1 / × 1,1 | luz −6 / −5 / +1 / +6 | luz +1 / +5 / +7 / +7 |
+
+Atascado en la **activa 1**: el agua y la luz van en sentidos opuestos con cada pasiva. El agua
+necesita crecer para no ser débil con el aura (−4 o más), pero con la pasiva 1 enseguida pasa de
++1; la luz tendría que encoger para no pasar de +4 con el aura, pero con la pasiva 1 baja de −1.
+Ningún tamaño de la básica cumple las dos. Se deja todo a × 1 (sin cambios).
+
+### 84. Activa 1: también la velocidad del proyectil (2026-12-20) — atascado
+
+Sobre el paso 83, en la activa 1 (y solo en ella) se puede mover también la velocidad del proyectil
+de cada básica (nuevo `PetSkillEntity.speedFactor`, por id en `PetSkillsCatalog.SPEEDS`; vacío = × 1).
+300 duelos por pareja. Lo que hace falta: agua con P1_1 ≤ +1 y con P2_1 ≥ −4; luz con P1_1 ≥ −1 y con
+P2_1 ≤ +4.
+
+| Agua (tamaño, velocidad) | P1_1 | P2_1 |
+|---|---|---|
+| × 1, × 1 | +1 | −7 |
+| × 1, × 1,4 | +6 | 0 |
+| × 0,8, × 1,5 | +3 | −6 |
+| × 1,3, × 0,7 | −1 | −7 |
+| × 1,35, × 1 (paso 83) | +7 | −1 |
+
+| Luz (tamaño, velocidad) | P1_1 | P2_1 |
+|---|---|---|
+| × 1, × 1 | +1 | +7 |
+| × 1,15, × 0,7 | −3 | +6 |
+| × 0,8, × 1,4 | +3 | +7 |
+| × 1, × 0,6 | −7 | −2 |
+| × 1,2, × 0,5 | −5 | +2 |
+
+Sigue atascado en la activa 1: la velocidad hace lo mismo que el tamaño (más o menos fuerza en las
+dos combinaciones a la vez). El agua solo deja de ser débil con el aura cuando ya domina con la
+pasiva 1, y la luz solo baja de +4 con el aura cuando ya es débil con la pasiva 1. Se deja todo a × 1.
+
+### 85. Siempre con la pasiva de su nivel; activas 1 y 2 equilibradas por tamaño (2026-12-20)
+
+Nueva regla: **nunca sin pasiva**, y cada activa con la pasiva de su nivel (la activa 1 con la pasiva
+1; las demás con el aura). 300 duelos por pareja. Objetivo de balance (45–55): agua, fuego, tierra y
+aire entre −4 y +1; sangre, oscuridad, electricidad y luz entre −1 y +4. Solo se toca el tamaño de
+cada activa (`PetSkillsCatalog.HIT_SIZES`), en orden de nivel.
+
+| Nivel | Tandas | Balance final (Fu/Ai/El/Ag/Ti/Lu/Os/Sa) |
+|---|---|---|
+| Activa 1 (P1_1) | Partida: aire −6, oscuridad +5. Ráfaga × 1,1 y Sombra × 0,95 → electricidad −2, oscuridad +5. **Sombra × 0,85 y Rayo × 1,1** | −2 / −2 / +4 / −1 / −1 / −1 / +3 / 0 ✔ |
+| Activa 2 (P2_2) | Partida: agua −7, luz +6, oscuridad +5, sangre −2. Marea × 1,3, Destello × 0,85, Orbe × 0,85, Colmillo × 1,1 → fuego +3. **Lenguas de fuego × 0,9 y Roca × 1,05** | 0 / +1 / +2 / −4 / −2 / −1 / +3 / +1 ✔ |
+| Activa 3 (P2_3) | Ya en rango sin tocar nada | +1 / −2 / +2 / −4 / −1 / +1 / +3 / 0 ✔ |
+| Activa 4 (P2_4 / P2_3_4) | Partida: P2_4 fuego +2, sangre +5; P2_3_4 fuego −6, electricidad −5, sangre +7. Probado: Fauces × 1 y × 0,9, Tormenta × 1,15 y × 1,03, Perdigonada × 0,8 | **Atascado** |
+
+Activa 4, lo probado (P2_4 / P2_3_4):
+
+| Cambio | Fuego | Elec. | Sangre |
+|---|---|---|---|
+| Partida | +2 / −6 | 0 / −5 | +5 / +7 |
+| Fauces × 1, Tormenta × 1,15 | +1 / −6 | +7 / −3 | −1 / +6 |
+| Fauces × 0,9, Tormenta × 1,03, Perdigonada × 0,8 | +2 / −6 | +5 / −4 | −1 / +6 |
+
+Atasco del cono: con la de largo alcance (P2_3_4) el fuego (−6) y la electricidad (−5) se hunden y la
+sangre (+6/+7) domina casi sin depender del tamaño de su cono; para subirlos o bajarlos ahí, en P2_4
+se salen por el otro lado (electricidad +5/+7, sangre −1). Los conos se dejan como estaban.
+
+Resultado de todas (`simular.sh --todo`, ya con los tamaños de las activas 1 y 2):
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P1_1 | −2 | −2 | +4 | −1 | −1 | −1 | +3 | 0 |
+| P2_2 | 0 | +1 | +2 | −4 | −2 | −1 | +3 | +1 |
+| P2_3 | +1 | −2 | +2 | −4 | −1 | +1 | +3 | 0 |
+| P2_4 | +2 | −1 | 0 | −4 | −4 | −1 | +3 | +5 |
+| P2_3_4 | −6 | +1 | −5 | −1 | +2 | +2 | 0 | +7 |
+| P2_5 | +5 | +4 | +5 | −7 | −5 | −1 | +2 | −3 |
+| P2_6 | +6 | −6 | +3 | −1 | −3 | −6 | +1 | +6 |
+
+### 86. Activas 2 y 3 también con la pasiva 1 (2026-12-20)
+
+Las activas 2 y 3 se simulan con las dos pasivas. Con los tamaños del paso 85 (balance 45–55):
+
+| Balance | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P1_2 | −2 | −3 | +4 | +6 | +1 | −5 | −6 | +5 |
+| P2_2 | 0 | +1 | +2 | −4 | −2 | −1 | +3 | +1 |
+| P1_3 | +5 | −4 | +4 | +1 | −2 | −4 | +3 | −3 |
+| P2_3 | +1 | −2 | +2 | −4 | −1 | +1 | +3 | 0 |
+
+Con la pasiva 1 se salen del rango: en la activa 2 agua (+6), luz (−5), oscuridad (−6) y sangre (+5); en
+la activa 3 fuego (+5), luz (−4) y sangre (−3).
+
+### 87. La manual enfría la automática (2026-12-20)
+
+Lanzar la manual deja la automática en enfriamiento; al revés, no. En las simulaciones solo hay
+automática y manual a la vez en P2_3_4 (P2_4 sale idéntica). Primero se probó con 1 s y luego con la
+recarga entera de la automática, que es lo que queda (`DuelGame.useManual`).
+
+| P2_3_4, % medio | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| Sin bloqueo | 29 | 49 | 32 | 53 | 57 | 55 | 48 | 78 | 2 |
+| Bloqueo de 1 s | 31 | 49 | 32 | 47 | 58 | 57 | 49 | 77 | 4 |
+| **Recarga entera** | 32 | 44 | 42 | 52 | 55 | 57 | 39 | 79 | 10 |
+
+Balance con la recarga entera: −5 / −1 / −3 / +1 / +2 / +3 / −4 / +7 (antes −6 / +1 / −5 / −1 / +2 / +2 /
+0 / +7). Con 1 s casi no cambia nada: de media cada cono retrasa la automática unos 0,25 s.
+
+Control de la electricidad (sin la velocidad de ataque que gana al acertar, `ELECTRIC_ATTACK_PER_HIT`
+a 0): sin bloqueo 8 %, con la recarga entera 13 % (+5); con su velocidad de ataque, 32 → 42 % (+10). La
+mitad de su mejora viene de su recarga cada vez más corta y la otra mitad de lo que pierden los rivales.
+La oscuridad es la que más pierde (48 → 39 %) y hay más duelos que llegan a los 120 s (2 → 10; 7 de
+ellos, tierra contra oscuridad).
+
+### 88. Canalización de los conos y zarcillos que se abren (2026-12-20)
+
+Fuego sin canalizar (como el aire), sangre canaliza 1 s (antes 0,6) y los Zarcillos de oscuridad se
+abren 10° por cada golpe de oscuridad del enemigo (hasta 9, +90°) con más zarcillos.
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P2_4 antes | +2 | −1 | 0 | −4 | −4 | −1 | +3 | +5 |
+| P2_4 ahora | +1 | +1 | +1 | −4 | −6 | −1 | +2 | +6 |
+| P2_3_4 antes | −5 | −1 | −3 | +1 | +2 | +3 | −4 | +7 |
+| P2_3_4 ahora | −6 | −1 | −3 | +1 | +2 | +3 | −3 | +7 |
+
+Las medias casi no cambian, pero sí algunas parejas: fuego contra tierra 33 → 69 % (P2_4) y 16 → 42 %
+(P2_3_4); fuego contra aire 58 → 37 % (P2_4); sangre contra oscuridad 52 → 71 % (P2_4), aunque la
+sangre canaliza más y los zarcillos se abren.
+
+**Por qué la sangre gana a la oscuridad (P2_4):** con una prueba solo de esa pareja (300 duelos, mismas
+semillas) se vio que lo decide la canalización de 1 s de la sangre, no los zarcillos. Con la sangre a 0,6 s
+la oscuridad gana 126 de 300 (143 sin abrir los zarcillos); con 1 s, 87 (73 sin abrir). El cono de la
+oscuridad acierta un 75 % con la sangre a 0,6 s y un 58–60 % con 1 s. La IA lanza los zarcillos con el
+rival a menos de 3 lados más su radio (el largo de un cono sin `lengthFactor`), pero cada zarcillo llega
+a 0,9 × (0,75–1) del cono: unos 2–2,7 lados. Lanzados a 3 lados o más, aciertan un 69 % si la sangre
+vuela (se acerca y entra) y un 46 % si está quieta canalizando.
+
+### 89. La oscuridad sin canalizar y Deflagración más larga (2026-12-20)
+
+Zarcillos de oscuridad sin canalización (como el fuego y el aire) y Deflagración × 0,75 de largo (2,25
+lados; antes × 0,65).
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P2_4 antes | +1 | +1 | +1 | −4 | −6 | −1 | +2 | +6 |
+| P2_4 ahora | +5 | −1 | 0 | −4 | −6 | −2 | +3 | +5 |
+| P2_3_4 antes | −6 | −1 | −3 | +1 | +2 | +3 | −3 | +7 |
+| P2_3_4 ahora | −4 | −3 | −4 | 0 | 0 | +3 | +1 | +7 |
+
+El fuego pasa de 51 a 62 % con el cono solo, pero con largo alcance sigue en 40 %. La oscuridad sube de
+38 a 47 % con largo alcance (más contra electricidad, agua y tierra); contra la sangre sigue igual
+(27 % y 24 %).
+
+### 90. Fauces consume el robo de vida (2026-12-20)
+
+Si el enemigo ya sufre robo de vida, las Fauces lo consumen de golpe (daño y curación restantes) en vez de
+aplicar otro, y no cuentan como acierto de sangre. Hipótesis: con el cono solo apenas cambia (solo
+interactúa con el anillo); con el Encanto carmesí pierde la sangría constante.
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P2_4 antes | +5 | −1 | 0 | −4 | −6 | −2 | +3 | +5 |
+| P2_4 ahora | +5 | −1 | 0 | −4 | −6 | −2 | +3 | +5 |
+| P2_3_4 antes | −4 | −3 | −4 | 0 | 0 | +3 | +1 | +7 |
+| P2_3_4 ahora | −2 | −3 | −2 | +2 | +2 | +5 | +1 | −3 |
+
+Se cumple: con el cono solo la sangre se queda en 69–70 %; con largo alcance cae de 77 a 43 %. La luz sube
+a +5 solo por ganar ahora a la sangre (22 → 68 %); contra los demás no cambia. Contra la oscuridad sigue
+en 91 %.
+
+### 91. Fauces: el zarpazo que consume el robo cuenta como acierto (2026-12-20)
+
+Como el paso 90, pero el zarpazo que consume el robo de vida sí cuenta como acierto de sangre: primero
+sube la curación (+5 %) y luego se cura de golpe; sigue sin aplicar un robo nuevo.
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P2_4 | +5 | −1 | 0 | −4 | −6 | −2 | +3 | +5 |
+| P2_3_4 antes | −2 | −3 | −2 | +2 | +2 | +5 | +1 | −3 |
+| P2_3_4 ahora | −3 | −3 | −3 | +1 | +2 | +4 | +1 | +1 |
+
+Con largo alcance la sangre pasa de 43 a 54 % (77 % antes del paso 90); con el cono solo no cambia.
+
+### 92. Nueva simulación: aura + corto alcance + cono (P2_2_4) (2026-12-20)
+
+El aura, la activa 2 como automática y el cono como manual, en el mismo PDF que el resto del cono.
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P2_2_4 | −4 | +1 | −4 | +3 | −4 | 0 | +1 | +7 |
+| % medio | 39 | 48 | 38 | 61 | 39 | 48 | 49 | 78 |
+
+La sangre gana a todos (68–94 %). Counters extremos: aire contra sangre 6 %, aire contra agua 10 %.
+
+### 93. Tormenta en abanico más larga (2026-12-20)
+
+Se alarga el cono de electricidad hasta que con la activa 2 o con la 3 quede en 0 (o +1/+2). Tandas
+(P2_3_4 / P2_2_4): × 0,92 (partida) −3 / −4; × 1,05 +1 / 0 ✔; × 1,2 +2 / +4. Se deja en **× 1,05**
+(3,15 lados).
+
+| Balance (45–55) | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P2_4 | +5 | −2 | +3 | −4 | −6 | −3 | +3 | +4 |
+| P2_3_4 | −3 | −4 | +1 | +1 | +1 | +3 | +1 | 0 |
+| P2_2_4 | −5 | 0 | 0 | +3 | −5 | −1 | +1 | +7 |
+
+Con el cono solo, la electricidad pasa de 0 a +3 (de 50 a 63 %).
+
+### 94. Nuevo orden de la campaña y cono con la activa 2 contra la 3 del mismo elemento (2026-12-20)
+
+Sin cambios de balance. La campaña enseña ahora en cada elemento básica o pasiva 1, **activa 2**,
+pasiva 2 y activas 3 a 6, así que cambia qué pasiva se simula con cada activa: **la activa 2 con
+las dos pasivas** (`P1_2` y `P2_2`) y **de la 3 en adelante solo con el aura** (`P2_<n>`); ya no se
+hace `P1_3` (`simular.sh`).
+
+Nueva página en `duelos-activa-4.pdf`: dentro de cada elemento, aura + activa 2 (automática) + cono
+contra aura + activa 3 (automática) + cono (`P2_2v3_4`,
+`SkillMatchupSimulation.simulateConeComboShortAgainstLongSameElement`; 600 duelos por elemento,
+alternando lados). % de victorias del combo con la activa 2 / con la 3:
+
+| Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|
+| 22 / 78 | 21 / 79 | 21 / 79 | 44 / 56 | 52 / 48 | 44 / 56 | 17 / 83 | **90 / 10** |
+
+Con el cono, la activa 3 es la mejor automática en seis elementos. Las excepciones son la tierra,
+donde están igualadas (12 duelos acaban por tiempo), y la sangre, donde Colmillo + Fauces gana el
+90 % a Encanto carmesí + Fauces.
+
+### 95. Destello: estallido más grande (2026-12-20)
+
+El estallido del Destello al colapsar pasa de 1,25 a **2,5 veces** su zona de golpe (el doble de
+radio). La oscuridad se deja como está: su fuerza con el Velo es de su sinergia con la pasiva 2.
+
+| % victorias | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P1_2 antes | 47 | 44 | 57 | 61 | 52 | 43 | 39 | 57 |
+| **P1_2 ahora** | 43 | 41 | 53 | 58 | 48 | **68** | 36 | 54 |
+| P2_2 antes | 48 | 51 | 55 | 44 | 42 | 48 | 59 | 54 |
+| **P2_2 ahora** | 44 | 47 | 50 | 41 | 38 | **74** | 55 | 50 |
+| P2_2_4 antes | 37 | 46 | 51 | 59 | 36 | 46 | 49 | 76 |
+| **P2_2_4 ahora** | 35 | 42 | 48 | 56 | 33 | **65** | 47 | 74 |
+
+Balance de la luz: P1_2 −5 → **+6**, P2_2 −1 → **+7**, P2_2_4 −1 → **+5**. En el espejo del cono
+(`P2_2v3_4`), la luz con el Destello pasa del 44 al **64 %** contra la Lanza de luz.
+
+Se pasa de largo: se deja en el punto intermedio, **1,875 veces** (×1,5 de radio respecto al original).
+
+| % victorias | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| **P1_2 (1,875)** | 45 | 43 | 55 | 60 | 51 | **52** | 37 | 56 |
+| **P2_2 (1,875)** | 46 | 50 | 53 | 43 | 41 | **58** | 57 | 52 |
+| **P2_2_4 (1,875)** | 36 | 44 | 49 | 58 | 35 | **53** | 48 | 76 |
+
+Balance de la luz: P1_2 **−1**, P2_2 **+4**, P2_2_4 **+1** (con 1,25: −5, −1, −1; con 2,5: +6, +7,
++5). Espejo del cono: Destello 51 % contra Lanza de luz.
 
 ## Pendiente
 

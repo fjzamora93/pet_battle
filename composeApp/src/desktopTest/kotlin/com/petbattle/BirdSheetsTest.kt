@@ -21,6 +21,10 @@ class BirdSheetsTest {
     private val files = listOf(
         "pet_reference", "pet_blue_jay", "pet_crow", "pet_magpie", "pet_bee_eater", "pet_white_dove", "pet_kestrel",
         "pet_pescador", "pet_mochuelo", "pet_golondrina", "pet_lavandera", "pet_abubilla",
+        "pet_milano", "pet_alcaudon", "pet_gorrion", "pet_carpintero", "pet_mito", "pet_petirrojo",
+        "pet_estrilda", "pet_vencejo", "pet_jilguero", "pet_mosquitero", "pet_curruca", "pet_mirlo",
+        "pet_flamenco", "pet_mandarin", "pet_focha", "pet_gaviota", "pet_chotacabras", "pet_carabo",
+        "pet_garza",
     )
     private val sheets = files.associateWith {
         Bitmap.makeFromImage(Image.makeFromEncoded(File("src/commonMain/composeResources/drawable/$it.png").readBytes()))

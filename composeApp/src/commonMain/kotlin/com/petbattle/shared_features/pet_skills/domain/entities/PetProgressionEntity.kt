@@ -25,7 +25,7 @@ data class PetProgressionEntity(
      * siempre, aunque no esté aquí; las pasivas, solo si las ha aprendido. Se aprenden en la campaña (ver GameRules.campaignOutcome).
      */
     val learnedSkillIds: List<String> = emptyList(),
-    /** Partida normal: puntos de habilidad (se ganan con cada victoria; mejoran habilidades). */
+    /** Puntos de habilidad: 1 por cada nivel que sube (PetProgression.SKILL_POINTS_PER_LEVEL); compran mejoras en la partida normal. */
     val skillPoints: Int = 0,
     /** Partida normal: mejoras compradas de cada habilidad (por id), en orden de nivel (ver SkillUpgradeTree). */
     val skillUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),

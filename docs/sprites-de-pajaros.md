@@ -1,6 +1,6 @@
 # Sprites de los pájaros
 
-Última actualización: 2026-12-02.
+Última actualización: 2026-12-20.
 
 ## Una hoja por especie
 
@@ -21,14 +21,37 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Golondrina | `pet_golondrina.png` | `golondrina/fuente_meshy_negro.png` |
 | Lavandera | `pet_lavandera.png` | `lavandera/fuente_meshy_negro.png` |
 | Abubilla | `pet_abubilla.png` | `abubilla/fuente_meshy_negro.png` |
+| Milano real | `pet_milano.png` | repintada de la hoja de cernícalo (`recolor_species.py`) |
+| Alcaudón | `pet_alcaudon.png` | repintada de la hoja de abejaruco (`recolor_species.py`) |
+| Gorrión | `pet_gorrion.png` | repintada de la hoja de cernícalo (`recolor_species.py`) |
+| Pájaro carpintero | `pet_carpintero.png` | repintada de la hoja de abubilla (`recolor_species.py`) |
+| Mito | `pet_mito.png` | repintada de la hoja de lavandera (`recolor_species.py`) |
+| Curruca | `pet_curruca.png` | repintada de la hoja de urraca (`recolor_species.py`) |
+| Petirrojo | `pet_petirrojo.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
+| Estrilda común | `pet_estrilda.png` | repintada de la hoja de referencia (`recolor_species.py`) |
+| Vencejo | `pet_vencejo.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
+| Jilguero | `pet_jilguero.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
+| Mosquitero | `pet_mosquitero.png` | repintada de la hoja de referencia (`recolor_species.py`) |
+| Mirlo | `pet_mirlo.png` | repintada de la hoja de referencia (`recolor_species.py`) |
+| Flamenco | `pet_flamenco.png` | repintada de la hoja de paloma (`recolor_species.py`) |
+| Pato mandarín | `pet_mandarin.png` | repintada de la hoja de arrendajo (`recolor_species.py`) |
+| Focha común | `pet_focha.png` | repintada de la hoja de cernícalo (`recolor_species.py`) |
+| Gaviota reidora | `pet_gaviota.png` | repintada de la hoja de lavandera (`recolor_species.py`) |
+| Chotacabras | `pet_chotacabras.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
+| Cárabo común | `pet_carabo.png` | repintada de la hoja de mochuelo (`recolor_species.py`) |
+| Garza bueyera | `pet_garza.png` | repintada y reformada de la hoja del martín pescador (`garza_bueyera.py`) |
 
 **Todas tienen la misma disposición** (la de la hoja de referencia, descrita abajo), así que las
 animaciones valen para todas. En el código: `BirdSheet` (rejilla y hoja de referencia),
 `BirdAnimation` (las animaciones) y `PetSpecies.sheet` (la hoja de cada especie), en
 `shared_features/pet_species/presentation/PetSpeciesCatalog.kt`.
 
+Los pájaros pequeños (mito, curruca, petirrojo, estrilda, jilguero, mosquitero, lavandera y
+golondrina) se dibujan a 0,8 del tamaño de los demás (`PetSpecies.spriteScale`; el polluelo, a 0,6).
+
 Para añadir una especie: una fuente de Meshy con la misma disposición, montarla con
-`species_sheet_black.py` (abajo), añadir el valor a `PetSpecies` con sus reglas (bioma, dieta,
+`species_sheet_black.py` (abajo), o repintar una hoja que ya exista con `recolor_species.py`
+(abajo), añadir el valor a `PetSpecies` con sus reglas (bioma, dieta,
 elemento, rango) y su caso en `PetSpecies.sheet` y en `label`, y el fichero a la lista de
 `BirdSheetsTest`.
 
@@ -151,3 +174,46 @@ anteriores (de 8 o 12 columnas con frames de 256 px: `build_grid.py`, `split_she
 `care_sheet.py`, `extract_frames.py` y lo que hay en las carpetas de cada especie en
 `tools/bird_sprites/` aparte de `fuente_meshy_negro.png`) siguen en el proyecto pero el juego ya
 no las usa. Las hojas de las especies retiradas se han borrado.
+
+### Especies repintadas (`tools/bird_sprites/recolor_species.py`)
+
+Sin una fuente de Meshy nueva, una especie puede salir de **repintar la hoja de otra**: hereda su
+silueta, sus animaciones y su sombreado, y solo cambian los colores. Por eso se elige como base
+la especie de forma más parecida (el alcaudón, del abejaruco por su antifaz; el mirlo, del pájaro
+de referencia porque ya tiene el pico y las patas naranjas; la focha, del cernícalo, cuyo pico
+amarillo pasa a blanco). La silueta no cambia: el flamenco, el pato y la gaviota tienen la de su
+base.
+
+```bash
+python3 tools/bird_sprites/recolor_species.py            # todas
+python3 tools/bird_sprites/recolor_species.py mirlo      # solo esa
+PREVIEW=/tmp/prev python3 tools/bird_sprites/recolor_species.py   # y una vista previa por especie
+```
+
+Cada especie de `SPECIES` dice su hoja base, la hoja nueva y sus **zonas de color**: un color de
+la base (el centro de la zona, sacado agrupando con k-medias en Lab los colores de la hoja) y el
+color que pasa a tener. Cada píxel se reparte entre las zonas según lo cerca que está de cada
+centro (peso gaussiano, así los bordes quedan suaves) y cada zona le cambia el tono por el nuevo y
+lleva su brillo al del color nuevo conservando el sombreado (`gain` lo aplana o lo marca;
+`chroma` cuánto conserva de la variación de tono de la base). Las zonas sin color nuevo no
+cambian (ojos, contorno). El blanco de los ojos y los reflejos (claro y sin color) se protegen;
+en una base blanca (la paloma) se protege solo lo claro pegado a la pupila (`eye_guard`).
+
+### La garza bueyera (`tools/bird_sprites/garza_bueyera.py`)
+
+La garza es larga y estilizada: no basta con repintar. Se parte del **martín pescador** (ya tiene
+el pico largo de daga) y la herramienta, además de repintarlo de blanco:
+
+- **Pico amarillo.** En el martín pescador el pico y las pupilas son del mismo negro, así que el
+  pico se busca por posición: los ojos son lo oscuro "gordo" (a 4,5 px o más del borde) o los
+  brillos rodeados de pupila, en la mitad de arriba del pájaro y como mucho dos por casilla. De
+  perfil (mira a la izquierda), el pico es lo oscuro sin color alargado más a la izquierda; de
+  frente, lo oscuro sin color centrado entre los ojos. De espaldas no se ve.
+- **Patas amarillas**: lo naranja fino de la franja de abajo que llega al suelo.
+- **Forma**: en cada casilla el pájaro se estrecha (× 0,86) y se alarga (× 1,12), y en las vistas
+  de pie y de vuelo de perfil (filas 0 a 3) las patas se estiran × 3,2. Lo más bajo del pájaro se
+  queda donde estaba; si no cabe en la casilla, se encoge entero.
+
+```bash
+python3 tools/bird_sprites/garza_bueyera.py
+```

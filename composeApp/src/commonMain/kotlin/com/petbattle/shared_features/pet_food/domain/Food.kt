@@ -26,4 +26,7 @@ enum class Food {
 
     /** Carroña y restos (córvidos). */
     carrion,
+
+    /** Pescado (martín pescador, gaviotas, flamencos). */
+    fish,
 }

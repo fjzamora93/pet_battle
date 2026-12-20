@@ -61,7 +61,16 @@ class DefenseVisualTest {
             val spanish = mapOf(
                 PetSpecies.kingfisher to "pescador", PetSpecies.littleOwl to "mochuelo",
                 PetSpecies.swallow to "golondrina", PetSpecies.wagtail to "lavandera",
-                PetSpecies.hoopoe to "abubilla",
+                PetSpecies.hoopoe to "abubilla", PetSpecies.redKite to "milano",
+                PetSpecies.shrike to "alcaudon", PetSpecies.sparrow to "gorrion",
+                PetSpecies.woodpecker to "carpintero", PetSpecies.longTailedTit to "mito",
+                PetSpecies.warbler to "curruca", PetSpecies.robin to "petirrojo",
+                PetSpecies.waxbill to "estrilda", PetSpecies.swift to "vencejo",
+                PetSpecies.goldfinch to "jilguero", PetSpecies.chiffchaff to "mosquitero",
+                PetSpecies.blackbird to "mirlo", PetSpecies.flamingo to "flamenco",
+                PetSpecies.mandarinDuck to "mandarin", PetSpecies.coot to "focha",
+                PetSpecies.blackHeadedGull to "gaviota", PetSpecies.nightjar to "chotacabras",
+                PetSpecies.tawnyOwl to "carabo", PetSpecies.cattleEgret to "garza",
             )
             img("pet_" + (spanish[it] ?: it.name.replace(Regex("([A-Z])"), "_$1").lowercase()))
         },
@@ -195,9 +204,9 @@ class DefenseVisualTest {
     fun rendersTheBattleHudWithASpeciesDrawerOpenAndAPetInHand() {
         val game = DefenseGame(forestMap, {}, {}, Random(5))
         val pets = listOf(
-            Triple(PetSpecies.crow, "Cuervo", 3), Triple(PetSpecies.crow, "Grajo", 1), Triple(PetSpecies.crow, "Negrito", 5),
-            Triple(PetSpecies.kestrel, "Fuego", 2), Triple(PetSpecies.beeEater, "Zumbi", 1),
-        ).map { (s, n, tier) -> PetEntity.newborn(n, s, 0, id = n).copy(tier = tier) }
+            PetSpecies.crow to "Cuervo", PetSpecies.crow to "Grajo", PetSpecies.redKite to "Negrito",
+            PetSpecies.kestrel to "Fuego", PetSpecies.beeEater to "Zumbi",
+        ).map { (s, n) -> PetEntity.newborn(n, s, 0, id = n) }
         game.updatePets(pets)
         game.selectPet(pets[0].id)
         game.placePetAt(Offset(380f, 420f))

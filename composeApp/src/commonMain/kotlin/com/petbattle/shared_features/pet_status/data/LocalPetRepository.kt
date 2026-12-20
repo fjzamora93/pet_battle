@@ -64,7 +64,7 @@ class LocalPetRepository(private val store: KeyValueStore) : PetRepository {
         private val RENAMED_SKILLS = mapOf(
             // Dardo de sangre pasó a ser Encanto carmesí (atrae al enemigo).
             "blood_dart" to "blood_charm",
-            // Enraizar (activa 3 de tierra) pasó a ser Arenal (ciega al enemigo).
+            // Enraizar (activa 3 de tierra) pasó a ser Arenal.
             "earth_roots" to "earth_sand",
             // Bola de fuego (activa 2) pasó a ser Lenguas de fuego (el nombre lo lleva ahora la básica).
             "fire_fireball" to "fire_tongues",

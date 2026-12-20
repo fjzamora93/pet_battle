@@ -23,6 +23,25 @@ val PetSpecies.element: PetElement
         PetSpecies.swallow -> PetElement.electric
         PetSpecies.wagtail -> PetElement.air
         PetSpecies.hoopoe -> PetElement.earth
+        PetSpecies.redKite -> PetElement.blood
+        PetSpecies.shrike -> PetElement.blood
+        PetSpecies.sparrow -> PetElement.earth
+        PetSpecies.woodpecker -> PetElement.electric
+        PetSpecies.longTailedTit -> PetElement.air
+        PetSpecies.warbler -> PetElement.darkness
+        PetSpecies.robin -> PetElement.fire
+        PetSpecies.waxbill -> PetElement.fire
+        PetSpecies.swift -> PetElement.electric
+        PetSpecies.goldfinch -> PetElement.light
+        PetSpecies.chiffchaff -> PetElement.light
+        PetSpecies.blackbird -> PetElement.darkness
+        PetSpecies.flamingo -> PetElement.water
+        PetSpecies.mandarinDuck -> PetElement.water
+        PetSpecies.coot -> PetElement.water
+        PetSpecies.blackHeadedGull -> PetElement.water
+        PetSpecies.nightjar -> PetElement.darkness
+        PetSpecies.tawnyOwl -> PetElement.darkness
+        PetSpecies.cattleEgret -> PetElement.light
     }
 
 /**
@@ -45,4 +64,23 @@ val PetSpecies.secondaryElements: List<PetElement>
         PetSpecies.swallow -> listOf(PetElement.air)
         PetSpecies.wagtail -> listOf(PetElement.water)
         PetSpecies.hoopoe -> listOf(PetElement.fire)
+        PetSpecies.redKite -> listOf(PetElement.air)
+        PetSpecies.shrike -> listOf(PetElement.earth)
+        PetSpecies.sparrow -> listOf(PetElement.air)
+        PetSpecies.woodpecker -> listOf(PetElement.earth)
+        PetSpecies.longTailedTit -> listOf(PetElement.light)
+        PetSpecies.warbler -> listOf(PetElement.air)
+        PetSpecies.robin -> listOf(PetElement.earth)
+        PetSpecies.waxbill -> listOf(PetElement.light)
+        PetSpecies.swift -> listOf(PetElement.air)
+        PetSpecies.goldfinch -> listOf(PetElement.fire)
+        PetSpecies.chiffchaff -> listOf(PetElement.air)
+        PetSpecies.blackbird -> listOf(PetElement.earth)
+        PetSpecies.flamingo -> listOf(PetElement.light)
+        PetSpecies.mandarinDuck -> listOf(PetElement.fire)
+        PetSpecies.coot -> listOf(PetElement.darkness)
+        PetSpecies.blackHeadedGull -> listOf(PetElement.air)
+        PetSpecies.nightjar -> listOf(PetElement.air)
+        PetSpecies.tawnyOwl -> listOf(PetElement.blood)
+        PetSpecies.cattleEgret -> listOf(PetElement.water)
     }

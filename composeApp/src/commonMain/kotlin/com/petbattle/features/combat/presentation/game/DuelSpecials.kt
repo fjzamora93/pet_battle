@@ -105,12 +105,22 @@ class DuelClone(
 }
 
 /**
- * Golpe en área (activas de nivel 5 sin lógica propia: Torre de fuego, Glaciación, Tornado, Bicho): se
- * ve el aro donde caerá y, al cabo de DuelBalance.AREA_DELAY_SECONDS, golpea al rival si está
- * dentro del círculo de ([x], [y]).
+ * Golpe en área (activas de nivel 5 y Juicio): se ve el aro donde caerá y, al cabo de
+ * DuelBalance.areaDelaySeconds (el ciclón, al instante), golpea al rival si está dentro del
+ * círculo de ([x], [y]). Algunas golpean dos veces (DuelBalance.areaSecondHitSeconds): la réplica
+ * de la Torre de fuego y la Tormenta eléctrica y el segundo golpe del Anillo de hielo.
  */
 class DuelBlast(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double, val size: Double = 1.0) {
     var age = 0.0
+
+    /** Golpes que ya ha dado (0 antes de caer). */
+    var hits = 0
+
+    /** [age] en el momento del primer golpe. */
+    var firstHitAge = 0.0
+
+    /** Parásito: cayó sin alcanzar a nadie y sigue en la zona esperando a un enemigo. */
+    var lingering = false
 
     /** Lanzado con el crítico de la Pesadilla: si golpea, es crítico. */
     var critical = false

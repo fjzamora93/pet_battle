@@ -14,6 +14,25 @@ import com.petbattle.resources.pet_abubilla
 import com.petbattle.resources.pet_magpie
 import com.petbattle.resources.pet_reference
 import com.petbattle.resources.pet_white_dove
+import com.petbattle.resources.pet_milano
+import com.petbattle.resources.pet_alcaudon
+import com.petbattle.resources.pet_gorrion
+import com.petbattle.resources.pet_carpintero
+import com.petbattle.resources.pet_mito
+import com.petbattle.resources.pet_curruca
+import com.petbattle.resources.pet_petirrojo
+import com.petbattle.resources.pet_estrilda
+import com.petbattle.resources.pet_vencejo
+import com.petbattle.resources.pet_jilguero
+import com.petbattle.resources.pet_mosquitero
+import com.petbattle.resources.pet_mirlo
+import com.petbattle.resources.pet_flamenco
+import com.petbattle.resources.pet_mandarin
+import com.petbattle.resources.pet_focha
+import com.petbattle.resources.pet_gaviota
+import com.petbattle.resources.pet_chotacabras
+import com.petbattle.resources.pet_carabo
+import com.petbattle.resources.pet_garza
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import org.jetbrains.compose.resources.DrawableResource
 import kotlin.math.floor
@@ -164,6 +183,25 @@ val PetSpecies.label: String
         PetSpecies.swallow -> "Golondrina"
         PetSpecies.wagtail -> "Lavandera"
         PetSpecies.hoopoe -> "Abubilla"
+        PetSpecies.redKite -> "Milano real"
+        PetSpecies.shrike -> "Alcaudón"
+        PetSpecies.sparrow -> "Gorrión"
+        PetSpecies.woodpecker -> "Pájaro carpintero"
+        PetSpecies.longTailedTit -> "Mito"
+        PetSpecies.warbler -> "Curruca"
+        PetSpecies.robin -> "Petirrojo"
+        PetSpecies.waxbill -> "Estrilda común"
+        PetSpecies.swift -> "Vencejo"
+        PetSpecies.goldfinch -> "Jilguero"
+        PetSpecies.chiffchaff -> "Mosquitero"
+        PetSpecies.blackbird -> "Mirlo"
+        PetSpecies.flamingo -> "Flamenco"
+        PetSpecies.mandarinDuck -> "Pato mandarín"
+        PetSpecies.coot -> "Focha común"
+        PetSpecies.blackHeadedGull -> "Gaviota reidora"
+        PetSpecies.nightjar -> "Chotacabras"
+        PetSpecies.tawnyOwl -> "Cárabo común"
+        PetSpecies.cattleEgret -> "Garza bueyera"
     }
 
 /** Hoja con la que se dibuja la especie (todas con la disposición de [BirdSheet]). */
@@ -181,7 +219,42 @@ val PetSpecies.sheet: DrawableResource
         PetSpecies.swallow -> Res.drawable.pet_golondrina
         PetSpecies.wagtail -> Res.drawable.pet_lavandera
         PetSpecies.hoopoe -> Res.drawable.pet_abubilla
+        PetSpecies.redKite -> Res.drawable.pet_milano
+        PetSpecies.shrike -> Res.drawable.pet_alcaudon
+        PetSpecies.sparrow -> Res.drawable.pet_gorrion
+        PetSpecies.woodpecker -> Res.drawable.pet_carpintero
+        PetSpecies.longTailedTit -> Res.drawable.pet_mito
+        PetSpecies.warbler -> Res.drawable.pet_curruca
+        PetSpecies.robin -> Res.drawable.pet_petirrojo
+        PetSpecies.waxbill -> Res.drawable.pet_estrilda
+        PetSpecies.swift -> Res.drawable.pet_vencejo
+        PetSpecies.goldfinch -> Res.drawable.pet_jilguero
+        PetSpecies.chiffchaff -> Res.drawable.pet_mosquitero
+        PetSpecies.blackbird -> Res.drawable.pet_mirlo
+        PetSpecies.flamingo -> Res.drawable.pet_flamenco
+        PetSpecies.mandarinDuck -> Res.drawable.pet_mandarin
+        PetSpecies.coot -> Res.drawable.pet_focha
+        PetSpecies.blackHeadedGull -> Res.drawable.pet_gaviota
+        PetSpecies.nightjar -> Res.drawable.pet_chotacabras
+        PetSpecies.tawnyOwl -> Res.drawable.pet_carabo
+        PetSpecies.cattleEgret -> Res.drawable.pet_garza
     }
 
-/** Tamaño relativo al dibujarla: el polluelo es más pequeño que los adultos. */
-val PetSpecies.spriteScale: Float get() = if (this == PetSpecies.chick) 0.6f else 1f
+/**
+ * Tamaño relativo al dibujarla: el polluelo es el más pequeño, los pájaros pequeños (pocos
+ * centímetros: mito, curruca, petirrojo...) se dibujan algo menores que el resto de adultos.
+ */
+val PetSpecies.spriteScale: Float
+    get() = when (this) {
+        PetSpecies.chick -> 0.6f
+        PetSpecies.longTailedTit,
+        PetSpecies.warbler,
+        PetSpecies.robin,
+        PetSpecies.waxbill,
+        PetSpecies.goldfinch,
+        PetSpecies.chiffchaff,
+        PetSpecies.wagtail,
+        PetSpecies.swallow,
+        -> 0.8f
+        else -> 1f
+    }

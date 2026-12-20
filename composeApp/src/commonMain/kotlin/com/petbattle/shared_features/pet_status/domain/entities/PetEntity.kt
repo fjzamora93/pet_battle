@@ -6,6 +6,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEn
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.biomes
 import com.petbattle.shared_features.pet_species.domain.diet
+import com.petbattle.shared_features.pet_species.domain.rarity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -36,9 +37,13 @@ data class PetEntity(
     val hatchesAt: Long? = null,
     /** Último día (fecha local, ver DayCycle.dayAt) en que intentó criar con su pareja. */
     val lastBreedingDay: Long = -1,
-    /** Rareza, de 1 a 5 estrellas (ver TierRules). Partidas antiguas: 1. */
-    val tier: Int = 1,
 ) {
+    /**
+     * Rareza, de 1 a 5 estrellas: la de su especie (PetSpecies.rarity); en un huevo o polluelo de
+     * cría, la de la especie a la que crecerá. Se calcula, no se guarda.
+     */
+    val tier: Int get() = (destinedSpecies ?: species).rarity
+
     /** Todavía es un huevo: no se puede seleccionar ni cuidar, y no vive el tiempo. */
     val isEgg: Boolean get() = hatchesAt != null
 
@@ -72,9 +77,9 @@ data class PetEntity(
          * Un huevo puesto por una pareja de [parents] en [biome]: eclosiona en [hatchesAt] en un
          * polluelo que crecerá a [parents]. [id] debe ser único en la partida.
          */
-        fun egg(name: String, parents: PetSpecies, biome: Biome, now: Long, hatchesAt: Long, id: String, tier: Int = 1) =
+        fun egg(name: String, parents: PetSpecies, biome: Biome, now: Long, hatchesAt: Long, id: String) =
             newborn(name, PetSpecies.chick, now, id = id, biome = biome)
-                .copy(destinedSpecies = parents, hatchesAt = hatchesAt, tier = tier)
+                .copy(destinedSpecies = parents, hatchesAt = hatchesAt)
 
         /** Un polluelo recién nacido en [biome]; [id] debe ser único en la partida. */
         fun hatch(name: String, biome: Biome, now: Long, id: String) =

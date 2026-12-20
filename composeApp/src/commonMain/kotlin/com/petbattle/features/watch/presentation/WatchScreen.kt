@@ -1,5 +1,6 @@
 package com.petbattle.features.watch.presentation
 
+import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -290,8 +291,9 @@ fun WatchScreen(
             PetNameDialog(
                 biome = biome,
                 price = GameRules.eggPrice(current),
-                submit = { name -> controller.hatch(name) },
+                submit = { name, species -> controller.hatch(name, species) },
                 onDismiss = { naming = false },
+                pickSpecies = current.gameMode == GameMode.test,
             )
         }
     }

@@ -479,6 +479,18 @@ def food_carrion(c):
     detail(c, ellipse(62, 34, 9, 6), (236, 150, 140))
 
 
+def food_fish(c):
+    # Pez de perfil mirando a la izquierda: cuerpo, cola en V, aleta, ojo y escamas.
+    tail = poly((70, 50), (92, 30), (86, 50), (92, 70))
+    paint(c, tail, (96, 150, 200), line=2.4)
+    paint(c, poly((38, 38), (52, 22), (62, 38)), (96, 150, 200), line=2.2, highlight=False)
+    paint(c, ellipse(46, 50, 34, 20), (120, 176, 222))
+    detail(c, ellipse(46, 58, 26, 8), (196, 226, 246), alpha=0.8)
+    detail(c, stroke([(38, 38), (42, 50), (38, 62)], 2.2), (70, 120, 170))
+    paint(c, ellipse(26, 46, 5, 5), WHITE, line=1.6, highlight=False)
+    detail(c, ellipse(25, 46, 2.4, 2.4), OUTLINE)
+
+
 # Rareza (tier): escudo de nivel de cada color y estrella.
 TIER_COLORS = {
     1: ((150, 158, 170), (196, 204, 214)),  # común: gris
@@ -529,7 +541,7 @@ ICONS = {
     "type_elemental": type_elemental,
     "food_seeds": food_seeds, "food_nuts": food_nuts, "food_fruit": food_fruit,
     "food_insects": food_insects, "food_worms": food_worms, "food_nectar": food_nectar,
-    "food_carrion": food_carrion, "pet_egg": pet_egg, "star": star_icon,
+    "food_carrion": food_carrion, "food_fish": food_fish, "pet_egg": pet_egg, "star": star_icon,
     **{f"tier_{t}": tier_shield(t) for t in TIER_COLORS},
 }
 

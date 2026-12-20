@@ -74,16 +74,17 @@ class SkillMatchupSimulation {
     }
 
     /**
-     * Una pasiva combinada con una activa: la pasiva 1 (al chocar) con la básica (activa 1), la de
-     * corto alcance (2), la de largo alcance (3) y el cono (4), y el aura (pasiva 2, sin mejoras) con
-     * la básica, con la de largo alcance y con el cono. La activa va como automática, salvo el cono,
-     * que va como manual (ver [fighter]). Disparos
-     * build/sim/RUN_<pasiva>_<activa> (p. ej. RUN_P1_2, RUN_P2_4); guarda build/sim/level_<…>.csv.
+     * Una pasiva combinada con una activa: cada activa (básica, corto y largo alcance, área y
+     * especial: activas 1, 2, 3, 5 y 6) con la pasiva 1 (al chocar) y con el aura (pasiva 2, sin
+     * mejoras), y el cono (activa 4) solo con el aura. La activa va como automática, salvo el cono,
+     * que va como manual (ver [fighter]). Disparos build/sim/RUN_<pasiva>_<activa> (p. ej.
+     * RUN_P1_2, RUN_P2_4); guarda build/sim/level_<…>.csv.
      */
     @Test
     fun simulateTouchWithActives() {
-        val combos = listOf(SkillRange.basic, SkillRange.short, SkillRange.long, SkillRange.cone).map { SkillRange.touch to it } +
-            listOf(SkillRange.basic, SkillRange.long, SkillRange.cone).map { SkillRange.defensive to it }
+        val actives = listOf(SkillRange.basic, SkillRange.short, SkillRange.long, SkillRange.area, SkillRange.special)
+        val combos = listOf(SkillRange.touch, SkillRange.defensive).flatMap { passive -> actives.map { passive to it } } +
+            (SkillRange.defensive to SkillRange.cone)
         for ((passive, active) in combos) {
             val code = "${passive.code}_${active.code}"
             simulateColumn(listOf(passive, active), "RUN_$code", "level_$code.csv")
@@ -101,6 +102,15 @@ class SkillMatchupSimulation {
     }
 
     /**
+     * El aura (pasiva 2) con la de corto alcance (activa 2) como automática y el cono (activa 4) como
+     * manual. Disparo build/sim/RUN_P2_2_4; guarda build/sim/level_P2_2_4.csv.
+     */
+    @Test
+    fun simulateAuraWithShortAndCone() {
+        simulateColumn(listOf(SkillRange.defensive, SkillRange.short, SkillRange.cone), "RUN_P2_2_4", "level_P2_2_4.csv")
+    }
+
+    /**
      * Mismo elemento, dos columnas: para cada elemento, su activa de corto alcance (2) contra su
      * activa de largo alcance (3), [LEVEL_DUELS] × 2 duelos alternando lados, en tres escenarios:
      * sin pasivas (disparo build/sim/RUN_2v3, guarda level_2v3.csv), los dos con la pasiva 1 de su
@@ -113,19 +123,33 @@ class SkillMatchupSimulation {
     fun simulateShortAgainstLongSameElement() {
         for (passive in listOf(null, SkillRange.touch, SkillRange.defensive)) {
             val code = if (passive == null) "2v3" else "${passive.code}_2v3"
-            sameElementShortVsLong(passive, "RUN_$code", "level_$code.csv")
+            sameElementShortVsLong(listOfNotNull(passive), "RUN_$code", "level_$code.csv")
         }
     }
 
-    /** Un escenario de [simulateShortAgainstLongSameElement]: los dos con la pasiva [passive] de su elemento, o sin pasiva si es null. */
-    private fun sameElementShortVsLong(passive: SkillRange?, trigger: String, csvName: String) {
+    /**
+     * Mismo elemento, con el combo del cono: para cada elemento, aura + corto alcance (automática) +
+     * cono contra aura + largo alcance (automática) + cono, para ver con cuál de las dos automáticas
+     * es más fuerte el cono. Disparo build/sim/RUN_P2_2v3_4; guarda build/sim/level_P2_2v3_4.csv
+     * (mismo formato que [simulateShortAgainstLongSameElement]).
+     */
+    @Test
+    fun simulateConeComboShortAgainstLongSameElement() {
+        sameElementShortVsLong(listOf(SkillRange.defensive, SkillRange.cone), "RUN_P2_2v3_4", "level_P2_2v3_4.csv")
+    }
+
+    /**
+     * Un escenario de [simulateShortAgainstLongSameElement]: la activa 2 contra la 3 de cada
+     * elemento, los dos con las mismas habilidades [common] de su elemento (o nada más, si está vacía).
+     */
+    private fun sameElementShortVsLong(common: List<SkillRange>, trigger: String, csvName: String) {
         val out = File("build/sim").apply { mkdirs() }
         if (!File(out, trigger).exists()) return
         val lines = mutableListOf("element,winsShort,winsLong,draws,timeouts")
         var seed = 1
         for (e in PetElement.entries) {
             val row = PetSkillsCatalog.combatGrid.first { it.first().element == e }
-            val extra = listOfNotNull(passive?.let { PetSkillsCatalog.skillAt(row, it)!! })
+            val extra = common.map { PetSkillsCatalog.skillAt(row, it)!! }
             val short = listOf(PetSkillsCatalog.skillAt(row, SkillRange.short)!!) + extra
             val long = listOf(PetSkillsCatalog.skillAt(row, SkillRange.long)!!) + extra
             var winsShort = 0
@@ -202,7 +226,7 @@ class SkillMatchupSimulation {
         File(out, csvName).writeText(lines.joinToString("\n"))
     }
 
-    private val LEVEL_DUELS = 100
+    private val LEVEL_DUELS = 300
 
     @Test
     fun simulate() {

@@ -2,6 +2,8 @@
 # cuentan medio) y duelos que llegan a 120 s, a partir de composeApp/build/sim/level_<código>.csv.
 # Con --antes <carpeta> compara con los CSV guardados en esa carpeta (p. ej. una copia anterior).
 # Con --elemento fire solo enseña ese elemento.
+# Después, el balance de cada elemento: +1 por rival al que gana más del 55 %, −1 por el que gana menos
+# del 45 % (igualados, del 45 al 55 %, no cuentan).
 # Uso: python3 tools/simulations/resumen.py <raíz> <código> [<código>...] [--antes <carpeta>] [--elemento <e>]
 import csv, os, sys
 
@@ -38,3 +40,24 @@ for code in args:
             print(f"| {code} antes | " + " | ".join(str(p[e]) for e in shown) + f" | {t} |")
     p, t = pct(os.path.join(root, "composeApp/build/sim", f"level_{code}.csv"))
     print(f"| {code}{' ahora' if before else ''} | " + " | ".join(str(p[e]) for e in shown) + f" | {t} |")
+
+
+def balance(path):
+    rate = {}
+    for r in csv.DictReader(open(path)):
+        a, b = r["a"], r["b"]; wa, wb, d = int(r["winsA"]), int(r["winsB"]), int(r["draws"])
+        rate[(a, b)] = 100 * (wa + d / 2) / (wa + wb + d); rate[(b, a)] = 100 - rate[(a, b)]
+    return {e: sum((rate[(e, o)] > 55) - (rate[(e, o)] < 45) for o in order if o != e) for e in order}
+
+
+print()
+print("| Balance | " + " | ".join(es[e] for e in shown) + " |")
+print("|---|" + "---|" * len(shown))
+for code in args:
+    if before:
+        old = os.path.join(before, f"level_{code}.csv")
+        if os.path.exists(old):
+            b = balance(old)
+            print(f"| {code} antes | " + " | ".join(f"{b[e]:+d}" for e in shown) + " |")
+    b = balance(os.path.join(root, "composeApp/build/sim", f"level_{code}.csv"))
+    print(f"| {code}{' ahora' if before else ''} | " + " | ".join(f"{b[e]:+d}" for e in shown) + " |")

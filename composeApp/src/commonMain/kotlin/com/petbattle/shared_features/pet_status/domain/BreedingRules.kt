@@ -20,8 +20,8 @@ sealed interface LifeEvent {
  * se emparejan de dos en dos). Una vez al día (fecha local), la primera vez que **los dos**
  * tienen la satisfacción global (PetDerivedNeeds.satisfaction) por encima de
  * [SATISFACTION_TO_BREED], tienen un [BREED_CHANCE] de poner un huevo. El huevo eclosiona a las
- * [EGG_HATCH_MS] en un polluelo destinado a la especie de sus padres, con un tier que hereda de
- * ellos (ver TierRules.child).
+ * [EGG_HATCH_MS] en un polluelo destinado a la especie de sus padres (y con su rareza, que es la
+ * de la especie: PetSpecies.rarity).
  */
 object BreedingRules {
     const val SATISFACTION_TO_BREED = 90.0
@@ -69,7 +69,6 @@ object BreedingRules {
             val egg = PetEntity.egg(
                 name = name, parents = a.species, biome = a.biome, now = now,
                 hatchesAt = now + EGG_HATCH_MS, id = "egg-$now-${state.pets.size}",
-                tier = TierRules.child(a.tier, b.tier, random),
             )
             state = state.copy(pets = state.pets + egg)
             events += LifeEvent.EggLaid(a.name to b.name, name)

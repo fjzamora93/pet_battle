@@ -244,14 +244,13 @@ class DuelVisualTest {
     }
 
     @Test
-    fun rendersSandAndABlindRival() {
-        // Arenal: un puñado de arena en vuelo y el rival cegado (nube de arena en los ojos).
+    fun rendersSand() {
+        // Arenal: un puñado de arena en vuelo.
         val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.sand, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
         game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
         for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
         game.player.x = 300.0; game.player.y = 450.0
         game.opponent.x = 900.0; game.opponent.y = 350.0
-        game.opponent.blindLeft = 0.5
         game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.sand, 560.0, 420.0, 600.0, -50.0)
         game.update(1.0 / 60)
         assertTrue(render(game, "duel-sand").length() > 0)
@@ -342,6 +341,71 @@ class DuelVisualTest {
             while (t < seconds) { game.update(1.0 / 60); t += 1.0 / 60 }
             assertTrue(render(game, "duel-cone-$name").length() > 0)
         }
+    }
+
+    @Test
+    fun rendersTheAreaBlasts() {
+        // Las activas de nivel 5 (áreas) en varios momentos: el aro cerrándose (antes de los 0,4 s), el
+        // golpe, la réplica (fuego y electricidad) y el anillo de hielo esperando su segundo golpe.
+        val areas = listOf(
+            PetSkillsCatalog.fireTower, PetSkillsCatalog.cyclone, PetSkillsCatalog.electricStorm, PetSkillsCatalog.glaciation,
+            PetSkillsCatalog.bugs, PetSkillsCatalog.judgment, PetSkillsCatalog.shadows, PetSkillsCatalog.hemorrhage,
+        )
+        for (skill in areas) for (seconds in listOf(0.1, 0.3, 0.45, 0.6, 0.8, 1.6)) {
+            val basic = PetSkillsCatalog.byElement.getValue(skill.element!!).first()
+            val game = DuelGame(fighter(PetSpecies.crow, basic, skill), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+            game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+            for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+            game.player.x = 300.0; game.player.y = 450.0
+            game.opponent.x = 640.0; game.opponent.y = 380.0
+            game.player.paralyzedLeft = 0.0
+            game.player.manualCooldown = 0.0
+            game.player.cooldown = 1e9 // la automática no dispara
+            assertTrue(game.tapManual(game.opponent.x, game.opponent.y))
+            game.player.paralyzedLeft = 100.0
+            var t = 0.0
+            while (t < seconds) { game.update(1.0 / 60); t += 1.0 / 60 }
+            assertTrue(render(game, "duel-area-${skill.id}-$seconds").length() > 0)
+        }
+    }
+
+    @Test
+    fun rendersLingeringParasites() {
+        // Parásito lanzado lejos del rival: falla y los parásitos se quedan rondando la zona.
+        val basic = PetSkillsCatalog.byElement.getValue(PetElement.earth).first()
+        val game = DuelGame(fighter(PetSpecies.crow, basic, PetSkillsCatalog.bugs), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 300.0; game.player.y = 450.0
+        game.opponent.x = 900.0; game.opponent.y = 380.0
+        game.player.paralyzedLeft = 0.0
+        game.player.manualCooldown = 0.0
+        game.player.cooldown = 1e9
+        assertTrue(game.tapManual(600.0, 400.0))
+        game.player.paralyzedLeft = 100.0
+        var t = 0.0
+        while (t < 1.5) { game.update(1.0 / 60); t += 1.0 / 60 }
+        assertTrue(game.blasts.single().lingering)
+        assertTrue(render(game, "duel-area-earth_bugs-lingering").length() > 0)
+    }
+
+    @Test
+    fun rendersTheDarkTendrilsOpeningWithDarkHits() {
+        // Zarcillos de oscuridad con 9 golpes de oscuridad en el rival: +90° de abertura y más zarcillos.
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.byElement.getValue(PetElement.darkness).first(), PetSkillsCatalog.darkCone), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 420.0; game.player.y = 450.0
+        game.opponent.x = 420.0 + game.birdSize * 2.2; game.opponent.y = 400.0
+        game.opponent.darkHitsTaken = 9
+        game.player.paralyzedLeft = 0.0
+        game.player.manualCooldown = 0.0
+        game.player.cooldown = 1e9
+        assertTrue(game.tapManual(game.opponent.x, game.opponent.y))
+        game.player.paralyzedLeft = 100.0
+        var t = 0.0
+        while (t < 0.5) { game.update(1.0 / 60); t += 1.0 / 60 }
+        assertTrue(render(game, "duel-cone-darkness_cone-9hits").length() > 0)
     }
 
     @Test

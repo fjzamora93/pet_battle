@@ -1,6 +1,7 @@
 package com.petbattle.features.combat.domain
 
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
+import com.petbattle.shared_features.pet_skills.domain.PetElement
 
 /**
  * Valores de equilibrio del combate 1 contra 1 (duelo). Solo datos: modifícalos con libertad.
@@ -121,8 +122,32 @@ object DuelBalance {
 
     // --- Conos (activas de nivel 4) ---------------------------------------------------------------
 
-    /** Segundos que el pájaro se queda parado lanzando el cono (lo que dura el cono). */
+    /** Segundos que el pájaro canaliza (se queda parado) lanzando el cono, y lo que dura un cono sin lógica propia. */
     const val CONE_SECONDS = 0.6
+
+    /** Canalización de las Fauces (sangre): más larga que la de los demás conos. */
+    const val BLOOD_CONE_CHANNEL_SECONDS = 1.0
+
+    /**
+     * Segundos que canaliza (parado) quien lanza el cono de [element]: el fuego, el aire y la
+     * oscuridad lo lanzan al instante; la sangre, [BLOOD_CONE_CHANNEL_SECONDS]; los demás, [CONE_SECONDS] (o lo que
+     * avise el cono, [warnSeconds], si es más).
+     */
+    fun coneChannelSeconds(element: PetElement?, warnSeconds: Double = 0.0): Double = when (element) {
+        PetElement.fire, PetElement.air, PetElement.darkness -> 0.0
+        PetElement.blood -> BLOOD_CONE_CHANNEL_SECONDS
+        else -> maxOf(CONE_SECONDS, warnSeconds)
+    }
+
+    /**
+     * Zarcillos de oscuridad: cada golpe de oscuridad que ha recibido el enemigo los abre estos
+     * radianes más (10°), hasta [TENDRIL_MAX_DARK_HITS] golpes (+90°). Salen más zarcillos en
+     * proporción a la abertura.
+     */
+    const val TENDRIL_ANGLE_PER_DARK_HIT = 10.0 * kotlin.math.PI / 180
+
+    /** Golpes de oscuridad que cuentan para abrir los zarcillos. */
+    const val TENDRIL_MAX_DARK_HITS = 9
 
     /** Segundos que tarda el cono en alcanzar su largo entero (crece desde el pico). */
     const val CONE_GROW_SECONDS = 0.15
@@ -277,10 +302,17 @@ object DuelBalance {
     const val WATER_MAX_SLOW = 0.5
 
     /**
-     * Parte del daño de cada tick de sangre que se cura quien la lanzó: fija (no crece con los
-     * aciertos) y sobre el daño del tick **antes** de la resistencia de quien lo recibe.
+     * Parte del daño de cada tick de sangre que se cura quien la lanzó, con su primer acierto de
+     * sangre. Crece [BLOOD_HEAL_PER_HIT] con cada acierto siguiente (0,1, 0,15, 0,2…) hasta
+     * [BLOOD_HEAL_MAX].
      */
     const val BLOOD_HEAL_FRACTION = 0.1
+
+    /** Tope de la curación de la sangre (fracción de cada tick): como mucho, todo lo que quita. */
+    const val BLOOD_HEAL_MAX = 1.0
+
+    /** Lo que sube la curación de la sangre (fracción de cada tick) con cada acierto de sangre tras el primero. */
+    const val BLOOD_HEAL_PER_HIT = 0.05
 
     /**
      * Distancia (unidades de arena) desde la que cae un meteorito hasta su punto, en diagonal
@@ -330,6 +362,52 @@ object DuelBalance {
 
     /** Daño del golpe en área, en golpes (con el efecto de su elemento). */
     const val AREA_DAMAGE_FACTOR = 1.5
+
+    /**
+     * Réplica de la Torre de fuego y la Tormenta eléctrica: segundos desde el primer estallido
+     * hasta el segundo, que ocupa [AFTERSHOCK_RADIUS_FACTOR] del círculo y hace
+     * [AFTERSHOCK_DAMAGE_FACTOR] veces el daño del primero.
+     */
+    const val AFTERSHOCK_DELAY_SECONDS = 0.6
+    const val AFTERSHOCK_RADIUS_FACTOR = 0.5
+    const val AFTERSHOCK_DAMAGE_FACTOR = 2.0
+
+    /**
+     * Parásito (tierra): si al caer no alcanza a nadie, los parásitos siguen en la zona estos
+     * segundos y atacan (con el mismo golpe) al primer enemigo que entre.
+     */
+    const val PARASITE_LINGER_SECONDS = 5.0
+
+    /** Segundos que se queda en la zona el área de [element] si al caer no alcanza a nadie, o null. */
+    fun areaLingerSeconds(element: PetElement?): Double? =
+        if (element == PetElement.earth) PARASITE_LINGER_SECONDS else null
+
+    /** Anillo de hielo: segundos desde que aparece (primer golpe) hasta el segundo golpe. */
+    const val ICE_RING_SECOND_HIT_SECONDS = 2.0
+
+    /**
+     * Segundos desde que se toca hasta que cae el primer golpe del área de [element]: el ciclón
+     * (aire) aparece al instante; las demás, a los [AREA_DELAY_SECONDS].
+     */
+    fun areaDelaySeconds(element: PetElement?): Double =
+        if (element == PetElement.air) 0.0 else AREA_DELAY_SECONDS
+
+    /**
+     * Segundos entre el primer golpe del área de [element] y el segundo, o null si solo golpea una
+     * vez: la réplica del fuego y la electricidad y el segundo golpe del Anillo de hielo (agua).
+     */
+    fun areaSecondHitSeconds(element: PetElement?): Double? = when (element) {
+        PetElement.fire, PetElement.electric -> AFTERSHOCK_DELAY_SECONDS
+        PetElement.water -> ICE_RING_SECOND_HIT_SECONDS
+        else -> null
+    }
+
+    /** Radio (sobre el del área) y daño (sobre el del primer golpe) del segundo golpe del área de [element]. */
+    fun areaSecondHitRadius(element: PetElement?): Double =
+        if (element == PetElement.fire || element == PetElement.electric) AFTERSHOCK_RADIUS_FACTOR else 1.0
+
+    fun areaSecondHitDamage(element: PetElement?): Double =
+        if (element == PetElement.fire || element == PetElement.electric) AFTERSHOCK_DAMAGE_FACTOR else 1.0
 
     // --- Habilidades especiales (activas de nivel 6; sus tiempos y ritmos van en PetSkillsCatalog) ---
 

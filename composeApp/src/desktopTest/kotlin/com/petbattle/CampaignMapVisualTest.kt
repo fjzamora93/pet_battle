@@ -15,16 +15,22 @@ import kotlin.test.Test
 class CampaignMapVisualTest {
     @Test
     fun rendersTheCampaignMap() {
+        // Apaisado y vertical (móvil): el zigzag se adapta al ancho.
+        render("campaign-map.png", 900, 420, progress = 4)
+        render("campaign-map-portrait.png", 400, 820, progress = 40)
+    }
+
+    private fun render(name: String, width: Int, height: Int, progress: Int) {
         val out = File("build/visual").apply { mkdirs() }
-        ImageComposeScene(900 * 2, 420 * 2, Density(2f)).use { scene ->
-            scene.setContent { CampaignMap(progress = 4, onPick = {}, onBack = {}) }
+        ImageComposeScene(width * 2, height * 2, Density(2f)).use { scene ->
+            scene.setContent { CampaignMap(progress = progress, onPick = {}, onBack = {}) }
             var t = 0L
             repeat(30) {
                 scene.render(t)
                 t += 50_000_000L
                 Thread.sleep(25)
             }
-            File(out, "campaign-map.png").writeBytes(scene.render(t).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            File(out, name).writeBytes(scene.render(t).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         }
     }
 }

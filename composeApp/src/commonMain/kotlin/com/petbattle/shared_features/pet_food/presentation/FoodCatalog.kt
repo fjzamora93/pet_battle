@@ -13,6 +13,7 @@ val Food.label: String
         Food.worms -> "Gusanos"
         Food.nectar -> "Néctar"
         Food.carrion -> "Carroña"
+        Food.fish -> "Pescado"
     }
 
 val Food.icon: GameIcon
@@ -24,4 +25,5 @@ val Food.icon: GameIcon
         Food.worms -> GameIcon.Worms
         Food.nectar -> GameIcon.Nectar
         Food.carrion -> GameIcon.Carrion
+        Food.fish -> GameIcon.Fish
     }

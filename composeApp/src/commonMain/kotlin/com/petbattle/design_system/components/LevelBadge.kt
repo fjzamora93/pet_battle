@@ -42,7 +42,7 @@ import com.petbattle.shared_features.pet_species.domain.diet
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.GrowthRules
-import com.petbattle.shared_features.pet_status.domain.TierRules
+import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 
 /**
@@ -155,7 +155,7 @@ private fun TierLine(tier: Int) {
             style = GameUi.text(13.sp),
             modifier = Modifier.padding(end = 6.dp),
         )
-        for (i in TierRules.MIN_TIER..TierRules.MAX_TIER) {
+        for (i in SpeciesRarity.MIN..SpeciesRarity.MAX) {
             GameIconImage(GameIcon.Star, 18.dp, Modifier.alpha(if (i <= tier) 1f else 0.25f))
         }
     }

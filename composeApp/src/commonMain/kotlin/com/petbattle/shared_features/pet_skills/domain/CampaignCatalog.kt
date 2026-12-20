@@ -17,8 +17,9 @@ data class CampaignNode(val index: Int, val level: Int, val isBoss: Boolean, val
  * intermedios** ([nodes]). Se juegan en orden: cada punto del recorrido se desbloquea al superar
  * el anterior, y los ya superados se pueden repetir. Ver docs/reglas-de-combate.md, "Campaña".
  *
- * Dentro de un elemento se aprenden **primero las pasivas y luego las activas**, de menos a más
- * nivel: P1, P2 y las activas 1 a 6 (el orden de SkillRange). Los elementos van en escalera: en
+ * Dentro de un elemento se aprenden en este orden ([steps]): la **básica y la pasiva 1** (el mismo
+ * escenario, se aprende una de las dos), la **activa 2**, la **pasiva 2** y las activas 3 a 6. Así
+ * cada jefe de pasiva 2 ya tiene una activa de nivel 2 de su elemento. Los elementos van en escalera: en
  * cada vuelta, cada elemento que ya ha entrado enseña la siguiente de las suyas. Empiezan los
  * cuatro clásicos (fuego, aire, agua y tierra); en la 2.ª vuelta entra la electricidad, en la 3.ª
  * la luz, en la 4.ª la oscuridad y en la 5.ª la sangre.
@@ -30,9 +31,17 @@ object CampaignCatalog {
         PetElement.electric to 1, PetElement.light to 2, PetElement.darkness to 3, PetElement.blood to 4,
     )
 
+    /**
+     * El orden en que enseña sus habilidades cada elemento. El primer paso (la pasiva 1) enseña
+     * también la básica (ver [teaches]), así que la básica no tiene escenario propio.
+     */
+    private val steps: List<SkillRange> = listOf(
+        SkillRange.touch, SkillRange.short, SkillRange.defensive, SkillRange.long,
+        SkillRange.cone, SkillRange.area, SkillRange.special,
+    )
+
     /** Las habilidades que enseña cada escenario, en orden (el escenario n es levels[n - 1]). */
     val levels: List<PetSkillEntity> = run {
-        val steps = SkillRange.entries
         val rounds = steps.size + entryRound.maxOf { it.second }
         buildList {
             for (round in 0 until rounds) for ((element, entry) in entryRound) {
@@ -46,8 +55,8 @@ object CampaignCatalog {
 
     /**
      * Las habilidades que puede aprender quien vence al jefe del escenario [level]. Los jefes de
-     * **nivel 1** (los de la pasiva 1 y la activa 1 de cada elemento) llevan la pasiva 1 y la
-     * básica de su elemento, y se puede aprender cualquiera de las dos; los demás, solo la suya.
+     * **nivel 1** (el primero de cada elemento) llevan la pasiva 1 y la básica de su elemento, y se
+     * puede aprender cualquiera de las dos; los demás, solo la suya.
      */
     fun teaches(level: Int): List<PetSkillEntity> {
         val skill = levels[level]
@@ -83,11 +92,43 @@ object CampaignCatalog {
     }
 
     /**
-     * La especie del jefe del escenario [level]: una de las que tienen su elemento como primario,
-     * siempre la misma para cada escenario (se ve en el mapa antes de luchar).
+     * Las especies adultas de la más común a la más rara: dentro de cada elemento, los jefes
+     * empiezan por las comunes y dejan las raras (pato mandarín, flamenco, abejaruco...) para los
+     * escenarios avanzados. Sigue la rareza de cada especie (PetSpecies.rarity).
+     */
+    val bossOrder: List<PetSpecies> = listOf(
+        // Fuego
+        PetSpecies.robin, PetSpecies.kestrel, PetSpecies.waxbill,
+        // Aire
+        PetSpecies.wagtail, PetSpecies.longTailedTit, PetSpecies.beeEater,
+        // Electricidad
+        PetSpecies.swallow, PetSpecies.swift, PetSpecies.woodpecker,
+        // Agua
+        PetSpecies.blackHeadedGull, PetSpecies.coot, PetSpecies.blueJay, PetSpecies.kingfisher,
+        PetSpecies.mandarinDuck, PetSpecies.flamingo,
+        // Tierra
+        PetSpecies.sparrow, PetSpecies.magpie, PetSpecies.hoopoe,
+        // Luz
+        PetSpecies.goldfinch, PetSpecies.chiffchaff, PetSpecies.cattleEgret, PetSpecies.whiteDove,
+        // Oscuridad
+        PetSpecies.blackbird, PetSpecies.warbler, PetSpecies.littleOwl, PetSpecies.tawnyOwl, PetSpecies.nightjar,
+        // Sangre
+        PetSpecies.crow, PetSpecies.shrike, PetSpecies.redKite,
+    )
+
+    /**
+     * La especie del jefe del escenario [level], siempre la misma (se ve en el mapa antes de
+     * luchar): una de las que tienen su elemento como primario. Los escenarios del elemento se
+     * reparten en tramos seguidos entre sus especies, en el orden de [bossOrder]: con 3 especies
+     * y 7 escenarios, la común sale en los 3 primeros, la siguiente en 2 y la rara en los 2
+     * últimos. Así cada especie sale al menos una vez y se repiten lo menos posible.
      */
     fun bossSpecies(level: Int): PetSpecies {
-        val candidates = PetSpecies.adults.filter { it.element == levels[level].element }
-        return candidates[level % candidates.size]
+        val element = levels[level].element
+        val candidates = PetSpecies.adults.filter { it.element == element }
+            .sortedBy { bossOrder.indexOf(it).let { i -> if (i < 0) Int.MAX_VALUE else i } }
+        val ofElement = levels.indices.filter { levels[it].element == element }
+        val step = ofElement.indexOf(level)
+        return candidates[step * candidates.size / ofElement.size]
     }
 }

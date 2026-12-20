@@ -166,12 +166,6 @@ def torch(pen, t, icon):
     flame(0, 0.55, 0.62, 1.3, t, FIRE, pen)
 
 
-def fire_tower(pen, t, icon):
-    pen.poly([(-0.32, 0.9), (-0.22, -0.2), (0.22, -0.2), (0.32, 0.9)], FIRE[0])
-    pen.poly([(-0.18, 0.85), (-0.1, -0.15), (0.1, -0.15), (0.18, 0.85)], FIRE[2], edge=False)
-    flame(0, -0.05, 0.42, 0.85, t, FIRE, pen)
-
-
 def water_shot(pen, t, icon):
     wob = 0.04 * math.sin(t * 2 * math.pi)
     pen.poly(teardrop(-0.05, 0, 0.42 + wob, 0.85, 0), WATER[1])
@@ -221,23 +215,6 @@ def healing(pen, t, icon):
             pen.line([(x, y), (x + 0.21 * math.cos(b), y + 0.21 * math.sin(b))], ICE[3], 0.04, edge=False)
 
 
-def glaciation(pen, t, icon):
-    rot = t * math.pi / 3
-    for i in range(6):
-        a = rot + i * math.pi / 3
-        x, y = 0.85 * math.cos(a), 0.85 * math.sin(a)
-        pen.line([(0, 0), (x, y)], ICE[1], 0.16)
-        for s in (0.45, 0.65):
-            bx, by = s * math.cos(a), s * math.sin(a)
-            for sign in (-1, 1):
-                b = a + sign * math.pi / 4
-                pen.line([(bx, by), (bx + 0.22 * math.cos(b), by + 0.22 * math.sin(b))], ICE[1], 0.1)
-    for i in range(6):
-        a = rot + i * math.pi / 3
-        pen.line([(0, 0), (0.8 * math.cos(a), 0.8 * math.sin(a))], ICE[3], 0.06, edge=False)
-    pen.ellipse(0, 0, 0.2, 0.2, ICE[2])
-
-
 def bolt_points(x0, x1, y_amp, n, seed):
     pts = []
     for i in range(n + 1):
@@ -272,7 +249,6 @@ def megaspark(pen, t, icon):
         pen.line(pts, ELECTRIC[1], 0.26, edge=False)
         pen.line(pts, ELECTRIC[3], 0.1, edge=False)
         pen.ellipse(0.8, 0, 0.2, 0.2, ELECTRIC[3], edge=False)
-
 
 
 def spark(pen, t, icon):
@@ -331,31 +307,6 @@ def gale(pen, t, icon):
         pen.line(pts, WIND[0 if i == 1 else 1], 0.15)
         pen.line(pts[2:], WIND[3], 0.05, edge=False)
     pen.ellipse(0.45, 0.68, 0.16, 0.08, LEAF[2])
-
-
-def cyclone(pen, t, icon):
-    """Ciclón: remolino con flechas que salen hacia fuera."""
-    spiral(pen, 0, 0, 0.6, 2.2, 0.0, WIND[1], 0.15)
-    spiral(pen, 0, 0, 0.6, 2.2, 0.0, WIND[3], 0.05, edge=False)
-    for k in range(4):
-        a = k * math.pi / 2 + math.pi / 4
-        x0, y0 = 0.62 * math.cos(a), 0.62 * math.sin(a)
-        x1, y1 = 0.92 * math.cos(a), 0.92 * math.sin(a)
-        pen.line([(x0, y0), (x1, y1)], WIND[2], 0.1)
-        pen.poly([(x1 + 0.1 * math.cos(a), y1 + 0.1 * math.sin(a)),
-                  (x1 + 0.1 * math.cos(a + 2.2), y1 + 0.1 * math.sin(a + 2.2)),
-                  (x1 + 0.1 * math.cos(a - 2.2), y1 + 0.1 * math.sin(a - 2.2))], WIND[2])
-
-
-def storm(pen, t, icon):
-    """Tormenta eléctrica: nube oscura con un rayo que cae."""
-    cloud = (95, 100, 125)
-    for x, y, r in [(-0.4, -0.25, 0.32), (0.05, -0.42, 0.4), (0.45, -0.22, 0.3), (0.0, -0.1, 0.38)]:
-        pen.ellipse(x, y, r, r * 0.85, cloud)
-    pen.ellipse(0.05, -0.5, 0.18, 0.1, (150, 155, 180), edge=False)
-    pts = [(0.05, -0.05), (-0.25, 0.4), (0.0, 0.4), (-0.2, 0.92), (0.3, 0.25), (0.05, 0.25), (0.25, -0.05)]
-    pen.poly(pts, ELECTRIC[1])
-    pen.poly([(0.07, 0.05), (-0.12, 0.35), (0.03, 0.35), (-0.05, 0.62), (0.18, 0.3), (0.03, 0.3), (0.16, 0.05)], ELECTRIC[3], edge=False)
 
 
 def electric_element(pen, t, icon):
@@ -461,22 +412,6 @@ def petrify(pen, t, icon):
     pen.line(crack, STONE[0], 0.07, edge=False)
     if t % 0.5 < 0.25:
         pen.poly(star(0.45, -0.55, 0.16, 0.05, 4), STONE[3], edge=False)
-
-
-def bug(pen, t, icon):
-    flap = 0.18 * math.sin(t * 2 * math.pi * 2)
-    for sign in (-1, 1):
-        for k in range(3):
-            x = -0.25 + k * 0.25
-            pen.line([(x, 0.1), (x + 0.1 * sign * 0, 0.1 + 0.55 * sign)], DIRT[0], 0.07)
-    pen.ellipse(-0.2, -0.38 - flap, 0.35, 0.18, (220, 240, 255, 200), edge=False)
-    pen.ellipse(0.1, -0.4 + flap, 0.35, 0.18, (220, 240, 255, 200), edge=False)
-    pen.ellipse(0.0, 0.1, 0.5, 0.36, LEAF[1])
-    pen.line([(0.0, -0.22), (0.0, 0.44)], LEAF[0], 0.05, edge=False)
-    pen.ellipse(0.55, 0.05, 0.2, 0.18, DIRT[0])
-    pen.ellipse(0.62, 0.0, 0.05, 0.05, (255, 255, 255), edge=False)
-    for k in range(3):
-        pen.ellipse(-0.25 + k * 0.2, 0.05 + 0.1 * (k % 2), 0.05, 0.05, LEAF[3], edge=False)
 
 
 # --- Iconos de las especiales (columna 5) ----------------------------------------------------
@@ -588,15 +523,6 @@ def drain(pen, t, icon):
     pen.ellipse(0, 0, 0.16, 0.16, DARK[3])
 
 
-def shadows(pen, t, icon):
-    """Nube de tinieblas con dos ojos."""
-    for x, y, r in [(-0.45, 0.15, 0.38), (0.45, 0.15, 0.38), (0.0, -0.1, 0.5), (0.0, 0.3, 0.42)]:
-        pen.ellipse(x, y, r, r * 0.85, DARK[0])
-    pen.ellipse(-0.2, -0.05, 0.3, 0.2, DARK[1], edge=False)
-    for side in (-1, 1):
-        pen.ellipse(0.18 * side, 0.1, 0.09, 0.06, EYES, edge=False)
-
-
 def dark_clone(pen, t, icon):
     """Un pájaro gris y, delante, su copia negra con ojos violeta."""
     for dx, dy, col, wing in ((0.22, 0.22, (110, 100, 120), (140, 130, 150)), (-0.2, -0.18, DARK[0], DARK[1])):
@@ -644,16 +570,6 @@ def sacred_aura(pen, t, icon):
         pen.line([(0.72 * math.cos(a), 0.72 * math.sin(a)), (r1 * math.cos(a), r1 * math.sin(a))], LIGHT[1], 0.07)
     pen.line(ring_points(0.58), LIGHT[0], 0.16)
     pen.line(ring_points(0.58), LIGHT[2], 0.06, edge=False)
-
-
-def judgment(pen, t, icon):
-    """Sello de luz: círculo con una estrella de seis puntas."""
-    pen.line(ring_points(0.82), LIGHT[0], 0.1)
-    pen.line(ring_points(0.82), LIGHT[2], 0.035, edge=False)
-    pts = [(0.72 * math.cos(-math.pi / 2 + math.pi * 2 * i / 6), 0.72 * math.sin(-math.pi / 2 + math.pi * 2 * i / 6)) for i in range(6)]
-    for tri in (pts[0::2], pts[1::2]):
-        pen.line(tri + [tri[0]], LIGHT[1], 0.07)
-    pen.ellipse(0, 0, 0.14, 0.14, LIGHT[3])
 
 
 def prism(pen, t, icon):
@@ -725,20 +641,163 @@ def blood_bind(pen, t, icon):
     pen.line(ring_points(0.62), BLOOD[2], 0.04, edge=False)
 
 
-def blood_hemorrhage(pen, t, icon):
-    """Charco de sangre con salpicaduras."""
-    pen.ellipse(0, 0.25, 0.8, 0.45, BLOOD[0])
-    pen.ellipse(-0.1, 0.18, 0.5, 0.25, BLOOD[1], edge=False)
-    for x, y, r in [(-0.55, -0.35, 0.13), (0.45, -0.5, 0.16), (0.05, -0.7, 0.1)]:
-        blood_drop(pen, x, y, r, BLOOD[2])
-
-
 def blood_vampirism(pen, t, icon):
     """Dos colmillos con una gota de sangre debajo."""
     for side in (-1, 1):
         pen.poly([(0.42 * side - 0.18, -0.75), (0.42 * side + 0.18, -0.75), (0.42 * side, 0.05)], (245, 238, 225))
     blood_drop(pen, 0, 0.45, 0.3, BLOOD[1])
     pen.ellipse(-0.08, 0.45, 0.05, 0.09, BLOOD[3], edge=False)
+
+
+# Iconos de las áreas (activas de nivel 5): cada uno con el concepto de su partícula (la carga en
+# anillo y el golpe que llena el círculo; ver particles.py, "ÁREAS").
+TOXIC = [(70, 120, 20), (130, 200, 40), (200, 240, 90), (245, 255, 190)]
+GAS = [(110, 70, 140), (150, 110, 180), (190, 160, 215)]
+
+
+def _area_ring(pen, color, inner, cy=0.62, rx=0.82, ry=0.24):
+    """El círculo del área visto de lado, abajo: una elipse de trazo grueso con su brillo."""
+    pts = [(rx * math.cos(math.pi * 2 * i / 48), cy + ry * math.sin(math.pi * 2 * i / 48)) for i in range(49)]
+    pen.line(pts, color, 0.1)
+    pen.line(pts, inner, 0.035, edge=False)
+
+
+def tower_area(pen, t, icon):
+    """Torre de fuego: una columna de fuego que brota del círculo de llamas y sube hasta arriba."""
+    _area_ring(pen, FIRE[0], FIRE[2])
+    for x in (-0.6, 0.6):
+        flame(x, 0.66, 0.16, 0.42, t + x, FIRE, pen)
+    flame(0, 0.7, 0.42, 1.65, t, FIRE, pen)
+    for x, y, r in [(-0.55, -0.45, 0.06), (0.5, -0.65, 0.05), (0.62, -0.1, 0.045)]:
+        pen.ellipse(x, y, r, r * 1.2, FIRE[3], edge=False)
+
+
+def _tapered(pen, pts, color, w0, w1, edge=True):
+    for i in range(len(pts) - 1):
+        pen.line(pts[i:i + 2], color, w0 + (w1 - w0) * i / max(1, len(pts) - 2), edge=edge)
+
+
+def _leaf(pen, x, y, r, rot):
+    pts = [(r * math.cos(u * math.pi), 0.6 * r * math.sin(u * math.pi) * (1 if i < 13 else -1))
+           for i, u in enumerate([j / 12 for j in range(13)] + [1 - j / 12 for j in range(13)])]
+    c, s = math.cos(rot), math.sin(rot)
+    pen.poly([(x + px * c - py * s, y + px * s + py * c) for px, py in pts], LEAF[1])
+    pen.line([(x - r * 0.8 * c, y - r * 0.8 * s), (x + r * 0.8 * c, y + r * 0.8 * s)], LEAF[3], 0.02, edge=False)
+
+
+def cyclone_area(pen, t, icon):
+    """Ciclón: tres brazos de viento que giran en espiral desde un ojo claro, con hojas arrastradas."""
+    for k in range(3):
+        a0 = math.pi * 2 * k / 3 + 0.4
+        pts = [((0.16 + 0.74 * u) * math.cos(a0 + 2.3 * u), (0.16 + 0.74 * u) * math.sin(a0 + 2.3 * u)) for u in [i / 20 for i in range(21)]]
+        _tapered(pen, pts, WIND[1], 0.2, 0.05)
+        _tapered(pen, pts[:17], WIND[3], 0.06, 0.015, edge=False)
+    pen.ellipse(0, 0, 0.17, 0.17, WIND[3])
+    _leaf(pen, 0.66, -0.6, 0.2, 0.9)
+    _leaf(pen, -0.7, 0.55, 0.17, -0.5)
+
+
+def storm_area(pen, t, icon):
+    """Tormenta eléctrica: tres rayos caen del cielo sobre el círculo y saltan chispas donde dan."""
+    _area_ring(pen, ELECTRIC[0], ELECTRIC[2])
+    # Rayos en zigzag (de arriba al círculo): el de en medio, más grande y por delante.
+    for x, top, s in [(-0.5, -0.72, 0.8), (0.5, -0.78, 0.8), (0.0, -0.98, 1.15)]:
+        bolt = [(x + 0.05 * s, top), (x + 0.3 * s, top), (x + 0.1 * s, -0.12), (x + 0.28 * s, -0.12),
+                (x - 0.08 * s, 0.62), (x + 0.0 * s, 0.08), (x - 0.18 * s, 0.08)]
+        pen.poly(bolt, ELECTRIC[1])
+        pen.poly([(x + 0.12 * s, top + 0.08), (x + 0.2 * s, top + 0.08), (x + 0.03 * s, -0.06), (x + 0.14 * s, -0.06),
+                  (x - 0.02 * s, 0.3), (x + 0.0 * s, 0.03), (x - 0.06 * s, 0.03)], ELECTRIC[3], edge=False)
+    for x in (-0.55, 0.42, -0.08):
+        pen.poly(star(x, 0.62, 0.13, 0.04, 4), (255, 255, 255), edge=False)
+
+
+def glaciation_area(pen, t, icon):
+    """Anillo de hielo: brotan del centro cristales de hielo afilados en todas direcciones."""
+    for k in range(8):
+        a = math.pi * 2 * k / 8 - math.pi / 2
+        length = 0.92 if k % 2 == 0 else 0.62
+        w = 0.17 if k % 2 == 0 else 0.13
+        c, s = math.cos(a), math.sin(a)
+        px, py = -s * w, c * w
+        mx, my = length * 0.35 * c, length * 0.35 * s
+        pen.poly([(px * 0.3, py * 0.3), (mx + px, my + py), (length * c, length * s), (mx - px, my - py), (-px * 0.3, -py * 0.3)], ICE[1])
+        pen.poly([(mx * 0.6, my * 0.6), (mx + px * 0.35, my + py * 0.35), (length * 0.85 * c, length * 0.85 * s)], ICE[3], edge=False)
+    pen.poly(star(0, 0, 0.2, 0.17, 6, math.pi / 6), ICE[2])
+    pen.poly(star(0.55, -0.15, 0.13, 0.03, 4), (255, 255, 255), edge=False)
+    pen.poly(star(-0.3, 0.5, 0.1, 0.025, 4), (255, 255, 255), edge=False)
+
+
+def _bug_icon(pen, x, y, s, rot):
+    """Bicho esquemático (como el de su partícula): cuerpo, cabeza, antenas y tres patas por lado."""
+    c, si = math.cos(rot), math.sin(rot)
+
+    def tr(px, py):
+        return (x + (px * c - py * si) * s, y + (px * si + py * c) * s)
+    for k, yy in enumerate((-0.1, 0.14, 0.38)):
+        for side in (-1, 1):
+            pen.line([tr(side * 0.25, yy), tr(side * 0.62, yy + (k - 1) * 0.18)], TOXIC[0], 0.11 * s)
+    for side in (-1, 1):
+        pen.line([tr(side * 0.08, -0.48), tr(side * 0.28, -0.78)], TOXIC[0], 0.09 * s)
+    hx, hy = tr(0, -0.4)
+    pen.ellipse(hx, hy, 0.22 * s, 0.2 * s, TOXIC[1])
+    bx, by = tr(0, 0.12)
+    pen.ellipse(bx, by, 0.36 * s, 0.4 * s, TOXIC[1])
+    for yy in (0.02, 0.26):
+        pen.line([tr(-0.2, yy), tr(0.2, yy)], TOXIC[0], 0.08 * s, edge=False)
+    gx, gy = tr(-0.12, -0.02)
+    pen.ellipse(gx, gy, 0.07 * s, 0.1 * s, TOXIC[3], edge=False)
+
+
+def bugs_area(pen, t, icon):
+    """Parásito: una nube tóxica en el centro y tres bichos que corren alrededor."""
+    for x, y, r, col in [(-0.16, 0.08, 0.26, TOXIC[1]), (0.18, 0.1, 0.24, TOXIC[1]), (0.0, -0.1, 0.25, TOXIC[2]), (0.04, 0.22, 0.17, GAS[1])]:
+        pen.ellipse(x, y, r, r * 0.9, col)
+    pen.ellipse(-0.08, -0.08, 0.12, 0.08, TOXIC[3], edge=False)
+    for k in range(3):
+        a = math.pi * 2 * k / 3 - math.pi / 2
+        _bug_icon(pen, 0.64 * math.cos(a), 0.64 * math.sin(a), 0.5, a + math.pi)
+
+
+def judgment_area(pen, t, icon):
+    """Juicio: una columna de luz baja del cielo sobre el sello dorado."""
+    _area_ring(pen, LIGHT[0], LIGHT[2], cy=0.6, rx=0.85, ry=0.26)
+    pen.poly([(-0.34, -1.0), (0.34, -1.0), (0.26, 0.6), (-0.26, 0.6)], LIGHT[2])
+    pen.poly([(-0.14, -1.0), (0.14, -1.0), (0.1, 0.55), (-0.1, 0.55)], LIGHT[3], edge=False)
+    pen.ellipse(0, 0.6, 0.3, 0.09, LIGHT[3], edge=False)
+    for x, y, r in [(-0.62, -0.35, 0.14), (0.6, -0.6, 0.12), (0.62, 0.1, 0.09)]:
+        pen.poly(star(x, y, r, r * 0.25, 4), LIGHT[1])
+        pen.poly(star(x, y, r * 0.6, r * 0.15, 4), LIGHT[3], edge=False)
+
+
+def shadows_area(pen, t, icon):
+    """Tinieblas: un remolino de oscuridad con jirones en espiral y ojos que miran desde dentro."""
+    pen.ellipse(0, 0, 0.82, 0.82, DARK[0])
+    pen.ellipse(0, 0, 0.6, 0.6, DARK[1], edge=False)
+    for k in range(4):
+        a0 = math.pi * 2 * k / 4
+        pts = [((0.12 + 0.72 * u) * math.cos(a0 - 2.0 * u), (0.12 + 0.72 * u) * math.sin(a0 - 2.0 * u)) for u in [i / 16 for i in range(17)]]
+        _tapered(pen, pts, DARK[2], 0.07, 0.015, edge=False)
+    pen.ellipse(0, 0, 0.16, 0.16, DARK[0], edge=False)
+    for cx, cy in ((-0.32, -0.18), (0.3, 0.28)):
+        for side in (-1, 1):
+            pen.ellipse(cx + 0.08 * side, cy, 0.065, 0.045, EYES, edge=False)
+
+
+def hemorrhage_area(pen, t, icon):
+    """Hemorragia: la sangre revienta desde el centro en una salpicadura con gotas que salen."""
+    pts = []
+    for i in range(20):
+        a = math.pi * 2 * i / 20
+        r = 0.5 if i % 2 == 0 else 0.3 + 0.06 * ((i * 7) % 3)
+        pts.append((r * math.cos(a), r * math.sin(a)))
+    pen.poly(pts, BLOOD[1])
+    pen.ellipse(0, 0, 0.26, 0.26, BLOOD[2], edge=False)
+    for k in range(6):
+        a = math.pi * 2 * k / 6 + 0.25
+        d = 0.72
+        pen.poly(teardrop(d * math.cos(a), d * math.sin(a), 0.1, 0.24, a + math.pi), BLOOD[1])
+        pen.ellipse(d * math.cos(a) - 0.03, d * math.sin(a) - 0.03, 0.03, 0.03, BLOOD[3], edge=False)
+    pen.ellipse(-0.1, -0.1, 0.07, 0.07, BLOOD[3], edge=False)
 
 
 def cone_icon(pal, sparks=None):
@@ -942,12 +1001,12 @@ SKILLS = [
     ("fire_tongues", fire_tongues),
     ("fire_heat_laser", heat_laser),
     ("fire_torch", torch),
-    ("fire_tower", fire_tower),
+    ("fire_tower", tower_area),
     ("water_slow", water_shot),
     ("water_tide", water_tide),
     ("water_ice_needle", ice_needle),
     ("water_healing", healing),
-    ("water_glaciation", glaciation),
+    ("water_glaciation", glaciation_area),
     ("air_static", static),
     ("air_megaspark", megaspark),
     ("air_zephyr", zephyr),
@@ -956,30 +1015,30 @@ SKILLS = [
     ("earth_stone", stone),
     ("earth_sand", sand),
     ("earth_petrify", petrify),
-    ("earth_bugs", bug),
+    ("earth_bugs", bugs_area),
     ("fire_purgatory", purgatory),
     ("water_frost_touch", frost_touch),
     ("earth_meteor_shower", meteor_shower),
     ("air_chain_lightning", chain_lightning),
     ("air_blizzard", blizzard),
     ("air_gale", gale),
-    ("air_cyclone", cyclone),
-    ("electric_storm", storm),
+    ("air_cyclone", cyclone_area),
+    ("electric_storm", storm_area),
     ("electric_spark", spark),
     ("blood_fang", blood_fang),
     ("blood_charm", blood_charm),
     ("blood_bind", blood_bind),
-    ("blood_hemorrhage", blood_hemorrhage),
+    ("blood_hemorrhage", hemorrhage_area),
     ("blood_vampirism", blood_vampirism),
     ("darkness_orb", dark_orb),
     ("darkness_nightmare", nightmare),
     ("darkness_drain", drain),
-    ("darkness_shadows", shadows),
+    ("darkness_shadows", shadows_area),
     ("darkness_clone", dark_clone),
     ("light_flash", flash),
     ("light_spear", light_spear),
     ("light_sacred_aura", sacred_aura),
-    ("light_judgment", judgment),
+    ("light_judgment", judgment_area),
     ("light_prism", prism),
 ] + CONES
 
