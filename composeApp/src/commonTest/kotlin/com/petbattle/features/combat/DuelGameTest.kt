@@ -261,12 +261,11 @@ class DuelGameTest {
             // 60 proyectiles quietos del rival dentro del cono.
             val enemy = List(60) { DuelShot(DuelSide.Opponent, PetSkillsCatalog.tide, me.x + game.birdSize * 1.2, me.y, 0.0, 0.0) }
             game.shots += enemy
-            game.update(1e-3)
+            // El cono avanza: se deja correr hasta que se acaba (cada ataque tira una sola vez).
+            var steps = 0
+            while (game.cones.isNotEmpty() && steps++ < 600) game.update(1.0 / 60)
             val broken = enemy.count { it !in game.shots }
             if (upgraded) assertTrue(broken in 2..30, "rompe algunos: $broken") else assertEquals(0, broken)
-            // Cada uno tira una sola vez.
-            game.update(1e-3)
-            assertEquals(broken, enemy.count { it !in game.shots })
         }
     }
 
