@@ -44,7 +44,8 @@ import com.petbattle.shared_features.pet_species.presentation.label
  * Entrenamientos: el jugador elige las habilidades del rival en la cuadrícula (a la izquierda).
  * Tocar una pasiva la pone como pasiva (tocar otra vez la elegida la quita: **sin pasiva**); una
  * automática (activas de niveles 1, 2 y 3), como automática; una manual (4, 5 y 6), como manual
- * (tocar otra vez la manual elegida la quita). El rival solo usa habilidades de los tipos de su
+ * (tocar otra vez la manual elegida la quita). El **doble toque** también quita la pasiva o la
+ * manual elegidas (la automática no: siempre hay una). El rival solo usa habilidades de los tipos de su
  * especie, así que la pasiva y la manual solo pueden ser de un elemento que alguna especie tenga
  * junto al de la automática (si al cambiar la automática dejan de valer, se quitan); debajo se ve
  * qué especies pueden salir. Sin [allowManual] (solo básicos) no se elige manual. Empieza con una
@@ -67,6 +68,26 @@ fun RivalSkillsDialog(
     fun fitsWithAuto(skill: PetSkillEntity) = DuelSetup.speciesUsing(listOf(auto, skill)).isNotEmpty()
     /** Si alguna especie puede llevar todas las elegidas. */
     fun fitsAll(vararg skills: PetSkillEntity?) = DuelSetup.speciesUsing(listOfNotNull(*skills)).isNotEmpty()
+
+    /**
+     * Elige [skill] en su hueco: la automática, siempre; la pasiva y la manual, si caben con las
+     * demás (tocar otra vez la elegida la quita).
+     */
+    fun select(skill: PetSkillEntity) {
+        when (PetSkillsCatalog.slotOf(skill)) {
+            PetSkillsCatalog.AUTO_SLOT -> {
+                auto = skill
+                if (passive?.let(::fitsWithAuto) == false) passive = null
+                if (manual?.let(::fitsWithAuto) == false || !fitsAll(auto, passive, manual)) manual = null
+            }
+            PetSkillsCatalog.PASSIVE_SLOT -> if (fitsAll(auto, manual, skill)) {
+                passive = if (skill == passive) null else skill
+            }
+            else -> if (allowManual && fitsAll(auto, passive, skill)) {
+                manual = if (skill == manual) null else skill
+            }
+        }
+    }
 
     Dialog(
         onDismissRequest = onBack,
@@ -97,19 +118,13 @@ fun RivalSkillsDialog(
                                     else -> null
                                 }
                             },
-                            onSelect = { skill ->
-                                when (PetSkillsCatalog.slotOf(skill)) {
-                                    PetSkillsCatalog.AUTO_SLOT -> {
-                                        auto = skill
-                                        if (passive?.let(::fitsWithAuto) == false) passive = null
-                                        if (manual?.let(::fitsWithAuto) == false || !fitsAll(auto, passive, manual)) manual = null
-                                    }
-                                    PetSkillsCatalog.PASSIVE_SLOT -> if (fitsAll(auto, manual, skill)) {
-                                        passive = if (skill == passive) null else skill
-                                    }
-                                    else -> if (allowManual && fitsAll(auto, passive, skill)) {
-                                        manual = if (skill == manual) null else skill
-                                    }
+                            onSelect = ::select,
+                            // Doble toque: quita la elegida (la pasiva o la manual) o elige la que no lo estaba.
+                            onDoubleTap = { skill ->
+                                when (skill) {
+                                    passive -> passive = null
+                                    manual -> manual = null
+                                    else -> select(skill)
                                 }
                             },
                         )
