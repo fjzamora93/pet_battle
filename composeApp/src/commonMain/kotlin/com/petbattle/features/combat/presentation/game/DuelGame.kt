@@ -1195,8 +1195,8 @@ class DuelGame(
         // El Vampirismo no tiene recarga: se lanza cuando hay virotes (los que haya).
         f.manualCooldown = if (skill.special is VampirismSkill) delay else interval + delay
         // La manual deja la automática en enfriamiento completo: empieza su recarga entera (no al
-        // revés). Así conviene poner la más rápida como automática, hay que pensar cuándo lanzar la
-        // manual y hay menos habilidades a la vez en la pantalla. Agotada, sigue sin disparar.
+        // revés). Así se evita lanzar las dos sin parar, conviene que la manual sea la de recarga más
+        // larga y hay que pensar cuándo lanzarla. Agotada, sigue sin disparar.
         val autoInterval = f.autoInterval
         if (autoInterval != null && f.cooldown != Double.MAX_VALUE) f.cooldown = max(f.cooldown, autoInterval)
         return true

@@ -362,8 +362,12 @@ class GameStateAndSkillsTest {
                 // Lleva pasiva y automática siempre.
                 assertTrue(boss.passiveSkill?.range?.isPassive == true && boss.autoSkill != null, skill.id)
                 assertTrue(all(boss).all { it.element in DuelSetup.typesOf(boss.species) })
+                // Una activa de recarga rápida (1, 2 y 3) en la automática y, si lleva manual, de recarga larga (4, 5 y 6).
+                assertTrue(boss.autoSkill?.range?.isManual != true, skill.id)
+                assertTrue(boss.manualSkill?.range?.isManual != false, skill.id)
                 assertEquals(4, boss.level)
-                assertEquals(DuelBalance.MAX_HEALTH, boss.health)
+                // Nivel 4: 100 + 12 × 4 (algo más que tus mascotas, que suman 10 por nivel).
+                assertEquals(148.0, boss.health, 1e-9)
                 // Solo lo ya enseñado (las de nivel 1 que lleva gratis si no le alcanza para otra, aparte).
                 val taught = CampaignBoss.taughtBefore(level + 1)
                 assertTrue(all(boss).all { it in taught || it.range!!.level == 1 }, skill.id)
@@ -649,6 +653,41 @@ class GameStateAndSkillsTest {
         assertEquals(row[2], fighter.manualSkill)
     }
 
+    @Test fun theSecondSkillSlotIsLockedUntilTheFirstConeInTheNormalGame() {
+        val r = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.normal)
+        val id = r.active!!.id
+        val fire = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.fire }.filter { !PetSkillsCatalog.isPassive(it) }
+        val basic = fire[0]
+        // Sin ningún cono aprendido: la habilidad 2 está bloqueada y no se puede equipar nada en ella.
+        assertFalse(GameRules.isManualSlotUnlocked(r))
+        assertEquals(r, GameRules.equipSkill(r, id, basic.id, PetSkillsCatalog.MANUAL_SLOT))
+        // Al aprender un cono (cualquier mascota), se desbloquea.
+        val pet = r.active!!
+        val learned = r.replace(pet.copy(progression = pet.progression.copy(learnedSkillIds = pet.progression.learnedSkillIds + fire[3].id)))
+        assertTrue(GameRules.isManualSlotUnlocked(learned))
+        assertEquals(fire[3].id, GameRules.equipSkill(learned, id, fire[3].id, PetSkillsCatalog.MANUAL_SLOT).byId(id)!!.progression.manualSkillId)
+        // En el modo de pruebas, desbloqueada desde el principio.
+        assertTrue(GameRules.isManualSlotUnlocked(GameRules.setGameMode(r, GameMode.test)))
+    }
+
+    @Test fun speciesAreLockedUntilTheirBossIsBeaten() {
+        val normal = GameRules.setGameMode(inGrassland, GameMode.normal)
+        // Al empezar, solo las comunes (hay alguna en cada bioma).
+        val start = GameRules.unlockedSpecies(normal)
+        assertEquals(PetSpecies.adults.filter { it.rarity == 1 }.toSet(), start)
+        for (biome in Biome.entries) assertTrue(start.any { biome in it.biomes }, "$biome sin ninguna común")
+        // Vencido un jefe de una especie no común, se desbloquea su especie.
+        val bossNode = CampaignCatalog.nodes.first { it.isBoss && CampaignCatalog.bossSpecies(it.level).rarity > 1 }
+        val boss = CampaignCatalog.bossSpecies(bossNode.level)
+        assertFalse(boss in start)
+        assertTrue(boss in GameRules.unlockedSpecies(normal.copy(campaignProgress = bossNode.index + 1)))
+        // Un polluelo solo crece a las desbloqueadas.
+        val grown = (0 until 500).map { GrowthRules.adultFor(Biome.grassland, mapOf(Food.insects to 10), Random(it), start) }.toSet()
+        assertTrue(grown.isNotEmpty() && grown.all { it in start }, "$grown")
+        // En el modo de pruebas, todas.
+        assertEquals(PetSpecies.adults.toSet(), GameRules.unlockedSpecies(GameRules.setGameMode(inGrassland, GameMode.test)))
+    }
+
     @Test fun autoAndManualCanBeSwapped() {
         val r = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
         val id = r.active!!.id
@@ -663,34 +702,24 @@ class GameStateAndSkillsTest {
         assertEquals(fire[3].id, p(swapped).manualSkillId)
     }
 
-    @Test fun onlyOneSkillOfEachLevelCanBeEquipped() {
+    @Test fun twoSkillsOfTheSameLevelCanBeEquipped() {
         val r = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
         val id = r.active!!.id
-        // Las activas de cada fila (0 básica, 1 corto, 2 cono, 3 largo...).
         val fire = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.fire }.filter { !PetSkillsCatalog.isPassive(it) }
         val air = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.air }.filter { !PetSkillsCatalog.isPassive(it) }
         fun p(state: GameStateEntity) = state.byId(id)!!.progression
-        // Una de nivel 2 en cada hueco: la segunda quita a la primera.
+        // Una de nivel 2 en cada hueco: caben las dos.
         var state = GameRules.equipSkill(r, id, fire[1].id, PetSkillsCatalog.AUTO_SLOT)
         state = GameRules.equipSkill(state, id, air[1].id, PetSkillsCatalog.MANUAL_SLOT)
-        assertNull(p(state).autoSkillId, "quita la otra de nivel 2")
+        assertEquals(fire[1].id, p(state).autoSkillId)
         assertEquals(air[1].id, p(state).manualSkillId)
-        // Una de nivel 1 (básica) de otro elemento en el manual no cabe con el automático vacío (lanza la básica)...
-        assertEquals(state, GameRules.equipSkill(state, id, air[0].id, PetSkillsCatalog.MANUAL_SLOT))
-        // ...pero su propia básica sí: es la misma, así que es una sola habilidad.
-        val own = GameRules.equipSkill(state, id, fire[0].id, PetSkillsCatalog.MANUAL_SLOT)
-        assertEquals(fire[0].id, p(own).manualSkillId)
-        // Con otra de otro nivel en el automático, la de nivel 1 sí cabe en el manual.
-        state = GameRules.equipSkill(state, id, fire[3].id, PetSkillsCatalog.AUTO_SLOT)
-        state = GameRules.equipSkill(state, id, air[0].id, PetSkillsCatalog.MANUAL_SLOT)
-        assertEquals(listOf(fire[3], air[0]), PetSkillsCatalog.equippedFor(p(state)))
-        // Partidas con dos del mismo nivel: se queda la automática.
-        val broken = state.replace(state.byId(id)!!.let { it.copy(progression = it.progression.copy(autoSkillId = fire[2].id, manualSkillId = air[2].id)) })
-        val fixed = GameRules.migrate(broken).byId(id)!!.progression
-        assertEquals(fire[2].id, fixed.autoSkillId)
-        assertNull(fixed.manualSkillId)
-        // En el duelo, nunca dos del mismo nivel.
-        assertNull(DuelSetup.player(broken.byId(id)!!, broken).manualSkill)
+        // Una básica de otro elemento en el manual, con el automático vacío (que lanza la básica propia), también.
+        val basics = GameRules.equipSkill(GameRules.unequipSlot(state, id, PetSkillsCatalog.AUTO_SLOT), id, air[0].id, PetSkillsCatalog.MANUAL_SLOT)
+        assertEquals(air[0].id, p(basics).manualSkillId)
+        // Las partidas guardadas con dos del mismo nivel las conservan, y en el duelo salen las dos.
+        val kept = GameRules.migrate(state).byId(id)!!
+        assertEquals(air[1].id, kept.progression.manualSkillId)
+        assertEquals(air[1], DuelSetup.player(kept, state).manualSkill)
     }
 
     @Test fun oldSavesPutTheirSkillsInTheSlotOfTheirColumn() {
@@ -849,13 +878,15 @@ class GameStateAndSkillsTest {
             )
         // Todo al máximo: rinde el total.
         val full = PetCombatStatsRules.statsFor(pet())
-        assertEquals(2.4, full.maxDamage, 1e-9)
+        // El daño total no depende del nivel.
+        assertEquals(PetCombatBalance.BASE_DAMAGE, full.maxDamage, 1e-9)
+        assertEquals(full.maxDamage, PetCombatStatsRules.statsFor(pet(level = 9)).maxDamage, 1e-9)
         assertEquals(full.maxDamage, full.damage, 1e-9)
         assertEquals(full.maxAttacksPerSecond, full.attacksPerSecond, 1e-9)
         assertEquals(100.0, full.confidence, 1e-9)
         // Daño: hambre (cuenta doble) y aseo (a medias con la confianza).
         val hungry = PetCombatStatsRules.statsFor(pet { copy(satiety = 40.0, hygiene = 70.0) })
-        assertEquals(2.4 * (2 * 40 + 70) / 300, hungry.damage, 1e-9)
+        assertEquals(PetCombatBalance.BASE_DAMAGE * (2 * 40 + 70) / 300, hungry.damage, 1e-9)
         // Velocidad: descanso resta 0,5 % por punto que falta (el clima, 0,33 %, siempre lleno).
         val slow = PetCombatStatsRules.statsFor(pet { copy(energy = 50.0) })
         assertEquals(full.maxAttacksPerSecond * (1 - 0.5 * 0.5), slow.attacksPerSecond, 1e-9)

@@ -55,8 +55,20 @@ object DuelBalance {
     /** Velocidad de los proyectiles (unidades/s): más rápidos que los pájaros, pero esquivables. */
     const val PROJECTILE_SPEED = 600.0
 
-    /** Vida de una mascota con la satisfacción global al máximo (la barra llena). */
+    /**
+     * Vida de una mascota de nivel 0 con la satisfacción global al máximo (la barra llena); cada
+     * nivel suma [HEALTH_PER_LEVEL] ([maxHealth]).
+     */
     const val MAX_HEALTH = 100.0
+
+    /** Vida que suma cada nivel (nivel 10: 200). */
+    const val HEALTH_PER_LEVEL = 10.0
+
+    /** Vida que suma cada nivel a los jefes de la campaña: algo más que a tus mascotas (ventaja del jefe). */
+    const val BOSS_HEALTH_PER_LEVEL = 12.0
+
+    /** Vida máxima de nivel [level], con [perLevel] por nivel (la de los jefes: [BOSS_HEALTH_PER_LEVEL]). */
+    fun maxHealth(level: Int, perLevel: Double = HEALTH_PER_LEVEL): Double = MAX_HEALTH + perLevel * level.coerceAtLeast(0)
 
     /** Daño de un golpe con el daño de combate al máximo (se escala por daño / daño máximo). */
     const val HIT_DAMAGE = 5.0

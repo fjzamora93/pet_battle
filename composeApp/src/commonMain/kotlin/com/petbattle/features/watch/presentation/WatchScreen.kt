@@ -47,7 +47,6 @@ import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
 import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.biome.presentation.batheAndDescribe
-import com.petbattle.features.biome.presentation.dropPuddle
 import com.petbattle.features.biome.presentation.sleepHoursWarning
 import com.petbattle.features.biome.presentation.feedAndDescribe
 import com.petbattle.features.biome.presentation.game.BiomeScene
@@ -173,7 +172,8 @@ fun WatchScreen(
             puddles = puddles.items,
             wantsBath = { GameRules.wantsBath(it, isActive = true) },
             onPuddleDropped = { x, depth ->
-                dropPuddle(puddles, listOfNotNull(pet), pet?.id, x, depth)?.let { feedback = it }
+                // El charco se deja siempre; van a bañarse las que lo quieran (GameRules.wantsBath).
+                puddles.drop(x, depth)
             },
             onPuddleUsed = puddles::used,
             onBathed = { _, petId ->
@@ -290,7 +290,7 @@ fun WatchScreen(
                 pet = skillsPet,
                 onEquip = { skillId, slot -> controller.equipSkill(skillsPet.id, skillId, slot) },
                 onUnequip = { slot -> controller.unequipSlot(skillsPet.id, slot) },
-                onSwap = { controller.swapActiveSlots(skillsPet.id) },
+                manualUnlocked = GameRules.isManualSlotUnlocked(current),
                 gameMode = current.gameMode,
                 onUpgrade = { skillId, upgrade -> controller.upgradeSkill(skillsPet.id, skillId, upgrade) },
                 onResetUpgrades = { skillId -> controller.resetSkillUpgrades(skillsPet.id, skillId) },
@@ -312,6 +312,7 @@ fun WatchScreen(
                 onDismiss = { naming = false },
                 pickSpecies = current.gameMode == GameMode.test,
                 defaultName = { GameRules.defaultName(current, it.label) },
+                unlocked = GameRules.unlockedSpecies(current),
             )
         }
     }

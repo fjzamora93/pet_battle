@@ -224,7 +224,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             puddles = puddles.items,
             wantsBath = { GameRules.wantsBath(it, isActive = it.id == current.activeId) },
             onPuddleDropped = { x, depth ->
-                dropPuddle(puddles, current.biomePets, current.activeId, x, depth)?.let { feedback = it }
+                // El charco se deja siempre; van a bañarse las que lo quieran (GameRules.wantsBath).
+                puddles.drop(x, depth)
             },
             onPuddleUsed = puddles::used,
             onBathed = { _, petId ->
@@ -450,7 +451,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 pet = skillsPet,
                 onEquip = { skillId, slot -> controller.equipSkill(skillsPet.id, skillId, slot) },
                 onUnequip = { slot -> controller.unequipSlot(skillsPet.id, slot) },
-                onSwap = { controller.swapActiveSlots(skillsPet.id) },
+                manualUnlocked = GameRules.isManualSlotUnlocked(current),
                 gameMode = current.gameMode,
                 onUpgrade = { skillId, upgrade -> controller.upgradeSkill(skillsPet.id, skillId, upgrade) },
                 onResetUpgrades = { skillId -> controller.resetSkillUpgrades(skillsPet.id, skillId) },
@@ -472,6 +473,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 onDismiss = { naming = false },
                 pickSpecies = current.gameMode == GameMode.test,
                 defaultName = { GameRules.defaultName(current, it.label) },
+                unlocked = GameRules.unlockedSpecies(current),
             )
         }
         confirmRelease?.let { target ->

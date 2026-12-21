@@ -18,7 +18,8 @@ import kotlin.random.Random
  * - si hay empate entre varias comidas o varias especies encajan, se sortea entre ellas;
  * - si ninguna especie de ese bioma come eso, se sortea entre todas las del bioma.
  * El sorteo pesa la rareza de cada especie (SpeciesRarity.growthWeight): las comunes salen mucho
- * más que las raras.
+ * más que las raras. Solo entran las especies **desbloqueadas** (GameRules.unlockedSpecies: en la
+ * partida normal, las comunes y las de los jefes de la campaña ya vencidos).
  */
 object GrowthRules {
     const val MEALS_TO_GROW = 10
@@ -32,9 +33,13 @@ object GrowthRules {
 
     fun shouldGrow(pet: PetEntity) = pet.species.isChick && mealsEaten(pet) >= MEALS_TO_GROW
 
-    /** Especie adulta en la que se convierte un polluelo de [biome] que ha comido [meals]. */
-    fun adultFor(biome: Biome, meals: Map<Food, Int>, random: Random): PetSpecies {
-        val inBiome = PetSpecies.adults.filter { biome in it.biomes }
+    /**
+     * Especie adulta en la que se convierte un polluelo de [biome] que ha comido [meals], entre las
+     * de [unlocked]. Si de su bioma no hay ninguna desbloqueada (no pasa: cada bioma tiene alguna
+     * común), entre todas las de su bioma.
+     */
+    fun adultFor(biome: Biome, meals: Map<Food, Int>, random: Random, unlocked: Set<PetSpecies> = PetSpecies.adults.toSet()): PetSpecies {
+        val inBiome = PetSpecies.adults.filter { biome in it.biomes }.let { all -> all.filter { it in unlocked }.ifEmpty { all } }
         // El manjar no cuenta para la favorita: lo come cualquier especie.
         val counted = meals.filterKeys { it != Food.rareTreat }
         val top = counted.values.maxOrNull() ?: 0
@@ -56,11 +61,11 @@ object GrowthRules {
 
     /**
      * El polluelo crece: nueva especie (la destinada si nació de una pareja; si no, la que decide
-     * su comida) y sus rasgos de nivel 0. Conserva nombre, estado y bioma.
+     * su comida, entre las de [unlocked]) y sus rasgos de nivel 0. Conserva nombre, estado y bioma.
      */
-    fun grow(pet: PetEntity, random: Random): PetEntity {
-        // Los hijos de una pareja crecen a la especie de sus padres, coman lo que coman.
-        val adult = pet.destinedSpecies ?: adultFor(pet.biome, pet.meals, random)
+    fun grow(pet: PetEntity, random: Random, unlocked: Set<PetSpecies> = PetSpecies.adults.toSet()): PetEntity {
+        // Los hijos de una pareja crecen a la especie de sus padres, coman lo que coman (ya la tienes).
+        val adult = pet.destinedSpecies ?: adultFor(pet.biome, pet.meals, random, unlocked)
         return pet.copy(species = adult, progression = PetProgressionEntity.forSpecies(adult), meals = emptyMap(), destinedSpecies = null)
     }
 }

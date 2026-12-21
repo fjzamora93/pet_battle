@@ -220,9 +220,10 @@ private const val MAX_ZOOM = 3f
  * SkillUpgrades.optionsFor). Las compradas brillan en el color de su rama; las que ya se pueden
  * comprar laten; las demás están apagadas.
  *
- * Se mueve arrastrando (en vertical y en horizontal) y se acerca o aleja pellizcando, con la rueda
- * del ratón o con los botones + y −; empieza entera a la vista. Arriba solo están la flecha para
- * volver al libro ([onClose]), los puntos ([pointsText], null para no enseñarlos) y Reset ([onReset]).
+ * Se mueve arrastrando (en vertical y en horizontal) y se acerca o aleja pellizcando o con la rueda
+ * del ratón; empieza entera a la vista. Detrás, un cielo nocturno fijo (NightSky) que se mueve un poco
+ * al arrastrar. Arriba solo están la flecha para volver al libro ([onClose]), los puntos ([pointsText],
+ * null para no enseñarlos) y Reset ([onReset]).
  * Tocar una estrella enseña abajo qué hace y, si se puede, el botón para desbloquearla ([onUnlock]).
  *
  * Con [free] (modo de pruebas) se lee todo y cualquiera se desbloquea, en cualquier orden. Sin él
@@ -269,6 +270,8 @@ fun UpgradeConstellation(
             zoom = (zoom * factor).coerceIn(fit * 0.7f, MAX_ZOOM)
             pan = clampPan(pan, zoom)
         }
+        // El cielo, detrás de todo (con un poco de paralaje al arrastrar).
+        NightSky(Modifier.fillMaxSize().graphicsLayer { translationX = pan.x * 0.12f; translationY = pan.y * 0.12f })
         Box(
             Modifier
                 .fillMaxSize()
@@ -306,12 +309,6 @@ fun UpgradeConstellation(
                     },
             ) {
                 Canvas(Modifier.fillMaxSize()) {
-                    // Estrellas de fondo, siempre las mismas.
-                    val rnd = Random(7)
-                    repeat(110) {
-                        val p = Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height)
-                        drawCircle(Color.White.copy(alpha = 0.15f + 0.35f * rnd.nextFloat()), radius = 0.6f + 1.4f * rnd.nextFloat(), center = p)
-                    }
                     // Líneas entre cada mejora y las anteriores de las que sale (los nodos de unión, dos).
                     for (u in options) for (parent in u.parents.filter { it in options }) {
                         val a = nodePosition(parent).let { Offset(it.x * size.width, it.y * size.height) }
@@ -388,7 +385,7 @@ fun UpgradeConstellation(
             }
         }
 
-        // Arriba: la flecha para volver al libro; a la derecha, los puntos, Reset y el zoom.
+        // Arriba: la flecha para volver al libro; a la derecha, los puntos y Reset.
         Row(
             Modifier.fillMaxWidth().safeDrawingPadding().padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -396,10 +393,17 @@ fun UpgradeConstellation(
         ) {
             WoodIconButton(GameIcon.ArrowDown, "Volver al libro", onClose, Modifier.rotate(90f), size = 44.dp)
             Spacer(Modifier.weight(1f))
-            pointsText?.let { OutlinedText(it, GameUi.title(15.sp, GameUi.Gold), outlineWidth = 4f) }
+            pointsText?.let {
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(Color(0xAA0B1030))
+                        .border(1.dp, GameUi.Gold.copy(alpha = 0.6f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GameIconImage(GameIcon.Star, 20.dp)
+                    Text(" $it", style = GameUi.text(15.sp, GameUi.Gold))
+                }
+            }
             if (chosen.isNotEmpty()) WoodButton("Reset", onReset)
-            WoodButton("−", { zoomBy(0.8f) })
-            WoodButton("+", { zoomBy(1.25f) })
         }
 
         // Abajo, la mejora tocada: qué hace (si ya se puede leer) y el botón para desbloquearla.
@@ -434,6 +438,72 @@ fun UpgradeConstellation(
                 if (open && !canAfford) {
                     Text("No te quedan puntos: se ganan subiendo de nivel y dándole plumas.", style = GameUi.bodyText(14.sp, GameUi.Danger))
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Constelaciones del fondo: cada una, sus estrellas (en fracciones de la pantalla) y las líneas que
+ * las unen (pares de índices). Sutiles: líneas finas y casi transparentes.
+ */
+private val SkyConstellations: List<Pair<List<Offset>, List<Pair<Int, Int>>>> = listOf(
+    // Un cazo, arriba a la izquierda.
+    listOf(Offset(0.06f, 0.14f), Offset(0.12f, 0.11f), Offset(0.17f, 0.15f), Offset(0.22f, 0.13f), Offset(0.24f, 0.22f), Offset(0.31f, 0.21f), Offset(0.30f, 0.12f)) to
+        listOf(0 to 1, 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 6, 6 to 3),
+    // Una W, arriba a la derecha.
+    listOf(Offset(0.68f, 0.09f), Offset(0.73f, 0.17f), Offset(0.79f, 0.11f), Offset(0.85f, 0.18f), Offset(0.92f, 0.08f)) to
+        listOf(0 to 1, 1 to 2, 2 to 3, 3 to 4),
+    // Un cazador, abajo a la izquierda.
+    listOf(Offset(0.08f, 0.66f), Offset(0.15f, 0.64f), Offset(0.10f, 0.76f), Offset(0.12f, 0.775f), Offset(0.14f, 0.79f), Offset(0.07f, 0.90f), Offset(0.17f, 0.91f)) to
+        listOf(0 to 2, 1 to 4, 2 to 3, 3 to 4, 2 to 5, 4 to 6),
+    // Una cruz, abajo a la derecha.
+    listOf(Offset(0.86f, 0.62f), Offset(0.86f, 0.84f), Offset(0.79f, 0.71f), Offset(0.93f, 0.73f), Offset(0.86f, 0.72f)) to
+        listOf(0 to 4, 4 to 1, 2 to 4, 4 to 3),
+    // Un triángulo pequeño, a media altura a la izquierda.
+    listOf(Offset(0.03f, 0.42f), Offset(0.09f, 0.36f), Offset(0.11f, 0.47f)) to
+        listOf(0 to 1, 1 to 2, 2 to 0),
+)
+
+/**
+ * El cielo nocturno del árbol de mejoras: degradado azul noche, una franja lechosa muy tenue,
+ * muchas estrellas pequeñas (siempre las mismas, de tamaño y brillo distintos, algunas con un leve
+ * halo) y unas pocas constelaciones de líneas finas por los bordes, para no estorbar a las mejoras.
+ */
+@Composable
+private fun NightSky(modifier: Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        // Franja de la vía láctea, en diagonal y casi invisible.
+        drawRect(
+            Brush.linearGradient(
+                0f to Color.Transparent, 0.45f to Color(0x12B9A8FF), 0.5f to Color(0x1ED8CCFF), 0.55f to Color(0x12B9A8FF), 1f to Color.Transparent,
+                start = Offset(0f, h), end = Offset(w, 0f),
+            ),
+        )
+        val rnd = Random(11)
+        val unit = min(w, h) / 400f
+        // Estrellas pequeñas: la mayoría, puntos tenues; unas pocas, más grandes y con halo.
+        repeat(260) {
+            val c = Offset(rnd.nextFloat() * w, rnd.nextFloat() * h)
+            val big = rnd.nextFloat() < 0.06f
+            val r = unit * if (big) 1.3f + rnd.nextFloat() else 0.35f + 0.6f * rnd.nextFloat()
+            val tint = when (rnd.nextInt(5)) {
+                0 -> Color(0xFFBFD4FF)
+                1 -> Color(0xFFFFE9C2)
+                else -> Color.White
+            }
+            if (big) drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = 0.25f), Color.Transparent), c, r * 5), r * 5, c)
+            drawCircle(tint.copy(alpha = if (big) 0.85f else 0.25f + 0.45f * rnd.nextFloat()), r, c)
+        }
+        // Las constelaciones: líneas finas y tenues, y sus estrellas un poco más brillantes.
+        for ((stars, links) in SkyConstellations) {
+            val pts = stars.map { Offset(it.x * w, it.y * h) }
+            for ((a, b) in links) drawLine(Color(0x33CFE0FF), pts[a], pts[b], strokeWidth = unit * 0.5f)
+            for (p in pts) {
+                drawCircle(Brush.radialGradient(listOf(Color(0x40DDE8FF), Color.Transparent), p, unit * 5), unit * 5, p)
+                drawCircle(Color(0xD0F2F6FF), unit * 1.2f, p)
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.petbattle.design_system.components
 
 import androidx.compose.animation.animateContentSize
+import com.petbattle.features.combat.domain.DuelBalance
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -228,7 +229,8 @@ private fun NeedsInfo() {
 @Composable
 private fun CombatInfo() {
     Text("Daño y confianza: actual = total × su necesidad principal (cuenta doble) y el aseo (cuenta a medias en los dos). Por punto que falta: la principal −0,67 %, el aseo −0,33 %.", style = GameUi.bodyText(12.sp))
-    InfoLine(GameIcon.Damage, "Daño", "total ${PetCombatBalance.DAMAGE_PER_LEVEL.format(1)} × nivel (${PetCombatBalance.LEVEL_ZERO_DAMAGE.format(0)} en nivel 0) · hambre y aseo")
+    InfoLine(GameIcon.Level, "Vida", "${DuelBalance.MAX_HEALTH.format(0)} + ${DuelBalance.HEALTH_PER_LEVEL.format(0)} por nivel · por la satisfacción global")
+    InfoLine(GameIcon.Damage, "Daño", "total ${PetCombatBalance.BASE_DAMAGE.format(0)} por golpe (sube con las mejoras) · hambre y aseo")
     InfoLine(GameIcon.Speed, "Velocidad de ataque", "total ${PetCombatStatsRules.maxAttacksPerSecond.format(2)} ataques/s · por punto que falta: energía −0,5 %, clima −0,33 %")
     InfoLine(GameIcon.Confidence, "Confianza", "total ${PetCombatBalance.MAX_CONFIDENCE.format(0)} % de acierto · ánimo y aseo")
     InfoLine(GameIcon.Range, "Rango", "alcance fijo de su especie: cuanto más grande el pájaro, más lejos llega")

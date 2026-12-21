@@ -358,7 +358,7 @@ class DuelGameTest {
         repeat(20) { seed ->
             val rival = DuelSetup.opponent(pet, nameOf = { it.name }, random = Random(seed))
             assertEquals(4, rival.level)
-            assertEquals(DuelBalance.MAX_HEALTH, rival.health)
+            assertEquals(DuelBalance.maxHealth(4), rival.health)
             assertEquals(rival.stats.maxDamage, rival.stats.damage, 1e-9)
             assertEquals(PetNeedsBalance.MAX_STAT, rival.stats.confidence, 1e-9)
             assertTrue(rival.species in DuelSetup.opponentSpecies && rival.species != PetSpecies.chick)
@@ -408,9 +408,10 @@ class DuelGameTest {
         val state = GameStateEntity(pets = listOf(pet), activeId = pet.id)
         val normal = DuelSetup.player(pet, state)
         val test = DuelSetup.player(pet, state, testMode = true)
-        assertTrue(normal.health < DuelBalance.MAX_HEALTH)
+        assertTrue(normal.health < DuelBalance.maxHealth(4))
         assertTrue(normal.stats.damage < normal.stats.maxDamage)
-        assertEquals(DuelBalance.MAX_HEALTH, test.health)
+        // Nivel 4: 100 + 10 × 4.
+        assertEquals(140.0, test.health, 1e-9)
         assertEquals(test.stats.maxDamage, test.stats.damage, 1e-9)
         assertEquals(PetNeedsBalance.MAX_STAT, test.stats.confidence, 1e-9)
         assertEquals(4, test.level)

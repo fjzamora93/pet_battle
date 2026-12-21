@@ -38,6 +38,7 @@ import com.petbattle.resources.ui_stat_confidence
 import com.petbattle.resources.ui_info
 import com.petbattle.resources.ui_star
 import com.petbattle.resources.ui_constellation
+import com.petbattle.resources.ui_lock
 import com.petbattle.resources.ui_tier_1
 import com.petbattle.resources.ui_tier_2
 import com.petbattle.resources.ui_tier_3
@@ -179,7 +180,7 @@ enum class GameIcon(val res: DrawableResource) {
     Seeds(Res.drawable.ui_food_seeds), Nuts(Res.drawable.ui_food_nuts), Fruit(Res.drawable.ui_food_fruit),
     Insects(Res.drawable.ui_food_insects), Worms(Res.drawable.ui_food_worms), Nectar(Res.drawable.ui_food_nectar),
     Carrion(Res.drawable.ui_food_carrion), Fish(Res.drawable.ui_food_fish),
-    Star(Res.drawable.ui_star), Constellation(Res.drawable.ui_constellation),
+    Star(Res.drawable.ui_star), Constellation(Res.drawable.ui_constellation), Lock(Res.drawable.ui_lock),
     Tier1(Res.drawable.ui_tier_1), Tier2(Res.drawable.ui_tier_2), Tier3(Res.drawable.ui_tier_3),
     Tier4(Res.drawable.ui_tier_4), Tier5(Res.drawable.ui_tier_5),
     Decoy(Res.drawable.ui_decoy),

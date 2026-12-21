@@ -262,14 +262,20 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
             controller.afterDuel(game.fought.toList(), winnerId.takeIf { won }, won)
             // En el modo de pruebas, la campaña no cuenta: ni progreso ni habilidades (como un entrenamiento).
             if (chosen == DuelMode.Campaign && node != null && normalGame) {
+                val unlockedBefore = controller.gameState.value?.let(GameRules::unlockedSpecies).orEmpty()
                 val learning = controller.rewardCampaign(node.index, won, game.fought, winnerId, team)
+                // Vencer a un jefe desbloquea su especie (GameRules.unlockedSpecies), si aún no lo estaba.
+                val newSpecies = controller.gameState.value?.let(GameRules::unlockedSpecies).orEmpty() - unlockedBefore
                 // Los jefes de nivel 1 enseñan dos (su pasiva 1 o su básica): "Brasas ni Bola de fuego".
                 val taught = CampaignCatalog.teaches(node.level).joinToString(" ni ") { it.name }
-                val message = when {
+                val learned = when {
                     !won || !node.isBoss -> null
                     learning != null -> "¡${learning.pet.name} ha aprendido ${learning.skill.name}!"
                     else -> "¡Ups! Parece que ninguno de tus pájaros podía aprender $taught"
                 }
+                val unlockedText = newSpecies.takeIf { it.isNotEmpty() }
+                    ?.let { "¡Nueva especie desbloqueada: ${it.joinToString { sp -> sp.label }}! Ya puede salir de un huevo." }
+                val message = listOfNotNull(learned, unlockedText).joinToString("\n").ifEmpty { null }
                 DuelRewards(message, award.skillPoints, award.xp, GameRules.duelGold(won, wellCared), wellCared)
             } else {
                 controller.rewardTraining(team, won)

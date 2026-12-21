@@ -1,6 +1,5 @@
 package com.petbattle.features.biome.presentation
 
-import com.petbattle.features.biome.presentation.game.GroundPuddles
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
@@ -54,10 +53,6 @@ fun foodRefusedMessage(food: Food, price: Int, gold: Int): String =
     if (food == Food.rareTreat) "No te quedan manjares"
     else "Te falta oro: ${food.label.lowercase()} cuesta $price y tienes $gold"
 
-/** Por qué no se ha podido limpiar a [pet]. */
-fun cleanRefusedMessage(pet: PetEntity): String =
-    if (pet.needs.isSleeping) "${pet.name} está durmiendo" else "${pet.name} no necesita un baño"
-
 /** Da de comer [food] a [eater] con el controlador y devuelve el aviso del resultado (o null). */
 fun feedAndDescribe(controller: PetController, eater: PetEntity, food: Food): String? =
     when (controller.feedPet(eater.id, food)) {
@@ -79,19 +74,6 @@ fun feedAndDescribe(controller: PetController, eater: PetEntity, food: Food): St
 fun sleepHoursWarning(pet: PetEntity): String? =
     if (pet.needs.isSleeping || !pet.needs.inSleepHours) null
     else "${pet.name} está en su horario de sueño: despierta pierde energía muy rápido. Necesita dormir"
-
-/**
- * Con el agua en la mano se ha tocado el suelo en ([x], [depth]): deja allí un charco si alguna de
- * [pets] irá a bañarse (GameRules.wantsBath; la seleccionada es [activeId]). Si no, no lo deja y
- * devuelve el aviso de por qué.
- */
-fun dropPuddle(puddles: GroundPuddles, pets: List<PetEntity>, activeId: String?, x: Double, depth: Double): String? {
-    if (pets.any { GameRules.wantsBath(it, isActive = it.id == activeId) }) {
-        puddles.drop(x, depth)
-        return null
-    }
-    return pets.firstOrNull { it.id == activeId }?.let(::cleanRefusedMessage) ?: "Ninguna necesita un baño"
-}
 
 /** [pet] ha terminado de bañarse en un charco: aseo lleno con el controlador y el aviso (o null). */
 fun batheAndDescribe(controller: PetController, pet: PetEntity): String? =

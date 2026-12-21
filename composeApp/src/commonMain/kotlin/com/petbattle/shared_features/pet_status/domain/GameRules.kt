@@ -20,6 +20,7 @@ import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
+import com.petbattle.shared_features.pet_species.domain.rarity
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
@@ -268,7 +269,7 @@ object GameRules {
         val craving = pet.craving.takeIf { needs.satiety < CareRequests.THRESHOLD }
         // Siempre se la come: el polluelo cuenta cualquier comida para crecer.
         val fed = GrowthRules.recordMeal(pet.copy(needs = needs, craving = craving), food)
-        if (GrowthRules.shouldGrow(fed)) return gameState.replace(GrowthRules.grow(fed, random)) to FeedResult.grew
+        if (GrowthRules.shouldGrow(fed)) return gameState.replace(GrowthRules.grow(fed, random, unlockedSpecies(gameState))) to FeedResult.grew
         return gameState.replace(fed) to result
     }
 
@@ -378,12 +379,6 @@ object GameRules {
             if (manual == id) manual = null
         }
         if (passive != null && !PetSkillsCatalog.isPassive(PetSkillsCatalog.combatSkill(passive)!!)) passive = null
-        // Una por nivel: si la manual es del mismo nivel que la automática (con el automático vacío,
-        // la básica) y no es esa misma, se quita la manual.
-        val autoSkill = PetSkillsCatalog.combatSkill(auto)
-        val manualSkill = PetSkillsCatalog.combatSkill(manual)
-        val effectiveAuto = autoSkill ?: PetSkillsCatalog.basicAttackFor(old)
-        if (manualSkill != null && manualSkill != effectiveAuto && manualSkill.range == effectiveAuto.range) manual = null
         val next = old.copy(
             passiveSkillId = passive, autoSkillId = auto, manualSkillId = manual,
             equippedSkillIds = emptyList(), equippedSkillId = null,
@@ -495,14 +490,24 @@ object GameRules {
     }
 
     /**
+     * Si se puede usar el hueco de la **habilidad 2** (el manual): en la partida normal, solo cuando
+     * alguna mascota ya ha aprendido su primer cono (SkillRange.cone, en la campaña); en el modo de
+     * pruebas, siempre.
+     */
+    fun isManualSlotUnlocked(gameState: GameStateEntity): Boolean =
+        gameState.gameMode != GameMode.normal || gameState.pets.any { pet ->
+            pet.progression.learnedSkillIds.any { PetSkillsCatalog.combatSkill(it)?.range == SkillRange.cone }
+        }
+
+    /**
      * Equipa la habilidad de combate [skillId] a la mascota [petId] en el hueco [slot]
      * (PetSkillsCatalog.PASSIVE_SLOT, AUTO_SLOT o MANUAL_SLOT; por defecto, el de su columna:
      * PetSkillsCatalog.slotOf), sustituyendo a la que hubiera en él. Las pasivas solo van en el
      * pasivo; cualquier activa puede ir en cualquiera de los dos de activas, y si ya la llevaba en
-     * el otro, se cambia de hueco. **Solo una activa de cada nivel**: si la del otro hueco es del
-     * mismo nivel, se quita. No hace nada si no existe, no la puede usar en el modo de la partida
+     * el otro, se cambia de hueco (pueden ir dos del mismo nivel). No hace nada si no existe, no la puede usar en el modo de la partida
      * (PetSkillsCatalog.canEquip: en la normal, solo las que conoce), no cabe en ese hueco
-     * (PetSkillsCatalog.fitsInSlot) o ya está en ese hueco.
+     * (PetSkillsCatalog.fitsInSlot), ya está en ese hueco o es el de la habilidad 2 y aún está
+     * bloqueado ([isManualSlotUnlocked]).
      */
     fun equipSkill(
         gameState: GameStateEntity,
@@ -516,8 +521,9 @@ object GameRules {
         val target = slot ?: PetSkillsCatalog.slotOf(skill)
         val p = pet.progression
         if (!PetSkillsCatalog.fitsInSlot(p, skill, target)) return gameState
-        val replaced = PetSkillsCatalog.replacedBy(p, skill, target)?.id
-        fun keep(id: String?) = id.takeIf { it != skill.id && it != replaced }
+        // La habilidad 2 está bloqueada hasta aprender el primer cono (partida normal).
+        if (target == PetSkillsCatalog.MANUAL_SLOT && !isManualSlotUnlocked(gameState)) return gameState
+        fun keep(id: String?) = id.takeIf { it != skill.id }
         val next = when (target) {
             PetSkillsCatalog.PASSIVE_SLOT -> p.copy(passiveSkillId = skill.id)
             PetSkillsCatalog.AUTO_SLOT -> p.copy(autoSkillId = skill.id, manualSkillId = keep(p.manualSkillId))
@@ -601,6 +607,19 @@ object GameRules {
      */
     fun trainingOutcome(gameState: GameStateEntity, team: List<String>, won: Boolean): GameStateEntity =
         awardGold(gameState, duelGold(won, wellCaredTeam(gameState, team)))
+
+    /**
+     * Especies a las que puede crecer un polluelo (GrowthRules.adultFor). En la partida normal, las
+     * **comunes** (rareza 1; hay alguna en cada bioma) y las de los **jefes ya vencidos** de la
+     * campaña (CampaignCatalog.bossSpecies de cada jefe por debajo de campaignProgress); las demás
+     * están bloqueadas hasta vencer a su jefe. En el modo de pruebas, todas.
+     */
+    fun unlockedSpecies(gameState: GameStateEntity): Set<PetSpecies> {
+        if (gameState.gameMode != GameMode.normal) return PetSpecies.adults.toSet()
+        val beaten = CampaignCatalog.nodes.take(gameState.campaignProgress).filter { it.isBoss }
+            .map { CampaignCatalog.bossSpecies(it.level) }
+        return (PetSpecies.adults.filter { it.rarity == 1 } + beaten).toSet()
+    }
 
     /** Si el punto [node] del recorrido de la campaña (índice desde 0) se puede jugar: los superados y el siguiente. */
     fun campaignUnlocked(gameState: GameStateEntity, node: Int) =

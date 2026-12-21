@@ -94,29 +94,31 @@ fun SkillsDialog(
     onResetUpgrades: (String) -> Unit = {},
     /** Vacía un hueco (PetSkillsCatalog.PASSIVE_SLOT, AUTO_SLOT o MANUAL_SLOT). */
     onUnequip: (Int) -> Unit = {},
-    /** Intercambia la automática y la manual (las dos equipadas). */
-    onSwap: () -> Unit = {},
+    /** Si el hueco de la habilidad 2 ya se puede usar (GameRules.isManualSlotUnlocked); si no, sale con candado. */
+    manualUnlocked: Boolean = true,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
-        SkillsBook(pet, onEquip, onDismiss, initialSelected, info, gameMode, onUpgrade, onResetUpgrades, onUnequip, onSwap)
+        SkillsBook(pet, onEquip, onDismiss, initialSelected, info, gameMode, onUpgrade, onResetUpgrades, onUnequip, manualUnlocked)
     }
 }
 
 /**
  * El libro de habilidades de [pet], ocupando todo lo que le den. A la izquierda (o arriba, en
  * estrecho) la cuadrícula (SkillGrid: una fila por elemento; las pasivas, sobre morado); a la
- * derecha, arriba, los tres huecos en una fila (**Pasiva**, **Automática** y **Manual**, con el
- * icono de la equipada o vacíos; la "i", pequeña, en su esquina explica cómo funcionan) y la X para
- * volver ([onDismiss]); debajo, el detalle de la habilidad tocada: icono y nombre, el botón del
- * **árbol de mejoras** (toda la pantalla pasa a ser la constelación: UpgradeConstellation, con los
- * puntos de habilidad), sus números clave y su descripción, y si no está equipada, dónde ponerla.
+ * derecha, arriba, los tres huecos en una fila (**Pasiva**, **Habilidad 1** y **Habilidad 2**, con
+ * el icono de la equipada o vacíos en gris; la "i", pequeña, en su esquina explica cómo funcionan) y
+ * la X para volver ([onDismiss]); debajo, el detalle de la habilidad tocada: icono y nombre, el botón
+ * del **árbol de mejoras** con los puntos libres (toda la pantalla pasa a ser la constelación:
+ * UpgradeConstellation), sus números clave, su descripción, el efecto de su elemento aparte, sus
+ * mejoras equipadas y, si no está equipada, dónde ponerla.
  *
- * Tocar un hueco con habilidad abre un modal para quitarla o, si es activa, pasarla al otro hueco
- * de activas (si los dos están ocupados, se intercambian: [onSwap]). Un **doble toque** en la
- * cuadrícula la pone en el hueco pensado para su columna. Qué se puede equipar depende del modo de
+ * **Un toque en un hueco** lo selecciona (y enseña su habilidad); **doble toque**, lo vacía ([onUnequip]).
+ * **Doble toque en la cuadrícula**: si ya está equipada, la quita; si no, la pone en su hueco: la
+ * pasiva en el pasivo y la activa en el hueco de activas seleccionado si está libre, si no en el primero
+ * libre y, con los dos ocupados, en el seleccionado (de entrada, la habilidad 1). Qué se puede equipar depende del modo de
  * la partida ([gameMode]): en el de pruebas, todas; en la normal, solo las que conoce (las demás se
  * ven oscurecidas, aunque se puede consultar su descripción).
  */
@@ -131,7 +133,7 @@ fun SkillsBook(
     onUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
     onResetUpgrades: (String) -> Unit = {},
     onUnequip: (Int) -> Unit = {},
-    onSwap: () -> Unit = {},
+    manualUnlocked: Boolean = true,
 ) {
     val p = pet.progression
     // Al abrir, la automática (o la básica que lanza): el detalle no empieza vacío.
@@ -141,13 +143,27 @@ fun SkillsBook(
     var showInfo by remember { mutableStateOf(false) }
     // Habilidad cuyo árbol de mejoras ocupa toda la pantalla (null: el libro).
     var treeFor by remember { mutableStateOf<PetSkillEntity?>(null) }
-    // Hueco tocado (con habilidad): su modal para quitarla o cambiarla de hueco.
-    var slotMenu by remember { mutableStateOf<Int?>(null) }
+    // Hueco de activas seleccionado: donde va el doble toque con los dos ocupados (de entrada, la habilidad 1).
+    var selectedSlot by remember { mutableStateOf(PetSkillsCatalog.AUTO_SLOT) }
 
-    /** Pone [skill] en el hueco [slot] (por defecto, el pensado para su columna). */
-    fun tryEquip(skill: PetSkillEntity, slot: Int = PetSkillsCatalog.slotOf(skill)) {
+    /** Hueco donde va [skill] con doble toque (ver el KDoc de SkillsBook). */
+    fun targetFor(skill: PetSkillEntity): Int {
+        if (PetSkillsCatalog.isPassive(skill)) return PetSkillsCatalog.PASSIVE_SLOT
+        val actives = listOfNotNull(PetSkillsCatalog.AUTO_SLOT, PetSkillsCatalog.MANUAL_SLOT.takeIf { manualUnlocked })
+        val chosen = selectedSlot.takeIf { it in actives }
+        val free = actives.filter { equippedIn(p, it) == null }
+        return when {
+            chosen != null && chosen in free -> chosen
+            free.isNotEmpty() -> free.first()
+            else -> chosen ?: PetSkillsCatalog.AUTO_SLOT
+        }
+    }
+
+    /** Pone [skill] en el hueco [slot] (por defecto, [targetFor]). */
+    fun tryEquip(skill: PetSkillEntity, slot: Int = targetFor(skill)) {
         selected = skill
         showInfo = false
+        if (slot == PetSkillsCatalog.MANUAL_SLOT && !manualUnlocked) return
         if (PetSkillsCatalog.canEquip(p, skill, gameMode)) onEquip(skill.id, slot)
     }
 
@@ -163,7 +179,7 @@ fun SkillsBook(
                 chosen = p.upgradesFor(gameMode)[tree.id].orEmpty(),
                 free = free,
                 canAfford = free || points >= SkillUpgrades.UPGRADE_COST,
-                pointsText = if (free) null else "Puntos: $points",
+                pointsText = "Puntos: $points",
                 onUnlock = { onUpgrade(tree.id, it) },
                 onReset = { onResetUpgrades(tree.id) },
                 onClose = { treeFor = null },
@@ -185,29 +201,40 @@ fun SkillsBook(
                     selected = skill
                     showInfo = false
                 },
-                onDoubleTap = { tryEquip(it) },
+                // Doble toque: la equipa o, si ya lo está, la quita.
+                onDoubleTap = { skill ->
+                    val inSlot = PetSkillsCatalog.equippedSlot(p, skill)
+                    if (inSlot != null) {
+                        selected = skill
+                        onUnequip(inSlot)
+                    } else tryEquip(skill)
+                },
             )
         }
         // Los tres huecos y, al lado, la X para volver.
         val header = @Composable {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 EquippedSlots(
-                    pet, Modifier.weight(1f), showInfo,
+                    pet, Modifier.weight(1f), showInfo, manualUnlocked,
                     onInfo = {
                         showInfo = !showInfo
                     },
-                    onSlot = { slot, skill ->
-                        selected = skill
+                    selectedSlot = selectedSlot,
+                    // Un toque: lo selecciona (y enseña su habilidad, si tiene).
+                    onSlot = { slot ->
+                        if (slot != PetSkillsCatalog.PASSIVE_SLOT) selectedSlot = slot
+                        equippedIn(p, slot)?.let { selected = it }
                         showInfo = false
-                        slotMenu = slot
                     },
+                    // Doble toque: lo vacía.
+                    onClearSlot = { slot -> onUnequip(slot) },
                 )
                 Spacer(Modifier.width(6.dp))
                 WoodIconButton(GameIcon.Close, "Volver", onDismiss, size = 40.dp)
             }
         }
         val detail = @Composable {
-            DetailPanel(pet, selected, showInfo, ::tryEquip, Modifier.fillMaxWidth(), info, gameMode, onOpenTree = { treeFor = it })
+            DetailPanel(pet, selected, showInfo, { skill, slot -> tryEquip(skill, slot) }, Modifier.fillMaxWidth(), info, gameMode, manualUnlocked, onOpenTree = { treeFor = it })
         }
         if (wide) {
             Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -228,25 +255,6 @@ fun SkillsBook(
             }
         }
     }
-
-    slotMenu?.let { slot ->
-        SlotMenu(
-            pet, slot,
-            onMove = { skill, to ->
-                slotMenu = null
-                onEquip(skill.id, to)
-            },
-            onSwap = {
-                slotMenu = null
-                onSwap()
-            },
-            onUnequip = {
-                slotMenu = null
-                onUnequip(slot)
-            },
-            onDismiss = { slotMenu = null },
-        )
-    }
 }
 
 /** La habilidad equipada en [slot] (null si el hueco está vacío). */
@@ -257,8 +265,10 @@ private fun equippedIn(p: com.petbattle.shared_features.pet_skills.domain.entiti
 }
 
 /**
- * Los tres huecos en una fila: tres columnas (Pasiva, Automática y Manual) con el icono de la
- * equipada debajo, o el hueco vacío. Tocar uno con habilidad llama a [onSlot]. La "i" pequeña de la
+ * Los tres huecos en una fila: tres columnas (Pasiva, Habilidad 1 y Habilidad 2) con el icono de la
+ * equipada debajo o, vacío, un hueco gris; la habilidad 2, con un candado mientras está bloqueada
+ * ([manualUnlocked]). El hueco de activas seleccionado ([selectedSlot]) lleva un aro blanco. Un
+ * toque llama a [onSlot] y un doble toque, con habilidad, a [onClearSlot]. La "i" pequeña de la
  * esquina ([onInfo]) enseña en el detalle cómo funcionan.
  */
 @Composable
@@ -266,28 +276,49 @@ private fun EquippedSlots(
     pet: PetEntity,
     modifier: Modifier,
     showingInfo: Boolean,
+    manualUnlocked: Boolean,
     onInfo: () -> Unit,
-    onSlot: (Int, PetSkillEntity) -> Unit,
+    selectedSlot: Int,
+    onSlot: (Int) -> Unit,
+    onClearSlot: (Int) -> Unit,
 ) {
     val shape = RoundedCornerShape(10.dp)
     Box(modifier.clip(shape).background(GameUi.Surface).border(1.dp, GameUi.SurfaceEdge, shape)) {
         Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             for (slot in 0 until PetSkillsCatalog.MAX_EQUIPPED) {
-                val skill = equippedIn(pet.progression, slot)
+                val locked = slot == PetSkillsCatalog.MANUAL_SLOT && !manualUnlocked
+                val skill = equippedIn(pet.progression, slot).takeIf { !locked }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(slotLabel(slot), style = GameUi.text(12.sp, GameUi.Gold))
+                    Text(slotLabel(slot), style = GameUi.text(12.sp, if (skill != null) GameUi.Gold else GameUi.TextMuted))
                     val tileShape = RoundedCornerShape(8.dp)
                     Box(
                         Modifier
                             .padding(top = 2.dp)
                             .size(48.dp)
                             .clip(tileShape)
-                            .background(GameUi.Inset)
-                            .border(2.dp, if (skill != null) GameUi.Gold else GameUi.Outline, tileShape)
-                            .clickable(enabled = skill != null) { skill?.let { onSlot(slot, it) } },
+                            // Con habilidad, madera oscura y aro dorado; vacío (o bloqueado), gris apagado.
+                            .background(if (skill != null) GameUi.Inset else EmptySlot)
+                            .border(
+                                if (slot == selectedSlot && !locked) 3.dp else 2.dp,
+                                when {
+                                    slot == selectedSlot && !locked -> Color.White
+                                    skill != null -> GameUi.Gold
+                                    else -> EmptySlotEdge
+                                },
+                                tileShape,
+                            )
+                            .pointerInput(slot, locked, skill?.id) {
+                                if (!locked) detectTapGestures(
+                                    onTap = { onSlot(slot) },
+                                    onDoubleTap = { if (skill != null) onClearSlot(slot) },
+                                )
+                            },
                         contentAlignment = Alignment.Center,
                     ) {
-                        skill?.icon?.let { Image(painterResource(it), skill.name, Modifier.size(44.dp)) }
+                        when {
+                            locked -> GameIconImage(GameIcon.Lock, 26.dp, contentDescription = "Bloqueada hasta aprender el primer cono")
+                            skill != null -> skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(44.dp)) }
+                        }
                     }
                 }
             }
@@ -302,44 +333,14 @@ private fun EquippedSlots(
     }
 }
 
-/**
- * Modal de un hueco con habilidad: quitarla y, si es activa, pasarla al otro hueco de activas (si
- * el otro también lleva una, se intercambian).
- */
-@Composable
-private fun SlotMenu(
-    pet: PetEntity,
-    slot: Int,
-    onMove: (PetSkillEntity, Int) -> Unit,
-    onSwap: () -> Unit,
-    onUnequip: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val p = pet.progression
-    val skill = equippedIn(p, slot) ?: return
-    GameDialog(onDismiss = onDismiss, title = skill.name, maxWidth = 320.dp) {
-        if (slot != PetSkillsCatalog.PASSIVE_SLOT) {
-            val other = if (slot == PetSkillsCatalog.AUTO_SLOT) PetSkillsCatalog.MANUAL_SLOT else PetSkillsCatalog.AUTO_SLOT
-            val there = equippedIn(p, other)
-            if (there != null) {
-                WoodButton("Cambiar con ${there.name}", onSwap, Modifier.fillMaxWidth())
-            } else {
-                WoodButton(
-                    "Pasar a ${slotLabel(other)}",
-                    if (PetSkillsCatalog.fitsInSlot(p, skill, other)) ({ onMove(skill, other) }) else null,
-                    Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        WoodButton("Quitar", onUnequip, Modifier.fillMaxWidth(), icon = GameIcon.Close)
-    }
-}
-
 /** Un número clave de una habilidad: "Daño" y "5", "Enfriamiento" y "2 s"… */
 data class SkillStat(val label: String, val value: String)
 
-/** Lo que se enseña de una habilidad: su descripción técnica y sus números clave. */
-data class SkillInfo(val description: String, val stats: List<SkillStat>)
+/**
+ * Lo que se enseña de una habilidad: su descripción técnica (lo suyo), sus números clave y el efecto
+ * de su elemento ([elementEffect], común a las de ese elemento: va aparte, en otra caja).
+ */
+data class SkillInfo(val description: String, val stats: List<SkillStat>, val elementEffect: String? = null)
 
 /** Los números clave de una habilidad, dos por fila. */
 @Composable
@@ -362,8 +363,8 @@ private fun SkillStatsGrid(stats: List<SkillStat>) {
 /** Nombre de cada hueco. */
 private fun slotLabel(slot: Int) = when (slot) {
     PetSkillsCatalog.PASSIVE_SLOT -> "Pasiva"
-    PetSkillsCatalog.MANUAL_SLOT -> "Manual"
-    else -> "Automática"
+    PetSkillsCatalog.MANUAL_SLOT -> "Habilidad 2"
+    else -> "Habilidad 1"
 }
 
 /**
@@ -380,6 +381,7 @@ private fun DetailPanel(
     modifier: Modifier,
     info: ((PetSkillEntity) -> SkillInfo)?,
     gameMode: GameMode?,
+    manualUnlocked: Boolean,
     onOpenTree: (PetSkillEntity) -> Unit,
 ) {
     if (!showInfo && selected == null) return
@@ -395,37 +397,64 @@ private fun DetailPanel(
         val p = pet.progression
         val canEquip = PetSkillsCatalog.canEquip(p, selected, gameMode)
         val inSlot = PetSkillsCatalog.equippedSlot(p, selected)
+        // Icono y nombre y, a la derecha, el árbol de mejoras (en las que puede usar).
         Row(verticalAlignment = Alignment.CenterVertically) {
             selected.icon?.let { Image(painterResource(it), null, Modifier.size(40.dp)) }
             Text(selected.name, style = GameUi.text(17.sp), modifier = Modifier.padding(start = 8.dp).weight(1f))
-            inSlot?.let { Text(slotLabel(it), style = GameUi.text(13.sp, GameUi.Gold)) }
-        }
-        // El árbol de mejoras (en las que puede usar), a todo el ancho.
-        if (canEquip && SkillUpgrades.hasTree(selected)) {
-            val chosen = p.upgradesFor(gameMode)[selected.id].orEmpty()
-            val total = SkillUpgrades.optionsFor(selected).size
-            WoodButton("Árbol de mejoras · ${chosen.size}/$total", { onOpenTree(selected) }, Modifier.fillMaxWidth(), icon = GameIcon.Constellation)
+            // Con los puntos de mejora libres.
+            if (canEquip && SkillUpgrades.hasTree(selected)) {
+                val points = p.skillPoints
+                WoodButton(if (points == 1) "1 punto" else "$points puntos", { onOpenTree(selected) }, icon = GameIcon.Constellation)
+            }
         }
         val details = info?.invoke(selected)
         details?.let { SkillStatsGrid(it.stats) }
-        Text(details?.description ?: selected.description, style = GameUi.bodyText(14.sp))
-        if (canEquip && inSlot == null) {
-            // Las pasivas, solo en el hueco pasivo; las activas, en cualquiera de los de activas.
-            val slots = if (PetSkillsCatalog.isPassive(selected)) listOf(PetSkillsCatalog.PASSIVE_SLOT)
-            else listOf(PetSkillsCatalog.AUTO_SLOT, PetSkillsCatalog.MANUAL_SLOT)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Equipar:", style = GameUi.text(14.sp, GameUi.Gold))
-                for (slot in slots) {
-                    WoodButton(slotLabel(slot), if (PetSkillsCatalog.fitsInSlot(p, selected, slot)) ({ onEquip(selected, slot) }) else null)
+        // Cada párrafo, separado; el efecto del elemento (común a las de su elemento), aparte, en otra caja.
+        for (paragraph in (details?.description ?: selected.description).split("\n").filter { it.isNotBlank() }) {
+            Text(paragraph, style = GameUi.bodyText(14.sp))
+        }
+        details?.elementEffect?.let { effect ->
+            val boxShape = RoundedCornerShape(8.dp)
+            Column(
+                // Fondo azul pizarra, distinto del de la descripción: es común a todas las de su elemento.
+                Modifier.fillMaxWidth().clip(boxShape).background(ElementEffectBackground).border(1.dp, ElementEffectEdge, boxShape).padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    selected.element?.let { GameIconImage(it.gameIcon, 18.dp) }
+                    Text(" Efecto de ${selected.element?.label?.lowercase().orEmpty()}", style = GameUi.text(13.sp, GameUi.Gold))
+                }
+                for (paragraph in effect.split("\n").filter { it.isNotBlank() }) Text(paragraph, style = GameUi.bodyText(13.sp))
+            }
+        }
+        // Las mejoras que lleva, en otra tarjeta, en lista.
+        val chosen = p.upgradesFor(gameMode)[selected.id].orEmpty()
+        if (chosen.isNotEmpty()) {
+            val boxShape = RoundedCornerShape(8.dp)
+            Column(
+                Modifier.fillMaxWidth().clip(boxShape).background(GameUi.Inset).border(1.dp, GameUi.SurfaceEdge, boxShape).padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text("Mejoras equipadas", style = GameUi.text(13.sp, GameUi.Gold))
+                for (u in chosen) {
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(color = upgradeColor(u.kind), fontWeight = FontWeight.Bold)) { append("${upgradeName(u, selected)}: ") }
+                            append(upgradeDescription(u, selected))
+                        },
+                        style = GameUi.bodyText(13.sp),
+                    )
                 }
             }
-            // Una habilidad por nivel: avisa de lo que se quitaría o de por qué no cabe.
-            for (slot in slots) {
-                val note = when {
-                    !PetSkillsCatalog.fitsInSlot(p, selected, slot) -> "${slotLabel(slot)}: no cabe, ya lleva una de nivel 1."
-                    else -> PetSkillsCatalog.replacedBy(p, selected, slot)?.let { "${slotLabel(slot)}: quitaría ${it.name} (una de cada nivel)." }
-                }
-                note?.let { Text(it, style = GameUi.noteText(12.sp, GameUi.Danger)) }
+        }
+        if (canEquip && inSlot == null) {
+            // Las pasivas, solo en el hueco pasivo; las activas, en cualquiera de los de activas.
+            // (La habilidad 2, solo si ya está desbloqueada.)
+            val slots = if (PetSkillsCatalog.isPassive(selected)) listOf(PetSkillsCatalog.PASSIVE_SLOT)
+            else listOfNotNull(PetSkillsCatalog.AUTO_SLOT, PetSkillsCatalog.MANUAL_SLOT.takeIf { manualUnlocked })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Equipar:", style = GameUi.text(14.sp, GameUi.Gold))
+                for (slot in slots) WoodButton(slotLabel(slot), { onEquip(selected, slot) })
             }
         } else if (!canEquip) {
             Text(
@@ -444,11 +473,11 @@ private fun SlotsInfo() {
         buildAnnotatedString {
             withStyle(SpanStyle(color = GameUi.Gold, fontWeight = FontWeight.Bold)) { append("Pasiva: ") }
             append("siempre activa: la de la primera columna hace el efecto de su elemento al chocar; la de la segunda es un anillo a su alrededor.\n")
-            withStyle(SpanStyle(color = GameUi.Gold, fontWeight = FontWeight.Bold)) { append("Automática: ") }
+            withStyle(SpanStyle(color = GameUi.Gold, fontWeight = FontWeight.Bold)) { append("Habilidad 1: ") }
             append("se lanza sola cada vez que se recarga, hacia el rival. Vacía, lanza la básica de su elemento.\n")
-            withStyle(SpanStyle(color = GameUi.Gold, fontWeight = FontWeight.Bold)) { append("Manual: ") }
-            append("la lanzas tú tocando la pantalla, hacia donde tocas. Lanzarla reinicia la recarga de la automática.\n")
-            append("Solo una activa de cada columna. Las pasivas van sobre morado. Doble toque en una habilidad para equiparla; toca un hueco para quitarla o cambiarla de hueco.")
+            withStyle(SpanStyle(color = GameUi.Gold, fontWeight = FontWeight.Bold)) { append("Habilidad 2: ") }
+            append("la lanzas tú tocando la pantalla, hacia donde tocas; lanzarla reinicia la recarga de la habilidad 1 (conviene que sea la de recarga más larga). Se desbloquea al aprender el primer cono. En el combate, toca una habilidad para que sea la que lanzas tú.\n")
+            append("Las pasivas van sobre morado. Doble toque en una habilidad para equiparla (en el hueco seleccionado) o quitarla. Un toque en un hueco lo selecciona; doble toque, lo vacía.")
         },
         style = GameUi.bodyText(13.sp),
     )
@@ -462,3 +491,11 @@ private fun SlotsInfo() {
         )
     }
 }
+
+/** Hueco vacío o bloqueado: gris apagado, para que se vea que no hay nada. */
+private val EmptySlot = Color(0xFF4A4A4E)
+private val EmptySlotEdge = Color(0xFF7A7A80)
+
+/** Caja del efecto del elemento: azul pizarra, para separarla de la descripción de la habilidad. */
+private val ElementEffectBackground = Color(0xFF243246)
+private val ElementEffectEdge = Color(0xFF6F8FB8)

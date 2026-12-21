@@ -7,11 +7,11 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 
 /** Valores base de los stats de combate. Solo datos: modifícalos con libertad. */
 object PetCombatBalance {
-    /** Daño de una mascota de nivel 0. */
-    const val LEVEL_ZERO_DAMAGE = 1.0
-
-    /** Daño por nivel; igual a los PV del enemigo por nivel (nivel N mata a N de un golpe). */
-    const val DAMAGE_PER_LEVEL = 1.2
+    /**
+     * Daño total de un golpe con el hambre y el aseo llenos (el mismo en todos los niveles: el
+     * nivel sube la vida; el daño crece con las mejoras de cada habilidad).
+     */
+    const val BASE_DAMAGE = 5.0
 
     /** Segundos entre disparos con la velocidad al máximo. */
     const val BASE_FIRE_INTERVAL = 0.7
@@ -77,7 +77,8 @@ object PetCombatBalance {
 }
 
 /**
- * Cómo se calculan los stats de combate. Los totales dependen del nivel; lo que rinde ahora
+ * Cómo se calculan los stats de combate. Los totales no dependen del nivel (el nivel sube la vida:
+ * DuelBalance.maxHealth; el daño, las mejoras de cada habilidad); lo que rinde ahora
  * es el total multiplicado por la media de sus necesidades (todas al 100% = el total):
  *
  * | stat de combate     | necesidades que lo suben o bajan              |
@@ -93,9 +94,8 @@ object PetCombatBalance {
  * por especie (PetCombatBalance.range). La socialización no influye en el combate.
  */
 object PetCombatStatsRules {
-    /** Daño total de una mascota de nivel [level] (con todas sus necesidades al máximo). */
-    fun maxDamage(level: Int) =
-        if (level <= 0) PetCombatBalance.LEVEL_ZERO_DAMAGE else PetCombatBalance.DAMAGE_PER_LEVEL * level
+    /** Daño total (con todas sus necesidades al máximo): no depende del nivel. */
+    val maxDamage: Double get() = PetCombatBalance.BASE_DAMAGE
 
     /** El mayor alcance de todas las especies (referencia para comparar rangos). */
     val maxRange: Double get() = PetSpecies.entries.maxOf { PetCombatBalance.range(it) }
@@ -108,7 +108,7 @@ object PetCombatStatsRules {
         val n = pet.needs
         val damageFactor = withHygiene(n.satiety, n.hygiene)
         val speedFactor = speedFactor(n.energy, PetDerivedNeeds.climate(pet))
-        val maxDamage = maxDamage(pet.progression.level)
+        val maxDamage = maxDamage
         return PetCombatStats(
             damage = maxDamage * damageFactor,
             maxDamage = maxDamage,

@@ -126,7 +126,7 @@ object DuelSetup {
             val maxed = withMaxNeeds(pet)
             return player(maxed, gameState).copy(
                 stats = PetCombatStatsRules.statsFor(maxed),
-                health = DuelBalance.MAX_HEALTH,
+                health = DuelBalance.maxHealth(pet.progression.level),
             )
         }
         val p = pet.progression
@@ -139,12 +139,12 @@ object DuelSetup {
             level = p.level,
             passiveSkill = usable(PetSkillsCatalog.passiveSkillFor(p)),
             autoSkill = auto,
-            // Una por nivel: la manual no puede ser de otro nivel igual que la automática (si es la
-            // misma, es una sola habilidad: ver DuelFlyer.autoSkill).
-            manualSkill = usable(PetSkillsCatalog.manualSkillFor(p))?.takeIf { it == auto || it.range != auto.range },
+            // Pueden ser del mismo nivel (si es la misma, es una sola habilidad: ver DuelFlyer.autoSkill).
+            manualSkill = usable(PetSkillsCatalog.manualSkillFor(p)),
             element = p.element,
             stats = PetCombatStatsRules.statsFor(pet),
-            health = PetDerivedNeeds.satisfaction(pet, gameState).coerceIn(0.0, DuelBalance.MAX_HEALTH),
+            // La vida máxima de su nivel, por la satisfacción global (0..100 → 0..1).
+            health = DuelBalance.maxHealth(p.level) * (PetDerivedNeeds.satisfaction(pet, gameState) / 100.0).coerceIn(0.0, 1.0),
             upgrades = p.upgradesFor(gameState.gameMode),
             petId = pet.id,
         )
@@ -275,7 +275,7 @@ object DuelSetup {
             manualSkill = manual,
             element = (auto ?: manual ?: passive)?.element ?: species.element,
             stats = PetCombatStatsRules.statsFor(rival),
-            health = DuelBalance.MAX_HEALTH,
+            health = DuelBalance.maxHealth(rival.progression.level),
         )
     }
 

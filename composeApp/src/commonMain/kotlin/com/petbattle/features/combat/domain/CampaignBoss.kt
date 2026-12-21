@@ -38,12 +38,13 @@ import kotlin.random.Random
  * 2. **La mejor pasiva**: la de más nivel ya enseñada, de sus elementos, que quepa en los puntos;
  *    si no cabe ninguna, la de nivel 1 de su elemento, gratis.
  * 3. **La mejor activa** (en el otro hueco): la de más nivel ya enseñada, de sus elementos, que
- *    quepa en los puntos y no sea del nivel de la otra. Si la del escenario es pasiva, sus dos
+ *    quepa en los puntos y sea del otro grupo (activas 1-3 si la otra es de las 4-6, y al revés). Si la del escenario es pasiva, sus dos
  *    activas así (la primera, si no cabe ninguna, la básica de su elemento, gratis).
  * 4. Lo que quede, en **mejoras** (1 punto cada una) de sus dos activas, al azar (cada mejora,
  *    una vez y respetando las ramas: SkillUpgrades.unlockable); si aun así sobran, se quedan sin repartir.
  *
- * **Una activa por nivel**: sus dos activas son de niveles distintos.
+ * **Una rápida y una lenta**: de sus dos activas, una es de las activas 1, 2 y 3 (la automática) y la
+ * otra de las 4, 5 y 6 (la manual; SkillRange.isManual), como todos los rivales.
  *
  * Los **escenarios intermedios** son **oleadas** de rivales ([stageWaves]): tantas como el nivel
  * de la habilidad del jefe que viene después (con un jefe de nivel 2, 2 oleadas). Cada oleada, de un
@@ -52,7 +53,8 @@ import kotlin.random.Random
  * ([STAGE_POINTS_FACTOR]), una especie al azar y lo ya enseñado antes de ese jefe, sin conos ni
  * especiales (activas de niveles 4 y 6). Su vida es una parte de la tuya (la de tu mascota con más vida).
  *
- * Su nivel es el de tu mascota de más nivel, con todas sus necesidades al máximo (vida 100 el jefe).
+ * Su nivel es el de tu mascota de más nivel, con todas sus necesidades al máximo; el jefe, con
+ * 100 de vida y 12 más por nivel (DuelBalance.BOSS_HEALTH_PER_LEVEL; tus mascotas suman 10).
  */
 object CampaignBoss {
     /** Los intermedios tienen esta parte de los puntos de dificultad del jefe. */
@@ -175,11 +177,12 @@ object CampaignBoss {
         val passive = fixedPassive ?: pickBest(ownPassives)?.also { left -= it.column } ?: rowTouch(species)
         // 3. La primera activa: la que enseña, o la de más nivel ya enseñada que quepa (si no, la básica, gratis).
         val first = fixedActive ?: pickBest(ownActives)?.also { left -= it.column } ?: rowBasic(species)
-        // La segunda, igual (una por nivel: no puede ser del nivel de la primera).
-        val second = pickBest((ownActives - first).filter { it.range != first.range })
+        // La segunda, igual, pero del otro grupo: una de recarga rápida (activas 1, 2 y 3, la
+        // automática) y otra de recarga larga (activas 4, 5 y 6, la manual: SkillRange.isManual).
+        val firstManual = first.range?.isManual == true
+        val second = pickBest((ownActives - first).filter { (it.range?.isManual == true) != firstManual })
         second?.let { left -= it.column }
         // La primera va a su hueco (manual si es de las columnas pensadas como manuales) y la otra, al otro.
-        val firstManual = first.range?.isManual == true
         val auto = if (firstManual) second ?: rowBasic(species) else first
         val manual = if (firstManual) first else second
 
@@ -210,7 +213,8 @@ object CampaignBoss {
             manualSkill = manual,
             element = species.element,
             stats = PetCombatStatsRules.statsFor(bird),
-            health = DuelBalance.MAX_HEALTH,
+            // Tu nivel, con algo más de vida por nivel que tus mascotas (las oleadas la cambian por una parte de la tuya).
+            health = DuelBalance.maxHealth(bird.progression.level, DuelBalance.BOSS_HEALTH_PER_LEVEL),
             upgrades = upgrades.filterValues { it.isNotEmpty() }.mapKeys { it.key.id },
         )
     }

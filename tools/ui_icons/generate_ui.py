@@ -525,6 +525,13 @@ def constellation(c):
         paint(c, star(x, y, r, r * 0.45), GOLD, line=2.2)
 
 
+def lock(c):
+    # Candado: el arco gris por detrás y el cuerpo dorado con su cerradura.
+    paint(c, minus(rrect(28, 14, 72, 62, 22), rrect(38, 24, 62, 62, 13)), GREY)
+    paint(c, rrect(18, 42, 82, 90, 10), GOLD)
+    detail(c, union(ellipse(50, 60, 7, 7), poly((46, 62), (54, 62), (52, 78), (48, 78))), OUTLINE)
+
+
 # Sprites de escena.
 def pet_egg(c):
     # Huevo de pájaro (azul claro con motas) en un nido: lo que ponen las parejas.
@@ -551,7 +558,7 @@ ICONS = {
     "type_elemental": type_elemental,
     "food_seeds": food_seeds, "food_nuts": food_nuts, "food_fruit": food_fruit,
     "food_insects": food_insects, "food_worms": food_worms, "food_nectar": food_nectar,
-    "food_carrion": food_carrion, "food_fish": food_fish, "pet_egg": pet_egg, "star": star_icon, "constellation": constellation,
+    "food_carrion": food_carrion, "food_fish": food_fish, "pet_egg": pet_egg, "star": star_icon, "constellation": constellation, "lock": lock,
     **{f"tier_{t}": tier_shield(t) for t in TIER_COLORS},
 }
 

@@ -105,8 +105,10 @@ fun duelSkillStats(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<
 }
 
 /** Lo que enseña el libro de habilidades de [skill]: descripción técnica, números clave y texto de su mejora de aura. */
-fun duelSkillInfo(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<SkillUpgrade> = emptyList()): SkillInfo =
-    SkillInfo(duelSkillDescription(skill), duelSkillStats(skill, stats, upgrades))
+fun duelSkillInfo(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<SkillUpgrade> = emptyList()): SkillInfo {
+    val (how, effect) = duelSkillParts(skill)
+    return SkillInfo(how, duelSkillStats(skill, stats, upgrades), elementEffect = effect)
+}
 
 /** Con un decimal (sin él si es entero) y coma decimal. */
 private fun Double.fmt(): String {
@@ -140,8 +142,15 @@ private fun hitSizeText(hitSize: Double): String = if (hitSize == 1.0) "" else "
  * coloquialismos y sin decir lo que la habilidad no hace (salvo que no sea evidente). Ver
  * docs/habilidades.md.
  */
-fun duelSkillDescription(skill: PetSkillEntity): String {
-    val element = skill.element ?: return skill.description
+fun duelSkillDescription(skill: PetSkillEntity): String =
+    duelSkillParts(skill).let { (how, effect) -> if (effect == null) how else "$how\n$effect" }
+
+/**
+ * La descripción de [skill] en dos partes: lo suyo (cómo se lanza o se activa) y el efecto de su
+ * elemento, común a las de ese elemento (null si no lo lleva o si su texto ya lo explica).
+ */
+private fun duelSkillParts(skill: PetSkillEntity): Pair<String, String?> {
+    val element = skill.element ?: return skill.description to null
     val name = elementName(element)
     // La Lanza de luz explica su absorción (la del láser) en su texto: no se repite.
     val effect = elementEffectText(element, projectile = SkillUpgrades.isProjectile(skill) && skill.special !is LightBeamSkill)
@@ -238,7 +247,7 @@ fun duelSkillDescription(skill: PetSkillEntity): String {
             " Tres garras espectrales se cierran sobre el cono a los ${special.snapSeconds.fmt()} s: el zarpazo golpea a los enemigos que estén dentro. " +
             "Si el enemigo ya sufre robo de vida, el acierto aumenta la curación y el daño restante se inflige y se cura de inmediato, en lugar de aplicar un robo nuevo."
         is SandSkill ->
-            "Proyectil que otorga resistencia al impactar. Se abre al avanzar: en " +
+            "Proyectil que se abre al avanzar: en " +
                 "${special.spreadBirds.fmt()} cuerpos, su zona de golpe crece hasta el ${pct(special.maxSize)} y su daño baja hasta el ${pct(special.minDamage)}."
         NightmareSkill ->
             "Proyectil. Tras impactar, regresa en línea recta hacia la posición que ocupaba el lanzador en ese momento y continúa " +
@@ -258,14 +267,14 @@ fun duelSkillDescription(skill: PetSkillEntity): String {
             SkillRange.short -> "Proyectil de corto alcance (${DuelBalance.SHORT_RANGE_FRACTION.fmt()} cuerpos)."
             SkillRange.cone -> coneText(element) + " Golpea una vez a cada enemigo dentro."
             SkillRange.area -> areaText(element)
-            else -> "Proyectil."
+            else -> "Proyectil de $name."
         }
     }
     // El aire, al disparar un proyectil, empuja hacia atrás a quien dispara.
     val recoil = if (element == PetElement.air && SkillUpgrades.isProjectile(skill)) " Retroceso al disparar." else ""
     return when (skill.special) {
-        is TornadoSkill, is PrismSkill, is DarkCloneSkill -> how
-        else -> "$how$recoil\n$effect"
+        is TornadoSkill, is PrismSkill, is DarkCloneSkill -> how to null
+        else -> "$how$recoil" to effect
     }
 }
 

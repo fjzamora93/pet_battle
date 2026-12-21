@@ -562,26 +562,13 @@ object PetSkillsCatalog {
     }
 
     /**
-     * Si [skill] puede ir en el hueco [slot]: las pasivas solo en el pasivo y las activas solo en
-     * los de activas, sin romper la regla de **una activa por nivel**: no puede haber dos activas
-     * equipadas del mismo nivel. La del otro hueco, si es del mismo nivel, se quita al equiparla
-     * (GameRules.equipSkill). Con el automático vacío se lanza la básica, que cuenta como la de
-     * nivel 1: en el hueco manual solo cabe una de nivel 1 si el automático lleva una de otro
-     * nivel, o si es esa misma básica (entonces es una sola habilidad).
+     * Si [skill] puede ir en el hueco [slot]: las pasivas solo en el pasivo y las activas en
+     * cualquiera de los dos de activas, de cualquier nivel (pueden ir dos del mismo nivel: cada
+     * una tiene su propia recarga).
      */
-    fun fitsInSlot(skills: PetProgressionEntity, skill: PetSkillEntity, slot: Int): Boolean {
-        if (isPassive(skill) != (slot == PASSIVE_SLOT)) return false
-        if (slot != MANUAL_SLOT || skill.range != SkillRange.basic) return true
-        val auto = combatSkill(skills.autoSkillId) ?: return skill == basicAttackFor(skills)
-        return auto != skill && auto.range != SkillRange.basic
-    }
-
-    /** La equipada en el otro hueco de activas que se quitaría al poner [skill] en [slot] (la del mismo nivel), o null. */
-    fun replacedBy(skills: PetProgressionEntity, skill: PetSkillEntity, slot: Int): PetSkillEntity? {
-        if (slot == PASSIVE_SLOT) return null
-        val other = combatSkill(if (slot == AUTO_SLOT) skills.manualSkillId else skills.autoSkillId) ?: return null
-        return other.takeIf { it != skill && it.range == skill.range }
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun fitsInSlot(skills: PetProgressionEntity, skill: PetSkillEntity, slot: Int): Boolean =
+        isPassive(skill) == (slot == PASSIVE_SLOT)
 
     /** En qué hueco lleva [skill] la mascota (null si no la lleva). */
     fun equippedSlot(skills: PetProgressionEntity, skill: PetSkillEntity): Int? = when (skill.id) {
