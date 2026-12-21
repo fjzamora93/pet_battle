@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -83,4 +84,20 @@ fun WoodButton(
             OutlinedText(text, GameUi.title(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, outlineWidth = 4f)
         }
     }
+}
+
+/**
+ * El botón de **jugar**: solo el icono del play (ya dibujado como un botón verde), sin marco de
+ * madera alrededor. Apagado y sin responder si [onClick] es null.
+ */
+@Composable
+fun PlayButton(onClick: (() -> Unit)?, modifier: Modifier = Modifier, size: Dp = 96.dp) {
+    GameIconImage(
+        GameIcon.Play, size,
+        modifier
+            .alpha(if (onClick == null) 0.45f else 1f)
+            .clip(CircleShape)
+            .clickable(enabled = onClick != null) { onClick?.invoke() },
+        "Empezar",
+    )
 }

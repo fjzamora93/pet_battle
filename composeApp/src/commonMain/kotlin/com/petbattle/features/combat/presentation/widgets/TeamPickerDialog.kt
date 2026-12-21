@@ -34,6 +34,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.PlayButton
 import com.petbattle.design_system.components.InsetPanel
 import com.petbattle.design_system.components.OutlinedText
 import com.petbattle.design_system.components.WoodIconButton
@@ -142,7 +143,7 @@ fun TeamPickerDialog(
                   }
                 }
                 Spacer(Modifier.height(10.dp))
-                WoodIconButton(GameIcon.Play, "Empezar", if (team.isEmpty()) null else ({ onStart(team.toList()) }), size = 72.dp)
+                PlayButton(if (team.isEmpty()) null else ({ onStart(team.toList()) }), size = 96.dp)
             }
           }
         }

@@ -1,6 +1,7 @@
 package com.petbattle.features.combat.presentation.widgets
 
 import androidx.compose.foundation.layout.Arrangement
+import com.petbattle.design_system.components.PlayButton
 import com.petbattle.design_system.components.InsetPanel
 import com.petbattle.design_system.components.OutlinedText
 import com.petbattle.design_system.components.WoodIconButton
@@ -47,10 +48,9 @@ import com.petbattle.shared_features.pet_species.presentation.label
  * (tocar otra vez la manual elegida la quita). El **doble toque** también quita la pasiva o la
  * manual elegidas (la automática no: siempre hay una). El rival solo usa habilidades de los tipos de su
  * especie, así que la pasiva y la manual solo pueden ser de un elemento que alguna especie tenga
- * junto al de la automática (si al cambiar la automática dejan de valer, se quitan); debajo se ve
- * qué especies pueden salir. Sin [allowManual] (solo básicos) no se elige manual. Empieza con una
+ * junto al de la automática (si al cambiar la automática dejan de valer, se quitan). Sin [allowManual] (solo básicos) no se elige manual. Empieza con una
  * elección al azar. A la derecha: la X (vuelve a elegir el modo, [onBack]), lo elegido, "Al azar"
- * (sortea otra) y un play grande que empieza ([onStart]).
+ * (sortea otra) y el play, grande y sin marco, que empieza ([onStart]).
  */
 @Composable
 fun RivalSkillsDialog(
@@ -142,13 +142,6 @@ fun RivalSkillsDialog(
                             if (allowManual) {
                                 Text("3. ${manual?.name ?: "sin manual"}", style = GameUi.text(14.sp), textAlign = TextAlign.Center)
                             }
-                            // Qué especies pueden salir con estas habilidades.
-                            val species = DuelSetup.speciesUsing(listOfNotNull(passive, auto, manual))
-                            Text(
-                                species.joinToString(" o ") { it.label },
-                                style = GameUi.noteText(13.sp),
-                                textAlign = TextAlign.Center,
-                            )
                         }
                         Spacer(Modifier.height(12.dp))
                         WoodButton("Al azar", {
@@ -158,7 +151,7 @@ fun RivalSkillsDialog(
                             manual = random.manual.takeIf { allowManual }
                         })
                         Spacer(Modifier.height(16.dp))
-                        WoodIconButton(GameIcon.Play, "Empezar", { onStart(DuelLoadout(passive, auto, manual)) }, size = 84.dp)
+                        PlayButton({ onStart(DuelLoadout(passive, auto, manual)) }, size = 110.dp)
                     }
                 }
             }
