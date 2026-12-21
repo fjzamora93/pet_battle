@@ -49,8 +49,8 @@ fun GameDialog(
             usePlatformDefaultWidth = false,
         ),
     ) {
-        WoodPanel(Modifier.padding(12.dp).widthIn(max = maxWidth)) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        WoodPanel(Modifier.padding(8.dp).widthIn(max = maxWidth)) {
+            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (title != null || onDismiss != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedText(
@@ -58,7 +58,7 @@ fun GameDialog(
                             GameUi.title(20.sp),
                             Modifier.weight(1f).padding(start = 4.dp),
                         )
-                        if (onDismiss != null) WoodIconButton(GameIcon.Close, "Cerrar", onDismiss, size = 38.dp)
+                        if (onDismiss != null) WoodIconButton(GameIcon.Close, "Cerrar", onDismiss, size = 34.dp)
                     }
                 }
                 val body: @Composable ColumnScope.() -> Unit = {

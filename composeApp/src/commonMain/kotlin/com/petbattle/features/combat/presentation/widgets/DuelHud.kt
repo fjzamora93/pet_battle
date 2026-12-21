@@ -90,55 +90,59 @@ fun FighterCard(
 ) {
     frame // se vuelve a pintar en cada fotograma
     val fighter = flyer.fighter
-    WoodPanel(modifier.fillMaxWidth()) {
-        // Todo el ancho de la ficha, con un margen mínimo a los lados.
-        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BirdFrame(fighter.species, 32.dp, sheet = if (referenceModel) BirdSheet.sheet else fighter.species.sheet)
-                Spacer(Modifier.width(4.dp))
-                Column {
-                    Text(fighter.name, style = GameUi.text(13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        "${if (isPlayer) "Tú" else "Rival"} · Nv.${fighter.level}",
-                        style = GameUi.text(12.sp, if (isPlayer) GameUi.Gold else GameUi.Danger),
-                    )
-                }
+    // Sin caja propia: va sobre la superficie oscura de la barra lateral (o del diálogo), a todo su ancho.
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BirdFrame(fighter.species, 32.dp, sheet = if (referenceModel) BirdSheet.sheet else fighter.species.sheet)
+            Spacer(Modifier.width(4.dp))
+            Text(fighter.name, style = GameUi.text(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(
+                "${if (isPlayer) "Tú" else "Rival"} · Nv.${fighter.level}",
+                style = GameUi.text(11.sp, if (isPlayer) GameUi.Gold else GameUi.Danger),
+            )
+        }
+        // Puntos de vida: la barra (más corta si empieza con menos de 100) y el número al lado.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                GameBar(
+                    flyer.healthFraction.toFloat(),
+                    if (isPlayer) GameUi.Green else Color(0xFFE0533F),
+                    Modifier.fillMaxWidth(flyer.healthBarScale.coerceAtMost(1f)),
+                    height = 12.dp,
+                )
             }
-            // Puntos de vida.
-            Text("Vida  ${ceil(flyer.health).toInt()} / ${flyer.maxHealth.toInt()}", style = GameUi.text(13.sp))
-            // Más corta si empieza con menos de 100 de vida (y más larga con más, hasta el ancho).
-            GameBar(
-                flyer.healthFraction.toFloat(),
-                if (isPlayer) GameUi.Green else Color(0xFFE0533F),
-                Modifier.fillMaxWidth(flyer.healthBarScale.coerceAtMost(1f)),
-                height = 12.dp,
-            )
-            // Stats de combate.
-            SectionTitle("Stats")
-            StatLine(GameIcon.Damage, "Ataque", hitDamage.format(1), if (flyer.frenzy > 1.0) frenzyColor(flyer.frenzy) else Color.White)
+            Text(" ${ceil(flyer.health).toInt()}/${flyer.maxHealth.toInt()}", style = GameUi.text(12.sp))
+        }
+        // Stats de combate, dos por fila (icono y valor; el nombre, al leerlo en voz alta).
+        // Todo con el valor de ahora: dorado si está por encima de lo normal y rojo si por debajo (p. ej. enfriado).
+        val frenzy = if (flyer.frenzy > 1.0) frenzyColor(flyer.frenzy) else Color.White
+        val attacks = flyer.currentAttacksPerSecond
+        val flight = flyer.currentFlightFactor
+        // Velocidad de sus disparos de aire, en % de la normal (sube con cada golpe de aire).
+        val projectile = 1 + flyer.projectileHaste
+        val stats = listOf(
+            Triple(GameIcon.Damage, "Ataque" to hitDamage.format(1), frenzy),
             // Frenesí: multiplica el daño; crece pasada la gracia.
-            StatLine(
-                GameIcon.Combat, "Frenesí", "×${flyer.frenzy.format(2)}",
-                if (flyer.frenzy > 1.0) frenzyColor(flyer.frenzy) else Color.White,
-            )
-            // Todo con el valor de ahora: dorado si está por encima de lo normal y rojo si por debajo (p. ej. enfriado).
-            val attacks = flyer.currentAttacksPerSecond
-            StatLine(GameIcon.Speed, "Velocidad de ataque", "${attacks.format(2)}/s", changedColor(attacks, fighter.stats.attacksPerSecond))
-            StatLine(GameIcon.Confidence, "Confianza", "${flyer.confidence.roundToInt()}", changedColor(flyer.confidence, fighter.stats.confidence))
+            Triple(GameIcon.Combat, "Frenesí" to "×${flyer.frenzy.format(2)}", frenzy),
+            Triple(GameIcon.Speed, "Velocidad de ataque" to "${attacks.format(2)}/s", changedColor(attacks, fighter.stats.attacksPerSecond)),
+            Triple(GameIcon.Confidence, "Confianza" to "${flyer.confidence.roundToInt()}", changedColor(flyer.confidence, fighter.stats.confidence)),
             // Siempre a la vista, aunque estén a 0 (empiezan así y suben en el duelo).
-            StatLine(GameIcon.Earth, "Resistencia", "${(flyer.resistance * 100).roundToInt()} %", if (flyer.resistance > 0.0) GameUi.Gold else Color.White)
-            val flight = flyer.currentFlightFactor
-            StatLine(GameIcon.Air, "Velocidad de vuelo", "${(flight * 100).roundToInt()} %", changedColor(flight, fighter.speedFactor))
-            // Velocidad de sus disparos de aire, en % de la normal (sube con cada golpe de aire).
-            val projectile = 1 + flyer.projectileHaste
-            StatLine(GameIcon.Air, "Vel. de proyectil", "${(projectile * 100).roundToInt()} %", changedColor(projectile, 1.0))
-            // Habilidades.
-            SectionTitle("Habilidades")
-            // La pasiva y las de ahora (el jugador puede cambiar en pleno combate cuál es la manual).
-            // Romper / absorber es de la habilidad (no del pájaro): va a su lado, si lo tiene.
-            fighter.passiveSkill?.let { SkillLine(it) }
-            flyer.autoSkill?.let { SkillLine(it, breakNote(flyer, it)) }
-            flyer.manualSkill?.let { SkillLine(it, breakNote(flyer, it)) }
+            Triple(GameIcon.Earth, "Resistencia" to "${(flyer.resistance * 100).roundToInt()}%", if (flyer.resistance > 0.0) GameUi.Gold else Color.White),
+            Triple(GameIcon.Air, "Velocidad de vuelo" to "${(flight * 100).roundToInt()}%", changedColor(flight, fighter.speedFactor)),
+            Triple(GameIcon.Range, "Velocidad de proyectil" to "${(projectile * 100).roundToInt()}%", changedColor(projectile, 1.0)),
+        )
+        for (pair in stats.chunked(2)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for ((icon, text, color) in pair) StatLine(icon, text.first, text.second, color, Modifier.weight(1f))
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        // La pasiva y las de ahora (el jugador puede cambiar en pleno combate cuál es la manual), en
+        // iconos; romper / absorber es de la habilidad (no del pájaro): va debajo de la suya, si lo tiene.
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            fighter.passiveSkill?.let { SkillChip(it) }
+            flyer.autoSkill?.let { SkillChip(it, breakNote(flyer, it)) }
+            flyer.manualSkill?.let { SkillChip(it, breakNote(flyer, it)) }
         }
     }
 }
@@ -235,20 +239,12 @@ private fun changedColor(now: Double, start: Double): Color = when {
     else -> Color.White
 }
 
-/** Título pequeño de una sección de la ficha. */
+/** Una habilidad de la ficha: su icono y, debajo, lo que rompe o absorbe (si lo hace). */
 @Composable
-private fun SectionTitle(text: String) {
-    Text(text, style = GameUi.text(12.sp, GameUi.Gold), modifier = Modifier.padding(top = 2.dp))
-}
-
-/** Icono y nombre de una habilidad, en pequeño. */
-@Composable
-private fun SkillLine(skill: PetSkillEntity, note: String? = null) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(18.dp)) }
-        Spacer(Modifier.width(4.dp))
-        Text(skill.name, style = GameUi.text(12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        note?.let { Text(it, style = GameUi.text(12.sp, GameUi.Gold)) }
+private fun SkillChip(skill: PetSkillEntity, note: String? = null) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(32.dp)) }
+        note?.let { Text(it, style = GameUi.text(10.sp, GameUi.Gold)) }
     }
 }
 
@@ -262,17 +258,16 @@ private fun breakNote(flyer: DuelFlyer, skill: PetSkillEntity): String? {
     val light = skill.element == PetElement.light && SkillUpgrades.isProjectile(skill)
     val chance = bonus + if (light) flyer.lightExtra else 0.0
     if (chance <= 0.0) return null
-    return "${if (light) "absorbe" else "rompe"} ${(chance * 100).roundToInt()} %"
+    return "${if (light) "absorbe" else "rompe"} ${(chance * 100).roundToInt()}%"
 }
 
-/** Una línea de stat: icono, nombre y valor. */
+/** Un stat de la ficha: icono y valor ([label], para leerlo en voz alta). */
 @Composable
-private fun StatLine(icon: GameIcon, label: String, value: String, color: Color = Color.White) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        GameIconImage(icon, 16.dp)
+private fun StatLine(icon: GameIcon, label: String, value: String, color: Color = Color.White, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        GameIconImage(icon, 18.dp, contentDescription = label)
         Spacer(Modifier.width(4.dp))
-        Text(label, style = GameUi.text(12.sp, GameUi.TextMuted), modifier = Modifier.weight(1f))
-        Text(value, style = GameUi.text(12.sp, color))
+        Text(value, style = GameUi.text(13.sp, color), maxLines = 1)
     }
 }
 

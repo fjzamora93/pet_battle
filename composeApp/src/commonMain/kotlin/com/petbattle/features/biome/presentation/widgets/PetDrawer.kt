@@ -36,26 +36,24 @@ val PetDrawerWidth: Dp = 272.dp
 /** Botón de la flecha que abre y cierra el cajón. */
 private val ArrowSize = 40.dp
 
-/** Botones de dentro del cajón (libro de habilidades y plumas). */
-private val DrawerButtonSize = 56.dp
+/** Lado de los botones que flotan abajo a la derecha, encima del cajón (plumas y libro). */
+val PetDrawerButtonSize: Dp = 56.dp
 
 /**
- * Cajón de la derecha del bioma, de todo el alto de la pantalla y pegado a su borde: arriba, los
- * estados y stats de la mascota seleccionada ([stats], el StatsPanel); abajo, la bolsa de plumas
- * coleccionables ([onFeathers]) y el libro de habilidades ([onSkills], null si no hay mascota que
- * los tenga). La flecha de su lateral izquierdo lo abre y lo cierra en horizontal ([onToggle]);
- * cerrado solo queda la flecha en el borde. [revealed] es cuánto se ve de él (de 0 a
- * [PetDrawerWidth], animado por quien llama: la escena lo usa para mover la cámara).
+ * Cajón de la derecha del bioma, de todo el alto de la pantalla y pegado a su borde, con los
+ * estados y stats de la mascota seleccionada ([stats], el StatsPanel, que lo llena). La flecha de su
+ * lateral izquierdo lo abre y lo cierra en horizontal ([onToggle]); cerrado solo queda la flecha en
+ * el borde. [revealed] es cuánto se ve de él (de 0 a [PetDrawerWidth], animado por quien llama: la
+ * escena lo usa para mover la cámara). Los botones de plumas y libro no son suyos: flotan siempre
+ * encima, abajo a la derecha (BiomeScreen).
  */
 @Composable
 fun PetDrawer(
     open: Boolean,
     revealed: Dp,
     onToggle: () -> Unit,
-    onSkills: (() -> Unit)?,
-    onFeathers: () -> Unit,
     modifier: Modifier = Modifier,
-    stats: @Composable ColumnScope.() -> Unit,
+    stats: @Composable () -> Unit,
 ) {
     // La flecha apunta hacia donde se moverá el cajón: a la derecha para cerrarlo, a la izquierda para abrirlo.
     val turn by animateFloatAsState(if (open) -90f else 90f)
@@ -71,22 +69,11 @@ fun PetDrawer(
                     Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(PetDrawerWidth).fillMaxHeight(),
                     shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp),
                 ) {
-                    Column(
+                    Box(
                         Modifier.fillMaxSize()
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
-                            .padding(8.dp),
-                        verticalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        // Los estados ocupan lo que necesiten, sin tapar los botones de abajo (si no caben, hacen scroll).
-                        Column(Modifier.weight(1f, fill = false).fillMaxWidth()) { stats() }
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        ) {
-                            WoodIconButton(GameIcon.Plumage, "Bolsa de plumas", onFeathers, size = DrawerButtonSize)
-                            onSkills?.let { WoodIconButton(GameIcon.Skills, "Habilidades", it, size = DrawerButtonSize) }
-                        }
-                    }
+                            .padding(2.dp),
+                    ) { stats() }
                 }
             }
         }

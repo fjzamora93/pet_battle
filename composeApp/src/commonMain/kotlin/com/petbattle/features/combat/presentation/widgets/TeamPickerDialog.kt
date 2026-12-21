@@ -1,5 +1,6 @@
 package com.petbattle.features.combat.presentation.widgets
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,7 +89,10 @@ fun TeamPickerDialog(
             Column(Modifier.width(DuelSidebarWidth + 20.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 OutlinedText("Tu rival", GameUi.title(20.sp))
                 Spacer(Modifier.height(6.dp))
-                FighterCard(rivalFlyer, rivalHit, isPlayer = false, referenceModel = referenceModel)
+                // Sin caja propia: sobre una superficie oscura, para que se lea sobre la madera.
+                InsetPanel(Modifier.fillMaxWidth(), padding = PaddingValues(6.dp)) {
+                    FighterCard(rivalFlyer, rivalHit, isPlayer = false, referenceModel = referenceModel)
+                }
                 // Las oleadas y las mejoras del rival, sobre una superficie oscura para que se lean.
                 val upgraded = rival.skills.filter { rival.upgrades[it.id].orEmpty().isNotEmpty() }
                 if (waveNote != null || upgraded.isNotEmpty()) {

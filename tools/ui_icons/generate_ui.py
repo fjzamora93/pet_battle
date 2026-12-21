@@ -515,6 +515,16 @@ def star_icon(c):
     detail(c, ellipse(40, 40, 6, 4), WHITE, 0.6)
 
 
+def constellation(c):
+    # El árbol de mejoras: un cielo nocturno redondo con cuatro estrellas doradas unidas por líneas.
+    paint(c, ellipse(50, 50, 44, 44), (40, 46, 110), gradient=0.2)
+    pts = [(28, 66), (44, 36), (64, 56), (74, 28)]
+    for a, b in zip(pts, pts[1:]):
+        detail(c, stroke([a, b], 2.4), (190, 200, 255), 0.85)
+    for (x, y), r in zip(pts, (9, 11, 9, 8)):
+        paint(c, star(x, y, r, r * 0.45), GOLD, line=2.2)
+
+
 # Sprites de escena.
 def pet_egg(c):
     # Huevo de pájaro (azul claro con motas) en un nido: lo que ponen las parejas.
@@ -541,7 +551,7 @@ ICONS = {
     "type_elemental": type_elemental,
     "food_seeds": food_seeds, "food_nuts": food_nuts, "food_fruit": food_fruit,
     "food_insects": food_insects, "food_worms": food_worms, "food_nectar": food_nectar,
-    "food_carrion": food_carrion, "food_fish": food_fish, "pet_egg": pet_egg, "star": star_icon,
+    "food_carrion": food_carrion, "food_fish": food_fish, "pet_egg": pet_egg, "star": star_icon, "constellation": constellation,
     **{f"tier_{t}": tier_shield(t) for t in TIER_COLORS},
 }
 

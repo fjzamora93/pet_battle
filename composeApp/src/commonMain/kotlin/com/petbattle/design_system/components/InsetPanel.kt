@@ -23,7 +23,7 @@ import com.petbattle.design_system.GameUi
 @Composable
 fun InsetPanel(
     modifier: Modifier = Modifier,
-    padding: PaddingValues = PaddingValues(12.dp),
+    padding: PaddingValues = PaddingValues(8.dp),
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(6.dp),
     content: @Composable ColumnScope.() -> Unit,

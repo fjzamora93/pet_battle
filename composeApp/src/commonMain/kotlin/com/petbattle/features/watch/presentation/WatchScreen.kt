@@ -290,6 +290,7 @@ fun WatchScreen(
                 pet = skillsPet,
                 onEquip = { skillId, slot -> controller.equipSkill(skillsPet.id, skillId, slot) },
                 onUnequip = { slot -> controller.unequipSlot(skillsPet.id, slot) },
+                onSwap = { controller.swapActiveSlots(skillsPet.id) },
                 gameMode = current.gameMode,
                 onUpgrade = { skillId, upgrade -> controller.upgradeSkill(skillsPet.id, skillId, upgrade) },
                 onResetUpgrades = { skillId -> controller.resetSkillUpgrades(skillsPet.id, skillId) },

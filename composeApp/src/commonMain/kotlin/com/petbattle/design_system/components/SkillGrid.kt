@@ -36,9 +36,9 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * La cuadrícula de habilidades de combate: una fila por elemento (con su icono) y dos tablas
- * separadas por un hueco: a la izquierda las **pasivas** (P1, al chocar; P2, los halos) y a la
- * derecha las **activas** (niveles 1 a 6), cada una con su cabecera. Las casillas vacías dejan su
- * hueco. La usan el libro de habilidades del modo cuidado y la elección de las habilidades del
+ * separadas por un hueco: a la izquierda las **pasivas** (al chocar y los halos), con un fondo
+ * morado que las distingue, y a la derecha las **activas** (niveles 1 a 6), sin cabeceras. Las
+ * casillas vacías dejan su hueco. La usan el libro de habilidades del modo cuidado y la elección de las habilidades del
  * rival en los entrenamientos del combate.
  *
  * [enabled] decide qué casillas se ven oscurecidas; [slotOf], en qué hueco está cada una (null si
@@ -70,16 +70,6 @@ fun SkillGrid(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.width(30.dp))
-            Columns { range ->
-                // Sobre la madera: rótulo con contorno (las pasivas, en blanco; las activas, en dorado).
-                OutlinedText(
-                    range.code, GameUi.title(14.sp, if (range.isPassive) Color.White else GameUi.Gold),
-                    Modifier.width(tile), textAlign = TextAlign.Center, outlineWidth = 4f,
-                )
-            }
-        }
         for (row in PetSkillsCatalog.combatGrid) {
             val element = row.first().element!!
             Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
@@ -125,7 +115,8 @@ private fun SkillTile(
         Modifier
             .size(size)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(GameUi.WoodDark, GameUi.Inset)))
+            // Las pasivas, sobre morado; las activas, sobre madera oscura.
+            .background(Brush.verticalGradient(if (PetSkillsCatalog.isPassive(skill)) PassiveBackground else ActiveBackground))
             .border(
                 width = if (slot != null || selected) 3.dp else 2.dp,
                 color = when {
@@ -140,7 +131,7 @@ private fun SkillTile(
             },
         contentAlignment = Alignment.Center,
     ) {
-        skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(size * 0.72f)) }
+        skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(size * 0.9f)) }
         // Deshabilitada: velo oscuro por encima.
         if (!enabled) Box(Modifier.matchParentSize().background(Color(0xB0101010)))
         slot?.let {
@@ -153,3 +144,7 @@ private fun SkillTile(
         }
     }
 }
+
+/** Fondo de las casillas de las pasivas (morado) y de las activas (madera oscura). */
+private val PassiveBackground = listOf(Color(0xFF5B3E8E), Color(0xFF2A1C45))
+private val ActiveBackground = listOf(GameUi.WoodDark, GameUi.Inset)

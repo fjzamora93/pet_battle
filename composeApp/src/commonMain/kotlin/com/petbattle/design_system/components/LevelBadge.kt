@@ -68,7 +68,12 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
  * (estrellas), elementos, biomas de su especie, horario de sueño y lo que come.
  */
 @Composable
-fun LevelBadge(pet: PetEntity, modifier: Modifier = Modifier) {
+fun LevelBadge(
+    pet: PetEntity,
+    modifier: Modifier = Modifier,
+    /** Modo de pruebas: sube (+1) o baja (−1) su nivel a mano desde la ficha; null en la partida normal. */
+    onChangeLevel: ((Int) -> Unit)? = null,
+) {
     var showInfo by remember { mutableStateOf(false) }
     val chick = pet.species.isChick
     val progression = pet.progression
@@ -99,7 +104,7 @@ fun LevelBadge(pet: PetEntity, modifier: Modifier = Modifier) {
             }
         }
         if (showInfo) {
-            GameDialog(onDismiss = { showInfo = false }, title = pet.name, maxWidth = 360.dp) { PetSheet(pet) }
+            GameDialog(onDismiss = { showInfo = false }, title = pet.name, maxWidth = 360.dp) { PetSheet(pet, onChangeLevel) }
         }
     }
 }
@@ -148,9 +153,17 @@ private val HeartDark = Color(0xFFE0356A)
  * polluelo, cómo va a crecer).
  */
 @Composable
-private fun PetSheet(pet: PetEntity) {
-    // Sobre una superficie oscura, para que se lea.
-    InsetPanel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
+private fun PetSheet(pet: PetEntity, onChangeLevel: ((Int) -> Unit)?) {
+    // Ya va sobre la superficie oscura del diálogo: sin más cajas.
+    Column {
+        // Modo de pruebas: el nivel se cambia a mano (no se gana experiencia), y con él los puntos de habilidad.
+        if (onChangeLevel != null) {
+            Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Nivel ${pet.progression.level} · ${pet.progression.skillPoints} pts", style = GameUi.text(13.sp), modifier = Modifier.weight(1f))
+                WoodButton("−", if (pet.progression.level > 0) ({ onChangeLevel(-1) }) else null)
+                WoodButton("+", if (pet.progression.level < PetProgression.MAX_LEVEL) ({ onChangeLevel(1) }) else null)
+            }
+        }
         SheetLine(null, "Especie", pet.species.label)
         TierLine(pet.tier)
         if (pet.species.isChick) {

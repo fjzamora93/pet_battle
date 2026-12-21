@@ -526,6 +526,17 @@ object GameRules {
         return if (next == p) gameState else gameState.replace(pet.copy(progression = next))
     }
 
+    /**
+     * Intercambia las habilidades de los huecos automático y manual de la mascota [petId] (las dos
+     * llevan una). No hace nada si falta alguna.
+     */
+    fun swapActiveSlots(gameState: GameStateEntity, petId: String): GameStateEntity {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
+        val p = pet.progression
+        if (p.autoSkillId == null || p.manualSkillId == null) return gameState
+        return gameState.replace(pet.copy(progression = p.copy(autoSkillId = p.manualSkillId, manualSkillId = p.autoSkillId)))
+    }
+
     /** Vacía el hueco [slot] de la mascota [petId] (el pasivo vuelve a la pasiva de nivel 1 y el automático, a la básica). */
     fun unequipSlot(gameState: GameStateEntity, petId: String, slot: Int): GameStateEntity {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState

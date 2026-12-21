@@ -27,6 +27,10 @@ import com.petbattle.features.combat.presentation.game.DuelSide
 import com.petbattle.features.combat.presentation.game.DuelSprites
 import com.petbattle.features.combat.presentation.game.drawDuel
 import com.petbattle.features.combat.presentation.widgets.DuelSidebarWidth
+import com.petbattle.design_system.GameUi
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
 import com.petbattle.features.combat.presentation.widgets.FighterCard
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_skills.domain.PetElement
@@ -467,10 +471,12 @@ class DuelVisualTest {
                         }
                     }
                     Column(
-                        Modifier.width(DuelSidebarWidth).fillMaxHeight().padding(horizontal = 4.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        // Como la barra lateral de CombatScreen: superficie oscura y una raya entre los dos.
+                        Modifier.width(DuelSidebarWidth).fillMaxHeight().background(GameUi.Surface).padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         FighterCard(game.opponent, game.hitDamage(game.opponent.fighter), isPlayer = false)
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(GameUi.SurfaceEdge))
                         FighterCard(game.player, game.hitDamage(game.player.fighter), isPlayer = true)
                     }
                 }

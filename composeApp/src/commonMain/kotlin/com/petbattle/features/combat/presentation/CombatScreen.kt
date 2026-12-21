@@ -8,6 +8,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -364,8 +366,8 @@ private fun DuelContent(
             // El margen del sistema (muesca, barra de navegación) va por fuera del ancho de la barra:
             // las fichas usan siempre todo su ancho.
             Modifier.fillMaxHeight().background(GameUi.Surface).safeDrawingPadding()
-                .width(DuelSidebarWidth).padding(horizontal = 4.dp, vertical = 6.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .width(DuelSidebarWidth).padding(horizontal = 6.dp, vertical = 4.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             frame // las fichas cambian en cada fotograma
@@ -385,6 +387,8 @@ private fun DuelContent(
                 )
             }
             FighterCard(game.opponent, game.hitDamage(game.opponent), isPlayer = false, referenceModel = referenceModel, frame = frame)
+            // Una raya fina separa al rival de tu mascota (sin cajas).
+            Box(Modifier.fillMaxWidth().height(1.dp).background(GameUi.SurfaceEdge))
             FighterCard(game.player, game.hitDamage(game.player), isPlayer = true, frame = frame)
             val waiting = game.reservesLeft
             if (waiting.isNotEmpty()) {

@@ -349,6 +349,12 @@ class PetController(
         set(GameRules.equipSkill(gameState, petId, skillId, slot), saveNow = true)
     }
 
+    /** Intercambia la automática y la manual de [petId] (ver GameRules.swapActiveSlots). */
+    fun swapActiveSlots(petId: String) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.swapActiveSlots(gameState, petId), saveNow = true)
+    }
+
     /** Vacía el hueco [slot] de la mascota [petId] (ver GameRules.unequipSlot). */
     fun unequipSlot(petId: String, slot: Int) {
         val gameState = _gameState.value ?: return

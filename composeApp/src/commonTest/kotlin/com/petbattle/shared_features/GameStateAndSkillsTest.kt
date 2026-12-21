@@ -649,6 +649,20 @@ class GameStateAndSkillsTest {
         assertEquals(row[2], fighter.manualSkill)
     }
 
+    @Test fun autoAndManualCanBeSwapped() {
+        val r = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
+        val id = r.active!!.id
+        val fire = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.fire }.filter { !PetSkillsCatalog.isPassive(it) }
+        fun p(state: GameStateEntity) = state.byId(id)!!.progression
+        var state = GameRules.equipSkill(r, id, fire[3].id, PetSkillsCatalog.AUTO_SLOT)
+        // Con el manual vacío no hay nada que intercambiar.
+        assertEquals(state, GameRules.swapActiveSlots(state, id))
+        state = GameRules.equipSkill(state, id, fire[4].id, PetSkillsCatalog.MANUAL_SLOT)
+        val swapped = GameRules.swapActiveSlots(state, id)
+        assertEquals(fire[4].id, p(swapped).autoSkillId)
+        assertEquals(fire[3].id, p(swapped).manualSkillId)
+    }
+
     @Test fun onlyOneSkillOfEachLevelCanBeEquipped() {
         val r = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
         val id = r.active!!.id
