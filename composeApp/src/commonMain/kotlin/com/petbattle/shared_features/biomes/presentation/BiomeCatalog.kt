@@ -5,6 +5,7 @@ import com.petbattle.resources.biome_coast
 import com.petbattle.resources.biome_conifer_forest
 import com.petbattle.resources.biome_grassland
 import com.petbattle.resources.biome_grassland_background
+import com.petbattle.resources.biome_grassland_background_wind
 import com.petbattle.resources.biome_grassland_terrain
 import com.petbattle.resources.biome_highlands
 import com.petbattle.resources.biome_meadow
@@ -46,8 +47,8 @@ val Biome.background: DrawableResource
 
 /**
  * Fondo por capas de un bioma, de atrás adelante: el cielo ([sky], común a todos los biomas, que
- * avanza sin parar), el [background] (todo lo que no se pisa: cuestas, árboles, agua...; quieto)
- * y el [terrain] (el suelo plano donde se posan las mascotas; con viento, si lo lleva). Todas las
+ * avanza sin parar), el [background] (todo lo que no se pisa: cuestas, árboles, agua...; quieto
+ * salvo lo que marque [backgroundWind]) y el [terrain] (el suelo plano donde se posan las mascotas; con viento, si lo lleva). Todas las
  * capas de los biomas ilustrados miden lo mismo y su suelo ocupa la misma franja (ver
  * tools/biome_layers/biome_layers.py y docs/biomas.md).
  */
@@ -65,6 +66,11 @@ class BiomeLayers(
      * está dibujado a 4x4): lo que se pinta por código encima (los charcos) usa la misma cuadrícula.
      */
     val artPixel: Int = 1,
+    /**
+     * Qué se mueve del fondo (ver WindPainter): rojo = árboles que se mecen, azul = agua que se riza
+     * y destella. Null = fondo quieto. Lo saca tools/biome_layers/biome_layers.py.
+     */
+    val backgroundWind: DrawableResource? = null,
 )
 
 /** Cielo común de todos los biomas ilustrados. */
@@ -82,6 +88,7 @@ val Biome.backgroundLayers: BiomeLayers?
         Biome.grassland -> BiomeLayers(
             terrain = Res.drawable.biome_grassland_terrain,
             background = Res.drawable.biome_grassland_background,
+            backgroundWind = Res.drawable.biome_grassland_background_wind,
         )
         // Aún en pixel art y con su propio cielo, hasta rehacerlo en el estilo de la pradera.
         Biome.woodland -> BiomeLayers(

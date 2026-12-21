@@ -7,6 +7,7 @@
 #                                árboles, agua...). Opaco por abajo.             <- fondo + primer plano
 #   biome_<bioma>_terrain.png    el suelo donde se posan: PLANO, siempre en la
 #                                misma franja (de GROUND_TOP hacia abajo).       <- primer plano, recortado
+#   biome_<bioma>_background_wind.png  (opcional) qué se mueve del fondo (ver abajo).  <- viento_fondo.png
 #   biome_<bioma>.png            todo junto (miniatura del selector de biomas).
 #
 # Fuentes de cada bioma, en <bioma>/ (todas de WIDTH x HEIGHT):
@@ -14,6 +15,9 @@
 #   primer_plano.png lo de delante (prado, árboles, rocas...), transparente donde se ve el fondo.
 #                    Lo que queda por debajo de GROUND_TOP tiene que ser suelo continuo y plano:
 #                    es donde se posan las mascotas.
+#   viento_fondo.png (opcional) máscara de lo que se mueve en el fondo: rojo = árboles (con el
+#                    cielo transparente de su alrededor, para que la silueta se mueva), azul = agua.
+#                    Puede pintarse a mano o sacarse con un script del bioma (ver grassland/).
 #
 # El terreno es el primer plano por debajo de GROUND_TOP, con el borde de arriba en briznas (no
 # un corte recto). Lo de encima (también lo del primer plano) va al fondo; como el fondo está
@@ -22,7 +26,11 @@
 # Mapa de viento (común, a 1/4 de resolución; el juego lo muestrea suavizado). Solo sopla sobre
 # el terreno: verde = cuánto ondea la hierba (0 en el borde, 1 abajo del todo), azul = cuánto
 # sobresale (para tapar a los pájaros que tiene detrás; ver core/ui/WindShader.kt). Rojo (los
-# árboles) a 0: los árboles van en el fondo, que no lleva viento.
+# árboles) a 0: los árboles van en el fondo, que lleva su propio mapa.
+#
+# Viento del fondo (por bioma, también a 1/4): rojo = cuánto se mece (0 en la base de cada árbol,
+# 1 a TREE_SWAY_HEIGHT px por encima, así se doblan desde el tronco), azul = agua (en el juego,
+# oleaje y destellos), verde a 0. Sale de viento_fondo.png, suavizado.
 #
 # Uso (con un Python que tenga Pillow y numpy):
 #   python3 biome_layers.py <carpeta drawable> comun          # cielo y viento comunes
@@ -30,7 +38,7 @@
 import os
 import sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 WIDTH, HEIGHT = 1284, 832
 
@@ -46,6 +54,9 @@ TUFT_SPACING = (3, 7)
 # GRASS_HEIGHT_MAX (el mismo valor que usa el shader).
 GRASS_HEIGHT_FRONT = 40.0
 GRASS_HEIGHT_MAX = 64.0
+
+# Altura (px de imagen) a la que un árbol ya se mece del todo, desde su base.
+TREE_SWAY_HEIGHT = 420.0
 
 here = os.path.dirname(os.path.abspath(__file__))
 
@@ -116,11 +127,30 @@ def biome(out_dir, name):
 
     background.save(os.path.join(out_dir, f"biome_{name}_background.png"), optimize=True)
     terrain_img.save(os.path.join(out_dir, f"biome_{name}_terrain.png"), optimize=True)
+    mask_path = os.path.join(src, "viento_fondo.png")
+    if os.path.exists(mask_path):
+        background_wind(load(mask_path)).save(os.path.join(out_dir, f"biome_{name}_background_wind.png"), optimize=True)
     full = load(os.path.join(here, "cielo.png"))
     full.alpha_composite(background)
     full.alpha_composite(terrain_img)
     full.convert("RGB").save(os.path.join(out_dir, f"biome_{name}.png"), optimize=True)
     print(f"{name}: capas {WIDTH}x{HEIGHT}, suelo desde la fila {ground_top_y():.0f}")
+
+
+def background_wind(mask):
+    """Mapa de viento del fondo a partir de la máscara (rojo = árboles, azul = agua)."""
+    m = np.array(mask).astype(float) / 255
+    trees = m[..., 0] > 0.5
+    y = np.arange(HEIGHT, dtype=float)[:, None]
+    # Base de cada columna: la fila más baja con árbol (las columnas sin árboles no importan).
+    rows = np.where(trees, y, -1)
+    base = rows.max(axis=0)[None, :] + 1
+    wind = np.zeros((HEIGHT, WIDTH, 3))
+    wind[..., 0] = trees * np.clip((base - y) / TREE_SWAY_HEIGHT, 0, 1)
+    wind[..., 2] = m[..., 2] > 0.5
+    small = (WIDTH // 4, HEIGHT // 4)
+    img = Image.fromarray((wind * 255).round().astype(np.uint8)).resize(small, Image.BOX)
+    return img.filter(ImageFilter.GaussianBlur(1.5))
 
 
 if __name__ == "__main__":

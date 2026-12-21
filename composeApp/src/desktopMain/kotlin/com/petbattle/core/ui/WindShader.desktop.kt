@@ -9,15 +9,16 @@ import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 import org.jetbrains.skia.SamplingMode
 
-actual fun createWindPainter(image: ImageBitmap, wind: ImageBitmap): WindPainter? =
-    runCatching { SkiaWindPainter(image, wind) }.getOrNull()
+actual fun createWindPainter(image: ImageBitmap, wind: ImageBitmap, water: Boolean): WindPainter? =
+    runCatching { SkiaWindPainter(image, wind, water) }.getOrNull()
 
 /** En escritorio el shader se compila con Skia (SkSL). */
-private class SkiaWindPainter(image: ImageBitmap, wind: ImageBitmap) : WindPainter {
+private class SkiaWindPainter(image: ImageBitmap, wind: ImageBitmap, water: Boolean) : WindPainter {
     private val builder = RuntimeShaderBuilder(RuntimeEffect.makeForShader(WIND_SHADER_SOURCE)).apply {
         child("image", image.linearShader())
         child("wind", wind.linearShader())
         uniform("windScale", wind.width.toFloat() / image.width, wind.height.toFloat() / image.height)
+        uniform("water", if (water) 1f else 0f)
     }
 
     override fun brush(srcLeft: Float, srcTop: Float, srcPerDst: Float, time: Float, grassFrontOf: Float): ShaderBrush {

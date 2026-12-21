@@ -253,7 +253,8 @@ No se usa un motor de juego. Las dos escenas siguen el mismo patrón:
 | Reloj (`features/watch/presentation/WatchScreen.kt`) | La misma `BiomeScene` con una sola mascota, un rango de profundidad (`depthRange`) al fondo, un techo de vuelo (`flightCeiling`) bajo el HUD, sin nombres (`showNames = false`) y a 30 fps (`maxFps`) | Sin ampliar: a la resolución de la hoja |
 | Duelo (`features/combat/presentation/game/DuelGame.kt`) | `DuelGame.update(dt)`: vuelo con rebotes, disparos rectos, efectos de elemento, ganador | `DuelRenderer.kt`. Las fichas de vida y el cartel del ganador son Compose, encima del `Canvas` |
 
-**Shader de viento.** La hierba del suelo del bioma ondea con un shader escrito una
+**Shader de viento.** La hierba del suelo del bioma ondea, y los árboles y el agua de su fondo
+se mecen y se rizan, con un shader escrito una
 vez (`WIND_SHADER_SOURCE` en `core/ui/WindShader.kt`). El mismo texto vale como **SkSL**
 (escritorio, `RuntimeEffect` de Skia) y como **AGSL** (Android 13+, `RuntimeShader`). En
 Android anterior a 13 la imagen se dibuja quieta.
@@ -287,8 +288,8 @@ Lo que cambia por plataforma se resuelve de dos maneras:
   `com.petbattle.resources.Res` (`Res.drawable.*` para imágenes, `Res.readBytes(...)` para
   ficheros). Compose los empaqueta en los *assets* del APK y en el JAR de escritorio.
 - **Imágenes** (`drawable/`): *spritesheets* de pájaros y enemigos, fondos de los biomas
-  (por capas en pradera y bosque: el cielo y el mapa de viento comunes, y el fondo y el suelo de
-  cada bioma; ver `docs/biomas.md`) e iconos de la interfaz.
+  (por capas en pradera y bosque: el cielo y el mapa de viento comunes, y el fondo, el suelo y el
+  viento del fondo de cada bioma; ver `docs/biomas.md`) e iconos de la interfaz.
 - **Música** (`files/sounds/`): un tema principal y tres de batalla, en OGG Vorbis.
   - Android: `MediaPlayer`, leyendo el OGG de los *assets*.
   - Escritorio: `Clip` de `javax.sound`. Java no lee OGG por sí mismo; por eso se añade

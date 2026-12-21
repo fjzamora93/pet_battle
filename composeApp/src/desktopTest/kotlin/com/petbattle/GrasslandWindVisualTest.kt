@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 /**
  * Prueba visual del fondo por capas de la pradera (cielo y viento comunes, fondo y suelo plano):
  * renderiza dos instantes en build/visual/grassland-*.png y comprueba que el viento ondea la hierba
- * del suelo y no mueve el fondo (los árboles van en el fondo, quieto).
+ * del suelo, mece los árboles del fondo y riza el lago, y que las montañas no se mueven.
  */
 class GrasslandWindVisualTest {
     private val res = File("src/commonMain/composeResources/drawable")
@@ -38,13 +38,16 @@ class GrasslandWindVisualTest {
     private fun layers(): BackdropLayers {
         val terrain = img("biome_grassland_terrain")
         val wind = assertNotNull(createWindPainter(terrain, img("biome_wind")), "el shader de viento compila en escritorio")
+        val background = img("biome_grassland_background")
+        val backWind = assertNotNull(createWindPainter(background, img("biome_grassland_background_wind"), water = true))
         return BackdropLayers(
-            img("biome_sky"), img("biome_grassland_background"), terrain, solidRowFraction(terrain), wind, FilterQuality.Medium,
+            img("biome_sky"), background, terrain, solidRowFraction(terrain), wind, FilterQuality.Medium,
+            backgroundWind = backWind,
         )
     }
 
     @Test
-    fun windMovesTheGrassButNotTheBackground() {
+    fun windMovesTheGrassTheTreesAndTheLakeButNotTheMountains() {
         val layers = layers()
         val terrain = layers.terrain
         val solid = layers.terrainSolid
@@ -84,10 +87,14 @@ class GrasslandWindVisualTest {
             return sum / n
         }
         val grass = diff(0, (h * 0.9).toInt(), w, (h * 0.98).toInt())
-        // Los árboles de la izquierda (fondo, quieto): sin el cielo, que sí avanza.
-        val trees = diff((w * 0.25).toInt(), (h * 0.45).toInt(), (w * 0.45).toInt(), (h * 0.6).toInt())
+        // Copas de los árboles de la izquierda (sin cielo detrás, que también avanza).
+        val trees = diff((w * 0.25).toInt(), (h * 0.3).toInt(), (w * 0.45).toInt(), (h * 0.45).toInt())
+        val lake = diff((w * 0.62).toInt(), (h * 0.6).toInt(), (w * 0.82).toInt(), (h * 0.67).toInt())
+        val mountains = diff((w * 0.72).toInt(), (h * 0.4).toInt(), (w * 0.95).toInt(), (h * 0.52).toInt())
         assertTrue(grass > 3, "la hierba ondea ($grass)")
-        assertTrue(trees < 0.5, "el fondo no se mueve ($trees)")
+        assertTrue(trees > 3, "los árboles se mecen ($trees)")
+        assertTrue(lake > 1, "el lago se riza ($lake)")
+        assertTrue(mountains < 0.5, "las montañas no se mueven ($mountains)")
     }
 
     /**

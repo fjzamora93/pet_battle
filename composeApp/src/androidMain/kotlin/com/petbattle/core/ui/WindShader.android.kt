@@ -9,20 +9,21 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
 
-actual fun createWindPainter(image: ImageBitmap, wind: ImageBitmap): WindPainter? =
+actual fun createWindPainter(image: ImageBitmap, wind: ImageBitmap, water: Boolean): WindPainter? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        runCatching { AgslWindPainter(image, wind) }.getOrNull()
+        runCatching { AgslWindPainter(image, wind, water) }.getOrNull()
     } else {
         null
     }
 
 /** En Android el shader es AGSL (RuntimeShader), disponible desde Android 13. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private class AgslWindPainter(image: ImageBitmap, wind: ImageBitmap) : WindPainter {
+private class AgslWindPainter(image: ImageBitmap, wind: ImageBitmap, water: Boolean) : WindPainter {
     private val shader = RuntimeShader(WIND_SHADER_SOURCE).apply {
         setInputShader("image", image.linearShader())
         setInputShader("wind", wind.linearShader())
         setFloatUniform("windScale", wind.width.toFloat() / image.width, wind.height.toFloat() / image.height)
+        setFloatUniform("water", if (water) 1f else 0f)
     }
     private val brush = ShaderBrush(shader)
 

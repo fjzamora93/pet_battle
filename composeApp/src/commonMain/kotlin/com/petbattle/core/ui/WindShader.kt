@@ -7,7 +7,8 @@ import androidx.compose.ui.graphics.ShaderBrush
  * Dibuja una imagen deformada por el viento: cada píxel se desplaza en horizontal según un mapa
  * de pesos (canal rojo = árboles, que se mecen despacio; canal verde = hierba, que ondea en
  * olas que recorren el prado). El canal azul dice cuánto sobresale la hierba, para repintar
- * la que queda delante de una mascota. Ver [WIND_SHADER_SOURCE].
+ * la que queda delante de una mascota; en un mapa de agua (el del fondo de un bioma), en cambio,
+ * marca el agua, que se riza y destella. Ver [WIND_SHADER_SOURCE].
  */
 interface WindPainter {
     /**
@@ -26,8 +27,11 @@ interface WindPainter {
  * Crea el pintor de viento para [image] con su mapa de pesos [wind] (cualquier tamaño: se
  * muestrea suavizado). Devuelve null si la plataforma no admite shaders en tiempo de
  * ejecución (Android anterior a 13): entonces la imagen se dibuja quieta y la hierba no tapa.
+ *
+ * Con [water] el canal azul del mapa es agua (oleaje y destellos), no la altura de la hierba: es
+ * el modo del fondo de los biomas, donde no hay hierba que tape a nadie.
  */
-expect fun createWindPainter(image: ImageBitmap, wind: ImageBitmap): WindPainter?
+expect fun createWindPainter(image: ImageBitmap, wind: ImageBitmap, water: Boolean = false): WindPainter?
 
 /**
  * Shader de viento, válido tanto en SkSL (escritorio) como en AGSL (Android 13+).
@@ -40,6 +44,9 @@ expect fun createWindPainter(image: ImageBitmap, wind: ImageBitmap): WindPainter
  * sale del canal azul (crece hacia la cámara) y de la propia textura: los trazos claros (hojas
  * iluminadas) sobresalen más que los huecos oscuros, así que la mascota se ve entre las
  * briznas en lugar de cortada en recto.
+ *
+ * Agua ([water] = 1, canal azul): cada fila se desplaza un poco a un lado y a otro, con olas
+ * finas que bajan hacia la orilla, y unos destellos que aclaran el agua a ratos.
  */
 const val WIND_SHADER_SOURCE = """
 uniform shader image;
@@ -49,6 +56,7 @@ uniform float srcPerDst;
 uniform float2 windScale;
 uniform float time;
 uniform float grassFrontOf;
+uniform float water;
 
 float luma(half4 c) { return dot(float3(c.rgb), float3(0.3, 0.59, 0.11)); }
 
@@ -58,8 +66,14 @@ half4 main(float2 p) {
     float gust = 0.55 + 0.45 * sin(time * 0.37 + uv.x * 0.003);
     float tree = w.r * gust * (-1.2 + 4.5 * sin(time * 1.1 + uv.x * 0.004) + 1.4 * sin(time * 2.3 + uv.y * 0.02));
     float grass = w.g * gust * (2.6 * sin(time * 2.2 + uv.x * 0.025 + uv.y * 0.05) + 1.1 * sin(time * 3.7 + uv.x * 0.07 - uv.y * 0.03));
-    float2 s = float2(uv.x - tree - grass, uv.y);
+    float wet = w.b * water;
+    float ripple = wet * (1.3 * sin(time * 1.7 + uv.y * 0.45) + 0.7 * sin(time * 2.9 + uv.y * 0.9 - uv.x * 0.02));
+    float2 s = float2(uv.x - tree - grass - ripple, uv.y);
     half4 c = image.eval(s);
+    if (wet > 0.0) {
+        float glint = sin(time * 2.4 + uv.x * 0.09 + uv.y * 0.7) * sin(time * 1.3 - uv.x * 0.05 + uv.y * 0.3);
+        c.rgb *= half(1.0 + wet * 0.1 * glint);
+    }
     if (grassFrontOf < 0.0) return c;
 
     float above = grassFrontOf - uv.y;

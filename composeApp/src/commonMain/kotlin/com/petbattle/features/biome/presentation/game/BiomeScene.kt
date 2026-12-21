@@ -181,7 +181,10 @@ fun BiomeScene(
         val windMap = if (it.wind) imageResource(BiomeWind) else null
         val wind = remember(terrain, windMap) { windMap?.let { map -> createWindPainter(terrain, map) } }
         val filter = if (it.smooth) FilterQuality.Medium else FilterQuality.None
-        BackdropLayers(imageResource(it.sky), imageResource(it.background), terrain, solid, wind, filter, it.artPixel)
+        val background = imageResource(it.background)
+        val backMap = it.backgroundWind?.let { res -> imageResource(res) }
+        val backWind = remember(background, backMap) { backMap?.let { map -> createWindPainter(background, map, water = true) } }
+        BackdropLayers(imageResource(it.sky), background, terrain, solid, wind, filter, it.artPixel, backWind)
     }
     // El cielo reducido, para reflejarlo en los charcos de pixel art (solo si hay charcos).
     val skyGrid = layers?.takeIf { puddles.isNotEmpty() && it.filter == FilterQuality.None }?.let { remember(it.sky) { SkyGrid.of(it.sky) } }
@@ -1263,12 +1266,14 @@ class BackdropLayers(
     val terrain: ImageBitmap,
     /** Altura (fracción de [terrain]) donde empieza el suelo continuo (ver [solidRowFraction]). */
     val terrainSolid: Float,
-    /** Viento sobre el terreno (hierba y árboles); null = terreno quieto. */
+    /** Viento sobre la hierba del terreno; null = terreno quieto. */
     val wind: WindPainter? = null,
     /** Suavizado al escalar: None para pixel art, Medium para ilustraciones. */
     val filter: FilterQuality = FilterQuality.None,
     /** Lado, en píxeles de la imagen, de un píxel del dibujo (pixel art; ver BiomeLayers.artPixel). */
     val artPixel: Int = 1,
+    /** Viento del fondo (árboles que se mecen, agua que se riza); null = fondo quieto. */
+    val backgroundWind: WindPainter? = null,
 )
 
 /**
@@ -1307,8 +1312,9 @@ private const val SKY_LOOP_S = 240.0
 
 /**
  * Dibuja un fondo por capas según [time] (segundos de escena): el cielo avanza sin parar en
- * horizontal (las nubes se mueven y la imagen se repite al llegar al borde), el fondo queda quieto
- * detrás y el terreno delante; si tiene viento ([BackdropLayers.wind]), su hierba ondea.
+ * horizontal (las nubes se mueven y la imagen se repite al llegar al borde), el fondo detrás (con
+ * sus árboles meciéndose y su agua rizándose, si tiene [BackdropLayers.backgroundWind]) y el
+ * terreno delante; si tiene viento ([BackdropLayers.wind]), su hierba ondea.
  * El filtro del momento del día ([look]: matriz de color y degradado del cielo) se aplica
  * **solo al cielo**: el fondo y el terreno conservan siempre sus colores.
  */
@@ -1319,7 +1325,13 @@ fun DrawScope.drawLayeredBackdrop(
 ) {
     drawScrollingLayer(layers.sky, look, progress = time / SKY_LOOP_S, filter = layers.filter)
     drawDayGradient(look, ground = false)
-    drawBackdropLayer(layers.background, DayLook.Midday, filter = layers.filter)
+    val backWind = layers.backgroundWind
+    if (backWind != null) {
+        val crop = layerCrop(layers.background)
+        drawRect(backWind.brush(crop.left.toFloat(), crop.top.toFloat(), crop.width.toFloat() / size.width, time.toFloat()))
+    } else {
+        drawBackdropLayer(layers.background, DayLook.Midday, filter = layers.filter)
+    }
     val wind = layers.wind
     if (wind != null) {
         val crop = layerCrop(layers.terrain)

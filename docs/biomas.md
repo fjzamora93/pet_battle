@@ -14,9 +14,10 @@ Cada bioma tiene **dos capas propias**. El cielo y el viento son **comunes** a t
 | Capa | Fichero | Qué es | En el juego |
 |---|---|---|---|
 | Cielo | `biome_sky.png` (común) | Cielo y nubes | Avanza sin parar (las nubes se mueven); le cae el filtro del momento del día |
-| Fondo | `biome_<bioma>_background.png` | Todo lo que **no se pisa**: cuestas, árboles, montañas, agua… Cielo transparente | Quieto |
+| Fondo | `biome_<bioma>_background.png` | Todo lo que **no se pisa**: cuestas, árboles, montañas, agua… Cielo transparente | Quieto, salvo lo que marque su viento |
 | Suelo | `biome_<bioma>_terrain.png` | El suelo donde se posan las mascotas: **plano** | Quieto; su hierba ondea con el viento |
-| Viento | `biome_wind.png` (común) | Mapa de pesos del shader de viento | Solo mueve la hierba del suelo |
+| Viento | `biome_wind.png` (común) | Mapa de pesos del shader de viento | Mueve la hierba del suelo |
+| Viento del fondo | `biome_<bioma>_background_wind.png` (opcional) | Mapa de lo que se mueve del fondo, a 1/4 de resolución: rojo = árboles, azul = agua | Los árboles se mecen y el agua se riza y destella |
 | Miniatura | `biome_<bioma>.png` | Todo junto | En el selector de biomas |
 
 - **Todas las capas miden 1284 x 832.**
@@ -27,8 +28,16 @@ Cada bioma tiene **dos capas propias**. El cielo y el viento son **comunes** a t
 - **El fondo** puede tener cuestas, ocupar más o menos y subir tanto como haga falta: las
   mascotas no se posan en él. Tiene que estar entero también por debajo de la línea (tapado por
   el suelo), sin huecos.
-- Lo que está en el fondo no se mueve con el viento (los árboles quedan quietos): el viento solo
-  mueve la hierba del suelo.
+- **El fondo se mueve solo donde lo marca su mapa de viento**, con el mismo shader que la
+  hierba (`core/ui/WindShader.kt`, modo agua):
+  - **Árboles (rojo):** se mecen despacio hacia la izquierda, como sopla el viento. El peso es
+    0 en la base de cada árbol y 1 a 420 px por encima (`TREE_SWAY_HEIGHT`), así que se doblan
+    desde el tronco. El rojo cubre también el cielo transparente de alrededor, para que la
+    silueta pueda moverse hacia fuera.
+  - **Agua (azul):** cada fila se desplaza un poco a un lado y a otro (oleaje) y el agua se
+    aclara a ratos (destellos). La orilla no se mueve porque el oleaje es horizontal.
+  - Las montañas, el pueblo y todo lo que no esté marcado se quedan quietos.
+  - Sin mapa, el fondo entero queda quieto.
 
 ## Cómo se sacan las capas
 
@@ -41,7 +50,12 @@ Herramienta: `tools/biome_layers/biome_layers.py` (Python con Pillow y NumPy).
 2. `python3 tools/biome_layers/biome_layers.py composeApp/src/commonMain/composeResources/drawable <bioma>`
    escribe el fondo (las dos pinturas juntas), el suelo (el primer plano por debajo de la línea,
    con briznas en el borde) y la miniatura.
-3. En `BiomeCatalog.kt`, `Biome.backgroundLayers` devuelve sus `BiomeLayers(terrain, background)`.
+3. Opcional, para que el fondo se mueva: `tools/biome_layers/<bioma>/viento_fondo.png`, una
+   máscara de 1284 x 832 con los árboles en rojo (con el cielo de alrededor) y el agua en azul.
+   Puede pintarse a mano o sacarse con un script. Con ella, el paso 2 escribe también
+   `biome_<bioma>_background_wind.png` (añade el peso por altura de los árboles, reduce y suaviza).
+4. En `BiomeCatalog.kt`, `Biome.backgroundLayers` devuelve sus
+   `BiomeLayers(terrain, background, backgroundWind = ...)`.
 
 El cielo y el viento comunes se sacan con `... biome_layers.py <drawable> comun` (el cielo sale de
 `tools/biome_layers/cielo.png`). Si cambia la línea del suelo, hay que volver a sacar el viento y
@@ -55,6 +69,11 @@ la franja que faltaba entre la línea del suelo y el prado con el prado de la iz
 misma altura, para que tenga la misma perspectiva), en copias fundidas entre sí y con un borde de
 briznas contra el lago. El resultado es `grassland/primer_plano.png`. La cuesta y los árboles
 quedan en el fondo.
+
+La máscara del viento del fondo la saca `grassland/viento_fondo.py`. Los árboles son la región por
+encima de su base (una línea a mano, `TREE_BASE`), a la izquierda de las montañas. En la franja
+donde se juntan con ellas (`FOREST_X` a `TREE_RIGHT`) solo cuenta lo que tiene color de árbol. El
+agua es el azul turquesa del lago.
 
 ## Pendiente: la costa
 
