@@ -36,7 +36,8 @@ enum class PetNameError { empty, tooLong, taken }
  *   actual (hay que ponerle nombre); varias mascotas pueden convivir en el mismo bioma.
  * - Economía: el oro se gana en los duelos ([duelGold]), los deseos y los regalos. Un huevo cuesta
  *   [EGG_PRICE] (el primero es gratis), desbloquear un bioma [BIOME_PRICE] (la pradera viene gratis)
- *   y cada ración de comida su precio ([foodPrice]).
+ *   y cada ración de comida su precio ([foodPrice]). En el modo de pruebas **nada cuesta oro**
+ *   (huevos y comida gratis, y todos los biomas abiertos).
  * - Solo se puede ir a biomas comprados; cada uno muestra las mascotas que viven allí.
  * - El tiempo es absoluto y común: todas las mascotas viven en tiempo real (sus necesidades
  *   avanzan igual estén seleccionadas o no, y en cualquier bioma).
@@ -129,10 +130,10 @@ object GameRules {
     /**
      * Lo que cuesta el próximo huevo: 0 si aún no se ha usado el gratis, si no tiene ninguna mascota
      * (ni huevos: quien las libera todas y se queda sin oro puede volver a empezar) o si tiene un huevo
-     * gratis de la racha (GameStateEntity.freeEggs).
+     * gratis de la racha (GameStateEntity.freeEggs). En el modo de pruebas nada cuesta oro: siempre 0.
      */
     fun eggPrice(gameState: GameStateEntity) =
-        if (!gameState.freeEggUsed || gameState.pets.isEmpty() || gameState.freeEggs > 0) 0 else EGG_PRICE
+        if (gameState.gameMode == GameMode.test || !gameState.freeEggUsed || gameState.pets.isEmpty() || gameState.freeEggs > 0) 0 else EGG_PRICE
 
     /** Oro que falta para el próximo huevo (0 si alcanza). */
     fun goldMissingForEgg(gameState: GameStateEntity) = (eggPrice(gameState) - gameState.gold).coerceAtLeast(0)
@@ -215,7 +216,7 @@ object GameRules {
             gold = gameState.gold - eggPrice(gameState),
             freeEggUsed = true,
             // Un huevo gratis de la racha (DailyRules) se gasta si no tocaba ya el gratis de siempre.
-            freeEggs = if (gameState.freeEggUsed && gameState.pets.isNotEmpty() && gameState.freeEggs > 0) gameState.freeEggs - 1 else gameState.freeEggs,
+            freeEggs = if (gameState.gameMode != GameMode.test && gameState.freeEggUsed && gameState.pets.isNotEmpty() && gameState.freeEggs > 0) gameState.freeEggs - 1 else gameState.freeEggs,
         )
     }
 
@@ -634,9 +635,10 @@ object GameRules {
 
     /**
      * Desbloquea la mejora [upgrade] del árbol de la habilidad [skillId] de la mascota [petId],
-     * pagando SkillUpgrades.UPGRADE_COST punto de habilidad (en el modo de pruebas, gratis). No hace
-     * nada si no puede usar la habilidad, la mejora no es de su árbol, ya la tiene, le falta la
-     * anterior de su rama (SkillUpgrades.canUnlock) o no le alcanzan los puntos.
+     * pagando SkillUpgrades.UPGRADE_COST punto de habilidad. En el modo de pruebas es gratis y vale
+     * cualquiera, en cualquier orden. No hace nada si no puede usar la habilidad, la mejora no es de
+     * su árbol, ya la tiene, (en la partida normal) le falta la anterior de su rama
+     * (SkillUpgrades.canUnlock) o no le alcanzan los puntos.
      */
     fun upgradeSkill(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): GameStateEntity {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
@@ -646,7 +648,7 @@ object GameRules {
         val mode = gameState.gameMode
         val upgrades = p.upgradesFor(mode)
         val chosen = upgrades[skillId].orEmpty()
-        if (!SkillUpgrades.canUnlock(skill, chosen, upgrade)) return gameState
+        if (!SkillUpgrades.canUnlock(skill, chosen, upgrade, anyOrder = mode == GameMode.test)) return gameState
         val cost = if (gameState.gameMode == GameMode.normal) SkillUpgrades.UPGRADE_COST else 0
         if (p.skillPoints < cost) return gameState
         val progression = p.copy(skillPoints = p.skillPoints - cost).withUpgrades(mode, upgrades + (skillId to chosen + upgrade))

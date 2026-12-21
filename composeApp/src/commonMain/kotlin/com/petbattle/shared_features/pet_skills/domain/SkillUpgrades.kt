@@ -198,10 +198,12 @@ object SkillUpgrades {
 
     /**
      * Si con [chosen] ya compradas se puede desbloquear [upgrade] de [skill]: es de su árbol, no la
-     * tiene y tiene alguna de las anteriores de las que sale.
+     * tiene y tiene alguna de las anteriores de las que sale (con [anyOrder], en el modo de pruebas,
+     * eso no hace falta).
      */
-    fun canUnlock(skill: PetSkillEntity, chosen: List<SkillUpgrade>, upgrade: SkillUpgrade): Boolean =
-        upgrade in optionsFor(skill) && upgrade !in chosen && (upgrade.parents.isEmpty() || upgrade.parents.any { it in chosen })
+    fun canUnlock(skill: PetSkillEntity, chosen: List<SkillUpgrade>, upgrade: SkillUpgrade, anyOrder: Boolean = false): Boolean =
+        upgrade in optionsFor(skill) && upgrade !in chosen &&
+            (anyOrder || upgrade.parents.isEmpty() || upgrade.parents.any { it in chosen })
 
     /** Las mejoras de [skill] que se pueden desbloquear ya, con [chosen] compradas. */
     fun unlockable(skill: PetSkillEntity, chosen: List<SkillUpgrade>): List<SkillUpgrade> =

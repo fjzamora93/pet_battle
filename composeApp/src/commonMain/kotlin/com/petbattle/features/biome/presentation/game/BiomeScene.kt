@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -88,6 +89,9 @@ import org.jetbrains.compose.resources.imageResource
 /** Altura (fracción del lienzo) del suelo más cercano, donde se posan los pájaros de delante. */
 private const val FRONT_GROUND = 0.965f
 
+/** Rapidez con la que la cámara alcanza a la mascota seleccionada (1/s: más alto, más pegada). */
+private const val CAMERA_FOLLOW = 2.5
+
 /** Margen (fracción del lienzo) por debajo del borde del terreno: ni al fondo pisan fuera de él. */
 private const val TERRAIN_MARGIN = 0.012f
 
@@ -129,6 +133,11 @@ private const val DEPTH_GAP = 0.35
  * urgencia, o un deseo), un **corazón** junto al nombre si está bien cuidada ([wellCared]) y, cada vez
  * que sube su cuenta en [celebrations], una **animación de alegría** (abre las alas, rebota y le salen
  * corazones): al cumplir una petición o un deseo.
+ *
+ * Con [camera], la escena tiene **cámara horizontal**: si por la derecha la tapa algo opaco de todo
+ * el alto ([viewportEndInset], el cajón del bioma), el mundo se desplaza hacia la izquierda (hasta
+ * ese ancho) siguiendo con suavidad a la mascota seleccionada, para que quede lo más centrada
+ * posible entre [walkStartInset] y el cajón; lo que se sale por la derecha queda tras el cajón.
  */
 @Composable
 fun BiomeScene(
@@ -169,6 +178,10 @@ fun BiomeScene(
      * capturas de prueba.
      */
     pinned: Map<String, Pair<Double, Double>> = emptyMap(),
+    /** Cámara que sigue a la seleccionada (null: escena fija). */
+    camera: SceneCamera? = null,
+    /** Lo que tapa la escena por la derecha (todo el alto): hasta ahí puede desplazarse la cámara. */
+    viewportEndInset: Dp = 0.dp,
 ) {
     val layers = biome.backgroundLayers.let {
         val terrain = imageResource(it.terrain)
@@ -208,6 +221,10 @@ fun BiomeScene(
     val currentCelebrations by rememberUpdatedState(celebrations)
     val textMeasurer = rememberTextMeasurer()
     var frame by remember { mutableLongStateOf(0L) }
+    val density = LocalDensity.current
+    val viewStartPx by rememberUpdatedState(with(density) { walkStartInset.toPx() })
+    val viewEndPx by rememberUpdatedState(with(density) { viewportEndInset.toPx() })
+    val currentCamera by rememberUpdatedState(camera)
 
     LaunchedEffect(state, maxFps) {
         var last = 0L
@@ -225,6 +242,9 @@ fun BiomeScene(
                 state.bathsDone.forEach { (puddleId, petId) ->
                     onPuddleUse(puddleId)
                     onBath(puddleId, petId)
+                }
+                currentCamera?.let { cam ->
+                    cam.offsetPx = state.followActive(cam.offsetPx, currentActive, viewStartPx, viewEndPx, min(dt, 0.1))
                 }
                 frame++
             }
@@ -252,7 +272,9 @@ fun BiomeScene(
                 }
             }
             .pointerInput(state) {
-                detectTapGestures { pos ->
+                detectTapGestures { screenPos ->
+                    // Del punto de la pantalla al del mundo (desplazado por la cámara).
+                    val pos = screenPos + Offset(currentCamera?.offsetPx ?: 0f, 0f)
                     when (val tool = currentTool) {
                         // Con el agua, un charco donde se toque el suelo.
                         HandTool.Water -> {
@@ -275,6 +297,9 @@ fun BiomeScene(
             },
     ) {
         frame // se lee para que cada frame se redibuje
+        // El mundo, desplazado por la cámara; la herramienta en la mano va luego en la pantalla, sin desplazar.
+        val cameraX = camera?.offsetPx ?: 0f
+        drawContext.transform.translate(-cameraX, 0f)
         drawLayeredBackdrop(layers, state.time, state.look)
         val ground = layers.terrain
         // El techo (con el hueco del nombre, si se dibuja) en píxeles de este lienzo.
@@ -322,6 +347,7 @@ fun BiomeScene(
                 bubbleImages[request.icon]?.let { drawBubble(state, actor, request, it, nameRoom = showNames) }
             }
         }
+        drawContext.transform.translate(cameraX, 0f)
         // La herramienta en la mano, donde esté el puntero (con el dedo, algo por encima para verla).
         val tool = handTool
         if (tool != null && state.pointerVisible) {
@@ -421,6 +447,22 @@ private class BiomeSceneState {
     var frontY = 0f // suelo más cercano (profundidad 0)
     var backY = 0f // suelo más lejano (profundidad 1) de referencia: el borde del terreno
     var canvasHeight = 1f
+    var canvasWidth = 0f
+
+    /**
+     * Siguiente posición de la cámara ([offset] px hacia la izquierda) tras [dt] segundos: se acerca
+     * con suavidad a la que deja centrada a la mascota [activeId] entre [startPx] y el borde de lo
+     * que tapa la derecha ([endPx]), sin pasar de 0 ni de [endPx] (así nunca se ve el final del mundo).
+     */
+    fun followActive(offset: Float, activeId: String?, startPx: Float, endPx: Float, dt: Double): Float {
+        val actor = activeId?.let(actors::get)
+        val target = if (actor == null || canvasWidth <= 0f) 0f else {
+            val center = (startPx + canvasWidth - endPx) / 2
+            (centerXAt(actor.x) - center).coerceIn(0f, endPx)
+        }
+        val next = offset + (target - offset) * (1 - kotlin.math.exp(-CAMERA_FOLLOW * dt)).toFloat()
+        return next.coerceIn(0f, max(0f, endPx))
+    }
 
 
     /** Centro en pantalla de la plaza de una mascota en la posición [x] (0..1) de la zona de paseo. */
@@ -493,6 +535,7 @@ private class BiomeSceneState {
         walkLeft = startInset + margin
         walkWidth = max(1f, size.width - startInset - endInset - 2 * margin - slotSide)
         canvasHeight = size.height
+        canvasWidth = size.width
         frontY = size.height * FRONT_GROUND
         val k = max(size.width / imageWidth, size.height / imageHeight)
         val cropTop = (imageHeight - size.height / k) / 2

@@ -176,7 +176,7 @@ sombreado. Una hoja por vida que le queda al señuelo: 3, acero inoxidable (plat
 en bandas del metal pulido y cepillado fino); 2, hierro oxidado / cobre (placas remachadas de 34 px
 y manchas de óxido mate); 1, madera tallada con vetas. Rasgos simplificados: el ojo (iris, pupila y
 blanco) es un óvalo del mismo material, abombado y con un surco alrededor; el blanco del ojo, en un
-tono más claro del material para que el ojo se lea, y el pico algo más oscuro. El icono es el de madera. Es el
+tono más claro del material para que el ojo se lea, y el pico algo más oscuro. El icono es el de acero con un contorno oscuro (el de madera no contrastaba con el botón). Es el
 sprite provisional: faltan las animaciones propias de golpe, rotura y huida (ver
 [propuesta-cuidados.md](propuesta-cuidados.md), sección 6). Para cambiarlo, se edita el script y se
 vuelve a lanzar desde la raíz del repositorio.

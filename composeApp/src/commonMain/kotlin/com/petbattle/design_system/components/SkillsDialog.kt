@@ -56,6 +56,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.core.ui.PlatformBackHandler
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
@@ -80,8 +81,8 @@ private val WideLayout = 720.dp
  * Qué se puede equipar depende del modo de la partida ([gameMode]): en el de pruebas, todas; en la
  * normal, solo las que conoce (las demás se ven oscurecidas, aunque se puede consultar su
  * descripción). Todas tienen además un **árbol de mejoras** (una constelación): el panel de detalle
- * enseña las que lleva y el botón "Árbol de mejoras", que cambia la cuadrícula por la constelación
- * (ver UpgradeConstellation; [onUpgrade] desbloquea una). Un toque en una casilla muestra su descripción completa y los botones
+ * enseña las que lleva y el botón "Árbol de mejoras", que cambia toda la pantalla por la constelación
+ * (ver UpgradeConstellation; [onUpgrade] desbloquea una; su flecha, o atrás, vuelve al libro). Un toque en una casilla muestra su descripción completa y los botones
  * para ponerla en cada hueco; un **doble toque** la pone en el hueco pensado para su columna (el
  * pasivo para las pasivas, el manual para las activas de niveles 4, 5 y 6; el automático para el resto). El botón "i" explica cómo
  * funcionan los huecos y qué hace cada columna.
@@ -126,23 +127,26 @@ fun SkillsDialog(
             // En estrecho, 8 casillas de 32 dp (más los iconos de las filas y la separación de las
             // dos tablas) caben en un móvil de 360 dp.
             val tile = if (wide) 50.dp else 32.dp
+            // El árbol de mejoras ocupa toda la pantalla, en lugar del libro (solo con la flecha para volver).
+            val tree = treeFor
+            if (tree != null) {
+                val free = gameMode != GameMode.normal
+                val points = pet.progression.skillPoints
+                PlatformBackHandler { treeFor = null }
+                UpgradeConstellation(
+                    skill = tree,
+                    chosen = pet.progression.upgradesFor(gameMode)[tree.id].orEmpty(),
+                    free = free,
+                    canAfford = free || points >= SkillUpgrades.UPGRADE_COST,
+                    pointsText = if (free) null else "Puntos: $points",
+                    onUnlock = { onUpgrade(tree.id, it) },
+                    onReset = { onResetUpgrades(tree.id) },
+                    onClose = { treeFor = null },
+                )
+                return@BoxWithConstraints
+            }
             val grid = @Composable {
-                val tree = treeFor
-                if (tree != null) {
-                    val chosen = pet.progression.upgradesFor(gameMode)[tree.id].orEmpty()
-                    val free = gameMode != GameMode.normal
-                    val points = pet.progression.skillPoints
-                    UpgradeConstellation(
-                        skill = tree,
-                        chosen = chosen,
-                        canAfford = free || points >= SkillUpgrades.UPGRADE_COST,
-                        pointsText = if (free) "Gratis en el modo de pruebas" else "Puntos de habilidad: $points · 1 por mejora",
-                        onUnlock = { onUpgrade(tree.id, it) },
-                        onReset = { onResetUpgrades(tree.id) },
-                        onClose = { treeFor = null },
-                        modifier = if (wide) Modifier.width(tile * 10) else Modifier.fillMaxWidth(),
-                    )
-                } else SkillGrid(
+                SkillGrid(
                     tile = tile,
                     selected = selected,
                     enabled = { PetSkillsCatalog.canEquip(pet.progression, it, gameMode) },

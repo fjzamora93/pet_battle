@@ -63,7 +63,11 @@ import com.petbattle.features.biome.presentation.widgets.GameMenuDrawer
 import com.petbattle.features.biome.presentation.widgets.ActionBar
 import com.petbattle.features.biome.presentation.widgets.ActionBarWidth
 import com.petbattle.features.biome.presentation.widgets.PetDrawer
-import com.petbattle.features.biome.presentation.widgets.PetDrawerButtonsWidth
+import com.petbattle.features.biome.presentation.widgets.PetDrawerWidth
+import com.petbattle.features.biome.presentation.game.SceneCamera
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import com.petbattle.features.biome.presentation.widgets.CoinCounter
 import com.petbattle.shared_features.biomes.presentation.label
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
@@ -94,9 +98,11 @@ private val TopBarHeight = 56.dp
  * Distribución del HUD sobre la escena del bioma:
  * - arriba a la izquierda, el engranaje de opciones, el huevo (comprar uno) y las monedas;
  * - arriba, a continuación, el nivel de la mascota seleccionada;
- * - a la derecha, un cajón (PetDrawer) abierto de entrada, que se cierra con la flecha de su lateral:
- *   arriba, los estados y stats de la mascota seleccionada (con scroll); abajo, el libro de
- *   habilidades (SkillsDialog) y la bolsa de plumas coleccionables;
+ * - a la derecha, un cajón (PetDrawer) de todo el alto, abierto de entrada, que se abre y cierra en
+ *   horizontal con la flecha de su lateral: arriba, los estados y stats de la mascota seleccionada
+ *   (con scroll); abajo, la bolsa de plumas coleccionables y el libro de habilidades (SkillsDialog).
+ *   Las mascotas pasean también por detrás de él: la cámara de la escena (SceneCamera) se desplaza
+ *   para dejar a la seleccionada lo más centrada posible en lo que se ve;
  * - abajo a la izquierda, la columna de acciones: los cuidados juntos en una tarjeta, con el
  *   minijuego del señuelo (comida y agua se llevan en la mano y se usan sobre la escena:
  *   manteniendo pulsado con el agua se ducha a la mascota y la comida se deja en el suelo
@@ -116,6 +122,9 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     var showingFeathers by remember { mutableStateOf(false) }
     var showingDaily by remember { mutableStateOf(false) }
     var drawerOpen by remember { mutableStateOf(true) }
+    // Cuánto se ve del cajón (animado): la cámara de la escena se desplaza como mucho eso.
+    val drawerShown by animateDpAsState(if (drawerOpen) PetDrawerWidth else 0.dp)
+    val camera = remember { SceneCamera() }
     var menuTab by remember { mutableStateOf(MenuTab.biomes) }
     var feedback by remember { mutableStateOf<String?>(null) } // aviso breve (comida, compras...)
     var handTool by remember { mutableStateOf<HandTool?>(null) }
@@ -197,7 +206,9 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             modifier = Modifier.fillMaxSize(),
             dayPhase = dayPhase,
             walkStartInset = if (pet != null) ActionBarWidth else 0.dp,
-            walkEndInset = if (drawerOpen) PetDrawerButtonsWidth else 0.dp,
+            // Pasean por todo el ancho: lo que tapa el cajón se ve moviendo la cámara.
+            camera = camera,
+            viewportEndInset = drawerShown,
             handTool = handTool,
             groundFood = groundFood,
             // Si una pidió esa comida (su antojo), va ella primero.
@@ -239,7 +250,10 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             key(ground.id) {
                 GroundGiftView(
                     ground,
-                    Modifier.offset(x = maxWidth * ground.x.toFloat() - GroundGiftSize / 2, y = maxHeight * ground.y.toFloat() - GroundGiftSize / 2),
+                    Modifier
+                        .offset(x = maxWidth * ground.x.toFloat() - GroundGiftSize / 2, y = maxHeight * ground.y.toFloat() - GroundGiftSize / 2)
+                        // Son parte del mundo: se mueven con la cámara.
+                        .offset { IntOffset(-camera.offsetPx.roundToInt(), 0) },
                 ) {
                     handTool = null
                     controller.pickUpGift(ground.id)?.let { picked -> feedback = giftMessage(picked) }
@@ -270,37 +284,6 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 CoinCounter(current.gold, onShop = ::requestEgg, Modifier.padding(start = 6.dp))
                 // El nivel de la mascota seleccionada, a continuación (centrado chocaba con las monedas).
                 if (pet != null) LevelBadge(pet, Modifier.padding(start = 16.dp))
-            }
-            // El cajón de la derecha: estados y stats, libro de habilidades (los huevos no tienen) y plumas.
-            PetDrawer(
-                open = drawerOpen,
-                onToggle = { drawerOpen = !drawerOpen },
-                onSkills = if (pet != null && !pet.isEgg) {
-                    {
-                        handTool = null
-                        showingSkills = true
-                    }
-                } else null,
-                onFeathers = {
-                    handTool = null
-                    showingFeathers = true
-                },
-                modifier = Modifier.align(Alignment.TopEnd),
-            ) {
-                if (pet != null) {
-                    StatsPanel(
-                        pet = pet,
-                        socialization = PetDerivedNeeds.socialization(pet, current),
-                        satisfaction = PetDerivedNeeds.satisfaction(pet, current),
-                        combat = PetCombatStatsRules.statsFor(pet),
-                        onRelease = { confirmRelease = pet },
-                        // Modo de pruebas: el nivel se sube y baja a mano (los polluelos no tienen).
-                        onChangeLevel = if (current.gameMode == GameMode.test && !pet.species.isChick) {
-                            { delta -> controller.changeLevelForTesting(pet.id, delta) }
-                        } else null,
-                        initiallyExpanded = true,
-                    )
-                }
             }
             if (pet != null) {
                 ActionBar(
@@ -363,6 +346,40 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 )
             }
             feedback?.let { FeedbackBubble(it, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) }
+        }
+
+        // El cajón de la derecha, de todo el alto y pegado al borde (fuera de los márgenes seguros):
+        // estados y stats, libro de habilidades (los huevos no tienen) y plumas.
+        PetDrawer(
+            open = drawerOpen,
+            revealed = drawerShown,
+            onToggle = { drawerOpen = !drawerOpen },
+            onSkills = if (pet != null && !pet.isEgg) {
+                {
+                    handTool = null
+                    showingSkills = true
+                }
+            } else null,
+            onFeathers = {
+                handTool = null
+                showingFeathers = true
+            },
+            modifier = Modifier.align(Alignment.TopEnd),
+        ) {
+            if (pet != null) {
+                StatsPanel(
+                    pet = pet,
+                    socialization = PetDerivedNeeds.socialization(pet, current),
+                    satisfaction = PetDerivedNeeds.satisfaction(pet, current),
+                    combat = PetCombatStatsRules.statsFor(pet),
+                    onRelease = { confirmRelease = pet },
+                    // Modo de pruebas: el nivel se sube y baja a mano (los polluelos no tienen).
+                    onChangeLevel = if (current.gameMode == GameMode.test && !pet.species.isChick) {
+                        { delta -> controller.changeLevelForTesting(pet.id, delta) }
+                    } else null,
+                    embedded = true,
+                )
+            }
         }
 
         // El menú de biomas: elegir uno comprado viaja a él; uno sin comprar, lo compra (si alcanza el oro) y viaja.

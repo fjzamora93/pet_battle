@@ -59,6 +59,19 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.max
+import kotlin.math.min
 
 /** Color de cada rama de la constelación (el centro, dorado). */
 fun upgradeColor(kind: UpgradeKind?): Color = when (kind) {
@@ -191,159 +204,232 @@ private fun upgradeIcon(upgrade: SkillUpgrade, skill: PetSkillEntity): GameIcon 
     null -> GameIcon.Star
 }
 
+/** Lado de la constelación sin zoom: más que la pantalla, para moverse por ella y acercarse. */
+private val ConstellationSide = 760.dp
+
+/** Lado de cada estrella (mejora). */
+private val NodeSize = 58.dp
+
+/** Zoom máximo, sobre el que deja ver la constelación entera. */
+private const val MAX_ZOOM = 3f
+
 /**
- * El **árbol de mejoras** de [skill] como una constelación: en el centro, Área de efecto (en el
- * anillo, Choque en recarga); de él salen las tres ramas (utilidad, velocidad y daño), con sus
- * mejoras de rango 1, 2 y 3 (solo las que tiene esa habilidad: SkillUpgrades.optionsFor). Las compradas brillan en el color de su rama; las
- * que ya se pueden comprar laten; las demás están apagadas. Tocar una estrella enseña abajo qué hace
- * y, si se puede, el botón para desbloquearla ([onUnlock]). [canAfford]: si le alcanzan los puntos
- * (en pruebas, siempre). [onClose] vuelve a la cuadrícula de habilidades.
+ * El **árbol de mejoras** de [skill] como una constelación, a **pantalla completa**: en el centro,
+ * Área de efecto (en el anillo, Choque en recarga); de él salen las tres ramas (utilidad, velocidad
+ * y daño), con sus mejoras de rango 1, 2 y 3 (solo las que tiene esa habilidad:
+ * SkillUpgrades.optionsFor). Las compradas brillan en el color de su rama; las que ya se pueden
+ * comprar laten; las demás están apagadas.
+ *
+ * Se mueve arrastrando (en vertical y en horizontal) y se acerca o aleja pellizcando, con la rueda
+ * del ratón o con los botones + y −; empieza entera a la vista. Arriba solo están la flecha para
+ * volver al libro ([onClose]), los puntos ([pointsText], null para no enseñarlos) y Reset ([onReset]).
+ * Tocar una estrella enseña abajo qué hace y, si se puede, el botón para desbloquearla ([onUnlock]).
+ *
+ * Con [free] (modo de pruebas) se lee todo y cualquiera se desbloquea, en cualquier orden. Sin él
+ * (partida normal), las que no se han desbloqueado no se leen: llevan un **?** en vez de su icono y
+ * su nombre, y se compran por ramas con [canAfford] (si alcanzan los puntos).
  */
 @Composable
 fun UpgradeConstellation(
     skill: PetSkillEntity,
     chosen: List<SkillUpgrade>,
+    free: Boolean,
     canAfford: Boolean,
-    pointsText: String,
+    pointsText: String?,
     onUnlock: (SkillUpgrade) -> Unit,
     onReset: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val options = SkillUpgrades.optionsFor(skill)
-    var focused by remember(skill.id) { mutableStateOf(options.firstOrNull()) }
+    var focused by remember(skill.id) { mutableStateOf<SkillUpgrade?>(null) }
     val pulse by rememberInfiniteTransition().animateFloat(
         0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse),
     )
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        modifier
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF0B1030), Color(0xFF1B1446))))
-            .border(2.dp, GameUi.Outline, shape)
-            .padding(10.dp),
+    fun readable(u: SkillUpgrade) = free || u in chosen
+    fun canUnlock(u: SkillUpgrade) = SkillUpgrades.canUnlock(skill, chosen, u, anyOrder = free)
+    BoxWithConstraints(
+        modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1030), Color(0xFF1B1446)))),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Árbol de mejoras · ${skill.name}", style = GameUi.text(17.sp))
-                Text(pointsText, style = GameUi.text(14.sp, GameUi.Gold))
-            }
-            if (chosen.isNotEmpty()) {
-                WoodButton("Reset", onReset)
-                Spacer(Modifier.width(6.dp))
-            }
-            WoodIconButton(GameIcon.Close, "Volver a las habilidades", onClose, size = 40.dp)
+        val density = LocalDensity.current
+        val sidePx = with(density) { ConstellationSide.toPx() }
+        // Con zoom mínimo se ve entera (y algo más); al empezar, entera.
+        val fit = with(density) { min(maxWidth.toPx(), maxHeight.toPx()) } / sidePx
+        var zoom by remember(skill.id) { mutableFloatStateOf(fit * 0.95f) }
+        var pan by remember(skill.id) { mutableStateOf(Offset.Zero) }
+        val viewW = with(density) { maxWidth.toPx() }
+        val viewH = with(density) { maxHeight.toPx() }
+        // Sin perder la constelación de vista: el centro no se aleja más de medio lado (con zoom) del de la pantalla.
+        fun clampPan(p: Offset, z: Float): Offset {
+            val limitX = max(0f, sidePx * z / 2 - viewW / 4)
+            val limitY = max(0f, sidePx * z / 2 - viewH / 4)
+            return Offset(p.x.coerceIn(-limitX, limitX), p.y.coerceIn(-limitY, limitY))
         }
-        Spacer(Modifier.height(6.dp))
-        // La constelación: un cuadrado con el cielo, las líneas y las estrellas.
-        BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = 520.dp).aspectRatio(1f).align(Alignment.CenterHorizontally)) {
-            val side = maxWidth
-            val node = (side.value * 0.13f).coerceIn(40f, 64f).dp
-            Canvas(Modifier.fillMaxSize()) {
-                // Estrellas de fondo, siempre las mismas.
-                val rnd = Random(7)
-                repeat(70) {
-                    val p = Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height)
-                    drawCircle(Color.White.copy(alpha = 0.15f + 0.35f * rnd.nextFloat()), radius = 0.6f + 1.4f * rnd.nextFloat(), center = p)
-                }
-                // Líneas entre cada mejora y las anteriores de las que sale (los nodos de unión, dos).
-                for (u in options) for (parent in u.parents.filter { it in options }) {
-                    val a = nodePosition(parent).let { Offset(it.x * size.width, it.y * size.height) }
-                    val b = nodePosition(u).let { Offset(it.x * size.width, it.y * size.height) }
-                    val lit = u in chosen && parent in chosen
-                    val open = u !in chosen && parent in chosen
-                    val color = upgradeColor(u.kind)
-                    drawLine(
-                        color = when {
-                            lit -> color
-                            open -> color.copy(alpha = 0.35f + 0.4f * pulse)
-                            else -> Color.White.copy(alpha = 0.18f)
-                        },
-                        start = a, end = b,
-                        strokeWidth = if (lit) 5f else 3f,
-                        pathEffect = if (lit) null else PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
-                    )
-                }
-                // Halo de las compradas.
-                for (u in chosen) {
-                    if (u !in options) continue
-                    val c = nodePosition(u).let { Offset(it.x * size.width, it.y * size.height) }
-                    drawCircle(
-                        Brush.radialGradient(listOf(upgradeColor(u.kind).copy(alpha = 0.55f), Color.Transparent), center = c, radius = node.toPx() * 1.1f),
-                        radius = node.toPx() * 1.1f, center = c,
-                    )
-                }
-            }
-            for (u in options) {
-                val pos = nodePosition(u)
-                val owned = u in chosen
-                val open = SkillUpgrades.canUnlock(skill, chosen, u)
-                val color = upgradeColor(u.kind)
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .offset(side * pos.x - node * 0.9f, side * pos.y - node / 2)
-                        .width(node * 1.8f),
-                ) {
-                    Box(
-                        Modifier
-                            .size(node)
-                            .clip(CircleShape)
-                            .background(if (owned) color.copy(alpha = 0.85f) else Color(0xFF151A3A))
-                            .border(
-                                width = if (u == focused) 4.dp else 2.dp,
-                                color = when {
-                                    owned -> Color.White
-                                    open -> color.copy(alpha = pulse)
-                                    else -> Color.White.copy(alpha = 0.25f)
-                                },
-                                shape = CircleShape,
-                            )
-                            .clickable { focused = u },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        GameIconImage(upgradeIcon(u, skill), node * 0.55f, Modifier.alpha(if (owned || open) 1f else 0.55f))
+        fun zoomBy(factor: Float) {
+            zoom = (zoom * factor).coerceIn(fit * 0.7f, MAX_ZOOM)
+            pan = clampPan(pan, zoom)
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clipToBounds()
+                // Arrastrar mueve; pellizcar acerca o aleja.
+                .pointerInput(skill.id) {
+                    detectTransformGestures { _, dragged, pinch, _ ->
+                        zoom = (zoom * pinch).coerceIn(fit * 0.7f, MAX_ZOOM)
+                        pan = clampPan(pan + dragged, zoom)
                     }
-                    Text(
-                        upgradeName(u, skill),
-                        style = GameUi.text(12.sp, if (owned) color else if (open) GameUi.TextLight else GameUi.TextMuted),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                    )
+                }
+                // La rueda del ratón, en el escritorio.
+                .pointerInput(skill.id) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.type == PointerEventType.Scroll) {
+                                val dy = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                                if (dy != 0f) zoomBy(if (dy > 0) 0.9f else 1.1f)
+                            }
+                        }
+                    }
+                },
+        ) {
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .wrapContentSize(unbounded = true)
+                    .requiredSize(ConstellationSide)
+                    .graphicsLayer {
+                        scaleX = zoom
+                        scaleY = zoom
+                        translationX = pan.x
+                        translationY = pan.y
+                    },
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    // Estrellas de fondo, siempre las mismas.
+                    val rnd = Random(7)
+                    repeat(110) {
+                        val p = Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height)
+                        drawCircle(Color.White.copy(alpha = 0.15f + 0.35f * rnd.nextFloat()), radius = 0.6f + 1.4f * rnd.nextFloat(), center = p)
+                    }
+                    // Líneas entre cada mejora y las anteriores de las que sale (los nodos de unión, dos).
+                    for (u in options) for (parent in u.parents.filter { it in options }) {
+                        val a = nodePosition(parent).let { Offset(it.x * size.width, it.y * size.height) }
+                        val b = nodePosition(u).let { Offset(it.x * size.width, it.y * size.height) }
+                        val lit = u in chosen && parent in chosen
+                        val open = u !in chosen && parent in chosen
+                        val color = upgradeColor(u.kind)
+                        drawLine(
+                            color = when {
+                                lit -> color
+                                open -> color.copy(alpha = 0.35f + 0.4f * pulse)
+                                else -> Color.White.copy(alpha = 0.18f)
+                            },
+                            start = a, end = b,
+                            strokeWidth = if (lit) 5f else 3f,
+                            pathEffect = if (lit) null else PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
+                        )
+                    }
+                    // Halo de las compradas.
+                    for (u in chosen) {
+                        if (u !in options) continue
+                        val c = nodePosition(u).let { Offset(it.x * size.width, it.y * size.height) }
+                        drawCircle(
+                            Brush.radialGradient(listOf(upgradeColor(u.kind).copy(alpha = 0.55f), Color.Transparent), center = c, radius = NodeSize.toPx() * 1.1f),
+                            radius = NodeSize.toPx() * 1.1f, center = c,
+                        )
+                    }
+                }
+                for (u in options) {
+                    val pos = nodePosition(u)
+                    val owned = u in chosen
+                    val open = canUnlock(u)
+                    val color = upgradeColor(u.kind)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .offset(ConstellationSide * pos.x - NodeSize * 0.9f, ConstellationSide * pos.y - NodeSize / 2)
+                            .width(NodeSize * 1.8f),
+                    ) {
+                        Box(
+                            Modifier
+                                .size(NodeSize)
+                                .clip(CircleShape)
+                                .background(if (owned) color.copy(alpha = 0.85f) else Color(0xFF151A3A))
+                                .border(
+                                    width = if (u == focused) 4.dp else 2.dp,
+                                    color = when {
+                                        owned -> Color.White
+                                        open -> color.copy(alpha = pulse)
+                                        else -> Color.White.copy(alpha = 0.25f)
+                                    },
+                                    shape = CircleShape,
+                                )
+                                .clickable { focused = u },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (readable(u)) {
+                                GameIconImage(upgradeIcon(u, skill), NodeSize * 0.55f, Modifier.alpha(if (owned || open) 1f else 0.55f))
+                            } else {
+                                // Sin desbloquear (partida normal): no se sabe qué es.
+                                Text("?", style = GameUi.title(26.sp, if (open) GameUi.TextLight else GameUi.TextMuted))
+                            }
+                        }
+                        if (readable(u)) {
+                            Text(
+                                upgradeName(u, skill),
+                                style = GameUi.text(12.sp, if (owned) color else if (open) GameUi.TextLight else GameUi.TextMuted),
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                            )
+                        }
+                    }
                 }
             }
         }
-        // Abajo, la mejora tocada: qué hace y el botón para desbloquearla.
+
+        // Arriba: la flecha para volver al libro; a la derecha, los puntos, Reset y el zoom.
+        Row(
+            Modifier.fillMaxWidth().safeDrawingPadding().padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            WoodIconButton(GameIcon.ArrowDown, "Volver al libro", onClose, Modifier.rotate(90f), size = 44.dp)
+            Spacer(Modifier.weight(1f))
+            pointsText?.let { OutlinedText(it, GameUi.title(15.sp, GameUi.Gold), outlineWidth = 4f) }
+            if (chosen.isNotEmpty()) WoodButton("Reset", onReset)
+            WoodButton("−", { zoomBy(0.8f) })
+            WoodButton("+", { zoomBy(1.25f) })
+        }
+
+        // Abajo, la mejora tocada: qué hace (si ya se puede leer) y el botón para desbloquearla.
         focused?.takeIf { it in options }?.let { u ->
             val owned = u in chosen
-            val open = SkillUpgrades.canUnlock(skill, chosen, u)
-            Spacer(Modifier.height(6.dp))
+            val open = canUnlock(u)
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GameUi.Surface)
+                Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(10.dp).widthIn(max = 560.dp).fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp)).background(GameUi.Surface)
                     .border(1.dp, GameUi.SurfaceEdge, RoundedCornerShape(10.dp)).padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GameIconImage(upgradeIcon(u, skill), 22.dp)
-                    Text(
-                        " ${upgradeName(u, skill)}",
-                        style = GameUi.text(16.sp, upgradeColor(u.kind)),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text("${upgradeKindLabel(u.kind)} · rango ${u.rank}", style = GameUi.text(13.sp, GameUi.TextMuted))
+                    if (readable(u)) {
+                        GameIconImage(upgradeIcon(u, skill), 22.dp)
+                        Text(" ${upgradeName(u, skill)}", style = GameUi.text(16.sp, upgradeColor(u.kind)), modifier = Modifier.weight(1f))
+                        Text("${upgradeKindLabel(u.kind)} · rango ${u.rank}", style = GameUi.text(13.sp, GameUi.TextMuted))
+                    } else {
+                        Text("?", style = GameUi.text(16.sp, upgradeColor(u.kind)), modifier = Modifier.weight(1f))
+                        Text("Rango ${u.rank}", style = GameUi.text(13.sp, GameUi.TextMuted))
+                    }
                 }
-                Text(upgradeDescription(u, skill), style = GameUi.bodyText(15.sp))
+                if (readable(u)) Text(upgradeDescription(u, skill), style = GameUi.bodyText(15.sp))
                 when {
                     owned -> Text("Desbloqueada.", style = GameUi.text(14.sp, GameUi.Success))
                     open -> WoodButton(
-                        "Desbloquear (${SkillUpgrades.UPGRADE_COST} punto)",
+                        if (free) "Desbloquear" else "Desbloquear (${SkillUpgrades.UPGRADE_COST} punto)",
                         if (canAfford) ({ onUnlock(u) }) else null,
                     )
-                    else -> Text(
-                        "Antes hay que desbloquear " +
-                            u.parents.filter { it in options }.joinToString(" o ") { upgradeName(it, skill) } + ".",
-                        style = GameUi.bodyText(14.sp, GameUi.Danger),
-                    )
+                    else -> Text("Antes hay que desbloquear la anterior de su rama.", style = GameUi.bodyText(14.sp, GameUi.Danger))
                 }
                 if (open && !canAfford) {
                     Text("No te quedan puntos: se ganan subiendo de nivel y dándole plumas.", style = GameUi.bodyText(14.sp, GameUi.Danger))

@@ -445,6 +445,9 @@ class GameStateAndSkillsTest {
         val ringPath = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.cooldown)
         assertTrue(!SkillUpgrades.canUnlock(PetSkillsCatalog.torch, ringPath, SkillUpgrade.projectileSpeed))
         assertTrue(SkillUpgrades.canUnlock(PetSkillsCatalog.torch, ringPath, SkillUpgrade.cooldown2))
+        // En el modo de pruebas, cualquiera y en cualquier orden.
+        assertTrue(SkillUpgrades.canUnlock(burn, emptyList(), SkillUpgrade.bounce, anyOrder = true))
+        assertTrue(!SkillUpgrades.canUnlock(burn, listOf(SkillUpgrade.bounce), SkillUpgrade.bounce, anyOrder = true))
         // Por orden de rama, cada una una vez, por 1 punto.
         var state = GameRules.upgradeSkill(rich, id, burn.id, SkillUpgrade.areaOfEffect)
         state = GameRules.upgradeSkill(state, id, burn.id, SkillUpgrade.effect)
@@ -454,13 +457,15 @@ class GameStateAndSkillsTest {
         val p = state.byId(id)!!.progression
         assertEquals(listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.effect, SkillUpgrade.replica), p.upgrades[burn.id])
         assertEquals(10 - 3, p.skillPoints)
-        // En el modo de pruebas, gratis (pero también por ramas).
+        // En el modo de pruebas, gratis y en cualquier orden.
         val test = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.test)
         val tongues = PetSkillsCatalog.fireTongues.id
         val free = GameRules.upgradeSkill(test, test.active!!.id, tongues, SkillUpgrade.areaOfEffect)
         assertEquals(listOf(SkillUpgrade.areaOfEffect), free.active!!.progression.testUpgrades[tongues])
         assertTrue(free.active!!.progression.upgrades.isEmpty(), "las de pruebas van aparte")
-        assertEquals(free, GameRules.upgradeSkill(free, free.active!!.id, tongues, SkillUpgrade.cooldown2))
+        // Recarga II sin Recarga I: vale.
+        val skipped = GameRules.upgradeSkill(free, free.active!!.id, tongues, SkillUpgrade.cooldown2)
+        assertEquals(listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.cooldown2), skipped.active!!.progression.testUpgrades[tongues])
     }
 
     @Test fun theUpgradeFactorsFollowTheirBranch() {
@@ -1076,11 +1081,15 @@ class GameStateAndSkillsTest {
         assertEquals(Biome.coast, migrated.pets.single().biome)
     }
 
-    @Test fun inTestModeEveryBiomeIsOpen() {
+    @Test fun inTestModeNothingCostsGoldAndEveryBiomeIsOpen() {
         // En el modo de pruebas no se guarda nada: todos los biomas abiertos, sin comprarlos.
         val test = GameStateEntity.newGame.copy(gameMode = GameMode.test)
         assertTrue(Biome.entries.all(test::isUnlocked))
         assertFalse(GameRules.canBuyBiome(test, Biome.coast))
+        // Nada cuesta oro: tampoco los huevos (ya usado el gratis y con mascotas).
+        val withPets = test.copy(freeEggUsed = true, gold = 0, pets = listOf(PetEntity.hatch("Kai", Biome.grassland, now = 0L, id = "kai")))
+        assertEquals(0, GameRules.eggPrice(withPets))
+        assertEquals(0, GameRules.goldMissingForEgg(withPets))
         val normal = GameStateEntity.newGame.copy(gameMode = GameMode.normal)
         assertEquals(listOf(Biome.grassland), Biome.entries.filter(normal::isUnlocked))
     }

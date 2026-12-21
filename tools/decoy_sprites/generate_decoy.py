@@ -9,7 +9,8 @@ señuelo pasa a la hoja de la vida que le queda:
 - `decoy_1.png`: madera tallada sin pintar, con sus vetas (1 de vida).
 Los rasgos van simplificados, como en una figura tallada o fundida: el ojo entero (iris, pupila y
 blanco) y el pico son del mismo material, solo con un surco alrededor del ojo, el blanco del ojo
-más claro (un tono pálido del material) y el pico algo más oscuro. Además, `ui_decoy.png`: el icono del botón del señuelo (192 × 192), el de madera.
+más claro (un tono pálido del material) y el pico algo más oscuro. Además, `ui_decoy.png`: el icono del botón del señuelo (192 × 192), el de acero con
+contorno oscuro (contrasta con la madera del botón).
 
 Uso (desde la raíz del repositorio):
     python3 tools/decoy_sprites/generate_decoy.py
@@ -195,14 +196,29 @@ def main():
         Image.fromarray((out * 255).astype(np.uint8)).save(os.path.join(DRAWABLE, name))
         print('escrita', name)
 
-    # El icono del botón del señuelo (ui_decoy.png, 192 × 192): el primer frame del de madera, recortado.
-    sheet = Image.open(os.path.join(DRAWABLE, 'decoy_1.png'))
+    # El icono del botón del señuelo (ui_decoy.png, 192 × 192): el primer frame del de acero, recortado
+    # y con un contorno oscuro grueso, como los demás iconos: el plateado destaca sobre la madera del
+    # botón (el de madera se perdía en ella).
+    sheet = Image.open(os.path.join(DRAWABLE, 'decoy_3.png'))
     cell = sheet.crop((0, 0, CELL, CELL))
     cell = cell.crop(cell.getbbox())
-    side = max(cell.size)
+    pad = 10
+    side = max(cell.size) + 2 * pad
     square = Image.new('RGBA', (side, side), (0, 0, 0, 0))
     square.paste(cell, ((side - cell.width) // 2, (side - cell.height) // 2))
-    square.resize((192, 192), Image.LANCZOS).save(os.path.join(DRAWABLE, 'ui_decoy.png'))
+    a = np.asarray(square, np.float32) / 255.0
+    solid = a[..., 3] > 0.5
+    ring = grow(solid, 7) & ~solid
+    outline = np.zeros_like(a)
+    outline[..., :3] = [0.17, 0.10, 0.06]
+    outline[..., 3] = ring | solid
+    # El pájaro encima del contorno.
+    k = a[..., 3:4]
+    out = outline.copy()
+    out[..., :3] = a[..., :3] * k + outline[..., :3] * (1 - k)
+    out[..., 3] = np.maximum(outline[..., 3], a[..., 3])
+    icon = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
+    icon.resize((192, 192), Image.LANCZOS).save(os.path.join(DRAWABLE, 'ui_decoy.png'))
     print('escrita ui_decoy.png')
 
 

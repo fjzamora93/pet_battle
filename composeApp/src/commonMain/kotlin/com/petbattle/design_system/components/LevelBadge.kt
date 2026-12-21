@@ -1,6 +1,5 @@
 package com.petbattle.design_system.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -11,6 +10,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,11 +43,13 @@ import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
 import com.petbattle.shared_features.biomes.presentation.label
 import com.petbattle.shared_features.pet_food.presentation.label
+import com.petbattle.shared_features.pet_food.presentation.icon
+import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
-import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.presentation.label
 import com.petbattle.shared_features.pet_species.domain.diet
+import com.petbattle.shared_features.pet_species.domain.biomes
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.BondRules
@@ -60,14 +63,13 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 /**
  * Nivel de la mascota seleccionada (arriba en el centro): insignia con el número y barra de
  * experiencia (su nombre está en el panel de estados). Un polluelo muestra en su lugar el
- * huevo y cuánto le falta para crecer. El escudo toma el color de su rareza (tier). La
- * flechita de al lado despliega su ficha: especie, rareza (estrellas),
- * elemento, tipo, habilidad, bioma, biomas posibles y dieta.
+ * huevo y cuánto le falta para crecer. El escudo toma el color de su rareza (tier). Tocar la
+ * insignia abre su ficha en un modal (sin mover nada de la barra de arriba): especie, rareza
+ * (estrellas), elementos, biomas de su especie, horario de sueño y lo que come.
  */
 @Composable
 fun LevelBadge(pet: PetEntity, modifier: Modifier = Modifier) {
     var showInfo by remember { mutableStateOf(false) }
-    val arrow by animateFloatAsState(if (showInfo) 180f else 0f)
     val chick = pet.species.isChick
     val progression = pet.progression
     val (fraction, caption) = if (chick) {
@@ -79,7 +81,10 @@ fun LevelBadge(pet: PetEntity, modifier: Modifier = Modifier) {
         PetProgression.levelProgress(progression).toFloat() to "${progression.xp} / ${PetProgression.xpToNextLevel(progression.level)} XP"
     }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.clip(RoundedCornerShape(50)).clickable { showInfo = !showInfo },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             // Con el vínculo al máximo, el escudo va sobre un corazón (sin cambiar el tamaño del hueco).
             val heartFrame = !chick && pet.hearts >= BondRules.MAX_HEARTS
             Box(if (heartFrame) Modifier.drawBehind { drawHeartFrame() } else Modifier, contentAlignment = Alignment.Center) {
@@ -92,13 +97,10 @@ fun LevelBadge(pet: PetEntity, modifier: Modifier = Modifier) {
                 // Sobre la escena (cualquier fondo): con contorno.
                 OutlinedText(caption, GameUi.title(13.sp), Modifier.padding(start = 8.dp, top = 1.dp), outlineWidth = 4f)
             }
-            GameIconImage(
-                GameIcon.ArrowDown, 26.dp,
-                Modifier.clip(RoundedCornerShape(50)).clickable { showInfo = !showInfo }.rotate(arrow),
-                if (showInfo) "Ocultar ficha" else "Ver ficha",
-            )
         }
-        AnimatedVisibility(showInfo) { PetSheet(pet) }
+        if (showInfo) {
+            GameDialog(onDismiss = { showInfo = false }, title = pet.name, maxWidth = 360.dp) { PetSheet(pet) }
+        }
     }
 }
 
@@ -141,70 +143,44 @@ private val HeartLight = Color(0xFFFF8FB0)
 private val HeartDark = Color(0xFFE0356A)
 
 /**
- * Ficha de la mascota: especie, elemento, tipo, habilidad, dónde vive, sus biomas posibles y
- * su dieta (o, si es polluelo, cómo va a crecer).
+ * Ficha de la mascota: especie, rareza, elementos primario y secundarios (las habilidades están en
+ * el libro), los biomas de su especie, su horario de sueño y, con iconos, lo que come (o, si es
+ * polluelo, cómo va a crecer).
  */
 @Composable
 private fun PetSheet(pet: PetEntity) {
-    // Altura limitada con scroll: en un móvil en horizontal no cabe entera.
     // Sobre una superficie oscura, para que se lea.
-    InsetPanel(Modifier.padding(top = 6.dp).width(300.dp).heightIn(max = 250.dp), padding = PaddingValues(0.dp)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp)) {
-            SheetLine(null, "Especie", pet.species.label)
-            TierLine(pet.tier)
-            if (pet.species.isChick) {
-                val destined = pet.destinedSpecies
-                if (destined != null) {
-                    // Hijo de una pareja: su especie ya está decidida, coma lo que coma.
-                    Text(
-                        "Nació de una pareja: aún no tiene elementos, pero al crecer será como sus padres.",
-                        style = GameUi.noteText(13.sp),
-                        modifier = Modifier.padding(vertical = 4.dp),
-                    )
-                    SheetLine(null, "Crecerá a", destined.label)
-                    SheetLine(null, "Comidas", "${GrowthRules.mealsEaten(pet)} / ${GrowthRules.MEALS_TO_GROW}")
-                } else {
-                    val favourites = pet.meals.filterValues { it > 0 && it == pet.meals.values.maxOrNull() }.keys
-                    Text(
-                        "Aún no tiene elementos: al crecer será una especie de su bioma que coma su comida favorita.",
-                        style = GameUi.noteText(13.sp),
-                        modifier = Modifier.padding(vertical = 4.dp),
-                    )
-                    SheetLine(null, "Comidas", "${GrowthRules.mealsEaten(pet)} / ${GrowthRules.MEALS_TO_GROW}")
-                    SheetLine(null, "Favorita", favourites.joinToString { it.label.lowercase() }.ifEmpty { "todavía ninguna" })
-                }
+    InsetPanel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
+        SheetLine(null, "Especie", pet.species.label)
+        TierLine(pet.tier)
+        if (pet.species.isChick) {
+            val destined = pet.destinedSpecies
+            if (destined != null) {
+                SheetLine(null, "Crecerá a", destined.label)
             } else {
-                val skills = pet.progression
-                // Lo que lleva al duelo: su pasiva, la automática (o la básica) y la manual.
-                val attacks = listOfNotNull(
-                    PetSkillsCatalog.combatSkill(skills.passiveSkillId),
-                    PetSkillsCatalog.autoSkillFor(skills),
-                    PetSkillsCatalog.manualSkillFor(skills),
-                )
-                SheetLine(skills.element.gameIcon, "Elemento primario", skills.element.label)
-                SheetLine(
-                    skills.secondaryElements.firstOrNull()?.gameIcon, "Elementos secundarios",
-                    skills.secondaryElements.joinToString { it.label }.ifEmpty { "ninguno" },
-                )
-                if (attacks.size == 1) {
-                    SheetLine(skills.element.gameIcon, "Habilidad", "${attacks[0].name}: ${attacks[0].description}")
-                } else {
-                    SheetLine(skills.element.gameIcon, "Habilidades", attacks.joinToString { it.name })
-                }
+                val favourites = pet.meals.filterValues { it > 0 && it == pet.meals.values.maxOrNull() }.keys
+                SheetLine(null, "Favorita", favourites.joinToString { it.label.lowercase() }.ifEmpty { "todavía ninguna" })
             }
-            SheetLine(GameIcon.Biome, "Vive en", pet.biome.label.lowercase())
-            // Su horario de sueño (SleepRules): se duerme sola a esas horas.
-            val rhythm = SleepRules.rhythmOf(pet)
+            SheetLine(null, "Comidas", "${GrowthRules.mealsEaten(pet)} / ${GrowthRules.MEALS_TO_GROW}")
+        } else {
+            val skills = pet.progression
+            SheetLine(skills.element.gameIcon, "Elemento primario", skills.element.label)
             SheetLine(
-                if (rhythm == SleepRhythm.nocturnal) GameIcon.Sleep else GameIcon.Wake,
-                rhythm.label,
-                "duerme " + SleepRules.sleepHoursText(rhythm),
+                skills.secondaryElements.firstOrNull()?.gameIcon, "Elemento secundario",
+                skills.secondaryElements.joinToString { it.label }.ifEmpty { "ninguno" },
             )
-            if (pet.species.isChick) {
-                SheetLine(GameIcon.Feed, "Come", "de todo")
-            } else {
-                SheetLine(GameIcon.Feed, "Come", pet.species.diet.joinToString { it.label.lowercase() })
-            }
+        }
+        // Los biomas en los que puede vivir su especie (el polluelo, el suyo).
+        val biomes = pet.species.biomes.ifEmpty { listOf(pet.biome) }
+        SheetLine(GameIcon.Biome, "Bioma", biomes.joinToString { it.label.lowercase() })
+        // Su horario de sueño (SleepRules): se duerme sola a esas horas.
+        val rhythm = SleepRules.rhythmOf(pet)
+        SheetLine(if (rhythm == SleepRhythm.nocturnal) GameIcon.Sleep else GameIcon.Wake, "Sueño", SleepRules.sleepHoursText(rhythm))
+        // Lo que come, con el icono de cada comida (el polluelo, de todo).
+        val foods = if (pet.species.isChick) Food.shop else pet.species.diet
+        Row(Modifier.padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            GameIconImage(GameIcon.Feed, 22.dp, Modifier.padding(end = 2.dp))
+            for (food in foods) GameIconImage(food.icon, 26.dp, contentDescription = food.label)
         }
     }
 }

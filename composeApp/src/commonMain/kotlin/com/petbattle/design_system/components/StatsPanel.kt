@@ -86,10 +86,13 @@ fun StatsPanel(
     arrowButtonSize: Dp? = null,
     /** Modo de pruebas: sube (+1) o baja (−1) su nivel a mano; null en la partida normal. */
     onChangeLevel: ((Int) -> Unit)? = null,
-    /** Si empieza desplegado (en el cajón de la derecha del bioma, sí). */
-    initiallyExpanded: Boolean = false,
+    /**
+     * Dentro de otro panel (el cajón de la derecha del bioma): siempre desplegado, sin flecha para
+     * plegarlo ni marco de madera propio (lo pone quien lo contiene), y ocupa todo el ancho.
+     */
+    embedded: Boolean = false,
 ) {
-    var expanded by remember { mutableStateOf(initiallyExpanded) }
+    var expanded by remember { mutableStateOf(embedded) }
     var tab by remember { mutableStateOf(StatsTab.needs) }
     var showInfo by remember { mutableStateOf(false) }
     if (arrowButtonSize != null && !expanded) {
@@ -98,7 +101,7 @@ fun StatsPanel(
     }
     val arrow by animateFloatAsState(if (expanded) 180f else 0f)
     // Plegado solo se ve la cabecera (más estrecha); desplegado, todo.
-    WoodPanel(modifier.width(if (expanded) 250.dp else 170.dp)) {
+    Framed(embedded, modifier.then(if (embedded) Modifier else Modifier.width(if (expanded) 250.dp else 170.dp))) {
         Column(
             Modifier
                 .animateContentSize()
@@ -106,7 +109,7 @@ fun StatsPanel(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
         ) {
             Row(
-                Modifier.fillMaxWidth().clickable { expanded = !expanded },
+                Modifier.fillMaxWidth().then(if (embedded) Modifier else Modifier.clickable { expanded = !expanded }),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OutlinedText(
@@ -117,7 +120,7 @@ fun StatsPanel(
                     overflow = TextOverflow.Ellipsis,
                     outlineWidth = 4f,
                 )
-                GameIconImage(GameIcon.ArrowDown, 22.dp, Modifier.rotate(arrow), if (expanded) "Ocultar estados" else "Ver estados")
+                if (!embedded) GameIconImage(GameIcon.ArrowDown, 22.dp, Modifier.rotate(arrow), if (expanded) "Ocultar estados" else "Ver estados")
             }
             if (expanded) {
               // Todo lo desplegado, sobre una superficie oscura para que se lea.
@@ -190,6 +193,12 @@ fun StatsPanel(
             }
         }
     }
+}
+
+/** Con marco de madera propio o, [embedded] en otro panel, sin él. */
+@Composable
+private fun Framed(embedded: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    if (embedded) Box(modifier) { content() } else WoodPanel(modifier) { content() }
 }
 
 /** El vínculo: sus corazones (de BondRules.MAX_HEARTS) y lo que falta para el siguiente. */

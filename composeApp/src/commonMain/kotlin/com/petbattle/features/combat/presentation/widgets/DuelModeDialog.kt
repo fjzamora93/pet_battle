@@ -28,7 +28,7 @@ import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.combat.domain.DuelMode
 
 /**
- * Al entrar al combate, elige el modo ([onPick]), con una línea que explica cada uno (ver
+ * Al entrar al combate, elige el modo ([onPick]): solo sus botones, sin explicaciones (ver
  * DuelMode). En la partida normal ([normalGame]): **entrenamiento** o **campaña**; en el modo de
  * pruebas: combate normal, entrenamiento básico o entrenamiento completo. La X de arriba sale del
  * combate sin luchar ([onBack]). Se pinta encima del fondo de la arena.
@@ -36,44 +36,15 @@ import com.petbattle.features.combat.domain.DuelMode
 @Composable
 fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit, normalGame: Boolean = false) {
     GameDialog(onDismiss = onBack, title = "Modo de combate", maxWidth = 380.dp) {
-        if (normalGame) {
-            ModeOption(
-                "Entrenamiento",
-                "Contra un rival igual de fuerte que tu equipo o algo más. Se ganan oro, experiencia y puntos de habilidad.",
-            ) { onPick(DuelMode.Normal) }
-            ModeOption(
-                "Campaña",
-                "Escenarios contra jefes, uno por habilidad: venciendo al jefe, la aprende una de tus mascotas que haya luchado.",
-            ) { onPick(DuelMode.Campaign) }
-            return@GameDialog
-        }
-        ModeOption(
-            "Combate normal",
-            "Tu mascota lucha con sus stats de ahora contra un rival al azar.",
-        ) { onPick(DuelMode.Normal) }
-        ModeOption(
-            "Entrenamiento básico",
-            "Sin habilidades manuales: la pasiva y la automática (activas de niveles 1, 2 y 3). Stats al máximo; eliges las del rival.",
-        ) { onPick(DuelMode.BasicsOnly) }
-        ModeOption(
-            "Entrenamiento completo",
-            "Tu mascota con la vida y los stats al máximo; eliges las habilidades del rival.",
-        ) { onPick(DuelMode.Test) }
-        ModeOption(
-            "Campaña",
-            "Cualquier escenario del mapa de la campaña, sin bloqueos. No cuenta para el progreso ni enseña habilidades.",
-        ) { onPick(DuelMode.Campaign) }
-    }
-}
-
-/** Un modo: su botón y, debajo, qué significa. */
-@Composable
-private fun ModeOption(title: String, explanation: String, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        WoodButton(title, onClick, icon = GameIcon.Defend)
-        Text(
-            explanation, style = GameUi.bodyText(14.sp), textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+        val modes = if (normalGame) listOf("Entrenamiento" to DuelMode.Normal, "Campaña" to DuelMode.Campaign)
+        else listOf(
+            "Combate normal" to DuelMode.Normal,
+            "Entrenamiento básico" to DuelMode.BasicsOnly,
+            "Entrenamiento completo" to DuelMode.Test,
+            "Campaña" to DuelMode.Campaign,
         )
+        for ((title, mode) in modes) {
+            WoodButton(title, { onPick(mode) }, Modifier.fillMaxWidth(), icon = GameIcon.Defend)
+        }
     }
 }
