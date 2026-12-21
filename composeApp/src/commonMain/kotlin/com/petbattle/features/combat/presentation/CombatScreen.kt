@@ -438,7 +438,7 @@ internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, t
         rebounds = rebounds,
         // Las llamas de los estallidos en llamas: las de las Lenguas de fuego.
         flameTongues = PetSkillsCatalog.fireTongues.particleSheet?.let { imageResource(it) },
-        // El señuelo de madera, una hoja por vida (1, 2 y 3).
+        // El señuelo, una hoja por vida: 1 madera, 2 hierro oxidado, 3 acero.
         decoys = if (decoys) {
             mapOf(1 to imageResource(Res.drawable.decoy_1), 2 to imageResource(Res.drawable.decoy_2), 3 to imageResource(Res.drawable.decoy_3))
         } else {

@@ -72,8 +72,20 @@ class LocalPetRepository(private val store: KeyValueStore) : PetRepository {
             "water_shot" to "water_tide",
         )
 
+        /**
+         * Biomas retirados (al quedarse solo los pintados) -> el que los sustituye. Las mascotas
+         * que acaben en un bioma que no es de su especie se recolocan al cargar (ver
+         * GameRules.migrate).
+         */
+        private val RENAMED_BIOMES = mapOf(
+            "mountain" to "highlands",
+            "meadow" to "grassland",
+            "coniferForest" to "woodland",
+            "tundra" to "coast",
+        )
+
         private fun migrate(raw: String): String =
-            (RENAMED_SPECIES + RENAMED_SKILLS).entries.fold(raw) { acc, (old, new) -> acc.replace("\"$old\"", "\"$new\"") }
+            (RENAMED_SPECIES + RENAMED_SKILLS + RENAMED_BIOMES).entries.fold(raw) { acc, (old, new) -> acc.replace("\"$old\"", "\"$new\"") }
 
         /** Lee una partida guardada; `null` si está corrupta o es de una versión desconocida. */
         fun decode(raw: String): GameStateEntity? = try {

@@ -86,8 +86,10 @@ fun StatsPanel(
     arrowButtonSize: Dp? = null,
     /** Modo de pruebas: sube (+1) o baja (−1) su nivel a mano; null en la partida normal. */
     onChangeLevel: ((Int) -> Unit)? = null,
+    /** Si empieza desplegado (en el cajón de la derecha del bioma, sí). */
+    initiallyExpanded: Boolean = false,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(initiallyExpanded) }
     var tab by remember { mutableStateOf(StatsTab.needs) }
     var showInfo by remember { mutableStateOf(false) }
     if (arrowButtonSize != null && !expanded) {

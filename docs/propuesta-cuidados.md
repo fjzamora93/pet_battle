@@ -172,7 +172,7 @@ de 8 a 11 de oro al día, algo menos que un duelo ganado (reglas-de-cuidado.md, 
   charco: las demás esperan a que quede libre. Como mucho 2 charcos a la vez.
 - **Se seca a los 15 s** de dejarlo o de su último uso (encogiendo).
 - **Cómo se ve:** dibujado por código, sin partícula. Refleja el cielo del bioma y a los pájaros, con
-  orilla mojada, brillo y ondas; en el bosque, sobre la cuadrícula del pixel art.
+  orilla mojada, brillo y ondas.
 - La **suciedad** ya se veía (manchas de barro con el aseo por debajo de 60).
 
 ### 5. Sueño por especie y siesta ✅
@@ -292,8 +292,8 @@ El juego **recuerda las dos opciones** (se guardan en la partida). Al volver sal
 - **Aspecto:** un pájaro de madera tallada con la pintura algo gastada, las vetas a la vista y
   alas sujetas con bisagras o clavos. Se tiene que distinguir de un pájaro de verdad a primera
   vista.
-- **La vida se ve en el señuelo:** con 1 de vida, madera clara sin pintar; con 2, pintado; con 3,
-  pintado y con refuerzos de metal. Al perder vida le salen grietas y saltan astillas.
+- **La vida se ve en el señuelo:** con 1 de vida, madera; con 2, hierro oxidado / cobre; con 3,
+  acero inoxidable. Al perder una vida cambia de material en el acto. Al perder vida le salen grietas y saltan astillas.
 - **Animaciones** (mismo tamaño de casilla que las hojas de los pájaros, 176 × 176, y las vistas
   que use el duelo):
 

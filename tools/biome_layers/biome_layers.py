@@ -12,11 +12,13 @@
 #
 # Fuentes de cada bioma, en <bioma>/ (todas de WIDTH x HEIGHT):
 #   fondo.png        lo más lejano (montañas, mar...), con el cielo transparente.
-#   primer_plano.png lo de delante (prado, árboles, rocas...), transparente donde se ve el fondo.
+#   primer_plano.png (opcional) lo de delante (prado, árboles, rocas...), transparente donde se ve
+#                    el fondo. Sin él, el terreno sale del propio fondo (biomas de una sola pintura).
 #                    Lo que queda por debajo de GROUND_TOP tiene que ser suelo continuo y plano:
 #                    es donde se posan las mascotas.
 #   viento_fondo.png (opcional) máscara de lo que se mueve en el fondo: rojo = árboles (con el
-#                    cielo transparente de su alrededor, para que la silueta se mueva), azul = agua.
+#                    cielo transparente de su alrededor, para que la silueta se mueva), verde =
+#                    juncos y hierba alta (0 a 1), azul = agua.
 #                    Puede pintarse a mano o sacarse con un script del bioma (ver grassland/).
 #
 # El terreno es el primer plano por debajo de GROUND_TOP, con el borde de arriba en briznas (no
@@ -29,8 +31,9 @@
 # árboles) a 0: los árboles van en el fondo, que lleva su propio mapa.
 #
 # Viento del fondo (por bioma, también a 1/4): rojo = cuánto se mece (0 en la base de cada árbol,
-# 1 a TREE_SWAY_HEIGHT px por encima, así se doblan desde el tronco), azul = agua (en el juego,
-# oleaje y destellos), verde a 0. Sale de viento_fondo.png, suavizado.
+# 1 a TREE_SWAY_HEIGHT px por encima, así se doblan desde el tronco), verde = juncos y hierba alta
+# (ondean como la hierba del suelo, a REED_SWAY), azul = agua (en el juego, oleaje y destellos).
+# Sale de viento_fondo.png, suavizado.
 #
 # Uso (con un Python que tenga Pillow y numpy):
 #   python3 biome_layers.py <carpeta drawable> comun          # cielo y viento comunes
@@ -57,6 +60,8 @@ GRASS_HEIGHT_MAX = 64.0
 
 # Altura (px de imagen) a la que un árbol ya se mece del todo, desde su base.
 TREE_SWAY_HEIGHT = 420.0
+# Cuánto ondean los juncos y la hierba alta del fondo (canal verde) respecto a la hierba del suelo.
+REED_SWAY = 0.5
 
 here = os.path.dirname(os.path.abspath(__file__))
 
@@ -106,7 +111,9 @@ def tuft_edge(seed):
 def biome(out_dir, name):
     src = os.path.join(here, name)
     back = load(os.path.join(src, "fondo.png"))
-    front = load(os.path.join(src, "primer_plano.png"))
+    # Sin primer plano (biomas de una sola pintura), el terreno sale del propio fondo.
+    front_path = os.path.join(src, "primer_plano.png")
+    front = load(front_path) if os.path.exists(front_path) else back.copy()
 
     # Fondo: todo junto (lo de delante también), opaco por abajo para que no haya huecos.
     background = back.copy()
@@ -147,6 +154,7 @@ def background_wind(mask):
     base = rows.max(axis=0)[None, :] + 1
     wind = np.zeros((HEIGHT, WIDTH, 3))
     wind[..., 0] = trees * np.clip((base - y) / TREE_SWAY_HEIGHT, 0, 1)
+    wind[..., 1] = m[..., 1] * REED_SWAY
     wind[..., 2] = m[..., 2] > 0.5
     small = (WIDTH // 4, HEIGHT // 4)
     img = Image.fromarray((wind * 255).round().astype(np.uint8)).resize(small, Image.BOX)

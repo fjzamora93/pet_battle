@@ -18,18 +18,23 @@ import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameUi
 import com.petbattle.design_system.components.OutlinedText
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 
 /** Ancho que ocupa la columna de acciones (la escena deja ese hueco libre a la izquierda). */
-val ActionBarWidth: Dp = 100.dp
+val ActionBarWidth: Dp = 90.dp
 
-/** Botones de cuidados (dentro de su tarjeta) y el de combatir, que destaca más grande. */
-private val CareButtonSize = 50.dp
-private val CombatButtonSize = 80.dp
+/** Botones de cuidados (todos en su tarjeta, también el señuelo) y el de combatir, que destaca más grande. */
+private val CareButtonSize = 42.dp
+private val CareButtonMinSize = 30.dp
+private val CareSpacing = 5.dp
+private val CombatButtonSize = 72.dp
 
 /**
  * Acciones: columna abajo a la izquierda. Arriba, en una misma tarjeta, los **cuidados**
- * (alimentar, dormir y limpiar), para que se vean como algo aparte del combate; debajo, más
- * grande, el botón de **combatir** (espadas cruzadas sobre un escudo), que lleva al combate.
+ * (alimentar, dormir, limpiar, la barra de energía si hay y el minijuego del **señuelo**), para que
+ * se vean como algo aparte del combate; debajo, más grande, el botón de **combatir** (espadas
+ * cruzadas sobre un escudo), que lleva al combate. Si no cabe en el alto que le dan (la barra de
+ * arriba queda fuera de él), los botones de la tarjeta se encogen para no solaparse con ella.
  * Comida y limpieza no van a la mascota seleccionada: ponen una herramienta en la mano
  * ([handTool], con aro dorado) que se usa tocando la escena; pulsar otra vez el botón la suelta.
  * Dormir actúa sobre [pet].
@@ -52,27 +57,33 @@ fun ActionBar(
 ) {
     val sleeping = pet.needs.isSleeping
     val food = (handTool as? HandTool.FoodItem)?.food
-    Column(modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        WoodPanel {
-            Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // Con comida en la mano, el botón muestra cuál es.
-                WoodIconButton(food?.icon ?: GameIcon.Feed, "Alimentar", onFeed, size = CareButtonSize, selected = food != null)
-                WoodIconButton(
-                    if (sleeping) GameIcon.Wake else GameIcon.Sleep, if (sleeping) "Despertar" else "Dormir", onToggleSleep,
-                    size = CareButtonSize,
-                )
-                WoodIconButton(GameIcon.Wash, "Limpiar", onClean, size = CareButtonSize, selected = handTool == HandTool.Water)
-                // Barra de energía: llena la energía al momento (se ganan en el cofre de la rutina diaria).
-                if (energyBars > 0) {
-                    Box {
-                        WoodIconButton(GameIcon.Energy, "Barra de energía", onEnergyBar, size = CareButtonSize)
-                        OutlinedText("$energyBars", GameUi.title(14.sp), Modifier.align(Alignment.BottomEnd))
+    BoxWithConstraints(modifier) {
+        val count = 3 + (if (energyBars > 0) 1 else 0) + (if (onDecoy != null) 1 else 0)
+        // Alto fijo: márgenes (4 + 4), relleno de la tarjeta (6 + 6), hueco hasta combatir (10) y combatir.
+        val fixed = 30.dp + CombatButtonSize + CareSpacing * (count - 1)
+        val size = if (constraints.hasBoundedHeight) ((maxHeight - fixed) / count).coerceIn(CareButtonMinSize, CareButtonSize) else CareButtonSize
+        Column(Modifier.align(Alignment.BottomStart).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            WoodPanel {
+                Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(CareSpacing)) {
+                    // Con comida en la mano, el botón muestra cuál es.
+                    WoodIconButton(food?.icon ?: GameIcon.Feed, "Alimentar", onFeed, size = size, selected = food != null)
+                    WoodIconButton(
+                        if (sleeping) GameIcon.Wake else GameIcon.Sleep, if (sleeping) "Despertar" else "Dormir", onToggleSleep,
+                        size = size,
+                    )
+                    WoodIconButton(GameIcon.Wash, "Limpiar", onClean, size = size, selected = handTool == HandTool.Water)
+                    // Barra de energía: llena la energía al momento (se ganan en el cofre de la rutina diaria).
+                    if (energyBars > 0) {
+                        Box {
+                            WoodIconButton(GameIcon.Energy, "Barra de energía", onEnergyBar, size = size)
+                            OutlinedText("$energyBars", GameUi.title(13.sp), Modifier.align(Alignment.BottomEnd))
+                        }
                     }
+                    // El señuelo: práctica de puntería con las habilidades equipadas.
+                    onDecoy?.let { WoodIconButton(GameIcon.Decoy, "Señuelo", it, size = size) }
                 }
             }
+            WoodIconButton(GameIcon.Combat, "Combatir", onFight, size = CombatButtonSize)
         }
-        // El señuelo: práctica de puntería con las habilidades equipadas.
-        onDecoy?.let { WoodIconButton(GameIcon.Decoy, "Señuelo", it, size = CareButtonSize) }
-        WoodIconButton(GameIcon.Combat, "Combatir", onFight, size = CombatButtonSize)
     }
 }

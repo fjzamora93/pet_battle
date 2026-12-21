@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-21 (baño en el charco en lugar de la ducha: con el agua se deja un charco en el suelo, la mascota va sola a bañarse y queda con el aseo lleno; se seca a los 15 s. Antes, el mismo día: vínculo: con 3 corazones, trucos en el bioma (voltereta, giro y bailecito); con 5, el escudo de nivel va sobre un corazón. Antes, el mismo día: equilibrio de la comida: las caras sacian más por ración (20, 35, 50 y 60) y alimentar una mascota cuesta de 8 a 11 de oro al día; rutina diaria con 3 tareas, racha y cofres (oro, barras de energía, manjares y huevos gratis); barras de energía, que llenan la energía al momento. Antes, el mismo día: energía: dormida recupera 1 por minuto (30 min = 3 duelos) y despierta en su horario de sueño pierde 1 cada 10 s, pidiendo dormir en rojo y con aviso; con menos de 10 de energía no se puede luchar; el señuelo no gasta energía; fuera el pico y las garras: el duelo solo tiene el frenesí. Antes, el mismo día: horario de sueño por especie: se duermen y despiertan solas a sus horas, la energía no baja sola en su horario de estar despierta y la siesta recupera la energía en 30 min, con +1 de vínculo si se completa; dormida no pelea; de noche ya no descansan todas; el vínculo solo baja con alguna necesidad a 0, así que desde todo a 100 no se pierde en al menos 12 h; huevo gratis si no queda ninguna mascota; comida más barata gratis si no hay ninguna adulta y no alcanza el oro. Antes, el mismo día: 4 necesidades: hambre, energía, ánimo y aseo, con el ritmo nuevo (−8, −4, −6 y −5 por hora); fuera el plumaje, el pico y las garras como necesidad y los mimos; peticiones con bocadillo; antojos; deseos; vínculo en corazones, que baja por descuido; regalos completos (plumas, monedas y manjar) según el vínculo; álbum de plumas; la comida cuesta oro (se empieza con 30); el duelo gasta energía y aseo; indicadores de bien cuidada en el bioma, el panel y la elección de equipo; daño ← hambre ×2 + aseo, confianza ← ánimo ×2 + aseo). 2026-12-20 (cada pluma de colección da 1 punto de habilidad en vez de desbloquear mejoras; el pato mandarín pasa a ser el ánade real, con las mismas reglas; nombre por defecto: el nombre común de la especie; rareza en estrellas al elegir especie en el modo de pruebas; minijuego del señuelo, sección 2; las plumas regaladas caen al suelo del bioma y se quedan hasta que se recogen; mejoras sin árbol, con Tamaño y Enfriamiento en todas; las plumas de 1★ también mejoran la pasiva 1; regalos: las mascotas bien cuidadas regalan plumas de colección de su especie, con una bolsa para dárselas a una mascota y desbloquear mejoras; quitado el modo defensa: el combate ya no desgasta necesidades ni hay reserva; modo de pruebas: no se gana experiencia, el nivel se sube y baja a mano en el panel de la mascota; rareza por especie, ya no al azar por mascota, y el polluelo crece con más probabilidad a las comunes; todos los biomas se pueden comprar y visitar, con un botón de biomas arriba a la izquierda; bien cuidada: +50 % de oro en el duelo y experiencia proporcional al cuidado; modo de pruebas: al comprar un huevo se elige su especie, y las adultas salen ya crecidas; 3 especies nuevas: chotacabras, cárabo común y garza bueyera; 16 especies nuevas: milano real, alcaudón, gorrión, pájaro carpintero, mito, curruca, petirrojo, estrilda común, vencejo, jilguero, mosquitero, mirlo, flamenco, pato mandarín, focha común y gaviota reidora; comida nueva: pescado). 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
+Última actualización: 2026-12-21 (pantalla del bioma: cajón a la derecha, abierto de entrada y que se cierra con una flecha, con los estados de la mascota, el libro de habilidades y la bolsa de plumas; el señuelo, en la tarjeta de los cuidados, con botones más pequeños que no tapan la barra de arriba; modo de pruebas: todos los biomas abiertos. Antes, el mismo día: señuelos de acero (3 de vida), hierro oxidado (2) y madera (1), que cambian de material al perder cada vida. Antes, el mismo día: cinco biomas: pradera, bosque, costa, humedal y altiplano, todos ilustrados; fuera la montaña, el prado, el bosque de coníferas y la tundra, con las especies repartidas de nuevo y las partidas guardadas migradas. Antes, el mismo día: baño en el charco en lugar de la ducha: con el agua se deja un charco en el suelo, la mascota va sola a bañarse y queda con el aseo lleno; se seca a los 15 s. Antes, el mismo día: vínculo: con 3 corazones, trucos en el bioma (voltereta, giro y bailecito); con 5, el escudo de nivel va sobre un corazón. Antes, el mismo día: equilibrio de la comida: las caras sacian más por ración (20, 35, 50 y 60) y alimentar una mascota cuesta de 8 a 11 de oro al día; rutina diaria con 3 tareas, racha y cofres (oro, barras de energía, manjares y huevos gratis); barras de energía, que llenan la energía al momento. Antes, el mismo día: energía: dormida recupera 1 por minuto (30 min = 3 duelos) y despierta en su horario de sueño pierde 1 cada 10 s, pidiendo dormir en rojo y con aviso; con menos de 10 de energía no se puede luchar; el señuelo no gasta energía; fuera el pico y las garras: el duelo solo tiene el frenesí. Antes, el mismo día: horario de sueño por especie: se duermen y despiertan solas a sus horas, la energía no baja sola en su horario de estar despierta y la siesta recupera la energía en 30 min, con +1 de vínculo si se completa; dormida no pelea; de noche ya no descansan todas; el vínculo solo baja con alguna necesidad a 0, así que desde todo a 100 no se pierde en al menos 12 h; huevo gratis si no queda ninguna mascota; comida más barata gratis si no hay ninguna adulta y no alcanza el oro. Antes, el mismo día: 4 necesidades: hambre, energía, ánimo y aseo, con el ritmo nuevo (−8, −4, −6 y −5 por hora); fuera el plumaje, el pico y las garras como necesidad y los mimos; peticiones con bocadillo; antojos; deseos; vínculo en corazones, que baja por descuido; regalos completos (plumas, monedas y manjar) según el vínculo; álbum de plumas; la comida cuesta oro (se empieza con 30); el duelo gasta energía y aseo; indicadores de bien cuidada en el bioma, el panel y la elección de equipo; daño ← hambre ×2 + aseo, confianza ← ánimo ×2 + aseo). 2026-12-20 (cada pluma de colección da 1 punto de habilidad en vez de desbloquear mejoras; el pato mandarín pasa a ser el ánade real, con las mismas reglas; nombre por defecto: el nombre común de la especie; rareza en estrellas al elegir especie en el modo de pruebas; minijuego del señuelo, sección 2; las plumas regaladas caen al suelo del bioma y se quedan hasta que se recogen; mejoras sin árbol, con Tamaño y Enfriamiento en todas; las plumas de 1★ también mejoran la pasiva 1; regalos: las mascotas bien cuidadas regalan plumas de colección de su especie, con una bolsa para dárselas a una mascota y desbloquear mejoras; quitado el modo defensa: el combate ya no desgasta necesidades ni hay reserva; modo de pruebas: no se gana experiencia, el nivel se sube y baja a mano en el panel de la mascota; rareza por especie, ya no al azar por mascota, y el polluelo crece con más probabilidad a las comunes; todos los biomas se pueden comprar y visitar, con un botón de biomas arriba a la izquierda; bien cuidada: +50 % de oro en el duelo y experiencia proporcional al cuidado; modo de pruebas: al comprar un huevo se elige su especie, y las adultas salen ya crecidas; 3 especies nuevas: chotacabras, cárabo común y garza bueyera; 16 especies nuevas: milano real, alcaudón, gorrión, pájaro carpintero, mito, curruca, petirrojo, estrilda común, vencejo, jilguero, mosquitero, mirlo, flamenco, pato mandarín, focha común y gaviota reidora; comida nueva: pescado). 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -107,8 +107,7 @@ Las **ambientales** no dependen de la interacción del jugador y no se guardan.
   - **Cómo se ve:** dibujado por código (un óvalo irregular, distinto en cada charco), más pequeño
     al fondo. Refleja el cielo del bioma del revés, moviéndose con las nubes, y del revés y tenues
     a los pájaros que tiene encima o justo detrás; tiene orilla de tierra mojada, brillo y ondas
-    (más y más rápidas mientras alguna se baña). De noche se oscurece solo a medias. En el bosque
-    (pixel art) se pinta sobre la cuadrícula del dibujo del terreno (4×4 píxeles de la imagen).
+    (más y más rápidas mientras alguna se baña). De noche se oscurece solo a medias.
   - Tras bañarse, 2 s sin volver a un charco.
 - **La suciedad se ve:** con el aseo por debajo de **60**, el sprite lleva manchas de barro, más
   cuantas menos le quedan (hasta 8 a aseo 0).
@@ -375,8 +374,10 @@ reglas-de-combate.md). Juego de puntería con las habilidades equipadas, en la a
   les quita 1 de vida**, sea cual sea su daño, y tras un golpe no pierden otra en 0,3 s
   (`HIT_GRACE_SECONDS`), para que una ráfaga o una estela no lo derribe de una vez. Las quemaduras,
   sangrados y demás efectos que duran no les quitan vida. Sin frenesí.
-- El señuelo se ve de madera según la vida que le queda: 1 madera clara, 2 pintado, 3 pintado con
-  refuerzos de metal (`decoy_1..3.png`, `tools/decoy_sprites/generate_decoy.py`).
+- El señuelo es de un material según la vida que le queda, y al perder una vida pasa en el acto al
+  de la siguiente: 3 **acero inoxidable** (plateado y pulido), 2 **hierro oxidado / cobre** (placas
+  remachadas y manchas de óxido) y 1 **madera** tallada. Rasgos simplificados: el ojo entero y el
+  pico son del mismo material (`decoy_1..3.png`, `tools/decoy_sprites/generate_decoy.py`).
 - **Al acabar**: derribados, oleada a la que se llegó y **récord** de la mascota
   (`PetEntity.decoyRecord`). En la partida normal da **+2 de ánimo por derribado** (sin pasar de
   100; no gasta energía; `GameRules.finishDecoy`). Si pedía **practicar** y derriba al menos
@@ -397,38 +398,47 @@ legendaria 4. Así, entre una común y una legendaria que encajen, la común sal
 
 | Especie | Biomas | Dieta | Elemento | Rareza |
 |---|---|---|---|---|
-| Arrendajo | Bosque, coníferas | Frutos secos, semillas, insectos | Agua | ★★ |
-| Cuervo | Pradera, bosque, tundra, costa | Carroña, semillas, insectos, gusanos, frutos secos | Sangre | ★ |
-| Urraca | Pradera, tierras altas | Carroña, insectos, fruta | Tierra | ★★★ |
-| Abejaruco | Prado, pradera, montaña | Insectos, néctar | Aire | ★★★★★ |
-| Paloma blanca | Tierras altas, costa | Semillas | Luz | ★★★★★ |
-| Cernícalo | Pradera, tierras altas, montaña, costa | Carroña, insectos | Fuego | ★★★ |
-| Martín pescador | Pradera, prado, costa | Pescado, insectos, gusanos | Agua | ★★★ |
-| Mochuelo | Pradera, tierras altas | Insectos, gusanos, carroña | Oscuridad | ★★★ |
-| Golondrina | Pradera, prado, costa | Insectos | Electricidad | ★ |
-| Lavandera | Pradera, prado, costa | Insectos, semillas | Aire | ★ |
-| Abubilla | Pradera, prado, tierras altas | Insectos, gusanos | Tierra | ★★★★★ |
-| Milano real | Pradera, tierras altas, montaña | Carroña, pescado | Sangre | ★★★★★ |
-| Alcaudón | Pradera, prado, tierras altas | Insectos | Sangre | ★★★ |
-| Gorrión | Pradera, prado, bosque, costa | Semillas, insectos | Tierra | ★ |
-| Pájaro carpintero | Bosque, coníferas | Insectos, frutos secos | Electricidad | ★★★★★ |
-| Mito | Bosque, coníferas | Insectos | Aire | ★★★ |
-| Curruca | Prado, bosque, costa | Insectos, fruta | Oscuridad | ★★ |
-| Petirrojo | Bosque, coníferas, prado | Insectos, gusanos, fruta | Fuego | ★ |
-| Estrilda común | Prado, costa | Semillas | Fuego | ★★★★★ |
-| Vencejo | Pradera, tierras altas, montaña, costa | Insectos | Electricidad | ★★★ |
-| Jilguero | Pradera, prado, bosque | Semillas | Luz | ★ |
-| Mosquitero | Bosque, prado, coníferas | Insectos | Luz | ★★ |
-| Mirlo | Bosque, prado, pradera | Gusanos, fruta, insectos | Oscuridad | ★ |
-| Flamenco | Costa | Pescado | Agua | ★★★★★ |
-| Ánade real | Bosque, prado | Semillas, frutos secos, insectos | Agua | ★★★★ |
-| Focha común | Prado, costa | Semillas, insectos | Agua | ★ |
-| Gaviota reidora | Costa, tundra | Pescado, carroña, gusanos | Agua | ★ |
-| Chotacabras | Prado, bosque, coníferas, tierras altas | Insectos | Oscuridad | ★★★★★ |
-| Cárabo común | Bosque, coníferas | Carroña, gusanos, insectos | Oscuridad | ★★★★ |
-| Garza bueyera | Pradera, prado, costa | Insectos, gusanos, pescado | Luz | ★★★ |
+| Arrendajo | Bosque | Frutos secos, semillas, insectos | Agua | ★★ |
+| Cuervo | Pradera, bosque, costa, altiplano | Carroña, semillas, insectos, gusanos, frutos secos | Sangre | ★ |
+| Urraca | Pradera, bosque | Carroña, insectos, fruta | Tierra | ★★★ |
+| Abejaruco | Pradera | Insectos, néctar | Aire | ★★★★★ |
+| Paloma blanca | Altiplano, costa | Semillas | Luz | ★★★★★ |
+| Cernícalo | Altiplano, pradera, costa | Carroña, insectos | Fuego | ★★★ |
+| Martín pescador | Humedal, bosque | Pescado, insectos, gusanos | Agua | ★★★ |
+| Mochuelo | Pradera, altiplano | Insectos, gusanos, carroña | Oscuridad | ★★★ |
+| Golondrina | Pradera, humedal, costa | Insectos | Electricidad | ★ |
+| Lavandera | Humedal, pradera, costa, altiplano | Insectos, semillas | Aire | ★ |
+| Abubilla | Pradera | Insectos, gusanos | Tierra | ★★★★★ |
+| Milano real | Altiplano, pradera, bosque | Carroña, pescado | Sangre | ★★★★★ |
+| Alcaudón | Pradera, altiplano | Insectos | Sangre | ★★★ |
+| Gorrión | Pradera, bosque, costa | Semillas, insectos | Tierra | ★ |
+| Pájaro carpintero | Bosque | Insectos, frutos secos | Electricidad | ★★★★★ |
+| Mito | Bosque | Insectos | Aire | ★★★ |
+| Curruca | Humedal, bosque | Insectos, fruta | Oscuridad | ★★ |
+| Petirrojo | Bosque | Insectos, gusanos, fruta | Fuego | ★ |
+| Estrilda común | Humedal, pradera | Semillas | Fuego | ★★★★★ |
+| Vencejo | Altiplano, costa | Insectos | Electricidad | ★★★ |
+| Jilguero | Pradera, bosque | Semillas | Luz | ★ |
+| Mosquitero | Bosque, humedal | Insectos | Luz | ★★ |
+| Mirlo | Bosque, pradera | Gusanos, fruta, insectos | Oscuridad | ★ |
+| Flamenco | Humedal, costa | Pescado | Agua | ★★★★★ |
+| Ánade real | Humedal, bosque | Semillas, frutos secos, insectos | Agua | ★★★★ |
+| Focha común | Humedal | Semillas, insectos | Agua | ★ |
+| Gaviota reidora | Costa, humedal | Pescado, carroña, gusanos | Agua | ★ |
+| Chotacabras | Bosque, pradera | Insectos | Oscuridad | ★★★★★ |
+| Cárabo común | Bosque | Carroña, gusanos, insectos | Oscuridad | ★★★★ |
+| Garza bueyera | Humedal, pradera | Insectos, gusanos, pescado | Luz | ★★★ |
 
-Todos los biomas se pueden jugar (sección 5), así que cada especie sale en los suyos.
+Hay **cinco biomas**: pradera, bosque, costa, humedal y altiplano. Todos se pueden jugar
+(sección 5) y cada especie vive en al menos uno, así que todas salen en los suyos. El primero de
+cada fila es su bioma por defecto. Especies propias: el **abejaruco y la abubilla** solo viven en la
+pradera; el **arrendajo, el pájaro carpintero, el mito, el petirrojo y el cárabo**, en el bosque; y
+la **focha**, en el humedal. La costa y el altiplano comparten las suyas con otros biomas; en el
+altiplano nacen por defecto la paloma blanca, el cernícalo, el milano real y el vencejo.
+
+En las partidas guardadas, los biomas retirados pasan a otro: la montaña al altiplano, el prado a
+la pradera, el bosque de coníferas al bosque y la tundra a la costa. La adulta que quede en un bioma que no es de su especie se muda al primero de los
+suyos, que queda comprado.
 
 Las comidas son semillas, frutos secos, fruta, insectos, gusanos, néctar, carroña y **pescado**
 (este último lo comen el martín pescador, el milano real, el flamenco, la gaviota reidora y la garza bueyera).
@@ -490,7 +500,7 @@ en el árbol de mejoras de cualquier habilidad. La rareza de la pluma ya solo es
   "Regalos"): caen al suelo del bioma y se recogen con un toque.
 - **La pluma:** de una especie y con una rareza **entre 1 y la de la especie**, al azar
   (`FeatherRules.drop`): las comunes solo dan plumas de 1 estrella; las legendarias, de 1 a 5.
-- **La bolsa** (botón de la pluma, arriba a la izquierda del bioma): las plumas se **acumulan** por
+- **La bolsa** (botón de la pluma, abajo en el cajón de la derecha del bioma, junto al libro): las plumas se **acumulan** por
   especie y rareza (`GameStateEntity.feathers`). Se toca una y se elige **qué mascota** la recibe:
   solo las adultas que tienen el **elemento de la pluma** (el primario de su especie) como
   primario o secundario; las demás salen apagadas, con el motivo. Al dársela gana **1 punto de
@@ -547,21 +557,26 @@ en el árbol de mejoras de cualquier habilidad. La rareza de la pluma ya solo es
 - **Máximo de mascotas: 5** (`GameRules.MAX_PETS`; huevos y polluelos incluidos). Con 5, al
   intentar comprar un huevo sale el aviso de que has llegado a la capacidad máxima y necesitas
   liberar a alguna para hacer sitio; tampoco se crían huevos nuevos.
-- **Biomas**: **todos se pueden jugar**. La pradera viene gratis y cada uno de los demás cuesta
-  **20** de oro. El **botón de biomas** (arriba a la izquierda, junto al huevo) abre el menú de
+- **Biomas**: hay cinco (pradera, bosque, costa, humedal y altiplano) y **todos se pueden jugar**. La
+  pradera viene gratis y cada uno de los demás cuesta **20** de oro. El **botón de biomas** (arriba a la izquierda, junto al huevo) abre el menú de
   huevos y biomas por la pestaña de biomas: tocar uno comprado viaja a él y uno sin comprar lo
-  compra y viaja (si no alcanza el oro, avisa de lo que falta). Cada mascota sigue viviendo en su
+  compra y viaja (si no alcanza el oro, avisa de lo que falta). En el **modo de pruebas** están
+  todos abiertos (`GameStateEntity.isUnlocked`): como no se guarda nada, da igual lo que se haga en
+  cada uno. Cada mascota sigue viviendo en su
   bioma; los huevos nacen en el bioma en que se está, y el polluelo crece a una especie de ese
   bioma (sección 3).
 
 ## 6. Pantalla del reloj (una sola mascota)
 
 Ya **no hay modo cuidado** (la pantalla de detalle de una mascota): en el móvil y el escritorio
-todo se hace desde el **bioma**. Las habilidades de la mascota seleccionada se abren con el
-**libro**, solo, abajo a la derecha. Abajo a la izquierda, los **cuidados** (alimentar, dormir y
-limpiar) van juntos en una tarjeta y, debajo, más grande para que destaque, el botón de
-**combatir** (dos espadas cruzadas sobre un escudo). Arriba a la izquierda: engranaje, huevo,
-monedas y el nivel de la mascota seleccionada.
+todo se hace desde el **bioma**. A la derecha, un **cajón** (`PetDrawer`), abierto de entrada, que
+se cierra y se vuelve a abrir con la **flecha** de su lateral: arriba, los estados y stats de la
+mascota seleccionada; abajo, el **libro** de habilidades y la **bolsa de plumas**. Abajo a la
+izquierda, los **cuidados** (alimentar, dormir, limpiar, la barra de energía si hay y el minijuego
+del **señuelo**) van juntos en una tarjeta, con botones pequeños, y debajo, más grande para que
+destaque, el botón de **combatir** (dos espadas cruzadas sobre un escudo); si no cabe todo, los
+botones de la tarjeta se encogen para no tapar la barra de arriba. Arriba a la izquierda:
+engranaje, huevo, biomas, rutina diaria, monedas y el nivel de la mascota seleccionada.
 
 En el flavor de **reloj** hay una sola pantalla (`WatchScreen`): el **bioma con una sola
 mascota visible**, la seleccionada, sin ampliar el fondo (a la resolución de su hoja, para que no

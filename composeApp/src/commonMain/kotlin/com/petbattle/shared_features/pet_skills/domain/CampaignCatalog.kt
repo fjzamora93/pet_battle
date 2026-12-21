@@ -78,17 +78,16 @@ object CampaignCatalog {
 
     /**
      * El escenario (bioma) donde se lucha el jefe del escenario [level] y los intermedios de antes
-     * de él, según el elemento de la habilidad que enseña: el agua en la costa, el aire en las
-     * tierras altas, la tierra en el bosque, la oscuridad y la luz en la tundra, el fuego en el
-     * bosque de coníferas y el resto (electricidad y sangre) en la montaña.
+     * de él, según el elemento de la habilidad que enseña: el aire y la electricidad en el
+     * altiplano, el agua y la sangre en el humedal, la tierra y la oscuridad en el bosque, el
+     * fuego en la pradera y la luz en la costa.
      */
     fun arenaBiome(level: Int): Biome = when (levels[level].element) {
-        PetElement.water -> Biome.coast
-        PetElement.air -> Biome.highlands
-        PetElement.earth -> Biome.woodland
-        PetElement.darkness, PetElement.light -> Biome.tundra
-        PetElement.fire -> Biome.coniferForest
-        else -> Biome.mountain
+        PetElement.air, PetElement.electric -> Biome.highlands
+        PetElement.water, PetElement.blood -> Biome.wetland
+        PetElement.earth, PetElement.darkness -> Biome.woodland
+        PetElement.fire -> Biome.grassland
+        PetElement.light, null -> Biome.coast
     }
 
     /**

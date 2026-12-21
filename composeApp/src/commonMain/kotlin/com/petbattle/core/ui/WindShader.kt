@@ -71,7 +71,7 @@ half4 main(float2 p) {
     float2 s = float2(uv.x - tree - grass - ripple, uv.y);
     half4 c = image.eval(s);
     if (wet > 0.0) {
-        float glint = sin(time * 2.4 + uv.x * 0.09 + uv.y * 0.7) * sin(time * 1.3 - uv.x * 0.05 + uv.y * 0.3);
+        float glint = sin(time * 2.4 + uv.x * 0.03 + uv.y * 0.9) * sin(time * 1.3 - uv.x * 0.045 + uv.y * 0.35);
         c.rgb *= half(1.0 + wet * 0.1 * glint);
     }
     if (grassFrontOf < 0.0) return c;

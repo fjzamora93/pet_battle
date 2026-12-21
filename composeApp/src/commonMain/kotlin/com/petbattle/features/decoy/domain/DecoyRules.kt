@@ -8,7 +8,7 @@ data class DecoyWave(val count: Int, val health: Int)
 
 /**
  * Minijuego del señuelo (ver docs/reglas-de-cuidado.md): juego de puntería con las habilidades
- * equipadas contra señuelos de madera en la arena del duelo.
+ * equipadas contra señuelos en la arena del duelo.
  * - Va por oleadas de [WAVE_SECONDS] segundos. Si se derriban todos antes, tras una pausa corta
  *   ([PAUSE_SECONDS]) sale la siguiente; si no, los que quedan huyen de la pantalla y se acaba.
  * - Cada golpe quita **1 de vida**, sea cual sea su daño, y tras uno el señuelo no recibe otro en

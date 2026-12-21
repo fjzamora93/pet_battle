@@ -58,6 +58,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.DecoySettings
 import com.petbattle.shared_features.pet_status.domain.GiftRules
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -1067,12 +1068,47 @@ class GameStateAndSkillsTest {
         assertEquals(Biome.woodland, GameRules.enterBiome(bought, Biome.woodland).currentBiome)
         // Las partidas guardadas conservan el bioma de cada mascota.
         val old = GameStateEntity.empty.copy(
-            pets = listOf(PetEntity.newborn("Kai", PetSpecies.crow, now, id = "kai", biome = Biome.tundra)),
-            activeId = "kai", currentBiome = Biome.tundra, unlockedBiomes = listOf(Biome.grassland, Biome.tundra),
+            pets = listOf(PetEntity.newborn("Kai", PetSpecies.crow, now, id = "kai", biome = Biome.coast)),
+            activeId = "kai", currentBiome = Biome.coast, unlockedBiomes = listOf(Biome.grassland, Biome.coast),
         )
         val migrated = GameRules.migrate(old)
-        assertEquals(Biome.tundra, migrated.currentBiome)
-        assertEquals(Biome.tundra, migrated.pets.single().biome)
+        assertEquals(Biome.coast, migrated.currentBiome)
+        assertEquals(Biome.coast, migrated.pets.single().biome)
+    }
+
+    @Test fun inTestModeEveryBiomeIsOpen() {
+        // En el modo de pruebas no se guarda nada: todos los biomas abiertos, sin comprarlos.
+        val test = GameStateEntity.newGame.copy(gameMode = GameMode.test)
+        assertTrue(Biome.entries.all(test::isUnlocked))
+        assertFalse(GameRules.canBuyBiome(test, Biome.coast))
+        val normal = GameStateEntity.newGame.copy(gameMode = GameMode.normal)
+        assertEquals(listOf(Biome.grassland), Biome.entries.filter(normal::isUnlocked))
+    }
+
+    @Test fun savesWithRetiredBiomesMoveEachPetToABiomeOfItsSpecies() {
+        val now = 0L
+        // Una partida de antes, con biomas que ya no existen: el prado (una focha y un mirlo), la tundra y la montaña.
+        val state = GameStateEntity.empty.copy(
+            pets = listOf(
+                PetEntity.newborn("Focha", PetSpecies.coot, now, id = "focha", biome = Biome.grassland),
+                PetEntity.newborn("Mirlo", PetSpecies.blackbird, now, id = "mirlo", biome = Biome.grassland),
+                PetEntity.newborn("Gaviota", PetSpecies.blackHeadedGull, now, id = "gaviota", biome = Biome.coast),
+                PetEntity.newborn("Vencejo", PetSpecies.swift, now, id = "vencejo", biome = Biome.highlands),
+            ),
+            activeId = "focha", currentBiome = Biome.grassland, unlockedBiomes = listOf(Biome.grassland, Biome.coast),
+        )
+        val raw = LocalPetRepository.encode(state).replace("\"grassland\"", "\"meadow\"").replace("\"coast\"", "\"tundra\"")
+            .replace("\"highlands\"", "\"mountain\"")
+        val loaded = GameRules.migrate(assertNotNull(LocalPetRepository.decode(raw), "la partida antigua se sigue leyendo"))
+        // El prado pasa a la pradera: el mirlo se queda ahí, pero la focha (solo del humedal) se muda.
+        assertEquals(Biome.wetland, loaded.byId("focha")!!.biome)
+        assertEquals(Biome.grassland, loaded.byId("mirlo")!!.biome)
+        // La tundra pasa a la costa, que también es de la gaviota.
+        assertEquals(Biome.coast, loaded.byId("gaviota")!!.biome)
+        // La montaña pasa al altiplano.
+        assertEquals(Biome.highlands, loaded.byId("vencejo")!!.biome)
+        assertEquals(Biome.grassland, loaded.currentBiome)
+        assertTrue(Biome.wetland in loaded.unlockedBiomes, "el bioma al que se muda queda comprado")
     }
 
     @Test fun releasingRemovesThePetForGoodAndActivatesAnotherOfTheBiome() {
@@ -1119,9 +1155,10 @@ class GameStateAndSkillsTest {
 
     @Test fun growthTiesAndImpossibleDietsPickAtRandomWithinTheBiome() {
         // Empate gusanos/néctar en el bosque: solo encajan quienes comen gusanos (el cuervo, el
-        // petirrojo, el mirlo y el cárabo; el abejaruco, que come néctar, no vive en el bosque).
+        // petirrojo, el mirlo, el cárabo y el martín pescador; el abejaruco, que come néctar, no
+        // vive en el bosque).
         val tie = mapOf(Food.worms to 5, Food.nectar to 5)
-        val woodlandWorms = setOf(PetSpecies.crow, PetSpecies.robin, PetSpecies.blackbird, PetSpecies.tawnyOwl)
+        val woodlandWorms = setOf(PetSpecies.crow, PetSpecies.robin, PetSpecies.blackbird, PetSpecies.tawnyOwl, PetSpecies.kingfisher)
         val seen = (0 until 2000).map { GrowthRules.adultFor(Biome.woodland, tie, Random(it)) }.toSet()
         assertEquals(woodlandWorms, seen)
         // Nadie en la costa come néctar: cualquiera de la costa.

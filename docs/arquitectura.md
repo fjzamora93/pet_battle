@@ -1,6 +1,6 @@
 # Arquitectura del proyecto
 
-Última actualización: 2026-12-21 (biomas con cielo y viento comunes, y fondo y suelo plano propios; eliminada la exploración).
+Última actualización: 2026-12-21 (cinco biomas ilustrados, todos con viento en el fondo; biomas con cielo y viento comunes, y fondo y suelo plano propios; eliminada la exploración).
 
 ## En resumen
 
@@ -288,8 +288,8 @@ Lo que cambia por plataforma se resuelve de dos maneras:
   `com.petbattle.resources.Res` (`Res.drawable.*` para imágenes, `Res.readBytes(...)` para
   ficheros). Compose los empaqueta en los *assets* del APK y en el JAR de escritorio.
 - **Imágenes** (`drawable/`): *spritesheets* de pájaros y enemigos, fondos de los biomas
-  (por capas en pradera y bosque: el cielo y el mapa de viento comunes, y el fondo, el suelo y el
-  viento del fondo de cada bioma; ver `docs/biomas.md`) e iconos de la interfaz.
+  (por capas en los cinco biomas: el cielo y el mapa de viento comunes, y el fondo, el suelo y
+  el viento del fondo de cada bioma; ver `docs/biomas.md`) e iconos de la interfaz.
 - **Música** (`files/sounds/`): un tema principal y tres de batalla, en OGG Vorbis.
   - Android: `MediaPlayer`, leyendo el OGG de los *assets*.
   - Escritorio: `Clip` de `javax.sound`. Java no lee OGG por sí mismo; por eso se añade

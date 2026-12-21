@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -63,6 +62,8 @@ import com.petbattle.features.biome.presentation.widgets.MenuTab
 import com.petbattle.features.biome.presentation.widgets.GameMenuDrawer
 import com.petbattle.features.biome.presentation.widgets.ActionBar
 import com.petbattle.features.biome.presentation.widgets.ActionBarWidth
+import com.petbattle.features.biome.presentation.widgets.PetDrawer
+import com.petbattle.features.biome.presentation.widgets.PetDrawerButtonsWidth
 import com.petbattle.features.biome.presentation.widgets.CoinCounter
 import com.petbattle.shared_features.biomes.presentation.label
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
@@ -80,14 +81,11 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlinx.coroutines.delay
 import com.petbattle.features.biome.presentation.widgets.DailyRoutineDialog
 
-/** Lo que ocupa el botón del menú de juego (la escena deja ese hueco libre a la derecha). */
-private val MenuButtonSize = 68.dp
-
-/** Botón de habilidades (el libro), solo abajo a la derecha. */
-private val SkillsButtonSize = MenuButtonSize
-
 /** Botón del huevo, junto al engranaje (del mismo tamaño). */
 private val EggButtonSize = 48.dp
+
+/** Alto de la barra de arriba (engranaje, huevo, monedas...): la columna de acciones no pasa de ahí. */
+private val TopBarHeight = 56.dp
 
 /**
  * Pantalla principal. El jugador empieza en la pradera y compra huevos y biomas con el oro de
@@ -96,11 +94,13 @@ private val EggButtonSize = 48.dp
  * Distribución del HUD sobre la escena del bioma:
  * - arriba a la izquierda, el engranaje de opciones, el huevo (comprar uno) y las monedas;
  * - arriba, a continuación, el nivel de la mascota seleccionada;
- * - arriba a la derecha, sus estados (desplegable, con scroll);
- * - abajo a la izquierda, la columna de acciones: los cuidados juntos en una tarjeta (comida y
- *   agua se llevan en la mano y se usan sobre la escena: manteniendo pulsado con el agua se ducha
- *   a la mascota y la comida se deja en el suelo tocándolo) y, debajo, más grande, combatir;
- * - abajo a la derecha, solo el libro de habilidades de la mascota seleccionada (SkillsDialog).
+ * - a la derecha, un cajón (PetDrawer) abierto de entrada, que se cierra con la flecha de su lateral:
+ *   arriba, los estados y stats de la mascota seleccionada (con scroll); abajo, el libro de
+ *   habilidades (SkillsDialog) y la bolsa de plumas coleccionables;
+ * - abajo a la izquierda, la columna de acciones: los cuidados juntos en una tarjeta, con el
+ *   minijuego del señuelo (comida y agua se llevan en la mano y se usan sobre la escena:
+ *   manteniendo pulsado con el agua se ducha a la mascota y la comida se deja en el suelo
+ *   tocándolo) y, debajo, más grande, combatir. No sube más allá de la barra de arriba.
  *
  * El único lugar donde se encuentran el controlador y la escena.
  */
@@ -115,6 +115,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     var showingBiomes by remember { mutableStateOf(false) }
     var showingFeathers by remember { mutableStateOf(false) }
     var showingDaily by remember { mutableStateOf(false) }
+    var drawerOpen by remember { mutableStateOf(true) }
     var menuTab by remember { mutableStateOf(MenuTab.biomes) }
     var feedback by remember { mutableStateOf<String?>(null) } // aviso breve (comida, compras...)
     var handTool by remember { mutableStateOf<HandTool?>(null) }
@@ -146,7 +147,6 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val screenHeight = maxHeight
         val current = gameState
         val biome = current?.currentBiome
         val pet = current?.active
@@ -197,7 +197,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             modifier = Modifier.fillMaxSize(),
             dayPhase = dayPhase,
             walkStartInset = if (pet != null) ActionBarWidth else 0.dp,
-            walkEndInset = MenuButtonSize,
+            walkEndInset = if (drawerOpen) PetDrawerButtonsWidth else 0.dp,
             handTool = handTool,
             groundFood = groundFood,
             // Si una pidió esa comida (su antojo), va ella primero.
@@ -260,11 +260,6 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     handTool = null
                     showingBiomes = true
                 }, Modifier.padding(start = 6.dp), size = EggButtonSize)
-                // La bolsa de plumas: darlas a una mascota para desbloquear mejoras.
-                WoodIconButton(GameIcon.Plumage, "Bolsa de plumas", {
-                    handTool = null
-                    showingFeathers = true
-                }, Modifier.padding(start = 6.dp), size = EggButtonSize)
                 // La rutina diaria (partida normal): tareas, racha y cofres; con un cofre por abrir, lleva una moneda.
                 if (current.gameMode == GameMode.normal) {
                     WoodIconButton(GameIcon.Star, "Rutina diaria", {
@@ -276,22 +271,38 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 // El nivel de la mascota seleccionada, a continuación (centrado chocaba con las monedas).
                 if (pet != null) LevelBadge(pet, Modifier.padding(start = 16.dp))
             }
+            // El cajón de la derecha: estados y stats, libro de habilidades (los huevos no tienen) y plumas.
+            PetDrawer(
+                open = drawerOpen,
+                onToggle = { drawerOpen = !drawerOpen },
+                onSkills = if (pet != null && !pet.isEgg) {
+                    {
+                        handTool = null
+                        showingSkills = true
+                    }
+                } else null,
+                onFeathers = {
+                    handTool = null
+                    showingFeathers = true
+                },
+                modifier = Modifier.align(Alignment.TopEnd),
+            ) {
+                if (pet != null) {
+                    StatsPanel(
+                        pet = pet,
+                        socialization = PetDerivedNeeds.socialization(pet, current),
+                        satisfaction = PetDerivedNeeds.satisfaction(pet, current),
+                        combat = PetCombatStatsRules.statsFor(pet),
+                        onRelease = { confirmRelease = pet },
+                        // Modo de pruebas: el nivel se sube y baja a mano (los polluelos no tienen).
+                        onChangeLevel = if (current.gameMode == GameMode.test && !pet.species.isChick) {
+                            { delta -> controller.changeLevelForTesting(pet.id, delta) }
+                        } else null,
+                        initiallyExpanded = true,
+                    )
+                }
+            }
             if (pet != null) {
-                val social = PetDerivedNeeds.socialization(pet, current)
-                StatsPanel(
-                    pet = pet,
-                    socialization = social,
-                    satisfaction = PetDerivedNeeds.satisfaction(pet, current),
-                    combat = PetCombatStatsRules.statsFor(pet),
-                    onRelease = { confirmRelease = pet },
-                    // Modo de pruebas: el nivel se sube y baja a mano (los polluelos no tienen).
-                    onChangeLevel = if (current.gameMode == GameMode.test && !pet.species.isChick) {
-                        { delta -> controller.changeLevelForTesting(pet.id, delta) }
-                    } else null,
-                    // Acaba por encima del botón de habilidades; si no cabe, hace scroll.
-                    modifier = Modifier.align(Alignment.TopEnd)
-                        .heightIn(max = screenHeight - SkillsButtonSize - 40.dp),
-                )
                 ActionBar(
                     pet = pet,
                     handTool = handTool,
@@ -328,7 +339,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                             else -> onFight()
                         }
                     },
-                    modifier = Modifier.align(Alignment.BottomStart),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(top = TopBarHeight),
                     energyBars = current.energyBars,
                     onEnergyBar = {
                         handTool = null
@@ -349,17 +360,6 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     eggPrice = GameRules.eggPrice(current),
                     onBuyEgg = ::requestEgg,
                     modifier = Modifier.align(Alignment.Center),
-                )
-            }
-            // El libro, solo: las habilidades de la mascota seleccionada (los huevos no tienen).
-            if (pet != null && !pet.isEgg) {
-                WoodIconButton(
-                    GameIcon.Skills, "Habilidades", {
-                        handTool = null
-                        showingSkills = true
-                    },
-                    Modifier.align(Alignment.BottomEnd),
-                    size = SkillsButtonSize,
                 )
             }
             feedback?.let { FeedbackBubble(it, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) }

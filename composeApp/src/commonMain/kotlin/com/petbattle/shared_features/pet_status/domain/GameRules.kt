@@ -301,20 +301,22 @@ object GameRules {
 
     /**
      * Pone al día partidas antiguas: sin bioma actual, se coloca al jugador en el de su mascota
-     * activa (o en la pradera); se dan por comprados la pradera y los biomas donde ya vive
-     * alguna mascota, y si ya había mascotas el huevo gratis se considera usado. Las adultas toman el elemento actual
+     * activa (o en la pradera); la adulta que vive en un bioma que ya no es de su especie (al
+     * cambiar los biomas) pasa al primero de los suyos; se dan por comprados la pradera y los
+     * biomas donde ya vive alguna mascota, y si ya había mascotas el huevo gratis se considera usado. Las adultas toman el elemento actual
      * de su especie (el cuervo pasó a oscuridad y la paloma blanca a luz); si su habilidad
      * equipada ya no es de su elemento, se desequipa. En la partida normal, se quita la pasiva
      * equipada que no conozca ([withoutUnknownPassive]).
      */
     fun migrate(gameState: GameStateEntity): GameStateEntity {
         val pets = gameState.pets
+            .map(::inOwnBiome)
             .map(::withSpeciesElement)
             .map(::withValidEquipped)
             .map { if (gameState.gameMode == GameMode.normal) withoutUnknownPassive(it) else it }
         val wanted = gameState.currentBiome ?: (gameState.active ?: gameState.pets.firstOrNull())?.biome ?: Biome.grassland
         val current = wanted
-        val unlocked = (gameState.unlockedBiomes + Biome.grassland + current + gameState.pets.map { it.biome }).distinct()
+        val unlocked = (gameState.unlockedBiomes + Biome.grassland + current + pets.map { it.biome }).distinct()
         return gameState.copy(
             pets = pets,
             currentBiome = current,
@@ -322,6 +324,10 @@ object GameRules {
             freeEggUsed = gameState.freeEggUsed || gameState.pets.isNotEmpty(),
         )
     }
+
+    /** La mascota en un bioma de su especie: si el suyo ya no lo es, en el primero de los suyos. */
+    private fun inOwnBiome(pet: PetEntity): PetEntity =
+        if (pet.biome in pet.biomes) pet else pet.copy(biome = pet.biomes.first())
 
     /**
      * Partida normal: si lleva equipada una pasiva que no conoce, se le quita. Antes, toda mascota

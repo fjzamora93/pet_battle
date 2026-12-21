@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 /**
  * Modo de la partida, que se elige al empezar:
  * - [test] ("Modo de pruebas"): todas las habilidades disponibles para todas las mascotas, los
- *   entrenamientos del combate y las mejoras gratis. **No se guarda nada**: se juega sobre una
+ *   entrenamientos del combate y las mejoras gratis, y todos los biomas abiertos. **No se guarda nada**: se juega sobre una
  *   copia en memoria de la partida y al cerrar el juego se pierde (PetController.persistent).
  * - [normal] ("Partida normal"): cada mascota solo puede usar las de sus elementos que haya aprendido
  *   (empieza con la básica de su elemento primario). En el combate elige entre el **entrenamiento**
@@ -80,7 +80,8 @@ data class GameStateEntity(
 
     fun petsIn(biome: Biome) = pets.filter { it.biome == biome }
 
-    fun isUnlocked(biome: Biome) = biome in unlockedBiomes
+    /** Comprado; en el modo de pruebas, todos (no se guarda nada, así que da igual lo que se haga en ellos). */
+    fun isUnlocked(biome: Biome) = gameMode == GameMode.test || biome in unlockedBiomes
 
     /** Mascotas del bioma que se está visitando. */
     val biomePets: List<PetEntity> get() = currentBiome?.let(::petsIn).orEmpty()

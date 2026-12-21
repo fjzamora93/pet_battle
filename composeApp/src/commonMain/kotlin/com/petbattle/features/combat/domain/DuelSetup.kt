@@ -72,7 +72,7 @@ data class DuelFighter(
     val speedFactor: Double = 1.0,
     /** Su pasiva (hueco pasivo): una al chocar (nivel 1) o un halo (nivel 2); null, ninguna. */
     val passiveSkill: PetSkillEntity? = null,
-    /** Es un señuelo de madera (minijuego del señuelo): no ataca y cada golpe le quita 1 de vida. */
+    /** Es un señuelo (minijuego del señuelo): no ataca y cada golpe le quita 1 de vida. */
     val decoy: Boolean = false,
 ) {
     /** Sus habilidades activas: la automática y la manual, las que tenga. */

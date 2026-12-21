@@ -82,7 +82,11 @@ class DuelSprites(
     val rebounds: Map<String, ImageBitmap> = emptyMap(),
     /** Hoja de las Lenguas de fuego: sus llamas (fila 0) brotan en los estallidos en llamas, sea cual sea el ataque. */
     val flameTongues: ImageBitmap? = null,
-    /** Hojas del señuelo de madera por vida que le queda (1, 2 y 3: ver tools/decoy_sprites). */
+    /**
+     * Hojas del señuelo por vida que le queda (1 madera, 2 hierro oxidado, 3 acero: ver
+     * tools/decoy_sprites). Se elige por la vida de cada momento, así que al perder una cambia de
+     * material en el acto.
+     */
     val decoys: Map<Int, ImageBitmap> = emptyMap(),
 ) {
     /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales); el señuelo, la de su vida. */

@@ -17,8 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Prototipo del charco: lo renderiza en los biomas con capas (el bosque en pixel art y la pradera
- * ilustrada), a mediodía y de noche, con un pájaro dentro del charco de delante y otro justo
+ * Charcos: los renderiza en el bosque y la pradera, a mediodía y de noche, con un pájaro dentro del charco de delante y otro justo
  * detrás del del fondo (para ver los reflejos). Guarda build/visual/puddle-<bioma>-<hora>.png
  * para revisarlo a ojo.
  */

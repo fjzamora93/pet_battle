@@ -67,7 +67,7 @@ import kotlin.math.min
 /**
  * El minijuego del señuelo (ver DecoyRules): primero se eligen las opciones (señuelos de la primera
  * oleada y vida mínima, que se recuerdan), luego la mascota seleccionada lucha en la arena del duelo
- * contra oleadas de señuelos de madera con sus habilidades equipadas, y al acabar sale el resumen.
+ * contra oleadas de señuelos con sus habilidades equipadas, y al acabar sale el resumen.
  */
 @Composable
 fun DecoyScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEffect) -> Unit = {}) {
@@ -114,7 +114,7 @@ fun DecoyScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEf
     )
 }
 
-/** Un señuelo de madera con [health] de vida: vuela como [player] (sus mismos stats), pero no ataca. */
+/** Un señuelo con [health] de vida: vuela como [player] (sus mismos stats), pero no ataca. */
 private fun decoyFighter(player: DuelFighter, health: Int) = DuelFighter(
     name = "Señuelo",
     species = PetSpecies.sparrow,
@@ -146,7 +146,7 @@ private fun DecoySetup(pet: PetEntity, initial: DecoySettings, onStart: (DecoySe
                 OutlinedText("El señuelo", GameUi.title(22.sp))
                 InsetPanel(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "${pet.name} practica la puntería con sus habilidades equipadas. Derriba cada oleada de señuelos de madera en " +
+                        "${pet.name} practica la puntería con sus habilidades equipadas. Derriba cada oleada de señuelos en " +
                             "${DecoyRules.WAVE_SECONDS.toInt()} s: cada golpe les quita 1 de vida. Si queda alguno, huye y se acaba.",
                         style = GameUi.bodyText(14.sp), textAlign = TextAlign.Center,
                     )

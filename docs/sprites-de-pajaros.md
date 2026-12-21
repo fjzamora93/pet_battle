@@ -167,13 +167,16 @@ Falla si no salen los frames por fila esperados (`EXPECTED_ROWS`). Con `DEBUG=1`
 y ampliando ×4 con Real-ESRGAN mediante `upscale.py`). Ya no se usan, pero `reference_sheet.py`
 sigue haciendo falta: el nuevo montaje reutiliza sus funciones de separar y colocar pájaros.
 
-## El señuelo de madera (minijuego del señuelo)
+## El señuelo (minijuego del señuelo)
 
 `decoy_1.png`, `decoy_2.png` y `decoy_3.png` (y el icono `ui_decoy.png`) salen de
-`tools/decoy_sprites/generate_decoy.py`, que repinta a madera la hoja de referencia
-(`pet_reference.png`): mismas casillas (176 × 176) y animaciones que cualquier pájaro. Una hoja
-por vida que le queda al señuelo: 1, madera clara con vetas; 2, pintado (cabeza verde, cuerpo
-pardo, pecho crema, algo gastado); 3, pintado y con dos bandas de metal con remaches. Es el
+`tools/decoy_sprites/generate_decoy.py`, que repinta la hoja de referencia (`pet_reference.png`)
+en un material: mismas casillas (176 × 176) y animaciones que cualquier pájaro, conservando su
+sombreado. Una hoja por vida que le queda al señuelo: 3, acero inoxidable (plateado, con el reflejo
+en bandas del metal pulido y cepillado fino); 2, hierro oxidado / cobre (placas remachadas de 34 px
+y manchas de óxido mate); 1, madera tallada con vetas. Rasgos simplificados: el ojo (iris, pupila y
+blanco) es un óvalo del mismo material, abombado y con un surco alrededor; el blanco del ojo, en un
+tono más claro del material para que el ojo se lea, y el pico algo más oscuro. El icono es el de madera. Es el
 sprite provisional: faltan las animaciones propias de golpe, rotura y huida (ver
 [propuesta-cuidados.md](propuesta-cuidados.md), sección 6). Para cambiarlo, se edita el script y se
 vuelve a lanzar desde la raíz del repositorio.

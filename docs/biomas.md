@@ -2,10 +2,12 @@
 
 Última actualización: 2026-12-21.
 
-Cómo están hechos los fondos de los biomas y qué hace falta para rehacer uno. Todos se van a
-rehacer, uno a uno, en el estilo de la **pradera** (ilustración pintada, no pixel art). Hechos:
-**pradera**. Pendientes: el bosque (aún en pixel art y con su propio cielo) y los que todavía son
-una sola imagen (montaña, bosque de coníferas, prado, tundra, tierras altas y costa).
+Cómo están hechos los fondos de los biomas y qué hace falta para rehacer uno o añadir otro. Hay
+**cinco biomas**, todos ilustrados en el mismo estilo (pintado, no pixel art): **pradera**,
+**bosque**, **costa**, **humedal** y **altiplano**. Con ellos todas las especies tienen al menos un bioma (el
+reparto está en `PetSpecies.biomes` y en [reglas-de-cuidado.md](reglas-de-cuidado.md)). Los
+demás biomas (montaña, bosque de coníferas, prado y tundra) se quitaron; las partidas guardadas
+que los usaban se migran al cargar.
 
 ## Formato
 
@@ -29,15 +31,18 @@ Cada bioma tiene **dos capas propias**. El cielo y el viento son **comunes** a t
   mascotas no se posan en él. Tiene que estar entero también por debajo de la línea (tapado por
   el suelo), sin huecos.
 - **El fondo se mueve solo donde lo marca su mapa de viento**, con el mismo shader que la
-  hierba (`core/ui/WindShader.kt`, modo agua):
+  hierba (`core/ui/WindShader.kt`, modo agua). Todos los biomas lo llevan:
   - **Árboles (rojo):** se mecen despacio hacia la izquierda, como sopla el viento. El peso es
     0 en la base de cada árbol y 1 a 420 px por encima (`TREE_SWAY_HEIGHT`), así que se doblan
     desde el tronco. El rojo cubre también el cielo transparente de alrededor, para que la
     silueta pueda moverse hacia fuera.
+  - **Juncos y hierba alta (verde):** ondean como la hierba del suelo, a la mitad
+    (`REED_SWAY`). En el humedal se apagan al llegar a la línea del suelo, para que no haya corte
+    con el terreno.
   - **Agua (azul):** cada fila se desplaza un poco a un lado y a otro (oleaje) y el agua se
     aclara a ratos (destellos). La orilla no se mueve porque el oleaje es horizontal.
   - Las montañas, el pueblo y todo lo que no esté marcado se quedan quietos.
-  - Sin mapa, el fondo entero queda quieto.
+  - Sin shaders (Android anterior a 13), el fondo y el suelo se ven quietos.
 
 ## Cómo se sacan las capas
 
@@ -45,17 +50,31 @@ Herramienta: `tools/biome_layers/biome_layers.py` (Python con Pillow y NumPy).
 
 1. En `tools/biome_layers/<bioma>/` van dos pinturas de 1284 x 832:
    - `fondo.png`: lo más lejano, con el cielo transparente.
-   - `primer_plano.png`: lo de delante, transparente donde se ve el fondo. Por debajo del 70 %
-     tiene que ser suelo continuo y plano (si no, la herramienta avisa).
+   - `primer_plano.png` (opcional): lo de delante, transparente donde se ve el fondo. Por debajo
+     del 70 % tiene que ser suelo continuo y plano (si no, la herramienta avisa). Sin él, el
+     terreno sale del propio fondo.
 2. `python3 tools/biome_layers/biome_layers.py composeApp/src/commonMain/composeResources/drawable <bioma>`
    escribe el fondo (las dos pinturas juntas), el suelo (el primer plano por debajo de la línea,
    con briznas en el borde) y la miniatura.
-3. Opcional, para que el fondo se mueva: `tools/biome_layers/<bioma>/viento_fondo.png`, una
-   máscara de 1284 x 832 con los árboles en rojo (con el cielo de alrededor) y el agua en azul.
-   Puede pintarse a mano o sacarse con un script. Con ella, el paso 2 escribe también
+3. Para que el fondo se mueva: `tools/biome_layers/<bioma>/viento_fondo.png`, una máscara de
+   1284 x 832 con los árboles en rojo (con el cielo de alrededor), los juncos en verde y el agua
+   en azul. Puede pintarse a mano o sacarse con un script. Con ella, el paso 2 escribe también
    `biome_<bioma>_background_wind.png` (añade el peso por altura de los árboles, reduce y suaviza).
 4. En `BiomeCatalog.kt`, `Biome.backgroundLayers` devuelve sus
-   `BiomeLayers(terrain, background, backgroundWind = ...)`.
+   `BiomeLayers(terrain, background, backgroundWind)`.
+
+**Desde una sola pintura** (costa, bosque, humedal y altiplano): basta con que por debajo de la línea del 70 %
+sea suelo continuo de lado a lado. `tools/biome_layers/pintura.py` tiene lo común y cada bioma su
+`preparar.py`, que:
+
+- lee `original.jpg` (la pintura tal cual) y la escala a 1284 x 832 (volteada si hace falta);
+- **quita el cielo** (se usa el común): el azul (más claro cuanto más abajo, para no confundirlo
+  con las colinas lejanas, de un azul más apagado) y las nubes, unidos al borde de arriba y por
+  encima del horizonte; también los huecos de azul limpio entre las ramas;
+- escribe la pintura sin cielo como `fondo.png` (sin primer plano: el terreno sale de ella, y el
+  corte del suelo no se ve porque debajo está la misma imagen) y la máscara `viento_fondo.png`.
+
+Después, el paso 2 de arriba.
 
 El cielo y el viento comunes se sacan con `... biome_layers.py <drawable> comun` (el cielo sale de
 `tools/biome_layers/cielo.png`). Si cambia la línea del suelo, hay que volver a sacar el viento y
@@ -75,33 +94,33 @@ encima de su base (una línea a mano, `TREE_BASE`), a la izquierda de las monta�
 donde se juntan con ellas (`FOREST_X` a `TREE_RIGHT`) solo cuenta lo que tiene color de árbol. El
 agua es el azul turquesa del lago.
 
-## Pendiente: la costa
+### Costa
 
-La costa de hoy (`biome_coast.png`) es una sola imagen en pixel art. Hay que pintarla de nuevo en
-el estilo de la pradera. **Las pinturas no se pueden hacer con las herramientas del repositorio**:
-hay que generarlas (con el generador de imágenes, ver [escenarios-con-ia.md](escenarios-con-ia.md))
-o pintarlas. Lo que hace falta:
+`original.jpg` **volteada en horizontal**, para que el mar quede a la izquierda y no en el mismo
+lado que el lago de la pradera. Además del cielo, quita un par de pájaros lejanos pintados.
+Máscara: los pinos de la derecha (por encima de `TREE_BASE`, sin la arena ni las colinas lejanas
+de detrás del pino pequeño) y el mar (azul por debajo del horizonte).
 
-- **Una pintura de 1284 x 832** (o más grande con la misma proporción, 1,54:1), con la misma
-  cámara que la pradera: a la altura de una persona, mirando al frente, con el horizonte hacia
-  el 35-40 % de la altura.
-- **Abajo, del 70 % hacia abajo y de lado a lado: suelo plano y continuo**, por ejemplo hierba
-  rala de lo alto de un acantilado, con alguna flor de costa (armeria rosa) y matas de hierba
-  delante. Nada de cuestas ni rocas grandes en esa franja.
-- **Detrás** (es el fondo, puede ser como se quiera): el mar abierto, acantilados claros a los
-  lados, algún farallón en el agua, espuma en las rocas, quizá una playa al fondo.
-- **Sin cielo propio** o con un cielo que se pueda quitar: se usa el común. Si sale con cielo,
-  se recorta (cielo transparente).
-- Si se pueden separar, mejor en dos pinturas (fondo y primer plano, como en la pradera); si no,
-  con una sola basta: el suelo se recorta por la línea del 70 % y lo demás es el fondo.
+### Bosque
 
-Prompt orientativo (estilo de la pradera):
+`original.jpg` tal cual. El cielo es el claro de arriba y los huecos entre las hojas. Máscara:
+todo el bosque por encima del suelo (`TREE_BASE`) se mece, más cuanto más alto; sin agua.
 
-```
-hand-painted anime background art, lush and detailed painterly landscape, soft natural light,
-coastal clifftop on a sunny day, flat grassy clifftop meadow filling the bottom third of the
-image from edge to edge, short wind-swept grass with pink sea thrift flowers and a few tall grass
-blades in the foreground, behind it the open turquoise sea, white chalk cliffs on both sides,
-a tall sea stack with foam around it, gentle waves, distant headland, eye-level view looking
-straight ahead, horizon at 40% of the height, clear sky, no people, no animals, no text
-```
+### Humedal
+
+`original.jpg` tal cual (el agua queda a la izquierda, como en la costa, pero en un plano medio
+y no hasta el horizonte). Por encima de las colinas lejanas (`HILLS_TOP`) todo es cielo (quita la
+base gris de alguna nube). Máscara: los canales y charcas (gris azulado claro, reflejan el cielo)
+y los juncos y la hierba alta de la marisma, en verde, apagándose los últimos 70 px antes de la
+línea del suelo (`REED_FADE`).
+
+### Altiplano
+
+`original.jpg` tal cual. Aquí el cielo **no se separa por color**: la nieve de las cumbres, y su
+sombra azulada, se confunden con las nubes y el cielo. Se quita todo lo que queda por encima de la
+silueta de las montañas (`SKYLINE`, trazada a mano), afinada columna a columna: el salto de
+claridad más marcado a menos de 14 px de la trazada; luego baja donde el borde quedó sobre un trozo
+de cielo y se quitan los pinchos sueltos de una o dos columnas. Máscara: la hierba de la ladera de
+la derecha (verde), apagándose antes de la línea del suelo. Las cumbres y el valle no se mueven. El
+río, la nieve y las rocas de abajo quedan en el terreno, donde se posan las mascotas.
+

@@ -55,7 +55,7 @@ import com.petbattle.design_system.GameIcon
 import com.petbattle.resources.Res
 import com.petbattle.resources.pet_egg
 import com.petbattle.shared_features.biomes.domain.Biome
-import com.petbattle.shared_features.biomes.presentation.background
+import com.petbattle.shared_features.biomes.presentation.BiomeSky
 import com.petbattle.shared_features.biomes.presentation.BiomeWind
 import com.petbattle.shared_features.biomes.presentation.backgroundLayers
 import com.petbattle.shared_features.pet_food.domain.Food
@@ -90,9 +90,6 @@ private const val FRONT_GROUND = 0.965f
 
 /** Margen (fracción del lienzo) por debajo del borde del terreno: ni al fondo pisan fuera de él. */
 private const val TERRAIN_MARGIN = 0.012f
-
-/** Fondos sin capas: altura (fracción de la imagen) donde empieza el suelo continuo. */
-private const val FALLBACK_TERRAIN_SOLID = 0.82f
 
 /** Cuánto encoge un pájaro por cada fracción del lienzo que se aleja hacia el fondo (perspectiva). */
 private const val PERSPECTIVE = 1.6f
@@ -173,21 +170,17 @@ fun BiomeScene(
      */
     pinned: Map<String, Pair<Double, Double>> = emptyMap(),
 ) {
-    val backdrop = imageResource(biome.background)
-    val layers = biome.backgroundLayers?.let {
+    val layers = biome.backgroundLayers.let {
         val terrain = imageResource(it.terrain)
         // Dónde empieza el suelo continuo de la capa de terreno (se mide una vez por imagen).
         val solid = remember(terrain) { solidRowFraction(terrain) }
-        val windMap = if (it.wind) imageResource(BiomeWind) else null
-        val wind = remember(terrain, windMap) { windMap?.let { map -> createWindPainter(terrain, map) } }
-        val filter = if (it.smooth) FilterQuality.Medium else FilterQuality.None
+        val windMap = imageResource(BiomeWind)
+        val wind = remember(terrain, windMap) { createWindPainter(terrain, windMap) }
         val background = imageResource(it.background)
-        val backMap = it.backgroundWind?.let { res -> imageResource(res) }
-        val backWind = remember(background, backMap) { backMap?.let { map -> createWindPainter(background, map, water = true) } }
-        BackdropLayers(imageResource(it.sky), background, terrain, solid, wind, filter, it.artPixel, backWind)
+        val backMap = imageResource(it.backgroundWind)
+        val backWind = remember(background, backMap) { createWindPainter(background, backMap, water = true) }
+        BackdropLayers(imageResource(BiomeSky), background, terrain, solid, wind, backWind)
     }
-    // El cielo reducido, para reflejarlo en los charcos de pixel art (solo si hay charcos).
-    val skyGrid = layers?.takeIf { puddles.isNotEmpty() && it.filter == FilterQuality.None }?.let { remember(it.sky) { SkyGrid.of(it.sky) } }
     val birdSheets = PetSpecies.entries.associateWith { imageResource(it.sheet) }
     val eggImage = imageResource(Res.drawable.pet_egg)
     val foodImages = Food.entries.associateWith { imageResource(it.icon.res) }
@@ -282,27 +275,23 @@ fun BiomeScene(
             },
     ) {
         frame // se lee para que cada frame se redibuje
-        if (layers != null) {
-            drawLayeredBackdrop(layers, state.time, state.look)
-        } else {
-            drawBiomeBackdrop(backdrop, state.look)
-        }
-        val ground = layers?.terrain ?: backdrop
+        drawLayeredBackdrop(layers, state.time, state.look)
+        val ground = layers.terrain
         // El techo (con el hueco del nombre, si se dibuja) en píxeles de este lienzo.
         state.ceilingPx = if (flightCeiling > 0.dp) (flightCeiling + if (showNames) NAME_ROOM else 0.dp).toPx() else 0f
         state.layout(
             size, walkStartInset.toPx(), walkEndInset.toPx(),
-            terrainSolid = layers?.terrainSolid ?: FALLBACK_TERRAIN_SOLID,
+            terrainSolid = layers.terrainSolid,
             imageWidth = ground.width, imageHeight = ground.height,
         )
         // Recorte con el que se dibuja el terreno: para repintar su hierba delante de cada una.
-        val wind = layers?.wind
-        val crop = layers?.let { layerCrop(it.terrain) }
+        val wind = layers.wind
+        val crop = layerCrop(layers.terrain)
         // De atrás adelante: las que están más cerca tapan a las del fondo.
         val ordered = pets.sortedByDescending { state.actors[it.id]?.depth ?: 0.0 }
         // Los charcos van pegados al suelo: debajo de todo lo demás.
         val now = systemNowMillis()
-        for (puddle in puddles.sortedByDescending { it.depth }) drawPuddle(state, puddle, layers, skyGrid, ordered, birdSheets, now)
+        for (puddle in puddles.sortedByDescending { it.depth }) drawPuddle(state, puddle, layers, ordered, birdSheets, now)
         // La comida del suelo se intercala por profundidad con las mascotas.
         val foods = groundFood.sortedByDescending { it.depth }.toMutableList()
         fun drawFoodsBehind(depth: Double) {
@@ -1251,8 +1240,8 @@ private fun DrawScope.drawBubble(state: BiomeSceneState, a: Actor, request: Care
 }
 
 /**
- * Dibuja [image] cubriendo todo el lienzo (recortando lo que sobre, centrado) sin suavizar los
- * píxeles, con el aspecto [look] del momento del día (matriz de color + degradado de cielo).
+ * Dibuja [image] cubriendo todo el lienzo (recortando lo que sobre, centrado), con el aspecto
+ * [look] del momento del día (matriz de color + degradado de cielo). Para las miniaturas.
  */
 fun DrawScope.drawBiomeBackdrop(image: ImageBitmap, look: DayLook = DayLook.Midday) {
     drawBackdropLayer(image, look)
@@ -1266,13 +1255,9 @@ class BackdropLayers(
     val terrain: ImageBitmap,
     /** Altura (fracción de [terrain]) donde empieza el suelo continuo (ver [solidRowFraction]). */
     val terrainSolid: Float,
-    /** Viento sobre la hierba del terreno; null = terreno quieto. */
+    /** Viento sobre la hierba del terreno; null = terreno quieto (sin shaders en la plataforma). */
     val wind: WindPainter? = null,
-    /** Suavizado al escalar: None para pixel art, Medium para ilustraciones. */
-    val filter: FilterQuality = FilterQuality.None,
-    /** Lado, en píxeles de la imagen, de un píxel del dibujo (pixel art; ver BiomeLayers.artPixel). */
-    val artPixel: Int = 1,
-    /** Viento del fondo (árboles que se mecen, agua que se riza); null = fondo quieto. */
+    /** Viento del fondo (árboles que se mecen, juncos que ondean, agua que se riza); null = quieto. */
     val backgroundWind: WindPainter? = null,
 )
 
@@ -1323,21 +1308,21 @@ fun DrawScope.drawLayeredBackdrop(
     time: Double,
     look: DayLook = DayLook.Midday,
 ) {
-    drawScrollingLayer(layers.sky, look, progress = time / SKY_LOOP_S, filter = layers.filter)
+    drawScrollingLayer(layers.sky, look, progress = time / SKY_LOOP_S)
     drawDayGradient(look, ground = false)
     val backWind = layers.backgroundWind
     if (backWind != null) {
         val crop = layerCrop(layers.background)
         drawRect(backWind.brush(crop.left.toFloat(), crop.top.toFloat(), crop.width.toFloat() / size.width, time.toFloat()))
     } else {
-        drawBackdropLayer(layers.background, DayLook.Midday, filter = layers.filter)
+        drawBackdropLayer(layers.background, DayLook.Midday)
     }
     val wind = layers.wind
     if (wind != null) {
         val crop = layerCrop(layers.terrain)
         drawRect(wind.brush(crop.left.toFloat(), crop.top.toFloat(), crop.width.toFloat() / size.width, time.toFloat()))
     } else {
-        drawBackdropLayer(layers.terrain, DayLook.Midday, filter = layers.filter)
+        drawBackdropLayer(layers.terrain, DayLook.Midday)
     }
 }
 
@@ -1351,7 +1336,7 @@ private fun DrawScope.drawScrollingLayer(
     image: ImageBitmap,
     look: DayLook,
     progress: Double,
-    filter: FilterQuality = FilterQuality.None,
+    filter: FilterQuality = FilterQuality.Medium,
 ) {
     val k = max(size.width / image.width, size.height / image.height)
     val w = (image.width * k).roundToInt()
@@ -1385,7 +1370,7 @@ private fun DrawScope.drawScrollingLayer(
 private fun DrawScope.drawBackdropLayer(
     image: ImageBitmap,
     look: DayLook,
-    filter: FilterQuality = FilterQuality.None,
+    filter: FilterQuality = FilterQuality.Medium,
 ) {
     val crop = layerCrop(image)
     drawImage(
@@ -1420,14 +1405,12 @@ private fun puddleShape(state: BiomeSceneState, puddle: GroundPuddle, now: Long)
 
 /**
  * Un charco: el agua (con el cielo reflejado), los pájaros que tiene detrás o encima reflejados
- * del revés y, encima, sus orillas, el brillo y las ondas. En los fondos de pixel art ([layers]
- * sin suavizado) se pinta sobre la cuadrícula del dibujo del terreno.
+ * del revés y, encima, sus orillas, el brillo y las ondas.
  */
 private fun DrawScope.drawPuddle(
     state: BiomeSceneState,
     puddle: GroundPuddle,
-    layers: BackdropLayers?,
-    skyGrid: SkyGrid?,
+    layers: BackdropLayers,
     pets: List<PetEntity>,
     sheets: Map<PetSpecies, ImageBitmap>,
     now: Long,
@@ -1436,20 +1419,7 @@ private fun DrawScope.drawPuddle(
     if (shape.halfWidth < 1f) return
     // Con alguna bañándose dentro, el agua se agita: más ondas, que salen de ella.
     val agitated = state.actors.values.any { it.puddleId == puddle.id && it.bathT >= 0 }
-    val pixelArt = layers != null && layers.filter == FilterQuality.None && layers.artPixel > 1
-    var texel = 0f
-    var origin = Offset.Zero
-    val water = if (pixelArt) {
-        // La cuadrícula del dibujo del terreno en pantalla, para que los píxeles casen.
-        val crop = layerCrop(layers!!.terrain)
-        val k = size.width / crop.width
-        val n = layers.artPixel
-        texel = n * k
-        origin = Offset(((n - crop.left % n) % n) * k, ((n - crop.top % n) % n) * k)
-        drawPixelPuddleWater(shape, texel, origin, skyGrid, state.look, state.time)
-    } else {
-        drawSmoothPuddleWater(shape, layers?.sky, state.look, state.time)
-    }
+    val water = drawPuddleWater(shape, layers.sky, state.look, state.time)
     // Reflejos: los pájaros que no están por delante del charco, del revés bajo sus patas y tenues.
     clipPath(water) {
         for (pet in pets) {
@@ -1466,5 +1436,5 @@ private fun DrawScope.drawPuddle(
             drawIntoCanvas { it.restore() }
         }
     }
-    if (pixelArt) drawPixelPuddleSurface(shape, texel, origin, state.time, agitated) else drawSmoothPuddleSurface(shape, water, state.time, agitated)
+    drawPuddleSurface(shape, water, state.time, agitated)
 }
