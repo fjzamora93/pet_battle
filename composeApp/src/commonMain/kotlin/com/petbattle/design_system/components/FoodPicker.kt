@@ -64,10 +64,10 @@ fun FoodPickerSheet(onPicked: (Food) -> Unit, onDismiss: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
+                        OutlinedText(
                             if (narrow) "¿Qué comida?" else "¿Qué comida dejas en el suelo?",
-                            style = GameUi.text(if (narrow) 15.sp else 18.sp),
-                            modifier = Modifier.padding(end = 12.dp),
+                            GameUi.title(if (narrow) 16.sp else 20.sp),
+                            Modifier.padding(end = 12.dp),
                         )
                         WoodIconButton(GameIcon.Close, "Cerrar", onDismiss, size = if (narrow) 32.dp else 40.dp)
                     }
@@ -82,7 +82,7 @@ fun FoodPickerSheet(onPicked: (Food) -> Unit, onDismiss: () -> Unit) {
     }
 }
 
-/** Casilla cuadrada: icono grande y el nombre debajo, sobre madera oscura. */
+/** Casilla cuadrada: icono grande y el nombre debajo, sobre una superficie oscura (se lee bien). */
 @Composable
 private fun FoodTile(food: Food, side: Dp, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
@@ -90,7 +90,7 @@ private fun FoodTile(food: Food, side: Dp, onClick: () -> Unit) {
         Modifier
             .size(side)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(GameUi.WoodDark, GameUi.Inset)))
+            .background(GameUi.Surface)
             .border(3.dp, GameUi.Outline, shape)
             .clickable(onClick = onClick)
             .padding(6.dp),
@@ -100,7 +100,7 @@ private fun FoodTile(food: Food, side: Dp, onClick: () -> Unit) {
             GameIconImage(food.icon, side * 0.48f, contentDescription = food.label)
             Text(
                 food.label,
-                style = GameUi.text(12.sp),
+                style = GameUi.text(13.sp),
                 maxLines = 2,
                 lineHeight = 13.sp,
                 overflow = TextOverflow.Ellipsis,

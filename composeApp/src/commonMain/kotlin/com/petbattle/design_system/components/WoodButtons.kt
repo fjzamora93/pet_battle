@@ -56,26 +56,31 @@ fun WoodIconButton(
     }
 }
 
-/** Botón rectangular de madera con texto (y un icono opcional). */
+/**
+ * Botón rectangular de madera con texto con contorno (y un icono opcional). Con [danger], de madera
+ * roja (acciones que no se pueden deshacer). Sin [onClick] se ve apagado.
+ */
 @Composable
 fun WoodButton(
     text: String,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     icon: GameIcon? = null,
+    danger: Boolean = false,
 ) {
     WoodPanel(
         modifier
             .alpha(if (onClick == null) 0.5f else 1f)
             .clickable(enabled = onClick != null, onClick = { onClick?.invoke() }),
         shape = RoundedCornerShape(14.dp),
+        wood = if (danger) GameUi.DangerWood else GameUi.Wood,
     ) {
         androidx.compose.foundation.layout.Row(
             Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) GameIconImage(icon, 28.dp, Modifier.padding(end = 8.dp))
-            Text(text, style = GameUi.text(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            OutlinedText(text, GameUi.title(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, outlineWidth = 4f)
         }
     }
 }

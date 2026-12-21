@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameUi
 import com.petbattle.design_system.GameIcon
+import com.petbattle.design_system.components.OutlinedText
+import com.petbattle.design_system.components.InsetPanel
 import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.features.combat.domain.DuelBalance
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,12 +100,12 @@ fun FighterCard(
                     Text(fighter.name, style = GameUi.text(13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         "${if (isPlayer) "Tú" else "Rival"} · Nv.${fighter.level}",
-                        style = GameUi.text(11.sp, if (isPlayer) GameUi.Gold else Color(0xFFFFB4A8)),
+                        style = GameUi.text(12.sp, if (isPlayer) GameUi.Gold else GameUi.Danger),
                     )
                 }
             }
             // Puntos de vida.
-            Text("Vida  ${ceil(flyer.health).toInt()} / ${flyer.maxHealth.toInt()}", style = GameUi.text(12.sp))
+            Text("Vida  ${ceil(flyer.health).toInt()} / ${flyer.maxHealth.toInt()}", style = GameUi.text(13.sp))
             // Más corta si empieza con menos de 100 de vida (y más larga con más, hasta el ancho).
             GameBar(
                 flyer.healthFraction.toFloat(),
@@ -120,7 +122,7 @@ fun FighterCard(
                 GameIcon.Beak, "Pico y garras", "${sharp.toInt()} %",
                 when {
                     sharp > DuelBalance.SHARP_FULL -> frenzyColor(flyer.frenzy)
-                    sharp < DuelBalance.SHARP_FULL -> Color(0xFFFF7B6B)
+                    sharp < DuelBalance.SHARP_FULL -> GameUi.Danger
                     else -> Color.White
                 },
             )
@@ -234,14 +236,14 @@ fun FrenzyBanner(game: DuelGame, frame: Long, modifier: Modifier = Modifier) {
 /** Color de un stat según su valor de ahora frente al de partida: dorado si ha subido, rojo si ha bajado. */
 private fun changedColor(now: Double, start: Double): Color = when {
     now > start + 1e-6 -> GameUi.Gold
-    now < start - 1e-6 -> Color(0xFFFF7B6B)
+    now < start - 1e-6 -> GameUi.Danger
     else -> Color.White
 }
 
 /** Título pequeño de una sección de la ficha. */
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, style = GameUi.text(10.sp, GameUi.Gold), modifier = Modifier.padding(top = 2.dp))
+    Text(text, style = GameUi.text(12.sp, GameUi.Gold), modifier = Modifier.padding(top = 2.dp))
 }
 
 /** Icono y nombre de una habilidad, en pequeño. */
@@ -250,8 +252,8 @@ private fun SkillLine(skill: PetSkillEntity, note: String? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(18.dp)) }
         Spacer(Modifier.width(4.dp))
-        Text(skill.name, style = GameUi.text(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        note?.let { Text(it, style = GameUi.text(10.sp, GameUi.Gold)) }
+        Text(skill.name, style = GameUi.text(12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        note?.let { Text(it, style = GameUi.text(12.sp, GameUi.Gold)) }
     }
 }
 
@@ -274,8 +276,8 @@ private fun StatLine(icon: GameIcon, label: String, value: String, color: Color 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         GameIconImage(icon, 16.dp)
         Spacer(Modifier.width(4.dp))
-        Text(label, style = GameUi.text(11.sp, Color(0xDDFFFFFF)), modifier = Modifier.weight(1f))
-        Text(value, style = GameUi.text(11.sp, color))
+        Text(label, style = GameUi.text(12.sp, GameUi.TextMuted), modifier = Modifier.weight(1f))
+        Text(value, style = GameUi.text(12.sp, color))
     }
 }
 
@@ -317,19 +319,21 @@ fun DuelResult(
             Modifier.padding(horizontal = 24.dp, vertical = 14.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
+            OutlinedText(
                 if (playerWon) "¡Victoria!" else "Derrota",
-                style = GameUi.text(24.sp, if (playerWon) GameUi.Gold else Color.White),
+                GameUi.title(28.sp, if (playerWon) GameUi.Gold else Color.White),
             )
-            Text("$winnerName gana el combate", style = GameUi.text(15.sp), textAlign = TextAlign.Center)
-            Spacer(Modifier.height(4.dp))
-            Text("+$gold de oro", style = GameUi.text(15.sp, GameUi.Gold))
-            if (wellCaredBonus) Text("(+50 % por equipo bien cuidado)", style = GameUi.text(12.sp, GameUi.Gold))
-            if (xp > 0) Text("+$xp de experiencia para $winnerName", style = GameUi.text(14.sp, GameUi.Gold), textAlign = TextAlign.Center)
-            if (skillPoints > 0) Text("¡Sube de nivel! +$skillPoints punto de habilidad", style = GameUi.text(14.sp, GameUi.Gold))
-            message?.let { Text(it, style = GameUi.text(14.sp, Color(0xFF9CE59C)), textAlign = TextAlign.Center) }
-            Spacer(Modifier.height(10.dp))
-            StatsTable(playerStats, opponentStats, seconds)
+            Spacer(Modifier.height(6.dp))
+            InsetPanel(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("$winnerName gana el combate", style = GameUi.text(16.sp, GameUi.TextLight), textAlign = TextAlign.Center)
+                Text("+$gold de oro", style = GameUi.text(16.sp, GameUi.Gold))
+                if (wellCaredBonus) Text("(+50 % por equipo bien cuidado)", style = GameUi.noteText(13.sp))
+                if (xp > 0) Text("+$xp de experiencia para $winnerName", style = GameUi.text(15.sp, GameUi.Gold), textAlign = TextAlign.Center)
+                if (skillPoints > 0) Text("¡Sube de nivel! +$skillPoints punto de habilidad", style = GameUi.text(15.sp, GameUi.Gold))
+                message?.let { Text(it, style = GameUi.bodyText(15.sp, GameUi.Success), textAlign = TextAlign.Center) }
+                Spacer(Modifier.height(6.dp))
+                StatsTable(playerStats, opponentStats, seconds)
+            }
             Spacer(Modifier.height(12.dp))
             WoodButton("Aceptar", onExit)
         }
@@ -350,7 +354,8 @@ private fun StatsTable(mine: DuelSideStats, theirs: DuelSideStats, seconds: Doub
     val label = GameUi.bodyText(color = GameUi.Gold)
     val value = GameUi.bodyText()
     Column(
-        Modifier.clip(RoundedCornerShape(8.dp)).background(GameUi.Inset).padding(horizontal = 14.dp, vertical = 8.dp),
+        // Va dentro del InsetPanel del resumen: ya tiene fondo oscuro.
+        Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row {
@@ -423,14 +428,15 @@ private fun SkillButton(skill: PetSkillEntity, manual: Boolean, readyFraction: D
                 }
             }
         }
-        Text(
+        // Sobre la arena (cualquier fondo): con contorno.
+        OutlinedText(
             when {
                 manual && ready -> "¡Toca la pantalla!"
                 manual -> "Manual"
                 else -> "Automática"
             },
-            style = GameUi.text(11.sp, if (manual) GameUi.Gold else Color(0xFFE8DCC8)),
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            GameUi.title(13.sp, if (manual) GameUi.Gold else GameUi.TextLight),
+            maxLines = 1, overflow = TextOverflow.Ellipsis, outlineWidth = 4f,
         )
     }
 }

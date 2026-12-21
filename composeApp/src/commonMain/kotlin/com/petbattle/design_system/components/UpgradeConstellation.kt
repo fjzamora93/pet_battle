@@ -225,8 +225,8 @@ fun UpgradeConstellation(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Árbol de mejoras · ${skill.name}", style = GameUi.text(16.sp))
-                Text(pointsText, style = GameUi.text(12.sp, GameUi.Gold))
+                Text("Árbol de mejoras · ${skill.name}", style = GameUi.text(17.sp))
+                Text(pointsText, style = GameUi.text(14.sp, GameUi.Gold))
             }
             if (chosen.isNotEmpty()) {
                 WoodButton("Reset", onReset)
@@ -302,11 +302,11 @@ fun UpgradeConstellation(
                             .clickable { focused = u },
                         contentAlignment = Alignment.Center,
                     ) {
-                        GameIconImage(upgradeIcon(u, skill), node * 0.55f, Modifier.alpha(if (owned || open) 1f else 0.4f))
+                        GameIconImage(upgradeIcon(u, skill), node * 0.55f, Modifier.alpha(if (owned || open) 1f else 0.55f))
                     }
                     Text(
                         upgradeName(u, skill),
-                        style = GameUi.text(11.sp, if (owned) color else Color.White.copy(alpha = if (open) 1f else 0.6f)),
+                        style = GameUi.text(12.sp, if (owned) color else if (open) GameUi.TextLight else GameUi.TextMuted),
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                     )
@@ -319,7 +319,8 @@ fun UpgradeConstellation(
             val open = SkillUpgrades.canUnlock(skill, chosen, u)
             Spacer(Modifier.height(6.dp))
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0x66000000)).padding(10.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(GameUi.Surface)
+                    .border(1.dp, GameUi.SurfaceEdge, RoundedCornerShape(10.dp)).padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -329,11 +330,11 @@ fun UpgradeConstellation(
                         style = GameUi.text(16.sp, upgradeColor(u.kind)),
                         modifier = Modifier.weight(1f),
                     )
-                    Text("${upgradeKindLabel(u.kind)} · rango ${u.rank}", style = GameUi.text(12.sp, Color.White.copy(alpha = 0.8f)))
+                    Text("${upgradeKindLabel(u.kind)} · rango ${u.rank}", style = GameUi.text(13.sp, GameUi.TextMuted))
                 }
-                Text(upgradeDescription(u, skill), style = GameUi.bodyText(14.sp))
+                Text(upgradeDescription(u, skill), style = GameUi.bodyText(15.sp))
                 when {
-                    owned -> Text("Desbloqueada.", style = GameUi.text(12.sp, GameUi.Gold))
+                    owned -> Text("Desbloqueada.", style = GameUi.text(14.sp, GameUi.Success))
                     open -> WoodButton(
                         "Desbloquear (${SkillUpgrades.UPGRADE_COST} punto)",
                         if (canAfford) ({ onUnlock(u) }) else null,
@@ -341,11 +342,11 @@ fun UpgradeConstellation(
                     else -> Text(
                         "Antes hay que desbloquear " +
                             u.parents.filter { it in options }.joinToString(" o ") { upgradeName(it, skill) } + ".",
-                        style = GameUi.text(12.sp, Color(0xFFFFB4A8)),
+                        style = GameUi.bodyText(14.sp, GameUi.Danger),
                     )
                 }
                 if (open && !canAfford) {
-                    Text("No te quedan puntos: se ganan subiendo de nivel y dándole plumas.", style = GameUi.text(12.sp, Color(0xFFFFB4A8)))
+                    Text("No te quedan puntos: se ganan subiendo de nivel y dándole plumas.", style = GameUi.bodyText(14.sp, GameUi.Danger))
                 }
             }
         }

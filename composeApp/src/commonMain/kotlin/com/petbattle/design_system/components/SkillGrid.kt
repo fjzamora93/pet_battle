@@ -73,9 +73,10 @@ fun SkillGrid(
         Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(30.dp))
             Columns { range ->
-                Text(
-                    range.code, style = GameUi.text(13.sp, if (range.isPassive) GameUi.Gold.copy(alpha = 0.8f) else GameUi.Gold),
-                    textAlign = TextAlign.Center, modifier = Modifier.width(tile),
+                // Sobre la madera: rótulo con contorno (las pasivas, en blanco; las activas, en dorado).
+                OutlinedText(
+                    range.code, GameUi.title(14.sp, if (range.isPassive) Color.White else GameUi.Gold),
+                    Modifier.width(tile), textAlign = TextAlign.Center, outlineWidth = 4f,
                 )
             }
         }
@@ -147,7 +148,7 @@ private fun SkillTile(
                 Modifier.align(Alignment.TopEnd).padding(2.dp).size(16.dp).clip(CircleShape).background(GameUi.Gold),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("${it + 1}", style = GameUi.text(10.sp, GameUi.WoodDark))
+                Text("${it + 1}", style = GameUi.ink(11.sp))
             }
         }
     }

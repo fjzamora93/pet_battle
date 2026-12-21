@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -33,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.OutlinedText
+import com.petbattle.design_system.components.InsetPanel
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
 import com.petbattle.design_system.components.WoodPanel
@@ -139,30 +143,32 @@ private fun DecoySetup(pet: PetEntity, initial: DecoySettings, onStart: (DecoySe
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("El señuelo", style = GameUi.text(20.sp))
-                Text(
-                    "${pet.name} practica la puntería con sus habilidades equipadas. Derriba cada oleada de señuelos de madera en " +
-                        "${DecoyRules.WAVE_SECONDS.toInt()} s: cada golpe les quita 1 de vida. Si queda alguno, huye y se acaba.",
-                    style = GameUi.text(12.sp, GameUi.Gold), textAlign = TextAlign.Center,
-                )
-                Text("Señuelos de la primera oleada", style = GameUi.text(14.sp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    WoodButton("−", if (count > 1) ({ count-- }) else null)
-                    Text("$count", style = GameUi.text(20.sp))
-                    WoodButton("+", if (count < DecoyRules.MAX_START_COUNT) ({ count++ }) else null)
-                }
-                Text("Vida mínima de cada señuelo", style = GameUi.text(14.sp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (h in 1..DecoyRules.MAX_HEALTH) {
-                        WoodButton(if (h == minHealth) "[$h]" else "$h", { minHealth = h })
+                OutlinedText("El señuelo", GameUi.title(22.sp))
+                InsetPanel(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "${pet.name} practica la puntería con sus habilidades equipadas. Derriba cada oleada de señuelos de madera en " +
+                            "${DecoyRules.WAVE_SECONDS.toInt()} s: cada golpe les quita 1 de vida. Si queda alguno, huye y se acaba.",
+                        style = GameUi.bodyText(14.sp), textAlign = TextAlign.Center,
+                    )
+                    Text("Señuelos de la primera oleada", style = GameUi.text(15.sp, GameUi.Gold))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        WoodButton("−", if (count > 1) ({ count-- }) else null)
+                        Text("$count", style = GameUi.text(22.sp))
+                        WoodButton("+", if (count < DecoyRules.MAX_START_COUNT) ({ count++ }) else null)
                     }
+                    Text("Vida mínima de cada señuelo", style = GameUi.text(15.sp, GameUi.Gold))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (h in 1..DecoyRules.MAX_HEALTH) {
+                            WoodButton(if (h == minHealth) "[$h]" else "$h", { minHealth = h })
+                        }
+                    }
+                    val preview = (0 until 4).map { DecoyRules.wave(DecoySettings(count, minHealth), it) }
+                    Text(
+                        "Oleadas: " + preview.joinToString(", ") { "${it.count}×${it.health}" } + "…",
+                        style = GameUi.noteText(13.sp),
+                    )
+                    Text("Récord de ${pet.name}: ${pet.decoyRecord} derribados", style = GameUi.text(14.sp, GameUi.Gold))
                 }
-                val preview = (0 until 4).map { DecoyRules.wave(DecoySettings(count, minHealth), it) }
-                Text(
-                    "Oleadas: " + preview.joinToString(", ") { "${it.count}×${it.health}" } + "…",
-                    style = GameUi.text(11.sp),
-                )
-                Text("Récord de ${pet.name}: ${pet.decoyRecord} derribados", style = GameUi.text(12.sp, GameUi.Gold))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     WoodButton("Volver", onBack)
                     WoodButton("¡A jugar!", { onStart(DecoySettings(count, minHealth)) }, icon = GameIcon.Play)
@@ -225,19 +231,20 @@ private fun DecoyContent(
             frame // el marcador cambia en cada fotograma
             WoodIconButton(GameIcon.Close, "Salir del señuelo", onExit, Modifier.align(Alignment.TopStart))
             if (!over) {
-                WoodPanel(Modifier.align(Alignment.TopCenter)) {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // Marcador sobre la arena: superficie oscura, para que se lea sobre cualquier fondo.
+                InsetPanel(Modifier.align(Alignment.TopCenter), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Oleada ${run.waveIndex + 1}: ${waveLabel(run.wave)}", style = GameUi.text(14.sp))
                         when (run.phase) {
                             DecoyRun.Phase.Fighting -> {
                                 val left = ceil(game.decoyTimeLeft).toInt()
                                 Text(
                                     "Tiempo: $left s · Derribados: ${run.downed}",
-                                    style = GameUi.text(13.sp, if (left <= 3) Color(0xFFFF7B6B) else GameUi.Gold),
+                                    style = GameUi.text(14.sp, if (left <= 3) GameUi.Danger else GameUi.Gold),
                                 )
                             }
                             DecoyRun.Phase.Pause -> Text("¡Superada! Ahora: ${waveLabel(run.nextWave)}", style = GameUi.text(13.sp, GameUi.Gold))
-                            else -> Text("¡Se escapan!", style = GameUi.text(13.sp, Color(0xFFFF7B6B)))
+                            else -> Text("¡Se escapan!", style = GameUi.text(14.sp, GameUi.Danger))
                         }
                     }
                 }
@@ -258,16 +265,18 @@ private fun DecoyResult(run: DecoyRun, previousRecord: Int, testMode: Boolean, o
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("¡Fin de la partida!", style = GameUi.text(20.sp))
-            Text("Derribados: ${run.downed}", style = GameUi.text(16.sp))
-            Text("Has llegado a la oleada ${run.waveIndex + 1} (${waveLabel(run.wave)})", style = GameUi.text(13.sp))
-            Text(
-                if (run.downed > previousRecord) "¡Nuevo récord! (antes, $previousRecord)" else "Récord: $previousRecord",
-                style = GameUi.text(13.sp, GameUi.Gold),
-            )
-            if (!testMode) {
-                val happiness = (DecoyRules.HAPPINESS_PER_DECOY * run.downed).toInt()
-                Text("+$happiness de ánimo · −${DecoyRules.ENERGY_COST.toInt()} de energía", style = GameUi.text(12.sp))
+            OutlinedText("¡Fin de la partida!", GameUi.title(24.sp))
+            InsetPanel(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Derribados: ${run.downed}", style = GameUi.text(17.sp))
+                Text("Has llegado a la oleada ${run.waveIndex + 1} (${waveLabel(run.wave)})", style = GameUi.bodyText(14.sp), textAlign = TextAlign.Center)
+                Text(
+                    if (run.downed > previousRecord) "¡Nuevo récord! (antes, $previousRecord)" else "Récord: $previousRecord",
+                    style = GameUi.text(15.sp, GameUi.Gold),
+                )
+                if (!testMode) {
+                    val happiness = (DecoyRules.HAPPINESS_PER_DECOY * run.downed).toInt()
+                    Text("+$happiness de ánimo · −${DecoyRules.ENERGY_COST.toInt()} de energía", style = GameUi.noteText(14.sp))
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 WoodButton("Otra vez", onAgain, icon = GameIcon.Play)

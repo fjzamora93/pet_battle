@@ -33,6 +33,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.InsetPanel
+import com.petbattle.design_system.components.OutlinedText
 import com.petbattle.design_system.components.WoodIconButton
 import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.combat.domain.DuelBalance
@@ -78,43 +80,46 @@ fun TeamPickerDialog(
           Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             // Tu rival.
             Column(Modifier.width(DuelSidebarWidth + 20.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Tu rival", style = GameUi.text(18.sp))
+                OutlinedText("Tu rival", GameUi.title(20.sp))
                 Spacer(Modifier.height(6.dp))
                 FighterCard(rivalFlyer, rivalHit, isPlayer = false, referenceModel = referenceModel)
-                waveNote?.let {
-                    Text(it, style = GameUi.text(11.sp, GameUi.Gold), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-                }
-                for (skill in rival.skills) {
-                    val upgrades = rival.upgrades[skill.id].orEmpty()
-                    if (upgrades.isEmpty()) continue
-                    Text(
-                        "${skill.name}: " + upgrades.joinToString(", ") { upgradeName(it, skill).lowercase() },
-                        style = GameUi.text(11.sp, GameUi.Gold), textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                // Las oleadas y las mejoras del rival, sobre una superficie oscura para que se lean.
+                val upgraded = rival.skills.filter { rival.upgrades[it.id].orEmpty().isNotEmpty() }
+                if (waveNote != null || upgraded.isNotEmpty()) {
+                    InsetPanel(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        waveNote?.let { Text(it, style = GameUi.bodyText(13.sp, GameUi.Gold)) }
+                        for (skill in upgraded) {
+                            Text(
+                                "${skill.name}: " + rival.upgrades[skill.id].orEmpty().joinToString(", ") { upgradeName(it, skill).lowercase() },
+                                style = GameUi.noteText(13.sp),
+                            )
+                        }
+                    }
                 }
             }
             // Tu equipo.
             Column(Modifier.widthIn(max = 360.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.fillMaxWidth()) {
-                    Text("Tu equipo", style = GameUi.text(18.sp), modifier = Modifier.align(Alignment.CenterStart))
+                    OutlinedText("Tu equipo", GameUi.title(20.sp), Modifier.align(Alignment.CenterStart))
                     WoodIconButton(GameIcon.Close, "Volver", onBack, Modifier.align(Alignment.CenterEnd), size = 36.dp)
                 }
-                Text(
-                    "Toca tus mascotas en el orden en que lucharán (hasta ${DuelSetup.MAX_TEAM}). Cuando una cae, sale la siguiente.",
-                    style = GameUi.text(11.sp, GameUi.Gold), textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 6.dp),
-                )
-                Column(
-                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                Spacer(Modifier.height(6.dp))
+                InsetPanel(Modifier.weight(1f, fill = false)) {
+                    Text(
+                        "Toca tus mascotas en el orden en que lucharán (hasta ${DuelSetup.MAX_TEAM}). Cuando una cae, sale la siguiente.",
+                        style = GameUi.noteText(13.sp),
+                    )
+                  Column(
+                    Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+                  ) {
                     for (pet in pets) {
                         val place = team.indexOf(pet)
                         PetRow(pet, place.takeIf { it >= 0 }?.plus(1), enabled = place >= 0 || team.size < DuelSetup.MAX_TEAM) {
                             if (place >= 0) team.removeAt(place) else if (team.size < DuelSetup.MAX_TEAM) team.add(pet)
                         }
                     }
+                  }
                 }
                 Spacer(Modifier.height(10.dp))
                 WoodIconButton(GameIcon.Play, "Empezar", if (team.isEmpty()) null else ({ onStart(team.toList()) }), size = 72.dp)
@@ -132,8 +137,8 @@ private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, onClick: () ->
         Modifier
             .widthIn(min = 260.dp)
             .clip(shape)
-            .background(if (place != null) GameUi.WoodDark else GameUi.Inset)
-            .border(2.dp, if (place != null) GameUi.Gold else GameUi.Outline, shape)
+            .background(GameUi.Raised)
+            .border(2.dp, if (place != null) GameUi.Gold else GameUi.SurfaceEdge, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -142,12 +147,12 @@ private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, onClick: () ->
             Modifier.size(26.dp).clip(CircleShape).background(if (place != null) GameUi.Gold else Color(0x33FFFFFF)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(place?.toString() ?: "", style = GameUi.text(13.sp, GameUi.WoodDark))
+            Text(place?.toString() ?: "", style = GameUi.ink(14.sp))
         }
         Spacer(Modifier.width(10.dp))
         Column {
-            Text(pet.name, style = GameUi.text(14.sp, if (enabled) Color.White else Color(0x80FFFFFF)))
-            Text("${pet.species.label} · nivel ${pet.progression.level}", style = GameUi.text(11.sp, Color(0xFFE8DCC8)))
+            Text(pet.name, style = GameUi.text(15.sp, if (enabled) GameUi.TextLight else GameUi.TextMuted))
+            Text("${pet.species.label} · nivel ${pet.progression.level}", style = GameUi.noteText(13.sp))
         }
     }
 }

@@ -1,6 +1,8 @@
 package com.petbattle.features.combat.presentation.widgets
 
 import androidx.compose.foundation.layout.Arrangement
+import com.petbattle.design_system.components.InsetPanel
+import com.petbattle.design_system.components.OutlinedText
 import com.petbattle.design_system.components.WoodIconButton
 import com.petbattle.design_system.GameIcon
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -115,22 +117,24 @@ fun RivalSkillsDialog(
                     // A la derecha: la X, lo elegido, "Al azar" y el play para empezar.
                     Column(Modifier.width(170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.fillMaxWidth()) {
-                            Text("Rival", style = GameUi.text(18.sp), modifier = Modifier.align(Alignment.CenterStart))
+                            OutlinedText("Rival", GameUi.title(20.sp), Modifier.align(Alignment.CenterStart))
                             WoodIconButton(GameIcon.Close, "Volver", onBack, Modifier.align(Alignment.CenterEnd), size = 36.dp)
                         }
                         Spacer(Modifier.height(10.dp))
-                        Text("1. ${passive?.name ?: "sin pasiva"}", style = GameUi.text(13.sp), textAlign = TextAlign.Center)
-                        Text("2. ${auto.name}", style = GameUi.text(13.sp), textAlign = TextAlign.Center)
-                        if (allowManual) {
-                            Text("3. ${manual?.name ?: "sin manual"}", style = GameUi.text(13.sp), textAlign = TextAlign.Center)
+                        InsetPanel(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("1. ${passive?.name ?: "sin pasiva"}", style = GameUi.text(14.sp), textAlign = TextAlign.Center)
+                            Text("2. ${auto.name}", style = GameUi.text(14.sp), textAlign = TextAlign.Center)
+                            if (allowManual) {
+                                Text("3. ${manual?.name ?: "sin manual"}", style = GameUi.text(14.sp), textAlign = TextAlign.Center)
+                            }
+                            // Qué especies pueden salir con estas habilidades.
+                            val species = DuelSetup.speciesUsing(listOfNotNull(passive, auto, manual))
+                            Text(
+                                species.joinToString(" o ") { it.label },
+                                style = GameUi.noteText(13.sp),
+                                textAlign = TextAlign.Center,
+                            )
                         }
-                        // Qué especies pueden salir con estas habilidades.
-                        val species = DuelSetup.speciesUsing(listOfNotNull(passive, auto, manual))
-                        Text(
-                            species.joinToString(" o ") { it.label },
-                            style = GameUi.text(11.sp, Color(0xFFE8DCC8)),
-                            textAlign = TextAlign.Center,
-                        )
                         Spacer(Modifier.height(12.dp))
                         WoodButton("Al azar", {
                             val random = DuelSetup.randomOpponentSkills()

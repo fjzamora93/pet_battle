@@ -35,6 +35,7 @@ import com.petbattle.core.ui.PlatformBackHandler
 import com.petbattle.core.ui.isRoundScreen
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.OutlinedText
 import com.petbattle.design_system.components.FeedbackBubble
 import com.petbattle.design_system.components.FoodPickerSheet
 import com.petbattle.design_system.components.GameIconImage
@@ -307,7 +308,7 @@ private fun NoPetCard(eggPrice: Int, onBuyEgg: () -> Unit, modifier: Modifier = 
     WoodPanel(modifier) {
         Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             GameIconImage(GameIcon.Egg, 36.dp)
-            Text("No hay ninguna mascota", style = GameUi.text(13.sp), textAlign = TextAlign.Center)
+            OutlinedText("No hay ninguna mascota", GameUi.title(14.sp), textAlign = TextAlign.Center, outlineWidth = 4f)
             Spacer(Modifier.height(6.dp))
             WoodButton(if (eggPrice == 0) "Nueva (gratis)" else "Nueva · $eggPrice", onBuyEgg, icon = GameIcon.Egg)
         }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -33,7 +34,7 @@ import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
 import com.petbattle.design_system.components.BirdFrame
 import com.petbattle.design_system.components.GameIconImage
-import com.petbattle.design_system.components.WoodPanel
+import com.petbattle.design_system.components.InsetPanel
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 
 /**
@@ -65,9 +66,10 @@ fun PetSwitcher(
             PetPortrait(active, buttonSize * 0.7f)
         }
         if (expanded) {
-            WoodPanel(Modifier.padding(top = 4.dp)) {
+            // La lista, sobre una superficie oscura para que los nombres se lean.
+            InsetPanel(Modifier.padding(top = 4.dp), padding = PaddingValues(6.dp)) {
                 Column(
-                    Modifier.padding(6.dp).heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
+                    Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     for (pet in pets) {
@@ -75,7 +77,7 @@ fun PetSwitcher(
                         Row(
                             Modifier
                                 .clip(shape)
-                                .background(if (selected) GameUi.Inset else Color.Transparent)
+                                .background(if (selected) GameUi.Raised else Color.Transparent)
                                 .clickable {
                                     expanded = false
                                     if (!selected) onPick(pet.id)
@@ -86,7 +88,7 @@ fun PetSwitcher(
                             PetPortrait(pet, 26.dp)
                             Text(
                                 pet.name,
-                                style = GameUi.text(12.sp, if (selected) GameUi.Gold else Color.White),
+                                style = GameUi.text(13.sp, if (selected) GameUi.Gold else GameUi.TextLight),
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(start = 4.dp).width(90.dp),
                             )

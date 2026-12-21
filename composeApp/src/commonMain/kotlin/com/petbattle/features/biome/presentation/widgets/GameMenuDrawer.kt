@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.OutlinedText
 import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
@@ -101,7 +102,8 @@ fun GameMenuDrawer(
                         Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0x55000000))
+                            .background(GameUi.Surface)
+                            .border(1.dp, GameUi.SurfaceEdge, RoundedCornerShape(12.dp))
                             .padding(10.dp),
                     ) {
                         when (tab) {
@@ -115,7 +117,7 @@ fun GameMenuDrawer(
     }
 }
 
-/** Pestaña: madera clara si está activa, oscura si no. */
+/** Pestaña: madera clara si está activa, oscura si no (el texto, con contorno). */
 @Composable
 private fun TabButton(text: String, icon: GameIcon, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(12.dp)
@@ -130,7 +132,7 @@ private fun TabButton(text: String, icon: GameIcon, selected: Boolean, onClick: 
         horizontalArrangement = Arrangement.Center,
     ) {
         GameIconImage(icon, 30.dp)
-        Text(text, style = GameUi.text(16.sp), modifier = Modifier.padding(start = 6.dp))
+        OutlinedText(text, GameUi.title(16.sp), Modifier.padding(start = 6.dp), outlineWidth = 4f)
     }
 }
 
@@ -151,7 +153,7 @@ private fun EggShop(gameState: GameStateEntity, onBuyEgg: () -> Unit) {
         )
         Text(
             "Lo que le des de comer decidirá en qué pájaro se convierte.",
-            style = GameUi.text(13.sp),
+            style = GameUi.bodyText(14.sp),
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(vertical = 4.dp),
         )
@@ -162,7 +164,7 @@ private fun EggShop(gameState: GameStateEntity, onBuyEgg: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         WoodButton("Comprar huevo", if (missing == 0) onBuyEgg else null, icon = GameIcon.Plus)
         if (missing > 0) {
-            Text("Te faltan $missing de oro", style = GameUi.text(13.sp, Color(0xFFFFB4A8)), modifier = Modifier.padding(top = 6.dp))
+            Text("Te faltan $missing de oro", style = GameUi.text(14.sp, GameUi.Danger), modifier = Modifier.padding(top = 6.dp))
         }
     }
 }

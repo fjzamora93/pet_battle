@@ -12,6 +12,11 @@ para comandos de compilación y reglas del juego.
   `composeApp/src/commonMain/kotlin/com/petbattle/design_system/components/`. Lo que solo usa
   una pantalla se queda en `features/<pantalla>/presentation/widgets`; si pasa a usarlo otra,
   se mueve a `design_system/components`. Colores, estilo de texto e iconos: `design_system/GameUi.kt`.
+- **Legibilidad** (reglas de contraste en el KDoc de `GameUi`): sobre madera, solo títulos y etiquetas
+  con contorno (`OutlinedText`) o tinta (`GameUi.ink`); los textos de lectura van en una superficie
+  oscura (`InsetPanel`) con `GameUi.bodyText`/`noteText`. Los diálogos, con `GameDialog` (y los de sí
+  o no, `ConfirmDialog`); campos de texto e interruptores, `GameTextField` y `GameSwitch`. Nada de
+  diálogos ni controles de Material.
 
 ## Documentación
 

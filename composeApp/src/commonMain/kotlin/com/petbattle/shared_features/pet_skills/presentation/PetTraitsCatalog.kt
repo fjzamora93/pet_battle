@@ -64,22 +64,3 @@ val PetElement.color get() = when (this) {
     PetElement.light -> Color(0xFFF9A825)
 }
 
-/** Pequeña etiqueta redondeada con un icono, p. ej. [fire icon] "Fuego". */
-@Composable
-fun TraitChip(icon: ImageVector, label: String, color: Color, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(12.dp)
-    Row(
-        modifier
-            .background(color.copy(alpha = 0.14f), shape)
-            .border(1.dp, color.copy(alpha = 0.5f), shape)
-            .padding(start = 6.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(3.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-fun ElementChip(element: PetElement) = TraitChip(element.icon, element.label, element.color)

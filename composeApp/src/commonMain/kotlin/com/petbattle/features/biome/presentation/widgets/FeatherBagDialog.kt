@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.GameDialog
 import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodPanel
@@ -64,50 +65,39 @@ fun FeatherBagDialog(
     var result by remember { mutableStateOf<String?>(null) }
     // Si se acaban las plumas elegidas, se deselecciona.
     val chosen = selected?.takeIf { FeatherRules.countOf(gameState, it) > 0 }
-    Dialog(onDismissRequest = onDismiss) {
-        WoodPanel(Modifier.widthIn(max = 440.dp)) {
-            Column(
-                Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Bolsa de plumas", style = GameUi.text(18.sp), modifier = Modifier.weight(1f))
-                    GameIconImage(GameIcon.Close, 28.dp, Modifier.clickable(onClick = onDismiss), "Cerrar")
-                }
-                Text(
-                    "Cada pluma desbloquea una mejora al azar (de las que aún no tenga) para la mascota que la recibe: la especie decide el elemento y la rareza, la habilidad.",
-                    style = GameUi.text(11.sp, GameUi.Gold),
-                )
-                if (gameState.gameMode == GameMode.test) {
-                    TestFeathers(onAddForTesting)
-                    onDropForTesting?.let { drop ->
-                        WoodButton("Regalo en el suelo (mascota seleccionada)", {
-                            drop()
-                            onDismiss()
-                        })
-                    }
-                }
-                result?.let { Text(it, style = GameUi.text(13.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-                if (gameState.feathers.isEmpty()) {
-                    Text(
-                        "Aún no tienes plumas. Las mascotas bien cuidadas las regalan de vez en cuando: aparecen en el suelo de su bioma; tócalas para recogerlas.",
-                        style = GameUi.text(13.sp),
-                    )
-                }
-                for (stack in gameState.feathers) {
-                    FeatherRow(stack.feather, stack.count, picked = stack.feather == chosen) {
-                        selected = stack.feather
-                        result = null
-                    }
-                }
-                if (chosen != null) {
-                    Text("¿A quién se la das?", style = GameUi.text(14.sp, GameUi.Gold), modifier = Modifier.padding(top = 6.dp))
-                    for (pet in gameState.pets.filter { !it.isEgg }) {
-                        val reason = refusal(pet, chosen)
-                        PetChoice(pet, reason) {
-                            result = describe(onGive(chosen, pet.id), pet)
-                        }
-                    }
+    GameDialog(onDismiss = onDismiss, title = "Bolsa de plumas", maxWidth = 460.dp) {
+        Text(
+            "Cada pluma da 1 punto de habilidad a una mascota de su elemento, para gastarlo en el árbol de mejoras de cualquier habilidad.",
+            style = GameUi.bodyText(14.sp),
+        )
+        if (gameState.gameMode == GameMode.test) {
+            TestFeathers(onAddForTesting)
+            onDropForTesting?.let { drop ->
+                WoodButton("Regalo en el suelo (mascota seleccionada)", {
+                    drop()
+                    onDismiss()
+                })
+            }
+        }
+        result?.let { Text(it, style = GameUi.bodyText(15.sp, GameUi.Success), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+        if (gameState.feathers.isEmpty()) {
+            Text(
+                "Aún no tienes plumas. Las mascotas bien cuidadas las regalan de vez en cuando: aparecen en el suelo de su bioma; tócalas para recogerlas.",
+                style = GameUi.noteText(14.sp),
+            )
+        }
+        for (stack in gameState.feathers) {
+            FeatherRow(stack.feather, stack.count, picked = stack.feather == chosen) {
+                selected = stack.feather
+                result = null
+            }
+        }
+        if (chosen != null) {
+            Text("¿A quién se la das?", style = GameUi.text(15.sp, GameUi.Gold), modifier = Modifier.padding(top = 6.dp))
+            for (pet in gameState.pets.filter { !it.isEgg }) {
+                val reason = refusal(pet, chosen)
+                PetChoice(pet, reason) {
+                    result = describe(onGive(chosen, pet.id), pet)
                 }
             }
         }
@@ -122,21 +112,21 @@ private fun FeatherRow(feather: FeatherEntity, count: Int, picked: Boolean, onCl
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (picked) GameUi.WoodDark else GameUi.Inset)
-            .border(2.dp, if (picked) GameUi.Gold else GameUi.Outline, shape)
+            .background(GameUi.Raised)
+            .border(2.dp, if (picked) GameUi.Gold else GameUi.SurfaceEdge, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Pluma de ${feather.species.label.lowercase()}", style = GameUi.text(13.sp))
+            Text("Pluma de ${feather.species.label.lowercase()}", style = GameUi.text(14.sp))
             Row(Modifier.padding(start = 6.dp).weight(1f)) {
                 repeat(feather.rarity) { GameIconImage(GameIcon.Star, 14.dp) }
             }
-            Text("× $count", style = GameUi.text(13.sp, GameUi.Gold))
+            Text("× $count", style = GameUi.text(14.sp, GameUi.Gold))
         }
         Text(
             "${FeatherRules.elementOf(feather).label}: +1 punto de habilidad para una mascota de este elemento",
-            style = GameUi.text(11.sp, GameUi.Gold),
+            style = GameUi.noteText(13.sp),
         )
     }
 }
@@ -149,22 +139,25 @@ private fun PetChoice(pet: PetEntity, reason: String?, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(GameUi.Inset)
-            .border(2.dp, if (reason == null) GameUi.Gold else GameUi.Outline, shape)
+            .background(GameUi.Raised)
+            .border(2.dp, if (reason == null) GameUi.Gold else GameUi.SurfaceEdge, shape)
             .then(if (reason == null) Modifier.clickable(onClick = onClick) else Modifier)
-            .alpha(if (reason == null) 1f else 0.5f)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("${pet.name} (${pet.species.label.lowercase()})", style = GameUi.text(13.sp), modifier = Modifier.weight(1f))
-        if (reason != null) Text(reason, style = GameUi.text(11.sp))
+        Text(
+            "${pet.name} (${pet.species.label.lowercase()})",
+            style = GameUi.text(14.sp, if (reason == null) GameUi.TextLight else GameUi.TextMuted),
+            modifier = Modifier.weight(1f),
+        )
+        if (reason != null) Text(reason, style = GameUi.noteText(13.sp, GameUi.Danger))
     }
 }
 
 /** Modo de pruebas: un botón por rareza que mete en la bolsa una pluma de esa rareza de una especie al azar que pueda darla. */
 @Composable
 private fun TestFeathers(onAdd: (FeatherEntity) -> Unit) {
-    Text("Modo de pruebas: conseguir una pluma de rareza…", style = GameUi.text(11.sp))
+    Text("Modo de pruebas: conseguir una pluma de rareza…", style = GameUi.noteText(13.sp))
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         for (rarity in 1..5) {
             WoodButton("$rarity", {

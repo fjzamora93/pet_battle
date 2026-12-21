@@ -2,6 +2,7 @@ package com.petbattle.design_system.components
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,12 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameUi
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
@@ -74,57 +69,50 @@ fun PetNameDialog(
         val e = submit(name.ifBlank { fallback }, species.takeIf { pickSpecies && it != PetSpecies.chick })
         if (e == null) onDismiss() else error = e
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                if (species == PetSpecies.chick) "Nuevo polluelo en ${biome.label.lowercase()}"
-                else "${species.label} en ${biome.label.lowercase()}",
-            )
+    GameDialog(
+        onDismiss = onDismiss,
+        title = if (species == PetSpecies.chick) "Nuevo polluelo en ${biome.label.lowercase()}"
+        else "${species.label} en ${biome.label.lowercase()}",
+        actions = {
+            WoodButton("Cancelar", onDismiss)
+            WoodButton("Guardar", ::trySubmit, icon = GameIcon.Egg)
         },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (pickSpecies) {
-                    SpeciesPicker(species, onPick = { species = it })
-                    Spacer(Modifier.height(6.dp))
-                    // La rareza de la especie elegida, con su nombre y sus estrellas.
-                    Text("Rareza: ${tierLabel(species.rarity)}", style = MaterialTheme.typography.bodySmall, color = GameUi.Gold)
-                    RarityStars(species.rarity, 18.dp)
-                } else {
-                    BirdFrame(PetSpecies.chick, 96.dp)
-                }
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        if (it.length <= GameRules.MAX_NAME_LENGTH) name = it
-                        error = null
-                    },
-                    label = { Text("Nombre") },
-                    placeholder = { Text(fallback) },
-                    singleLine = true,
-                    isError = error != null,
-                    supportingText = {
-                        Text(error?.message ?: if (name.isBlank()) "Si no pones nombre, se llamará $fallback" else "${name.length}/${GameRules.MAX_NAME_LENGTH}")
-                    },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { trySubmit() }),
-                )
-                if (species == PetSpecies.chick) {
-                    Text("Lo que le des de comer decidirá en qué pájaro se convierte.", style = MaterialTheme.typography.bodySmall)
-                } else {
-                    Text("Modo de pruebas: el huevo sale ya adulto, en su nivel 0.", style = MaterialTheme.typography.bodySmall)
-                }
-                Text(
-                    if (price == 0) "Este huevo es gratis." else "El huevo cuesta $price de oro.",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                )
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (pickSpecies) {
+                SpeciesPicker(species, onPick = { species = it })
+                // La rareza de la especie elegida, con su nombre y sus estrellas.
+                Text("Rareza: ${tierLabel(species.rarity)}", style = GameUi.text(14.sp, GameUi.Gold))
+                RarityStars(species.rarity, 18.dp)
+            } else {
+                BirdFrame(PetSpecies.chick, 96.dp)
             }
-        },
-        confirmButton = { Button(onClick = ::trySubmit) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
-    )
+            GameTextField(
+                value = name,
+                onValueChange = {
+                    if (it.length <= GameRules.MAX_NAME_LENGTH) name = it
+                    error = null
+                },
+                label = "Nombre",
+                placeholder = fallback,
+                isError = error != null,
+                supporting = error?.message ?: if (name.isBlank()) "Si no pones nombre, se llamará $fallback" else "${name.length}/${GameRules.MAX_NAME_LENGTH}",
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { trySubmit() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                if (species == PetSpecies.chick) "Lo que le des de comer decidirá en qué pájaro se convierte."
+                else "Modo de pruebas: el huevo sale ya adulto, en su nivel 0.",
+                style = GameUi.noteText(13.sp),
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                if (price == 0) "Este huevo es gratis." else "El huevo cuesta $price de oro.",
+                style = GameUi.text(14.sp, GameUi.Gold),
+            )
+        }
+    }
 }
 
 /** Cuadrícula de especies para elegir el huevo en el modo de pruebas (el polluelo primero). */
@@ -148,7 +136,7 @@ private fun SpeciesPicker(selected: PetSpecies, onPick: (PetSpecies) -> Unit) {
                 BirdFrame(option, 48.dp)
                 Text(
                     option.label,
-                    fontSize = 10.sp,
+                    style = GameUi.bodyText(11.sp, if (option == selected) GameUi.Gold else GameUi.TextLight),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,

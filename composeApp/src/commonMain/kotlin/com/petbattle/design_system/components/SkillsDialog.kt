@@ -158,7 +158,7 @@ fun SkillsDialog(
                 // Arriba: el nombre, los puntos, la i y la X para volver.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Habilidades de ${pet.name}", style = GameUi.text(18.sp))
+                        OutlinedText("Habilidades de ${pet.name}", GameUi.title(20.sp))
                         SkillPoints(pet, gameMode)
                     }
                     WoodIconButton(GameIcon.Info, "Información", {
@@ -205,10 +205,12 @@ fun SkillsDialog(
  */
 @Composable
 private fun SkillPoints(pet: PetEntity, gameMode: GameMode?, modifier: Modifier = Modifier) {
-    Text(
+    // Sobre la madera: con contorno.
+    OutlinedText(
         "Puntos de habilidad: ${pet.progression.skillPoints}" + if (gameMode == GameMode.normal) "" else " (mejoras gratis en pruebas)",
-        style = GameUi.text(13.sp, GameUi.Gold),
-        modifier = modifier,
+        GameUi.title(15.sp, GameUi.Gold),
+        modifier,
+        outlineWidth = 4f,
     )
 }
 
@@ -222,7 +224,11 @@ private fun SkillPoints(pet: PetEntity, gameMode: GameMode?, modifier: Modifier 
 @Composable
 private fun EquippedSlots(pet: PetEntity, tile: Dp, onSelect: (PetSkillEntity) -> Unit) {
     // Si los tres no caben en una fila, pasan a la siguiente.
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Sobre una superficie oscura, para que los nombres de los huecos se lean.
+    FlowRow(
+        Modifier.clip(RoundedCornerShape(12.dp)).background(GameUi.Surface).border(1.dp, GameUi.SurfaceEdge, RoundedCornerShape(12.dp)).padding(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         val shape = RoundedCornerShape(8.dp)
         for (slot in 0 until PetSkillsCatalog.MAX_EQUIPPED) {
             val p = pet.progression
@@ -250,12 +256,15 @@ private fun EquippedSlots(pet: PetEntity, tile: Dp, onSelect: (PetSkillEntity) -
                             painterResource(it), shown.name,
                             Modifier.size(tile * 0.65f).then(if (skill == null) Modifier.alpha(0.5f) else Modifier),
                         )
-                    } ?: Text("—", style = GameUi.text(12.sp, Color(0x80FFFFFF)))
+                    } ?: Text("—", style = GameUi.text(13.sp, GameUi.TextMuted))
                 }
                 Spacer(Modifier.width(8.dp))
                 Column {
-                    Text("${slot + 1}. ${slotLabel(slot)}", style = GameUi.text(12.sp, GameUi.Gold))
-                    Text(shown?.name ?: "Vacío", style = GameUi.text(12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${slot + 1}. ${slotLabel(slot)}", style = GameUi.text(13.sp, GameUi.Gold))
+                    Text(
+                        shown?.name ?: "Vacío", style = GameUi.text(14.sp, if (skill != null) GameUi.TextLight else GameUi.TextMuted),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -270,10 +279,10 @@ private fun EquippedSlots(pet: PetEntity, tile: Dp, onSelect: (PetSkillEntity) -
 private fun UpgradeSummary(pet: PetEntity, skill: PetSkillEntity, gameMode: GameMode?, onOpenTree: (PetSkillEntity) -> Unit) {
     val chosen = pet.progression.upgradesFor(gameMode)[skill.id].orEmpty()
     val total = SkillUpgrades.optionsFor(skill).size
-    Text("Mejoras (${chosen.size} de $total)", style = GameUi.text(13.sp, GameUi.Gold))
+    Text("Mejoras (${chosen.size} de $total)", style = GameUi.text(15.sp, GameUi.Gold))
     Spacer(Modifier.height(4.dp))
     if (chosen.isEmpty()) {
-        Text("Aún no tiene ninguna.", style = GameUi.bodyText(13.sp))
+        Text("Aún no tiene ninguna.", style = GameUi.noteText(14.sp))
     } else {
         for (u in chosen) {
             Text(
@@ -281,7 +290,7 @@ private fun UpgradeSummary(pet: PetEntity, skill: PetSkillEntity, gameMode: Game
                     withStyle(SpanStyle(color = upgradeColor(u.kind), fontWeight = FontWeight.Bold)) { append("${upgradeName(u, skill)}: ") }
                     append(upgradeDescription(u, skill))
                 },
-                style = GameUi.bodyText(13.sp),
+                style = GameUi.bodyText(14.sp),
                 modifier = Modifier.padding(bottom = 3.dp),
             )
         }
@@ -301,16 +310,16 @@ data class SkillInfo(val description: String, val stats: List<SkillStat>)
 private fun SkillStatsColumn(stats: List<SkillStat>) {
     Column(
         Modifier
-            .width(170.dp)
+            .width(180.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(GameUi.Inset)
+            .background(GameUi.Raised)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         for (stat in stats) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stat.label, style = GameUi.text(11.sp, GameUi.Gold), maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
-                Text(stat.value, style = GameUi.text(11.sp), maxLines = 1, softWrap = false)
+                Text(stat.label, style = GameUi.text(12.sp, GameUi.Gold), maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+                Text(stat.value, style = GameUi.text(12.sp), maxLines = 1, softWrap = false)
             }
         }
     }
@@ -341,9 +350,9 @@ private fun DetailPanel(
     Column(
         modifier
             .clip(shape)
-            .background(GameUi.Inset)
-            .border(2.dp, GameUi.Outline, shape)
-            .padding(10.dp),
+            .background(GameUi.Surface)
+            .border(1.dp, GameUi.SurfaceEdge, shape)
+            .padding(12.dp),
     ) {
         when {
             showInfo -> {
@@ -387,7 +396,7 @@ private fun DetailPanel(
                             GameIconImage(element.gameIcon, 18.dp)
                             Text(
                                 " ${element.label} · ${selected.range!!.code}. ${selected.range.label}",
-                                style = GameUi.text(12.sp, GameUi.Gold),
+                                style = GameUi.text(13.sp, GameUi.Gold),
                             )
                         }
                     }
@@ -395,7 +404,7 @@ private fun DetailPanel(
                 Spacer(Modifier.height(8.dp))
                 // Qué hace, en breve, y debajo sus números clave.
                 val details = info?.invoke(selected)
-                Text(details?.description ?: selected.description, style = GameUi.bodyText(14.sp))
+                Text(details?.description ?: selected.description, style = GameUi.bodyText(15.sp))
                 details?.let {
                     Spacer(Modifier.height(6.dp))
                     SkillStatsColumn(it.stats)
@@ -404,7 +413,7 @@ private fun DetailPanel(
                 if (canEquip) {
                     Text(
                         inSlot?.let { "Equipada en el hueco ${it + 1} (${slotLabel(it).lowercase()})." } ?: "Ponla en un hueco:",
-                        style = GameUi.text(12.sp, GameUi.Gold),
+                        style = GameUi.text(14.sp, GameUi.Gold),
                     )
                     Spacer(Modifier.height(6.dp))
                     // Las pasivas, solo en el hueco pasivo; las activas, en cualquiera de los de activas.
@@ -429,7 +438,7 @@ private fun DetailPanel(
                                 "En el hueco ${slot + 1} quitaría ${it.name} del otro hueco: solo se lleva una activa de cada nivel."
                             }
                         }
-                        note?.let { Text(it, style = GameUi.text(11.sp, Color(0xFFFFB4A8)), modifier = Modifier.padding(top = 4.dp)) }
+                        note?.let { Text(it, style = GameUi.bodyText(13.sp, GameUi.Danger), modifier = Modifier.padding(top = 4.dp)) }
                     }
                     if (inSlot != null) {
                         Spacer(Modifier.height(6.dp))
@@ -442,7 +451,7 @@ private fun DetailPanel(
                         } else {
                             "No es de sus elementos (${PetSkillsCatalog.typesOf(pet.progression).joinToString(" y ") { it.label.lowercase() }}): no la puede aprender."
                         },
-                        style = GameUi.text(12.sp, Color(0xFFFFB4A8)),
+                        style = GameUi.bodyText(14.sp, GameUi.Danger),
                     )
                 }
                 // Las mejoras que lleva y el botón del árbol (en las que puede usar).
@@ -452,12 +461,12 @@ private fun DetailPanel(
                 }
             }
             else -> {
-                Text("Toca una habilidad para ver qué hace y ponerla en un hueco; doble toque para equiparla.", style = GameUi.text(13.sp))
+                Text("Toca una habilidad para ver qué hace y ponerla en un hueco; doble toque para equiparla.", style = GameUi.bodyText(15.sp))
                 Spacer(Modifier.height(6.dp))
                 Text(
                     (if (gameMode == GameMode.normal) "${pet.name} puede equipar las que conoce" else "${pet.name} puede equipar cualquiera") +
                         ": una pasiva, una en el hueco automático y otra en el manual. La i explica cómo funcionan.",
-                    style = GameUi.text(12.sp, GameUi.Gold),
+                    style = GameUi.noteText(14.sp),
                 )
             }
         }

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -71,11 +72,12 @@ fun LevelBadge(pet: PetEntity, modifier: Modifier = Modifier) {
             Box(contentAlignment = Alignment.Center) {
                 // El escudo toma el color de su rareza (tier).
                 GameIconImage(if (chick) GameIcon.Egg else tierShield(pet.tier), 50.dp)
-                if (!chick) Text("${progression.level}", style = GameUi.text(20.sp), modifier = Modifier.offset(y = (-2).dp))
+                if (!chick) OutlinedText("${progression.level}", GameUi.title(20.sp), Modifier.offset(y = (-2).dp), outlineWidth = 5f)
             }
             Column(Modifier.offset(x = (-6).dp)) {
                 GameBar(fraction, if (chick) GameUi.Green else GameUi.Purple, Modifier.width(170.dp), height = 16.dp)
-                Text(caption, style = GameUi.text(11.sp), modifier = Modifier.padding(start = 8.dp, top = 1.dp))
+                // Sobre la escena (cualquier fondo): con contorno.
+                OutlinedText(caption, GameUi.title(13.sp), Modifier.padding(start = 8.dp, top = 1.dp), outlineWidth = 4f)
             }
             GameIconImage(
                 GameIcon.ArrowDown, 26.dp,
@@ -94,7 +96,8 @@ fun LevelBadge(pet: PetEntity, modifier: Modifier = Modifier) {
 @Composable
 private fun PetSheet(pet: PetEntity) {
     // Altura limitada con scroll: en un móvil en horizontal no cabe entera.
-    WoodPanel(Modifier.padding(top = 6.dp).width(300.dp).heightIn(max = 250.dp)) {
+    // Sobre una superficie oscura, para que se lea.
+    InsetPanel(Modifier.padding(top = 6.dp).width(300.dp).heightIn(max = 250.dp), padding = PaddingValues(0.dp)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp)) {
             SheetLine(null, "Especie", pet.species.label)
             TierLine(pet.tier)
@@ -104,7 +107,7 @@ private fun PetSheet(pet: PetEntity) {
                     // Hijo de una pareja: su especie ya está decidida, coma lo que coma.
                     Text(
                         "Nació de una pareja: aún no tiene elementos, pero al crecer será como sus padres.",
-                        style = GameUi.text(12.sp, Color(0xFFF3E3C8)),
+                        style = GameUi.noteText(13.sp),
                         modifier = Modifier.padding(vertical = 4.dp),
                     )
                     SheetLine(null, "Crecerá a", destined.label)
@@ -113,7 +116,7 @@ private fun PetSheet(pet: PetEntity) {
                     val favourites = pet.meals.filterValues { it > 0 && it == pet.meals.values.maxOrNull() }.keys
                     Text(
                         "Aún no tiene elementos: al crecer será una especie de su bioma que coma su comida favorita.",
-                        style = GameUi.text(12.sp, Color(0xFFF3E3C8)),
+                        style = GameUi.noteText(13.sp),
                         modifier = Modifier.padding(vertical = 4.dp),
                     )
                     SheetLine(null, "Comidas", "${GrowthRules.mealsEaten(pet)} / ${GrowthRules.MEALS_TO_GROW}")

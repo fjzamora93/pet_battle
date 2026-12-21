@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.petbattle.core.ui.PlatformBackHandler
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.OutlinedText
 import com.petbattle.design_system.components.BirdFrame
 import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.design_system.components.WoodIconButton
@@ -177,8 +178,8 @@ fun CampaignMap(progress: Int, onPick: (Int) -> Unit, onBack: () -> Unit) {
             WoodIconButton(GameIcon.Close, "Volver", onBack, size = 44.dp)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Campaña", style = GameUi.text(22.sp))
-                Text("Jefes vencidos: $bosses de ${CampaignCatalog.levels.size}", style = GameUi.text(12.sp, GameUi.Gold))
+                OutlinedText("Campaña", GameUi.title(24.sp))
+                OutlinedText("Jefes vencidos: $bosses de ${CampaignCatalog.levels.size}", GameUi.title(14.sp, GameUi.Gold), outlineWidth = 4f)
             }
         }
     }
@@ -206,11 +207,13 @@ private fun BossMarker(node: CampaignNode, size: Dp, cleared: Boolean, current: 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(y = (-14).dp)) {
             element?.let { GameIconImage(it.gameIcon, 26.dp) }
         }
-        Text(
+        // Sobre el mapa: con contorno.
+        OutlinedText(
             species.label + if (cleared) " ✓" else "",
-            style = GameUi.text(12.sp, if (cleared) GameUi.Gold else if (open) Color.White else Color(0xFFBDB5A8)),
+            GameUi.title(13.sp, if (cleared) GameUi.Gold else if (open) Color.White else GameUi.TextMuted),
+            Modifier.offset(y = (-12).dp),
             textAlign = TextAlign.Center,
-            modifier = Modifier.offset(y = (-12).dp),
+            outlineWidth = 4f,
         )
     }
 }
@@ -227,6 +230,6 @@ private fun StageMarker(node: CampaignNode, size: Dp, cleared: Boolean, current:
             .clickable(enabled = open, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text("${node.stage}", style = GameUi.text(11.sp, if (cleared || current) GameUi.WoodDark else Color(0xFFBDB5A8)))
+        Text("${node.stage}", style = if (cleared || current) GameUi.ink(12.sp) else GameUi.text(12.sp, GameUi.TextMuted))
     }
 }

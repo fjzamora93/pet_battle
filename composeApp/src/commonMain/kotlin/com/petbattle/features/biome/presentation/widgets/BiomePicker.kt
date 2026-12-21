@@ -1,6 +1,8 @@
 package com.petbattle.features.biome.presentation.widgets
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -77,11 +77,13 @@ private fun BiomeTile(
 ) {
     val image = imageResource(biome.background)
     // Madera oscura; el bioma actual, con borde dorado.
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = GameUi.Inset,
-        border = BorderStroke(3.dp, if (selected) GameUi.Gold else GameUi.Outline),
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        Modifier
+            .clip(shape)
+            .background(GameUi.Surface)
+            .border(3.dp, if (selected) GameUi.Gold else GameUi.Outline, shape)
+            .clickable(onClick = onClick),
     ) {
         Column(Modifier.padding(8.dp)) {
             Box(contentAlignment = Alignment.Center) {
@@ -100,14 +102,14 @@ private fun BiomeTile(
                         1 -> "1 mascota"
                         else -> "$petCount mascotas"
                     },
-                    style = GameUi.text(12.sp, if (petCount == 0) Color(0xFFCFC3B4) else GameUi.Gold),
+                    style = GameUi.text(13.sp, if (petCount == 0) GameUi.TextMuted else GameUi.Gold),
                 )
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     GameIconImage(GameIcon.Coin, 16.dp)
                     Text(
                         " Comprar por ${GameRules.BIOME_PRICE}",
-                        style = GameUi.text(12.sp, if (affordable) GameUi.Gold else Color(0xFFCFC3B4)),
+                        style = GameUi.text(13.sp, if (affordable) GameUi.Gold else GameUi.TextMuted),
                     )
                 }
             }

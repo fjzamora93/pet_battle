@@ -21,6 +21,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.GameDialog
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
 import com.petbattle.design_system.components.WoodPanel
@@ -34,49 +35,34 @@ import com.petbattle.features.combat.domain.DuelMode
  */
 @Composable
 fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit, normalGame: Boolean = false) {
-    Dialog(
-        onDismissRequest = onBack,
-        properties = DialogProperties(dismissOnClickOutside = false),
-    ) {
-        WoodPanel(Modifier.widthIn(max = 360.dp)) {
-            Column(
-                Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(Modifier.fillMaxWidth()) {
-                    Text("Modo de combate", style = GameUi.text(18.sp), modifier = Modifier.align(Alignment.CenterStart))
-                    WoodIconButton(GameIcon.Close, "Volver", onBack, Modifier.align(Alignment.CenterEnd), size = 36.dp)
-                }
-                if (normalGame) {
-                    ModeOption(
-                        "Entrenamiento",
-                        "Contra un rival igual de fuerte que tu equipo o algo más. Se ganan oro, experiencia y puntos de habilidad.",
-                    ) { onPick(DuelMode.Normal) }
-                    ModeOption(
-                        "Campaña",
-                        "Escenarios contra jefes, uno por habilidad: venciendo al jefe, la aprende una de tus mascotas que haya luchado.",
-                    ) { onPick(DuelMode.Campaign) }
-                    return@Column
-                }
-                ModeOption(
-                    "Combate normal",
-                    "Tu mascota lucha con sus stats de ahora contra un rival al azar.",
-                ) { onPick(DuelMode.Normal) }
-                ModeOption(
-                    "Entrenamiento básico",
-                    "Sin habilidades manuales: la pasiva y la automática (activas de niveles 1, 2 y 3). Stats al máximo; eliges las del rival.",
-                ) { onPick(DuelMode.BasicsOnly) }
-                ModeOption(
-                    "Entrenamiento completo",
-                    "Tu mascota con la vida y los stats al máximo; eliges las habilidades del rival.",
-                ) { onPick(DuelMode.Test) }
-                ModeOption(
-                    "Campaña",
-                    "Cualquier escenario del mapa de la campaña, sin bloqueos. No cuenta para el progreso ni enseña habilidades.",
-                ) { onPick(DuelMode.Campaign) }
-            }
+    GameDialog(onDismiss = onBack, title = "Modo de combate", maxWidth = 380.dp) {
+        if (normalGame) {
+            ModeOption(
+                "Entrenamiento",
+                "Contra un rival igual de fuerte que tu equipo o algo más. Se ganan oro, experiencia y puntos de habilidad.",
+            ) { onPick(DuelMode.Normal) }
+            ModeOption(
+                "Campaña",
+                "Escenarios contra jefes, uno por habilidad: venciendo al jefe, la aprende una de tus mascotas que haya luchado.",
+            ) { onPick(DuelMode.Campaign) }
+            return@GameDialog
         }
+        ModeOption(
+            "Combate normal",
+            "Tu mascota lucha con sus stats de ahora contra un rival al azar.",
+        ) { onPick(DuelMode.Normal) }
+        ModeOption(
+            "Entrenamiento básico",
+            "Sin habilidades manuales: la pasiva y la automática (activas de niveles 1, 2 y 3). Stats al máximo; eliges las del rival.",
+        ) { onPick(DuelMode.BasicsOnly) }
+        ModeOption(
+            "Entrenamiento completo",
+            "Tu mascota con la vida y los stats al máximo; eliges las habilidades del rival.",
+        ) { onPick(DuelMode.Test) }
+        ModeOption(
+            "Campaña",
+            "Cualquier escenario del mapa de la campaña, sin bloqueos. No cuenta para el progreso ni enseña habilidades.",
+        ) { onPick(DuelMode.Campaign) }
     }
 }
 
@@ -86,8 +72,8 @@ private fun ModeOption(title: String, explanation: String, onClick: () -> Unit) 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         WoodButton(title, onClick, icon = GameIcon.Defend)
         Text(
-            explanation, style = GameUi.text(11.sp, GameUi.Gold), textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+            explanation, style = GameUi.bodyText(14.sp), textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
         )
     }
 }

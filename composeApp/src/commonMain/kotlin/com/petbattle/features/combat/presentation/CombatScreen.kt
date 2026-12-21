@@ -358,7 +358,7 @@ private fun DuelContent(
         Column(
             // El margen del sistema (muesca, barra de navegación) va por fuera del ancho de la barra:
             // las fichas usan siempre todo su ancho.
-            Modifier.fillMaxHeight().background(GameUi.WoodDark).safeDrawingPadding()
+            Modifier.fillMaxHeight().background(GameUi.Surface).safeDrawingPadding()
                 .width(DuelSidebarWidth).padding(horizontal = 4.dp, vertical = 6.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -369,21 +369,21 @@ private fun DuelContent(
                 val left = ceil(game.timeLeft).toInt()
                 Text(
                     "Tiempo ${left / 60}:${(left % 60).toString().padStart(2, '0')}",
-                    style = GameUi.text(14.sp, if (left <= 10) Color(0xFFFF7B6B) else Color.White),
+                    style = GameUi.text(15.sp, if (left <= 10) GameUi.Danger else GameUi.TextLight),
                 )
             }
             // Con oleadas (escenarios intermedios), en cuál vas y cuántos rivales quedan en pie.
             if (game.waveCount > 1 || game.opponents.size > 1) {
                 Text(
                     "Oleada ${game.wave} de ${game.waveCount} · rivales: ${game.opponents.count { it.alive }}",
-                    style = GameUi.text(12.sp, GameUi.Gold),
+                    style = GameUi.text(13.sp, GameUi.Gold),
                 )
             }
             FighterCard(game.opponent, game.hitDamage(game.opponent), isPlayer = false, referenceModel = referenceModel, frame = frame)
             FighterCard(game.player, game.hitDamage(game.player), isPlayer = true, frame = frame)
             val waiting = game.reservesLeft
             if (waiting.isNotEmpty()) {
-                Text("Esperan: " + waiting.joinToString(", ") { it.name }, style = GameUi.text(11.sp, Color(0xFFE8DCC8)))
+                Text("Esperan: " + waiting.joinToString(", ") { it.name }, style = GameUi.noteText(13.sp))
             }
         }
     }

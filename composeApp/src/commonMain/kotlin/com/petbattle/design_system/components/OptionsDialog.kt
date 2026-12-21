@@ -16,8 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -55,27 +53,14 @@ fun OptionsButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp =
 /** Ventana de opciones. De momento solo activa o desactiva el sonido. */
 @Composable
 fun OptionsDialog(soundEnabled: Boolean, onSoundEnabled: (Boolean) -> Unit, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        WoodPanel {
-            Column(Modifier.padding(20.dp).widthIn(max = 280.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Opciones", style = GameUi.text(24.sp))
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    // Se estrecha en pantallas pequeñas (reloj) en vez de recortar el interruptor.
-                    modifier = Modifier.fillMaxWidth().clickable { onSoundEnabled(!soundEnabled) },
-                ) {
-                    Text("Sonido", style = GameUi.text(18.sp), modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = soundEnabled,
-                        onCheckedChange = onSoundEnabled,
-                        colors = SwitchDefaults.colors(checkedTrackColor = GameUi.Green),
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                Box { WoodButton("Cerrar", onDismiss) }
-            }
+    GameDialog(onDismiss = onDismiss, title = "Opciones", maxWidth = 320.dp) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            // Se estrecha en pantallas pequeñas (reloj) en vez de recortar el interruptor.
+            modifier = Modifier.fillMaxWidth().clickable { onSoundEnabled(!soundEnabled) },
+        ) {
+            Text("Sonido", style = GameUi.text(18.sp), modifier = Modifier.weight(1f))
+            GameSwitch(soundEnabled, onSoundEnabled)
         }
     }
 }

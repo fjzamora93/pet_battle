@@ -2,6 +2,7 @@ package com.petbattle.design_system.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -26,34 +27,31 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameMode
  */
 @Composable
 fun GameModeDialog(current: GameMode?, onPick: (GameMode) -> Unit) {
-    Dialog(
-        onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-    ) {
-        WoodPanel(Modifier.widthIn(max = 380.dp)) {
-            Column(
-                Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text("Elige el modo", style = GameUi.text(18.sp))
-                if (current != null) {
-                    Text(
-                        "La última vez: " + if (current == GameMode.normal) "partida normal" else "modo de pruebas",
-                        style = GameUi.text(11.sp), textAlign = TextAlign.Center,
-                    )
-                }
-                WoodButton("Partida normal", { onPick(GameMode.normal) }, icon = GameIcon.Play)
-                Text(
-                    "Cada mascota empieza con la básica de su tipo principal. En la campaña, cada jefe vencido enseña una habilidad; en el entrenamiento se ganan oro y experiencia. Cada nivel da un punto de habilidad, y las mejoras se desbloquean con las plumas que regalan las mascotas bien cuidadas.",
-                    style = GameUi.text(11.sp, GameUi.Gold), textAlign = TextAlign.Center,
-                )
-                WoodButton("Modo de pruebas", { onPick(GameMode.test) }, icon = GameIcon.Skills)
-                Text(
-                    "Todas las habilidades y mejoras disponibles desde el principio. No se guarda nada: al cerrar el juego, todo vuelve a como estaba.",
-                    style = GameUi.text(11.sp, GameUi.Gold), textAlign = TextAlign.Center,
-                )
-            }
+    GameDialog(onDismiss = null, title = "Elige el modo", maxWidth = 400.dp) {
+        if (current != null) {
+            Text(
+                "La última vez: " + if (current == GameMode.normal) "partida normal" else "modo de pruebas",
+                style = GameUi.noteText(13.sp),
+            )
         }
+        ModeOption(
+            "Partida normal", GameIcon.Play,
+            "Cada mascota empieza con la básica de su tipo principal. En la campaña, cada jefe vencido enseña una habilidad; " +
+                "en el entrenamiento se ganan oro y experiencia. Los niveles y las plumas que regalan las mascotas bien cuidadas " +
+                "dan puntos de habilidad para el árbol de mejoras.",
+        ) { onPick(GameMode.normal) }
+        ModeOption(
+            "Modo de pruebas", GameIcon.Skills,
+            "Todas las habilidades y mejoras disponibles desde el principio. No se guarda nada: al cerrar el juego, todo vuelve a como estaba.",
+        ) { onPick(GameMode.test) }
+    }
+}
+
+/** Una opción del diálogo de modo: el botón y, debajo, qué es. */
+@Composable
+private fun ModeOption(label: String, icon: GameIcon, description: String, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        WoodButton(label, onClick, icon = icon)
+        Text(description, style = GameUi.bodyText(14.sp), textAlign = TextAlign.Center)
     }
 }

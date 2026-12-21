@@ -17,11 +17,13 @@ import com.petbattle.design_system.GameUi
 @Composable
 fun FeedbackBubble(text: String, modifier: Modifier = Modifier, compact: Boolean = false) {
     WoodPanel(modifier.padding(horizontal = if (compact) 4.dp else 90.dp), shape = RoundedCornerShape(50)) {
-        Text(
+        // Sobre la madera: con contorno.
+        OutlinedText(
             text,
-            style = GameUi.text(if (compact) 11.sp else 15.sp),
+            GameUi.title(if (compact) 12.sp else 16.sp),
+            Modifier.padding(horizontal = if (compact) 10.dp else 18.dp, vertical = if (compact) 4.dp else 8.dp),
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = if (compact) 10.dp else 18.dp, vertical = if (compact) 4.dp else 8.dp),
+            outlineWidth = 4f,
         )
     }
 }

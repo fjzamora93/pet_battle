@@ -14,13 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,6 +36,9 @@ import com.petbattle.core.time.systemNowMillis
 import com.petbattle.core.ui.PlatformBackHandler
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.OutlinedText
+import com.petbattle.design_system.components.InsetPanel
+import com.petbattle.design_system.components.ConfirmDialog
 import com.petbattle.design_system.components.FeedbackBubble
 import com.petbattle.design_system.components.FoodPickerSheet
 import com.petbattle.design_system.components.GameIconImage
@@ -387,20 +386,16 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             )
         }
         confirmRelease?.let { target ->
-            AlertDialog(
-                onDismissRequest = { confirmRelease = null },
-                title = { Text("¿Liberar a ${target.name}?") },
-                text = { Text("Volará libre y no volverá. No se puede deshacer.") },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            confirmRelease = null
-                            controller.release(target.id)
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    ) { Text("Liberar") }
+            ConfirmDialog(
+                title = "¿Liberar a ${target.name}?",
+                message = "Volará libre y no volverá. No se puede deshacer.",
+                confirmLabel = "Liberar",
+                danger = true,
+                onConfirm = {
+                    confirmRelease = null
+                    controller.release(target.id)
                 },
-                dismissButton = { TextButton(onClick = { confirmRelease = null }) { Text("Cancelar") } },
+                onDismiss = { confirmRelease = null },
             )
         }
     }
@@ -412,13 +407,15 @@ private fun EmptyBiomeCard(eggPrice: Int, onBuyEgg: () -> Unit, modifier: Modifi
     WoodPanel(modifier.padding(24.dp)) {
         Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             GameIconImage(GameIcon.Egg, 72.dp)
-            Text("Este bioma está vacío", style = GameUi.text(22.sp))
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Cría un polluelo: lo que le des de comer decidirá en qué pájaro se convierte.",
-                style = GameUi.text(14.sp),
-                textAlign = TextAlign.Center,
-            )
+            OutlinedText("Este bioma está vacío", GameUi.title(22.sp))
+            Spacer(Modifier.height(8.dp))
+            InsetPanel {
+                Text(
+                    "Cría un polluelo: lo que le des de comer decidirá en qué pájaro se convierte.",
+                    style = GameUi.bodyText(15.sp),
+                    textAlign = TextAlign.Center,
+                )
+            }
             Spacer(Modifier.height(14.dp))
             WoodButton(
                 if (eggPrice == 0) "Nueva mascota (gratis)" else "Nueva mascota · $eggPrice de oro",
