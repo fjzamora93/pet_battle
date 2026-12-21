@@ -44,7 +44,9 @@ import com.petbattle.features.combat.presentation.game.DuelFlyer
 import com.petbattle.features.combat.presentation.game.DuelSide
 import com.petbattle.design_system.components.upgradeName
 import com.petbattle.shared_features.pet_species.presentation.label
+import com.petbattle.shared_features.pet_status.domain.PetCare
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
+import com.petbattle.shared_features.pet_status.presentation.label
 
 /**
  * Antes del combate, en una misma pantalla: a la izquierda, **tu rival** ([rival]: su ficha, la
@@ -53,6 +55,8 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
  * tocar una elegida la quita (y las de detrás suben un puesto). Empieza con [initial] elegidas
  * (en el combate, ninguna: la seleccionada en el bioma no tiene por qué luchar).
  * El play empieza con las elegidas, en orden ([onStart]); la X vuelve ([onBack]).
+ * Con [showCare] (partida normal), cada mascota dice si está **bien cuidada** (con un corazón) o qué
+ * le falta, y arriba se avisa de si el equipo elegido se lleva el 50 % de oro de más.
  */
 @Composable
 fun TeamPickerDialog(
@@ -62,6 +66,7 @@ fun TeamPickerDialog(
     referenceModel: Boolean,
     /** Si hay oleadas, cuántas y de cuántos rivales (se ve debajo de la ficha del rival). */
     waveNote: String? = null,
+    showCare: Boolean = false,
     onStart: (List<PetEntity>) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -109,13 +114,23 @@ fun TeamPickerDialog(
                         "Toca tus mascotas en el orden en que lucharán (hasta ${DuelSetup.MAX_TEAM}). Cuando una cae, sale la siguiente.",
                         style = GameUi.noteText(13.sp),
                     )
+                    if (showCare && team.isNotEmpty()) {
+                        val careless = team.filter { !PetCare.isWellCared(it.needs) }
+                        Text(
+                            if (careless.isEmpty()) "♥ Todo el equipo está bien cuidado: +50 % de oro"
+                            else "Sin el 50 % de oro de más: " + careless.joinToString(", ") { it.name } + " no está bien cuidada",
+                            style = GameUi.noteText(13.sp, if (careless.isEmpty()) Color(0xFFFF7FA0) else GameUi.Danger),
+                        )
+                    }
                   Column(
                     Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                   ) {
                     for (pet in pets) {
                         val place = team.indexOf(pet)
-                        PetRow(pet, place.takeIf { it >= 0 }?.plus(1), enabled = place >= 0 || team.size < DuelSetup.MAX_TEAM) {
+                        // Dormida no pelea: sale apagada, con el motivo.
+                        val asleep = pet.needs.isSleeping
+                        PetRow(pet, place.takeIf { it >= 0 }?.plus(1), enabled = !asleep && (place >= 0 || team.size < DuelSetup.MAX_TEAM), showCare = showCare) {
                             if (place >= 0) team.removeAt(place) else if (team.size < DuelSetup.MAX_TEAM) team.add(pet)
                         }
                     }
@@ -129,9 +144,12 @@ fun TeamPickerDialog(
     }
 }
 
-/** Una mascota de la lista: su nombre, especie y nivel; si está en el equipo, su puesto ([place]). */
+/**
+ * Una mascota de la lista: su nombre, especie y nivel; si está en el equipo, su puesto ([place]); con
+ * [showCare], si está bien cuidada o qué le falta.
+ */
 @Composable
-private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, onClick: () -> Unit) {
+private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, showCare: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Row(
         Modifier
@@ -153,6 +171,15 @@ private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, onClick: () ->
         Column {
             Text(pet.name, style = GameUi.text(15.sp, if (enabled) GameUi.TextLight else GameUi.TextMuted))
             Text("${pet.species.label} · nivel ${pet.progression.level}", style = GameUi.noteText(13.sp))
+            if (pet.needs.isSleeping) {
+                Text("Está durmiendo: no puede luchar", style = GameUi.noteText(12.sp, GameUi.TextMuted))
+            } else if (showCare) {
+                val missing = PetCare.missing(pet.needs)
+                Text(
+                    if (missing.isEmpty()) "♥ Bien cuidada" else "Le falta: " + missing.joinToString(", ") { it.label.lowercase() },
+                    style = GameUi.noteText(12.sp, if (missing.isEmpty()) Color(0xFFFF7FA0) else GameUi.Danger),
+                )
+            }
         }
     }
 }

@@ -35,8 +35,10 @@ object GrowthRules {
     /** Especie adulta en la que se convierte un polluelo de [biome] que ha comido [meals]. */
     fun adultFor(biome: Biome, meals: Map<Food, Int>, random: Random): PetSpecies {
         val inBiome = PetSpecies.adults.filter { biome in it.biomes }
-        val top = meals.values.maxOrNull() ?: 0
-        val favourites = meals.filterValues { it == top && it > 0 }.keys
+        // El manjar no cuenta para la favorita: lo come cualquier especie.
+        val counted = meals.filterKeys { it != Food.rareTreat }
+        val top = counted.values.maxOrNull() ?: 0
+        val favourites = counted.filterValues { it == top && it > 0 }.keys
         val matching = inBiome.filter { species -> species.diet.any { it in favourites } }
         return weightedByRarity(matching.ifEmpty { inBiome }, random)
     }

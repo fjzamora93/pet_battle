@@ -23,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,8 +55,8 @@ import com.petbattle.features.biome.presentation.game.BiomeScene
 import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.biome.presentation.game.GroundFood
 import com.petbattle.features.biome.presentation.game.HandTool
-import com.petbattle.features.biome.presentation.widgets.GroundFeatherSize
-import com.petbattle.features.biome.presentation.widgets.GroundFeatherView
+import com.petbattle.features.biome.presentation.widgets.GroundGiftSize
+import com.petbattle.features.biome.presentation.widgets.GroundGiftView
 import com.petbattle.features.biome.presentation.widgets.FeatherBagDialog
 import com.petbattle.features.biome.presentation.widgets.MenuTab
 import com.petbattle.features.biome.presentation.widgets.GameMenuDrawer
@@ -66,7 +67,12 @@ import com.petbattle.shared_features.biomes.presentation.label
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.application.PetController
+import com.petbattle.shared_features.pet_status.domain.CareRequests
 import com.petbattle.shared_features.pet_status.domain.GameRules
+import com.petbattle.shared_features.pet_status.domain.LifeEvent
+import com.petbattle.shared_features.pet_status.domain.PetCare
+import com.petbattle.shared_features.pet_food.domain.Food
+import com.petbattle.shared_features.pet_food.presentation.label
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
@@ -111,10 +117,21 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     var handTool by remember { mutableStateOf<HandTool?>(null) }
     val groundFood = remember { mutableStateListOf<GroundFood>() }
     var nextFoodId by remember { mutableStateOf(0L) }
+    // Cuántas veces se ha celebrado algo de cada mascota (peticiones y deseos cumplidos).
+    val celebrations = remember { mutableStateMapOf<String, Int>() }
 
-    // Huevos puestos y eclosiones: se cuentan con el mismo aviso.
+    // Lo que pasa en la vida de las mascotas se cuenta con el mismo aviso; lo cumplido, además, se celebra.
     LaunchedEffect(controller) {
-        controller.events.collect { event -> feedback = lifeEventMessage(event) }
+        controller.events.collect { event ->
+            feedback = lifeEventMessage(event)
+            val celebrated = when (event) {
+                is LifeEvent.NeedFulfilled -> event.petId
+                is LifeEvent.WishFulfilled -> event.petId
+                is LifeEvent.Rested -> event.petId
+                else -> null
+            }
+            celebrated?.let { celebrations[it] = (celebrations[it] ?: 0) + 1 }
+        }
     }
 
     // El aviso desaparece solo al cabo de un rato.
@@ -171,24 +188,32 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             biome = biome,
             pets = current.biomePets,
             activeId = current.activeId,
-            // Tocar una mascota la selecciona y la mima.
-            onPetTapped = { id ->
-                if (id != current.activeId) controller.switchTo(id)
-                controller.cuddle()
-            },
+            // Tocar una mascota la selecciona.
+            onPetTapped = { id -> if (id != current.activeId) controller.switchTo(id) },
             modifier = Modifier.fillMaxSize(),
             dayPhase = dayPhase,
             walkStartInset = if (pet != null) ActionBarWidth else 0.dp,
             walkEndInset = MenuButtonSize,
             handTool = handTool,
             groundFood = groundFood,
-            wantsFood = GameRules::wantsGroundFood,
+            // Si una pidió esa comida (su antojo), va ella primero.
+            wantsFood = { p, food -> GameRules.wantsGroundFood(p, food, current.biomePets) },
+            requestOf = CareRequests::current,
+            // El corazón de "bien cuidada" (en el modo de pruebas lo estarían siempre: no se muestra).
+            wellCared = { current.gameMode == GameMode.normal && PetCare.isWellCared(it.needs) },
+            celebrations = celebrations,
             onPetShowered = { id, seconds ->
                 val target = current.byId(id) ?: return@BiomeScene
                 if (!controller.shower(id, seconds)) feedback = cleanRefusedMessage(target)
             },
+            // Cada ración se paga al dejarla en el suelo (el manjar gasta uno de los guardados).
             onFoodDropped = { food, x, depth ->
-                groundFood += GroundFood(nextFoodId++, food, x, depth, systemNowMillis())
+                if (controller.payForFood(food)) {
+                    groundFood += GroundFood(nextFoodId++, food, x, depth, systemNowMillis())
+                    if (food == Food.rareTreat && (controller.gameState.value?.rareTreats ?: 0) <= 0) handTool = null
+                } else {
+                    feedback = foodRefusedMessage(food, GameRules.foodPrice(current, food), current.gold)
+                }
             },
             onFoodEaten = { foodId, petId ->
                 val item = groundFood.firstOrNull { it.id == foodId } ?: return@BiomeScene
@@ -198,17 +223,15 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             },
         )
 
-        // Las plumas regaladas, en el suelo de este bioma hasta que se recogen con un toque.
-        for (ground in current.groundFeathers.filter { it.biome == biome }) {
+        // Los regalos, en el suelo de este bioma hasta que se recogen con un toque.
+        for (ground in current.groundGifts.filter { it.biome == biome }) {
             key(ground.id) {
-                GroundFeatherView(
+                GroundGiftView(
                     ground,
-                    Modifier.offset(x = maxWidth * ground.x.toFloat() - GroundFeatherSize / 2, y = maxHeight * ground.y.toFloat() - GroundFeatherSize / 2),
+                    Modifier.offset(x = maxWidth * ground.x.toFloat() - GroundGiftSize / 2, y = maxHeight * ground.y.toFloat() - GroundGiftSize / 2),
                 ) {
                     handTool = null
-                    controller.pickUpFeather(ground.id)?.let { picked ->
-                        feedback = "¡${picked.giver} te ha regalado una ${featherLabel(picked.feather)}! Ya está en la bolsa de plumas"
-                    }
+                    controller.pickUpGift(ground.id)?.let { picked -> feedback = giftMessage(picked) }
                 }
             }
         }
@@ -276,12 +299,13 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     },
                     onFight = {
                         handTool = null
-                        // Hace falta alguna mascota adulta (la seleccionada no tiene por qué luchar).
-                        if (current.pets.none { !it.isEgg && !it.species.isChick }) {
-                            feedback = "Aún no tienes ninguna mascota que sepa luchar"
-                        } else {
-                            controller.wake()
-                            onFight()
+                        // Hace falta alguna mascota adulta y despierta (la seleccionada no tiene por qué
+                        // luchar; dormida no pelea).
+                        val adults = current.pets.filter { !it.isEgg && !it.species.isChick }
+                        when {
+                            adults.isEmpty() -> feedback = "Aún no tienes ninguna mascota que sepa luchar"
+                            adults.all { it.needs.isSleeping } -> feedback = "Tus mascotas que saben luchar están durmiendo"
+                            else -> onFight()
                         }
                     },
                     modifier = Modifier.align(Alignment.BottomStart),
@@ -354,6 +378,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     handTool = HandTool.FoodItem(food)
                 },
                 onDismiss = { choosingFood = false },
+                price = { GameRules.foodPrice(current, it) },
+                rareTreats = current.rareTreats,
             )
         }
         val skillsPet = pet?.takeIf { !it.isEgg }

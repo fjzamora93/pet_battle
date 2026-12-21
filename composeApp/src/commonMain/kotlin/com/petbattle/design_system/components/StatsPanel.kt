@@ -46,7 +46,13 @@ import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_species.presentation.label
+import com.petbattle.shared_features.pet_status.domain.BondRules
 import com.petbattle.shared_features.pet_status.domain.BreedingRules
+import com.petbattle.shared_features.pet_status.domain.CareNeed
+import com.petbattle.shared_features.pet_status.domain.PetCare
+import com.petbattle.shared_features.pet_status.domain.valueOf
+import com.petbattle.shared_features.pet_status.presentation.icon
+import com.petbattle.shared_features.pet_status.presentation.label
 import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
 import com.petbattle.shared_features.pet_status.domain.PetNeedsBalance
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
@@ -58,8 +64,8 @@ private enum class StatsTab { needs, combat }
  * Panel de la mascota seleccionada (arriba a la derecha). Plegado solo muestra su nombre, para
  * dejar la pantalla limpia; desplegado muestra también su especie y todo lo demás, en dos
  * pestañas:
- * - Necesidades: hambre, descanso y diversión; "Salud" (higiene, plumaje, pico y
- *   garras) y "Ambientales" (social y clima, que no dependen de la interacción).
+ * - Necesidades: el vínculo (corazones), si está bien cuidada, sus cuatro necesidades (hambre,
+ *   energía, ánimo y aseo) y "Ambientales" (social y clima, que no dependen de la interacción).
  * - Combate: daño, velocidad y confianza, cada uno "actual / total", y el rango (fijo por especie).
  * El botón "i" explica la pestaña abierta, y abajo está el botón de liberarla (solo si hay
  * [onRelease]: el modo cuidado no lo ofrece). Hace scroll si no cabe. [socialization] y
@@ -115,6 +121,7 @@ fun StatsPanel(
               // Todo lo desplegado, sobre una superficie oscura para que se lea.
               InsetPanel(Modifier.fillMaxWidth().padding(top = 6.dp), padding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(pet.species.label, style = GameUi.text(13.sp, GameUi.TextMuted))
+                if (!pet.isEgg) BondLine(pet.bond)
                 // Por encima del umbral, con otra de su especie en el bioma, puede criar.
                 val canBreedNow = satisfaction > BreedingRules.SATISFACTION_TO_BREED
                 StatLine(
@@ -152,13 +159,13 @@ fun StatsPanel(
                 Spacer(Modifier.height(4.dp))
                 when (tab) {
                     StatsTab.needs -> {
-                        NeedRow(GameIcon.Hunger, "Hambre", pet.needs.satiety)
-                        NeedRow(GameIcon.Energy, "Descanso", pet.needs.energy)
-                        NeedRow(GameIcon.Fun, "Diversión", pet.needs.happiness)
-                        SectionTitle("Salud")
-                        NeedRow(GameIcon.Hygiene, "Higiene", pet.needs.hygiene)
-                        NeedRow(GameIcon.Plumage, "Plumaje", pet.needs.plumage)
-                        NeedRow(GameIcon.Beak, "Pico y garras", pet.needs.beakAndClaws)
+                        // Bien cuidada (todas por encima de 70): corazón; si no, lo que le falta.
+                        val missing = PetCare.missing(pet.needs)
+                        Text(
+                            if (missing.isEmpty()) "♥ Bien cuidada" else "Le falta: " + missing.joinToString(", ") { it.label.lowercase() },
+                            style = GameUi.noteText(12.sp, if (missing.isEmpty()) Color(0xFFFF7FA0) else GameUi.TextMuted),
+                        )
+                        for (need in CareNeed.entries) NeedRow(need.icon, need.label, pet.needs.valueOf(need))
                         // Lo que no depende de la interacción del jugador.
                         SectionTitle("Ambientales")
                         NeedRow(GameIcon.Social, "Social", socialization)
@@ -170,7 +177,7 @@ fun StatsPanel(
                         CombatRow(GameIcon.Confidence, "Confianza", combat.confidence, combat.maxConfidence, decimals = 0, unit = " %")
                         // El rango es fijo por especie: la barra lo compara con la especie de más alcance.
                         StatLine(GameIcon.Range, "Rango", combat.range.format(0), (combat.range / combat.maxRange).toFloat(), "Rango ${combat.range.format(0)}")
-                        if (combat.exhausted) Text("¡Agotado! Necesita descansar", style = GameUi.text(13.sp, GameUi.Danger))
+                        if (combat.exhausted) Text("¡Agotada! Necesita dormir", style = GameUi.text(13.sp, GameUi.Danger))
                     }
                 }
               }
@@ -183,7 +190,23 @@ fun StatsPanel(
     }
 }
 
-/** Título de un grupo de necesidades. */
+/** El vínculo: sus corazones (de BondRules.MAX_HEARTS) y lo que falta para el siguiente. */
+@Composable
+private fun BondLine(bond: Double) {
+    val hearts = BondRules.hearts(bond)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Vínculo ", style = GameUi.text(12.sp))
+        Text(
+            "♥".repeat(hearts) + "♡".repeat(BondRules.MAX_HEARTS - hearts),
+            style = GameUi.text(14.sp, Color(0xFFFF7FA0)),
+            modifier = Modifier.weight(1f),
+        )
+        BondRules.pointsToNext(bond)?.let {
+            Text("${bond.format(0)}/${(bond + it).format(0)}", style = GameUi.text(11.sp, GameUi.TextMuted))
+        }
+    }
+}
+
 /** Botón pequeño para subir o bajar el nivel en el modo de pruebas ([enabled]: si aún se puede). */
 @Composable
 private fun LevelStepButton(text: String, enabled: Boolean, onClick: () -> Unit) {
@@ -227,23 +250,24 @@ private fun InfoBox(tab: StatsTab) {
 /** Cómo suben (+) y bajan (−) las necesidades. */
 @Composable
 private fun NeedsInfo() {
-    Text("Todas bajan con el tiempo, cada una a su ritmo (descansando, más despacio):", style = GameUi.bodyText(12.sp))
-    InfoLine(GameIcon.Hunger, "Hambre", "+ comida de su dieta")
-    InfoLine(GameIcon.Energy, "Descanso", "+ dormir y la noche · − combatir")
-    InfoLine(GameIcon.Fun, "Diversión", "+ mimos (tocarla)")
-    InfoLine(GameIcon.Hygiene, "Salud", "+ limpiar (higiene, plumaje, pico y garras) · combatir ensucia y despeina, pero afila pico y garras")
+    Text("Hambre, ánimo y aseo bajan con el tiempo, cada una a su ritmo (dormida, más despacio). Por debajo de 50 te lo pide en un bocadillo; cumplirlo la anima (+5) y sube el vínculo.", style = GameUi.bodyText(12.sp))
+    InfoLine(GameIcon.Hunger, "Hambre", "+ comida de su dieta (su antojo, más)")
+    InfoLine(GameIcon.Energy, "Energía", "+ dormir (sola en su horario de sueño, o una siesta de 30 min) · − combatir y el señuelo; despierta en su horario no baja")
+    InfoLine(GameIcon.Fun, "Ánimo", "+ el señuelo y cumplir lo que pide o desea")
+    InfoLine(GameIcon.Hygiene, "Aseo", "+ la ducha · − combatir")
     InfoLine(GameIcon.Social, "Ambientales", "no dependen de ti: social según quién viva en su bioma (no influye en el combate); clima, de momento siempre lleno")
+    InfoLine(GameIcon.Level, "Vínculo", "sube cuidándola y baja si alguna necesidad se queda a 0. Con 2 corazones y bien cuidada trae regalos")
 }
 
 /** Cómo se calcula cada stat de combate. */
 @Composable
 private fun CombatInfo() {
-    Text("Daño y confianza: actual = total × la media de sus necesidades (daño −0,33 % y confianza −0,5 % por punto que falta).", style = GameUi.bodyText(12.sp))
-    InfoLine(GameIcon.Damage, "Daño", "total ${PetCombatBalance.DAMAGE_PER_LEVEL.format(1)} × nivel (${PetCombatBalance.LEVEL_ZERO_DAMAGE.format(0)} en nivel 0) · hambre, plumaje, pico y garras")
-    InfoLine(GameIcon.Speed, "Velocidad de ataque", "total ${PetCombatStatsRules.maxAttacksPerSecond.format(2)} ataques/s · por punto que falta: descanso −0,5 %, clima −0,33 %")
-    InfoLine(GameIcon.Confidence, "Confianza", "total ${PetCombatBalance.MAX_CONFIDENCE.format(0)} % de acierto · diversión, higiene")
+    Text("Daño y confianza: actual = total × su necesidad principal (cuenta doble) y el aseo (cuenta a medias en los dos). Por punto que falta: la principal −0,67 %, el aseo −0,33 %.", style = GameUi.bodyText(12.sp))
+    InfoLine(GameIcon.Damage, "Daño", "total ${PetCombatBalance.DAMAGE_PER_LEVEL.format(1)} × nivel (${PetCombatBalance.LEVEL_ZERO_DAMAGE.format(0)} en nivel 0) · hambre y aseo")
+    InfoLine(GameIcon.Speed, "Velocidad de ataque", "total ${PetCombatStatsRules.maxAttacksPerSecond.format(2)} ataques/s · por punto que falta: energía −0,5 %, clima −0,33 %")
+    InfoLine(GameIcon.Confidence, "Confianza", "total ${PetCombatBalance.MAX_CONFIDENCE.format(0)} % de acierto · ánimo y aseo")
     InfoLine(GameIcon.Range, "Rango", "alcance fijo de su especie: cuanto más grande el pájaro, más lejos llega")
-    Text("Sin descanso ataca a la mitad de velocidad.", style = GameUi.noteText(12.sp), modifier = Modifier.padding(top = 4.dp))
+    Text("Sin energía ataca a la mitad de velocidad.", style = GameUi.noteText(12.sp), modifier = Modifier.padding(top = 4.dp))
     // La luz puede pasar la confianza de 100 en el duelo (DuelGame.gainLightConfidence).
     InfoLine(
         GameIcon.Light, "Luz en el duelo",

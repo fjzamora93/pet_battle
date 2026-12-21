@@ -46,10 +46,17 @@ private val TileGap = 10.dp
 /**
  * Menú de comidas al pulsar "Alimentar": un modal con casillas cuadradas de madera en dos
  * filas. La elegida se queda en la mano para dejarla en el suelo. Muestra todas: averiguar qué
- * le gusta a cada especie forma parte del juego.
+ * le gusta a cada especie forma parte del juego. Cada casilla lleva lo que cuesta cada ración
+ * ([price]; null o 0: gratis, sin precio) y, si hay manjares guardados ([rareTreats]), sale también
+ * el manjar con cuántos quedan.
  */
 @Composable
-fun FoodPickerSheet(onPicked: (Food) -> Unit, onDismiss: () -> Unit) {
+fun FoodPickerSheet(
+    onPicked: (Food) -> Unit,
+    onDismiss: () -> Unit,
+    price: (Food) -> Int? = { null },
+    rareTreats: Int = 0,
+) {
     // Sin el ancho máximo por defecto de los diálogos, que recortaría la primera fila.
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(contentAlignment = Alignment.Center) {
@@ -71,9 +78,13 @@ fun FoodPickerSheet(onPicked: (Food) -> Unit, onDismiss: () -> Unit) {
                         )
                         WoodIconButton(GameIcon.Close, "Cerrar", onDismiss, size = if (narrow) 32.dp else 40.dp)
                     }
-                    for (row in Food.entries.chunked(perRow)) {
+                    val foods = Food.shop + if (rareTreats > 0) listOf(Food.rareTreat) else emptyList()
+                    for (row in foods.chunked(perRow)) {
                         Row(Modifier.padding(top = TileGap), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
-                            row.forEach { food -> FoodTile(food, side) { onPicked(food) } }
+                            row.forEach { food ->
+                                val note = if (food == Food.rareTreat) "× $rareTreats" else price(food)?.let { if (it > 0) "$it oro" else "Gratis" }
+                                FoodTile(food, side, note) { onPicked(food) }
+                            }
                         }
                     }
                 }
@@ -82,9 +93,9 @@ fun FoodPickerSheet(onPicked: (Food) -> Unit, onDismiss: () -> Unit) {
     }
 }
 
-/** Casilla cuadrada: icono grande y el nombre debajo, sobre una superficie oscura (se lee bien). */
+/** Casilla cuadrada: icono grande, el nombre y [note] (el precio) debajo, sobre una superficie oscura (se lee bien). */
 @Composable
-private fun FoodTile(food: Food, side: Dp, onClick: () -> Unit) {
+private fun FoodTile(food: Food, side: Dp, note: String?, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier
@@ -97,15 +108,16 @@ private fun FoodTile(food: Food, side: Dp, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            GameIconImage(food.icon, side * 0.48f, contentDescription = food.label)
+            GameIconImage(food.icon, side * (if (note != null) 0.4f else 0.48f), contentDescription = food.label)
             Text(
                 food.label,
                 style = GameUi.text(13.sp),
-                maxLines = 2,
+                maxLines = if (note != null) 1 else 2,
                 lineHeight = 13.sp,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
+            note?.let { Text(it, style = GameUi.text(12.sp, GameUi.Gold), maxLines = 1) }
         }
     }
 }

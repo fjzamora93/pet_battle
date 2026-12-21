@@ -46,8 +46,9 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   puedes tener **5 mascotas**. Los biomas jugables tienen
   el fondo por capas: el cielo avanza sin parar (las nubes se mueven) y el fondo se mece. Varias mascotas conviven en un bioma y puedes
   volver a cualquiera de los comprados cuando quieras.
-- **Oro**: cada combate da oro (**10** si ganas, **5** si pierdes). Un huevo nuevo
-  cuesta **10 de oro** (el primero es gratis).
+- **Oro**: se empieza con **30**. Cada combate da oro (**10** si ganas, **5** si pierdes); también
+  los deseos cumplidos y los regalos. Un huevo nuevo cuesta **10 de oro** (el primero es gratis, y también si no te queda ninguna mascota) y
+  la comida, de **1 a 4** (las que más sacian, más caras; gratis en el reloj y en el modo de pruebas).
 - **Polluelos**: toda mascota nace como polluelo (hay que ponerle nombre). Come de todo y,
   tras 10 comidas, crece en una especie adulta de su bioma que coma su comida favorita (la
   que más veces le has dado). Si hay empate, o ninguna especie del bioma come eso, se elige
@@ -55,11 +56,12 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
 - **Cría**: dos adultos de la misma especie en el mismo bioma, con la satisfacción global
   por encima del 90 %, tienen una vez al día un 50 % de probabilidad de poner un huevo, que
   eclosiona a las 8 h en un polluelo que crecerá a la especie de sus padres.
-- **Rareza**: de 1 a 5 estrellas (común, poco común, raro, épico, legendario). Los huevos
-  comprados salen con 1 (90 %) o 2 (10 %); las crías heredan de sus padres (ver
-  `docs/reglas-de-cuidado.md`).
-- **Cuidados**: aliméntala (eligiendo la comida: los adultos rechazan lo que no es de su
-  dieta), límpiala, mándala a dormir y tócala para subir su diversión.
+- **Rareza**: de 1 a 5 estrellas (común, poco común, raro, épico, legendario), de cada especie;
+  las comunes salen más al crecer un polluelo (ver `docs/reglas-de-cuidado.md`).
+- **Cuidados**: 4 necesidades (hambre, energía, ánimo y aseo). La mascota **pide** lo que le
+  falta con un bocadillo (comida con su antojo, dormir, baño o practicar en el señuelo) y a veces
+  tiene **deseos**; cumplirlos sube su ánimo y su **vínculo** (corazones), que baja si se la
+  descuida. Con vínculo y bien cuidada deja **regalos** en el suelo (plumas, monedas o un manjar).
 - **Habilidades**: el libro del bioma (solo, abajo a la derecha) abre las habilidades de combate de la
   mascota seleccionada.
 - **Reloj**: una sola pantalla, el bioma con una sola mascota visible (se cambia con un
@@ -68,10 +70,12 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   bien cuidada que esté; pasar del nivel n al n+1 cuesta 10·(n+1) XP y da 1 punto de habilidad.
   Máximo nivel 10.
 - **Necesidades y stats de combate**: cada stat de combate rinde su total (según
-  el nivel) por la media de sus necesidades: daño ← hambre, plumaje, pico y
-  garras; velocidad ← descanso, clima; confianza (% de acierto) ← diversión,
-  higiene (la socialización no influye en el combate). El descanso pesa más: sin descanso ataca a la mitad
-  de velocidad. Detalle completo en
+  el nivel) por la media de sus necesidades: daño ← hambre (×2) y aseo; velocidad ← energía y
+  clima; confianza (% de acierto) ← ánimo (×2) y aseo (la socialización no influye en el combate).
+  Sin energía ataca a la mitad de velocidad. Cada duelo gasta 10 de energía y 10 de aseo.
+- **Sueño**: cada especie (diurna, crepuscular o nocturna) se duerme y se despierta sola a sus
+  horas; despierta en su horario, la energía no baja sola. Se la puede dormir cuando quieras (una
+  siesta llena la energía en 30 min). Dormida no pelea. Detalle completo en
   `docs/reglas-de-combate.md` (combate) y `docs/reglas-de-cuidado.md` (cuidados).
 - **Habilidades por elemento**: fuego quema (120% del daño en 3 s), agua
   ralentiza, aire empuja hacia atrás, tierra golpea normal.

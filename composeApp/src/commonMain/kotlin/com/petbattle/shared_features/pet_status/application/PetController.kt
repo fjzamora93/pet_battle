@@ -4,7 +4,12 @@ import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_skills.domain.FeatherResult
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.shared_features.pet_species.domain.isChick
-import com.petbattle.shared_features.pet_skills.domain.GroundFeather
+import com.petbattle.shared_features.pet_skills.domain.GroundGift
+import com.petbattle.shared_features.pet_status.domain.BondRules
+import com.petbattle.shared_features.pet_status.domain.CareOutcome
+import com.petbattle.shared_features.pet_status.domain.CareRules
+import com.petbattle.shared_features.pet_status.domain.CravingRules
+import com.petbattle.shared_features.pet_status.domain.WishRules
 import com.petbattle.shared_features.pet_status.domain.GiftRules
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
@@ -57,25 +62,28 @@ class PetController(
     private val scope: CoroutineScope,
     private val autoTick: Boolean = true,
     private val random: Random = Random.Default,
-    /** Momento del día de un instante (hora local; sustituible en tests). */
-    private val dayPhaseAt: (Long) -> DayPhase = DayCycle::phaseAt,
+    /** Hora local (0..23) de un instante: el momento del día y el horario de sueño (sustituible en tests). */
+    private val hourAt: (Long) -> Int = DayCycle::hourAt,
     /** Día (fecha local) de un instante, para la cría "una vez al día" (sustituible en tests). */
     private val dayAt: (Long) -> Long = DayCycle::dayAt,
 ) {
-    /** Solo de noche descansan solas. */
-    private val isNightAt: (Long) -> Boolean = { dayPhaseAt(it) == DayPhase.night }
+    /** Momento del día de un instante (el filtro de la pantalla). */
+    private val dayPhaseAt: (Long) -> DayPhase = { DayCycle.phaseOfHour(hourAt(it)) }
 
     private val _gameState = MutableStateFlow<GameStateEntity?>(null)
 
     private val _dayPhase = MutableStateFlow(dayPhaseAt(clock.nowMillis()))
 
-    /** Momento del día actual: cambia el filtro de la pantalla y, de noche, descansan. */
+    /** Momento del día actual: cambia el filtro de la pantalla (cada especie duerme a sus horas: SleepRules). */
     val dayPhase: StateFlow<DayPhase> = _dayPhase.asStateFlow()
     val gameState: StateFlow<GameStateEntity?> = _gameState.asStateFlow()
 
     private val _events = Channel<LifeEvent>(Channel.BUFFERED)
 
-    /** Lo que pasa en la vida de las mascotas (huevos puestos, eclosiones). Cada aviso se entrega una vez. */
+    /**
+     * Lo que pasa en la vida de las mascotas (huevos puestos, eclosiones, peticiones y deseos
+     * cumplidos, corazones de vínculo ganados o perdidos). Cada aviso se entrega una vez.
+     */
     val events: Flow<LifeEvent> = _events.receiveAsFlow()
 
     private var ticker: Job? = null
@@ -107,12 +115,30 @@ class PetController(
      */
     fun feedPet(petId: String, food: Food): FeedResult? {
         val gameState = _gameState.value ?: return null
-        val (next, result) = GameRules.feedPet(advanceAll(gameState, clock.nowMillis()), petId, food, random)
-        if (result != null) set(next, saveNow = result == FeedResult.grew)
-        return result
+        val outcome = CareRules.feed(advanceAll(gameState, clock.nowMillis()), petId, food, random)
+        if (outcome.value != null) apply(outcome, saveNow = outcome.value == FeedResult.grew || outcome.events.isNotEmpty())
+        return outcome.value
     }
 
-    fun toggleSleep() = applyToActive(PetNeedsRules::toggleSleep, saveNow = true)
+    /**
+     * Paga una ración de [food] para dejarla en el suelo (GameRules.payForFood: su precio, o un manjar
+     * de los guardados); `false` si no alcanza.
+     */
+    fun payForFood(food: Food): Boolean {
+        val gameState = _gameState.value ?: return false
+        val next = GameRules.payForFood(gameState, food) ?: return false
+        set(next)
+        return true
+    }
+
+    /** Acuesta o despierta a la mascota seleccionada (si pedía dormir, se la premia: CareRules.toggleSleep). */
+    fun toggleSleep() {
+        val gameState = _gameState.value ?: return
+        val id = gameState.activeId ?: return
+        val now = clock.nowMillis()
+        _dayPhase.value = dayPhaseAt(now)
+        apply(CareRules.toggleSleep(advanceAll(gameState, now), id), saveNow = true)
+    }
 
     /** Despierta a la mascota seleccionada si dormía (al elegir otra acción, como comer o limpiar). */
     fun wake() {
@@ -125,14 +151,10 @@ class PetController(
      */
     fun shower(petId: String, seconds: Double): Boolean {
         val gameState = _gameState.value ?: return false
-        val now = clock.nowMillis()
-        val current = advanceAll(gameState, now)
-        val pet = current.byId(petId)?.takeIf { !it.isEgg } ?: return false
-        if (!PetNeedsRules.canClean(pet.needs)) return false
-        set(GameRules.updateNeeds(current, petId) { PetNeedsRules.shower(it, seconds) })
-        return true
+        val outcome = CareRules.shower(advanceAll(gameState, clock.nowMillis()), petId, seconds)
+        if (outcome.value) apply(outcome)
+        return outcome.value
     }
-    fun cuddle() = applyToActive(PetNeedsRules::cuddle)
 
     /**
      * Compra un huevo y cría un polluelo llamado [name] en el bioma actual; devuelve por qué se
@@ -211,10 +233,10 @@ class PetController(
         return result
     }
 
-    /** Recoge la pluma del suelo [id] y la mete en la bolsa (ver FeatherRules.pickUp); se guarda al momento. */
-    fun pickUpFeather(id: String): GroundFeather? {
+    /** Recoge el regalo del suelo [id] (ver GiftRules.pickUp); se guarda al momento. */
+    fun pickUpGift(id: String): GroundGift? {
         val gameState = _gameState.value ?: return null
-        val (next, picked) = FeatherRules.pickUp(gameState, id)
+        val (next, picked) = GiftRules.pickUp(gameState, id)
         set(next, saveNow = true)
         return picked
     }
@@ -276,10 +298,20 @@ class PetController(
         set(GameRules.setDecoySettings(gameState, settings), saveNow = true)
     }
 
-    /** Fin de una partida del señuelo (ver GameRules.finishDecoy); se guarda al momento. */
+    /** Fin de una partida del señuelo (ver CareRules.finishDecoy); se guarda al momento. */
     fun finishDecoy(petId: String, downed: Int) {
         val gameState = _gameState.value ?: return
-        set(GameRules.finishDecoy(advanceAll(gameState, clock.nowMillis()), petId, downed), saveNow = true)
+        val now = clock.nowMillis()
+        apply(CareRules.finishDecoy(advanceAll(gameState, now), petId, downed, now), saveNow = true)
+    }
+
+    /**
+     * Después de un duelo (ver CareRules.afterDuel): gasta lo suyo a las que han luchado ([fought]),
+     * cumple su deseo de pelear y da vínculo a la ganadora ([winnerId], si [won]). Se guarda al momento.
+     */
+    fun afterDuel(fought: List<String>, winnerId: String?, won: Boolean) {
+        val gameState = _gameState.value ?: return
+        apply(CareRules.afterDuel(advanceAll(gameState, clock.nowMillis()), fought, winnerId, won), saveNow = true)
     }
 
     /** Modo de pruebas: sube o baja a mano el nivel de [petId] (ver GameRules.changeLevelForTesting). */
@@ -347,16 +379,44 @@ class PetController(
         set(GameRules.updateActiveNeeds(advanceAll(gameState, now), action), saveNow)
     }
 
+    /** Aplica el resultado de un cuidado y cuenta sus avisos. */
+    private fun apply(outcome: CareOutcome<*>, saveNow: Boolean = false) {
+        set(outcome.state, saveNow)
+        outcome.events.forEach { _events.trySend(it) }
+    }
+
+    /** Pone al día a todas; en la partida normal, cada una con su horario de sueño (SleepRules). */
     private fun advanceAll(gameState: GameStateEntity, now: Long) =
-        GameRules.advanceAll(gameState, now, isNightAt)
+        GameRules.advanceAll(gameState, now, hourAt.takeIf { gameState.gameMode == GameMode.normal })
 
     private fun set(state: GameStateEntity, saveNow: Boolean = false) {
         // En el modo de pruebas, las necesidades siempre al máximo (ver GameRules.withTestNeeds).
         val next = GameRules.withTestNeeds(state)
-        if (next == _gameState.value) return
+        val previous = _gameState.value
+        if (next == previous) return
         _gameState.value = next
+        // Los corazones de vínculo que se ganan o se pierden, se cuentan (cambien por lo que cambien).
+        if (previous != null) {
+            restedChanges(previous, next).forEach { _events.trySend(it) }
+            heartChanges(previous, next).forEach { _events.trySend(it) }
+        }
         if (saveNow) flush() else scheduleSave()
     }
+
+    /** Avisos de las mascotas que se han despertado descansadas de una siesta completa. */
+    private fun restedChanges(before: GameStateEntity, after: GameStateEntity): List<LifeEvent> =
+        after.pets.mapNotNull { pet ->
+            val old = before.byId(pet.id)?.lastRestedAt ?: return@mapNotNull null
+            if (pet.lastRestedAt > old) LifeEvent.Rested(pet.id, pet.name) else null
+        }
+
+    /** Avisos de las mascotas cuyo número de corazones ha cambiado de [before] a [after]. */
+    private fun heartChanges(before: GameStateEntity, after: GameStateEntity): List<LifeEvent> =
+        after.pets.mapNotNull { pet ->
+            val old = before.byId(pet.id)?.let { BondRules.hearts(it.bond) } ?: return@mapNotNull null
+            val now = BondRules.hearts(pet.bond)
+            if (now == old) null else LifeEvent.HeartsChanged(pet.id, pet.name, now, gained = now > old)
+        }
 
     /**
      * Los ticks, una vez por segundo, ponen al día a todas las mascotas hasta "ahora",
@@ -371,10 +431,16 @@ class PetController(
         events.forEach { _events.trySend(it) }
     }
 
-    /** Eclosiones y crías del día (ver BreedingRules) y regalos de las bien cuidadas (ver GiftRules). */
+    /**
+     * Eclosiones y crías del día (ver BreedingRules), antojos de las que tienen hambre (CravingRules),
+     * deseos (WishRules) y regalos (GiftRules).
+     */
     private fun live(gameState: GameStateEntity, now: Long): Pair<GameStateEntity, List<LifeEvent>> {
-        val (bred, lifeEvents) = BreedingRules.step(gameState, now, dayAt(now), random)
-        return GiftRules.step(bred, now, random) to lifeEvents
+        val today = dayAt(now)
+        val (bred, lifeEvents) = BreedingRules.step(gameState, now, today, random)
+        val craving = CravingRules.step(bred, random)
+        val (wished, wishEvents) = WishRules.step(craving, now, today, random)
+        return GiftRules.step(wished, now, random) to lifeEvents + wishEvents
     }
 
     private fun startTicker() {

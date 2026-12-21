@@ -24,17 +24,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.components.GameIconImage
-import com.petbattle.shared_features.pet_skills.domain.GroundFeather
+import com.petbattle.shared_features.pet_food.domain.Food
+import com.petbattle.shared_features.pet_food.presentation.icon
+import com.petbattle.shared_features.pet_skills.domain.GroundGift
 
-/** Lado de la zona que se puede tocar de una pluma en el suelo. */
-val GroundFeatherSize = 56.dp
+/** Lado de la zona que se puede tocar de un regalo en el suelo. */
+val GroundGiftSize = 56.dp
 
 /**
- * Una pluma regalada en el suelo del bioma (ver FeatherRules.dropOnGround): con un brillo dorado que
- * late y un leve balanceo, para que se vea. Se recoge tocándola ([onPick]); no desaparece sola.
+ * Un regalo en el suelo del bioma (ver GiftRules): una pluma, monedas o un manjar, con un brillo
+ * dorado que late y un leve balanceo, para que se vea. Se recoge tocándolo ([onPick]); no desaparece solo.
  */
 @Composable
-fun GroundFeatherView(ground: GroundFeather, modifier: Modifier = Modifier, onPick: () -> Unit) {
+fun GroundGiftView(ground: GroundGift, modifier: Modifier = Modifier, onPick: () -> Unit) {
     val transition = rememberInfiniteTransition()
     val glow by transition.animateFloat(
         0.35f, 0.8f,
@@ -46,18 +48,23 @@ fun GroundFeatherView(ground: GroundFeather, modifier: Modifier = Modifier, onPi
     )
     Box(
         modifier
-            .size(GroundFeatherSize)
+            .size(GroundGiftSize)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onPick),
         contentAlignment = Alignment.Center,
     ) {
-        // Más brillo cuanto más rara.
-        val strength = 0.6f + 0.1f * ground.feather.rarity
+        // Más brillo cuanto más rara la pluma.
+        val strength = 0.6f + 0.1f * (ground.feather?.rarity ?: 3)
         Box(
             Modifier
-                .size(GroundFeatherSize)
+                .size(GroundGiftSize)
                 .alpha(glow * strength)
                 .background(Brush.radialGradient(listOf(Color(0xFFFFE27A), Color.Transparent)), CircleShape),
         )
-        GameIconImage(GameIcon.Plumage, 34.dp, Modifier.rotate(sway), "Pluma de regalo")
+        val icon = when {
+            ground.feather != null -> GameIcon.Plumage
+            ground.coins > 0 -> GameIcon.Coin
+            else -> Food.rareTreat.icon
+        }
+        GameIconImage(icon, 34.dp, Modifier.rotate(sway), "Regalo")
     }
 }

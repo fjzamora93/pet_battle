@@ -1,24 +1,41 @@
 package com.petbattle.shared_features.pet_status.domain
 
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
+import com.petbattle.shared_features.pet_skills.domain.GroundGift
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import kotlin.random.Random
 
 /**
- * Regalos (versión provisional, hasta que exista el vínculo): cada [ROLL_INTERVAL_MS], cada adulta
- * de la partida normal tira un dado; si en ese momento está bien cuidada (PetCare.isWellCared),
- * con probabilidad [GIFT_CHANCE] regala una pluma de su especie (FeatherRules.drop), que cae al
- * suelo de su bioma y se queda allí hasta que se recoge (al recogerla sale el aviso). La primera
- * vez solo pone en marcha el reloj.
+ * Regalos (partida normal). Una adulta con **[BondRules.GIFT_MIN_HEARTS] corazones o más** y **bien
+ * cuidada** (PetCare.isWellCared) trae a veces un regalo:
+ * - **Cuándo:** cada [ROLL_INTERVAL_MS] se tira el dado una vez, con su estado de ese momento; la
+ *   probabilidad depende de sus corazones ([chance]). La primera vez solo pone en marcha el reloj.
+ *   Funciona igual con la app cerrada (la tirada se hace al volver).
+ * - **Qué trae:** una pluma de colección de su especie ([FEATHER_CHANCE]; rareza entre 1 y la de su
+ *   especie, FeatherRules.drop), monedas ([COINS_CHANCE]; de [MIN_COINS] a [MAX_COINS]) o un manjar
+ *   (el resto), que se guarda y la come cualquier especie (FoodBalance.RARE_TREAT_SATIETY).
+ * - **Cómo se recoge:** cae al suelo de su bioma ([GroundGift]) y se queda allí hasta que se toca
+ *   ([pickUp]). Mientras no se recoja, esa mascota no trae otro.
  */
 object GiftRules {
     /** Cada cuánto se tira el dado del regalo de cada mascota (8 h). */
     const val ROLL_INTERVAL_MS = 8 * 60 * 60 * 1000L
 
-    /** Probabilidad de regalo en cada tirada, si está bien cuidada. */
-    const val GIFT_CHANCE = 0.3
+    const val FEATHER_CHANCE = 0.4
+    const val COINS_CHANCE = 0.4
+    const val MIN_COINS = 5
+    const val MAX_COINS = 10
+
+    /** Probabilidad de regalo en cada tirada con [hearts] corazones (0 por debajo del mínimo). */
+    fun chance(hearts: Int): Double = when {
+        hearts < BondRules.GIFT_MIN_HEARTS -> 0.0
+        hearts == 2 -> 0.3
+        hearts == 3 -> 0.4
+        hearts == 4 -> 0.5
+        else -> 0.6
+    }
 
     fun step(gameState: GameStateEntity, now: Long, random: Random): GameStateEntity {
         if (gameState.gameMode != GameMode.normal) return gameState
@@ -27,11 +44,32 @@ object GiftRules {
             if (pet.lastGiftRollAt != 0L && now - pet.lastGiftRollAt < ROLL_INTERVAL_MS) continue
             state = state.replace(pet.copy(lastGiftRollAt = now))
             if (pet.lastGiftRollAt == 0L) continue
-            if (PetCare.isWellCared(pet.needs) && random.nextDouble() < GIFT_CHANCE) {
-                // Cae al suelo de su bioma y se queda ahí hasta que se recoge.
-                state = FeatherRules.dropOnGround(state, pet, FeatherRules.drop(pet.species, random), now, random)
+            // Mientras su regalo anterior siga en el suelo, no trae otro.
+            if (state.groundGifts.any { it.giverId == pet.id }) continue
+            if (!PetCare.isWellCared(pet.needs)) continue
+            if (random.nextDouble() >= chance(BondRules.hearts(pet.bond))) continue
+            val roll = random.nextDouble()
+            state = FeatherRules.dropGift(state, pet, now, random) {
+                when {
+                    roll < FEATHER_CHANCE -> it.copy(feather = FeatherRules.drop(pet.species, random))
+                    roll < FEATHER_CHANCE + COINS_CHANCE -> it.copy(coins = random.nextInt(MIN_COINS, MAX_COINS + 1))
+                    else -> it.copy(rareTreat = true)
+                }
             }
         }
         return state
+    }
+
+    /**
+     * Recoge el regalo del suelo [id]: la pluma va a la bolsa (y al álbum), las monedas al oro y el
+     * manjar a la despensa. Devuelve también el recogido (null si no estaba).
+     */
+    fun pickUp(gameState: GameStateEntity, id: String): Pair<GameStateEntity, GroundGift?> {
+        val ground = gameState.groundGifts.firstOrNull { it.id == id } ?: return gameState to null
+        var state = gameState.copy(groundGifts = gameState.groundGifts - ground)
+        ground.feather?.let { state = FeatherRules.add(state, it) }
+        if (ground.coins > 0) state = state.copy(gold = state.gold + ground.coins)
+        if (ground.rareTreat) state = state.copy(rareTreats = state.rareTreats + 1)
+        return state to ground
     }
 }

@@ -108,8 +108,9 @@ import kotlin.math.min
  * vuelve solo al cabo de unos segundos. La experiencia (1 por cada golpe del equipo,
  * PetProgression.XP_PER_DUEL_HIT, por lo bien cuidada que esté: PetCare.xpFor), los puntos de
  * habilidad si sube de nivel y lo que se aprende son solo para la mascota que gana (la que deja sin
- * vida al rival); aparte de eso y del oro (con el 50 % de más si todo el equipo está bien cuidado),
- * el duelo no cambia la partida guardada (ni las necesidades).
+ * vida al rival); además, el oro (con el 50 % de más si todo el equipo está bien cuidado) y, para
+ * las que han luchado, lo que gasta el duelo (energía y aseo), su deseo de pelear cumplido y, la
+ * ganadora, vínculo (CareRules.afterDuel).
  */
 @Composable
 fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEffect) -> Unit = {}) {
@@ -215,7 +216,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
         TeamPickerDialog(
             pets = fighters,
             // La mascota seleccionada ya viene en el equipo, la primera (se puede quitar).
-            initial = fighters.filter { it.id == pet.id },
+            initial = fighters.filter { it.id == pet.id && !it.needs.isSleeping },
             rival = rival,
             waveNote = if (waves.size > 1 || waves.first().size > 1) {
                 "${waves.size} oleadas: ${waves.joinToString(" · ") { "${it.size} ${if (it.size == 1) "rival" else "rivales"}" }}. Este es uno de la primera."
@@ -223,6 +224,8 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
                 null
             },
             referenceModel = chosen.maxStats,
+            // En la partida normal, cuáles están bien cuidadas y qué les falta (el oro de más depende de ello).
+            showCare = normalGame,
             onStart = { team = it },
             onBack = {
                 when {
@@ -253,6 +256,8 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
             val wellCared = GameRules.wellCaredTeam(state, team)
             val baseXp = if (won) game.teamHits * PetProgression.XP_PER_DUEL_HIT else 0
             val award = if (baseXp > 0) controller.awardDuelXp(winnerId, baseXp) else XpAward(0, 0)
+            // Luchar gasta energía y aseo, cumple el deseo de pelear (se gane o se pierda) y da vínculo a la ganadora.
+            controller.afterDuel(game.fought.toList(), winnerId.takeIf { won }, won)
             // En el modo de pruebas, la campaña no cuenta: ni progreso ni habilidades (como un entrenamiento).
             if (chosen == DuelMode.Campaign && node != null && normalGame) {
                 val learning = controller.rewardCampaign(node.index, won, game.fought, winnerId, team)

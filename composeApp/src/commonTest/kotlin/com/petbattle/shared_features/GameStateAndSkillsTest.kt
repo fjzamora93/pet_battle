@@ -12,6 +12,7 @@ import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.core.time.DayPhase
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_food.domain.Food
+import com.petbattle.shared_features.pet_food.domain.FoodBalance
 import com.petbattle.shared_features.pet_status.domain.FeedResult
 import com.petbattle.shared_features.pet_status.domain.BreedingRules
 import com.petbattle.shared_features.pet_status.domain.GrowthRules
@@ -204,7 +205,7 @@ class GameStateAndSkillsTest {
         assertTrue(!PetSkillsCatalog.knows(p, PetSkillsCatalog.fireTongues))
         assertEquals(r, GameRules.equipSkill(r, pet.id, PetSkillsCatalog.fireTongues.id), "no equipa lo que no conoce")
         // Descuidada (todo a 50): solo el oro de siempre.
-        val tired = GameRules.updateActiveNeeds(r) { it.copy(satiety = 50.0, energy = 50.0, happiness = 50.0, hygiene = 50.0, plumage = 50.0, beakAndClaws = 50.0) }
+        val tired = GameRules.updateActiveNeeds(r) { it.copy(satiety = 50.0, energy = 50.0, happiness = 50.0, hygiene = 50.0) }
         val lost = GameRules.trainingOutcome(tired, listOf(pet.id), won = false)
         assertEquals(tired.gold + GameRules.DUEL_LOSS_GOLD, lost.gold)
         // Ganado: oro, sin puntos de habilidad (se ganan al subir de nivel) y sin aprender nada.
@@ -507,34 +508,54 @@ class GameStateAndSkillsTest {
         assertTrue(List(50) { FeatherRules.drop(PetSpecies.robin, random).rarity }.all { it == 1 })
     }
 
-    @Test fun wellCaredAdultsDropFeathersOnTheGroundUntilPickedUp() {
+    @Test fun bondedWellCaredAdultsLeaveGiftsOnTheGroundUntilPickedUp() {
         val normal = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.normal)
         // La primera vez solo pone el reloj en marcha.
         var state = GiftRules.step(normal, now, Random(1))
-        assertTrue(state.groundFeathers.isEmpty())
+        assertTrue(state.groundGifts.isEmpty())
         assertEquals(now, state.active!!.lastGiftRollAt)
         // Antes de 8 h, nada.
         assertEquals(state, GiftRules.step(state, now + GiftRules.ROLL_INTERVAL_MS - 1, Random(1)))
-        // Con muchas tiradas, bien cuidada, alguna deja una pluma de su especie en el suelo de su bioma.
+        // Sin vínculo (menos de 2 corazones), nunca trae nada.
         var t = now
-        repeat(40) {
+        repeat(20) {
             t += GiftRules.ROLL_INTERVAL_MS
             state = GiftRules.step(state, t, Random(it))
         }
-        val gifts = state.groundFeathers.size
-        assertTrue(gifts in 1..39, "regalos: $gifts")
-        assertTrue(state.groundFeathers.all { it.feather.species == PetSpecies.kestrel && it.biome == state.active!!.biome && it.giver == "Fuego" })
-        assertTrue(state.feathers.isEmpty(), "no van a la bolsa hasta recogerlas")
-        // Se quedan en el suelo hasta que se recogen; al recogerla, a la bolsa.
-        val first = state.groundFeathers.first()
-        val (picked, ground) = FeatherRules.pickUp(state, first.id)
-        assertEquals(first, ground)
-        assertEquals(gifts - 1, picked.groundFeathers.size)
-        assertEquals(1, FeatherRules.countOf(picked, first.feather))
-        assertNull(FeatherRules.pickUp(picked, first.id).second)
+        assertTrue(state.groundGifts.isEmpty())
+        // Con 2 corazones y bien cuidada, alguna vez deja un regalo en el suelo de su bioma; mientras
+        // siga ahí, no trae otro. Recogerlo lo pasa a la bolsa, al oro o a la despensa.
+        state = state.replace(state.active!!.copy(bond = 20.0))
+        var picked = 0
+        var feathers = 0
+        repeat(60) {
+            t += GiftRules.ROLL_INTERVAL_MS
+            state = GiftRules.step(state, t, Random(100 + it))
+            assertTrue(state.groundGifts.size <= 1, "un solo regalo pendiente por mascota")
+            state.groundGifts.firstOrNull()?.let { gift ->
+                assertTrue(gift.biome == state.active!!.biome && gift.giver == "Fuego" && gift.giverId == state.active!!.id)
+                val (next, ground) = GiftRules.pickUp(state, gift.id)
+                assertEquals(gift, ground)
+                assertNull(GiftRules.pickUp(next, gift.id).second)
+                when {
+                    gift.feather != null -> {
+                        assertEquals(PetSpecies.kestrel, gift.feather!!.species)
+                        assertEquals(FeatherRules.countOf(state, gift.feather!!) + 1, FeatherRules.countOf(next, gift.feather!!))
+                        assertEquals(FeatherRules.collectedOf(state, gift.feather!!) + 1, FeatherRules.collectedOf(next, gift.feather!!))
+                        feathers++
+                    }
+                    gift.coins > 0 -> assertEquals(state.gold + gift.coins, next.gold)
+                    else -> assertEquals(state.rareTreats + 1, next.rareTreats)
+                }
+                state = next
+                picked++
+            }
+        }
+        assertTrue(picked in 5..59, "regalos: $picked")
+        assertTrue(feathers in 1 until picked, "plumas: $feathers de $picked")
         // Mal cuidada, nunca.
         val hungry = state.replace(state.active!!.let { it.copy(needs = it.needs.copy(satiety = 10.0)) })
-        assertEquals(gifts, GiftRules.step(hungry, t + GiftRules.ROLL_INTERVAL_MS, Random(0)).groundFeathers.size)
+        assertTrue(GiftRules.step(hungry, t + GiftRules.ROLL_INTERVAL_MS, Random(0)).groundGifts.isEmpty())
         // En el modo de pruebas no hay regalos.
         val test = normal.copy(gameMode = GameMode.test)
         assertEquals(test, GiftRules.step(test, now, Random(1)))
@@ -717,12 +738,12 @@ class GameStateAndSkillsTest {
     @Test fun inTheTestModePetsAlwaysHaveTheirNeedsAtMax() {
         val r = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
         val id = r.active!!.id
-        val tired = GameRules.updateNeeds(r, id) { it.copy(satiety = 10.0, energy = 20.0, hygiene = 5.0, plumage = 30.0) }
+        val tired = GameRules.updateNeeds(r, id) { it.copy(satiety = 10.0, energy = 20.0, hygiene = 5.0, happiness = 30.0) }
         val test = GameRules.withTestNeeds(GameRules.setGameMode(tired, GameMode.test)).byId(id)!!.needs
         assertEquals(PetNeedsBalance.MAX_STAT, test.satiety)
         assertEquals(PetNeedsBalance.MAX_STAT, test.energy)
         assertEquals(PetNeedsBalance.MAX_STAT, test.hygiene)
-        assertEquals(PetNeedsBalance.MAX_STAT, test.plumage)
+        assertEquals(PetNeedsBalance.MAX_STAT, test.happiness)
         // En la partida normal no cambia nada.
         val normal = GameRules.setGameMode(tired, GameMode.normal)
         assertEquals(normal, GameRules.withTestNeeds(normal))
@@ -747,7 +768,7 @@ class GameStateAndSkillsTest {
 
     @Test fun everySpeciesHasDietAndEveryFoodHasSpecies() {
         for (s in PetSpecies.entries) assertTrue(s.diet.isNotEmpty(), s.name)
-        assertEquals(Food.entries.toSet(), PetSpecies.adults.flatMap { it.diet }.toSet())
+        assertEquals(Food.shop.toSet(), PetSpecies.adults.flatMap { it.diet }.toSet())
     }
 
     @Test fun foodIsAlwaysEatenButOnlyItsOwnFoodSatiates() {
@@ -787,45 +808,19 @@ class GameStateAndSkillsTest {
         for ((h, phase) in expected) assertEquals(phase, DayCycle.phaseOfHour(h), "hora $h")
     }
 
-    @Test fun atNightPetsRestWithoutFallingAsleep() {
-        val tired = PetNeedsEntity.initial(now).copy(energy = 10.0)
-        val later = now + 60_000L
-        val day = PetNeedsRules.advanceTo(tired, later, isNight = { false })
-        val night = PetNeedsRules.advanceTo(tired, later, isNight = { true })
-        assertTrue(day.energy < 10.0) // de día el descanso no se recupera: baja poco a poco
-        assertTrue(night.energy > 10.0) // de noche descansa...
-        assertFalse(night.isSleeping) // ...pero sigue despierta: se puede jugar con ella
-        assertTrue(PetNeedsRules.canFeed(night))
-        // Y todo baja más despacio que de día.
-        assertTrue(night.satiety > day.satiety)
-    }
-
-    @Test fun offlineCatchUpKnowsWhichHoursWereNight() {
-        val hour = 3_600_000L
-        val tired = PetNeedsEntity.initial(0).copy(energy = 0.0)
-        // 2 horas fuera, solo la segunda de noche.
-        val nightFrom = hour
-        val result = PetNeedsRules.advanceTo(tired, 2 * hour, isNight = { it >= nightFrom })
-        assertEquals(PetNeedsBalance.MAX_STAT, result.energy) // la hora de noche basta para descansar
-        val allDay = PetNeedsRules.advanceTo(tired, 2 * hour, isNight = { false })
-        assertEquals(0.0, allDay.energy)
-    }
-
     @Test fun everyStoredNeedDecaysOverTimeAtItsOwnPace() {
         val full = PetNeedsEntity(
-            satiety = 100.0, energy = 100.0, happiness = 100.0, hygiene = 100.0,
-            beakAndClaws = 100.0, plumage = 100.0, lastUpdatedAt = now,
+            satiety = 100.0, energy = 100.0, happiness = 100.0, hygiene = 100.0, lastUpdatedAt = now,
         )
         val n = PetNeedsRules.advanceTo(full, now + 3_600_000L)
         assertEquals(100 - PetNeedsBalance.SATIETY_DECAY_PER_HOUR, n.satiety, 1e-6)
-        assertEquals(100 - PetNeedsBalance.ENERGY_DECAY_PER_HOUR, n.energy, 1e-6)
+        // La energía no baja sola en su horario de estar despierta (SleepRules).
+        assertEquals(100.0, n.energy, 1e-6)
         assertEquals(100 - PetNeedsBalance.HAPPINESS_DECAY_PER_HOUR, n.happiness, 1e-6)
         assertEquals(100 - PetNeedsBalance.HYGIENE_DECAY_PER_HOUR, n.hygiene, 1e-6)
-        assertEquals(100 - PetNeedsBalance.BEAK_DECAY_PER_HOUR, n.beakAndClaws, 1e-6)
-        assertEquals(100 - PetNeedsBalance.PLUMAGE_DECAY_PER_HOUR, n.plumage, 1e-6)
     }
 
-    @Test fun combatStatsAreTheirTotalScaledByThreeNeedsEach() {
+    @Test fun combatStatsAreTheirTotalScaledByTheirNeeds() {
         val base = PetEntity.newborn("A", PetSpecies.crow, now)
         fun pet(level: Int = 2, needs: PetNeedsEntity.() -> PetNeedsEntity = { this }) =
             base.copy(
@@ -838,9 +833,9 @@ class GameStateAndSkillsTest {
         assertEquals(full.maxDamage, full.damage, 1e-9)
         assertEquals(full.maxAttacksPerSecond, full.attacksPerSecond, 1e-9)
         assertEquals(100.0, full.confidence, 1e-9)
-        // Daño: hambre, plumaje (100) y pico y garras.
-        val hungry = PetCombatStatsRules.statsFor(pet { copy(satiety = 40.0, beakAndClaws = 60.0) })
-        assertEquals(2.4 * (40 + 100 + 60) / 300, hungry.damage, 1e-9)
+        // Daño: hambre (cuenta doble) y aseo (a medias con la confianza).
+        val hungry = PetCombatStatsRules.statsFor(pet { copy(satiety = 40.0, hygiene = 70.0) })
+        assertEquals(2.4 * (2 * 40 + 70) / 300, hungry.damage, 1e-9)
         // Velocidad: descanso resta 0,5 % por punto que falta (el clima, 0,33 %, siempre lleno).
         val slow = PetCombatStatsRules.statsFor(pet { copy(energy = 50.0) })
         assertEquals(full.maxAttacksPerSecond * (1 - 0.5 * 0.5), slow.attacksPerSecond, 1e-9)
@@ -848,9 +843,9 @@ class GameStateAndSkillsTest {
         val spent = PetCombatStatsRules.statsFor(pet { copy(energy = 0.0) })
         assertEquals(full.maxAttacksPerSecond * 0.5, spent.attacksPerSecond, 1e-9)
         assertFalse(spent.exhausted)
-        // Confianza: diversión e higiene (la socialización no cuenta); es la probabilidad de acertar.
+        // Confianza: ánimo (cuenta doble) y aseo (la socialización no cuenta); es la probabilidad de acertar.
         val lonely = PetCombatStatsRules.statsFor(pet { copy(happiness = 70.0, hygiene = 80.0) })
-        assertEquals((70.0 + 80) / 2, lonely.confidence, 1e-9)
+        assertEquals((2 * 70.0 + 80) / 3, lonely.confidence, 1e-9)
         assertEquals(lonely.confidence / 100, lonely.hitChance, 1e-9)
         // Rango: fijo por especie, no depende de las necesidades.
         assertEquals(full.range, lonely.range)
@@ -866,14 +861,13 @@ class GameStateAndSkillsTest {
     }
 
     @Test fun cleaningAndFoodMoveTheirOwnNeeds() {
-        val pet = PetNeedsEntity.initial(now).copy(hygiene = 50.0, plumage = 50.0, beakAndClaws = 50.0)
-        // Limpieza: mejora toda la salud.
+        val pet = PetNeedsEntity.initial(now).copy(hygiene = 50.0)
+        // Limpieza: solo el aseo.
         val cleaned = PetNeedsRules.clean(pet)
         assertEquals(50.0 + PetNeedsBalance.CLEAN_HYGIENE, cleaned.hygiene)
-        assertEquals(50.0 + PetNeedsBalance.CLEAN_PLUMAGE, cleaned.plumage)
-        assertEquals(50.0 + PetNeedsBalance.CLEAN_BEAK, cleaned.beakAndClaws)
-        // Se puede limpiar aunque solo le falte plumaje.
-        assertTrue(PetNeedsRules.canClean(pet.copy(hygiene = 100.0, beakAndClaws = 100.0)))
+        assertEquals(pet.copy(hygiene = cleaned.hygiene), cleaned)
+        // Limpia del todo, no hace falta.
+        assertFalse(PetNeedsRules.canClean(pet.copy(hygiene = 100.0)))
         // Comer no ensucia.
         val hungry = pet.copy(satiety = 20.0)
         assertEquals(hungry.hygiene, PetNeedsRules.offerFood(hungry, Food.seeds, PetSpecies.whiteDove.diet).first.hygiene)
@@ -935,12 +929,12 @@ class GameStateAndSkillsTest {
     }
 
     @Test fun duelXpAndGoldDependOnCare() {
-        val full = PetNeedsEntity(100.0, 100.0, 100.0, 100.0, beakAndClaws = 100.0, plumage = 100.0, lastUpdatedAt = now)
+        val full = PetNeedsEntity(100.0, 100.0, 100.0, 100.0, lastUpdatedAt = now)
         // Experiencia proporcional al cuidado: × 1,5 con todo lleno, × 0,75 a la mitad, nada sin cuidar.
         assertEquals(15, PetCare.xpFor(10, full))
-        val half = full.copy(satiety = 50.0, energy = 50.0, happiness = 50.0, hygiene = 50.0, plumage = 50.0, beakAndClaws = 50.0)
+        val half = full.copy(satiety = 50.0, energy = 50.0, happiness = 50.0, hygiene = 50.0)
         assertEquals(8, PetCare.xpFor(10, half))
-        val none = half.copy(satiety = 0.0, energy = 0.0, happiness = 0.0, hygiene = 0.0, plumage = 0.0, beakAndClaws = 0.0)
+        val none = half.copy(satiety = 0.0, energy = 0.0, happiness = 0.0, hygiene = 0.0)
         assertEquals(0, PetCare.xpFor(10, none))
         // Bien cuidada: todas por encima de 70 (basta con que una no lo esté).
         assertTrue(PetCare.isWellCared(full))
@@ -1025,15 +1019,22 @@ class GameStateAndSkillsTest {
         val r = GameStateEntity.newGame
         assertEquals(Biome.grassland, r.currentBiome)
         assertEquals(listOf(Biome.grassland), r.unlockedBiomes)
-        assertEquals(0, r.gold)
+        // Algo de oro para las primeras comidas del primer polluelo.
+        assertEquals(FoodBalance.STARTING_GOLD, r.gold)
         assertEquals(0, GameRules.eggPrice(r))
         assertTrue(GameRules.canHatch(r))
-        val first = hatch(r, "Kai")
+        assertEquals(FoodBalance.STARTING_GOLD, hatch(r, "Kai").gold)
+        // Sin oro, tras el gratis no se puede comprar otro.
+        val first = hatch(r.copy(gold = 0), "Kai")
         assertEquals(0, first.gold)
         assertEquals(GameRules.EGG_PRICE, GameRules.eggPrice(first))
         assertFalse(GameRules.canHatch(first))
         assertEquals(GameRules.EGG_PRICE, GameRules.goldMissingForEgg(first))
         assertFailsWith<IllegalArgumentException> { hatch(first, "Luz") }
+        // Si las libera todas y se queda sin oro, el huevo vuelve a ser gratis.
+        val alone = first.copy(pets = emptyList(), activeId = null)
+        assertEquals(0, GameRules.eggPrice(alone))
+        assertTrue(GameRules.canHatch(alone))
     }
 
     @Test fun noMoreThanFivePets() {
@@ -1050,7 +1051,7 @@ class GameStateAndSkillsTest {
     }
 
     @Test fun eggsCostGoldAndEveryBiomeCanBeBoughtAndVisited() {
-        var r = hatch(GameStateEntity.newGame, "Kai")
+        var r = hatch(GameStateEntity.newGame.copy(gold = 0), "Kai")
         r = GameRules.awardGold(r, 25)
         r = hatch(r, "Luz")
         assertEquals(15, r.gold)
@@ -1197,7 +1198,7 @@ class GameStateAndSkillsTest {
 
     /** Dos adultos de [species] en [biome], con todas sus necesidades al máximo. */
     private fun happyPair(species: PetSpecies = PetSpecies.crow, biome: Biome = Biome.grassland): GameStateEntity {
-        val full = PetNeedsEntity(100.0, 100.0, 100.0, 100.0, beakAndClaws = 100.0, plumage = 100.0, lastUpdatedAt = now)
+        val full = PetNeedsEntity(100.0, 100.0, 100.0, 100.0, lastUpdatedAt = now)
         val pets = listOf("Kai", "Luz").map { PetEntity.newborn(it, species, now, id = it, biome = biome).copy(needs = full) }
         return GameStateEntity.newGame.copy(pets = pets, activeId = "Kai", currentBiome = biome, unlockedBiomes = Biome.entries.toList())
     }

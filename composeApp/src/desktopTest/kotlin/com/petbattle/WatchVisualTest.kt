@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.petbattle.core.persistence.InMemoryKeyValueStore
-import com.petbattle.core.time.DayPhase
 import com.petbattle.design_system.components.SkillsDialog
 import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.watch.presentation.WatchScreen
@@ -46,7 +45,7 @@ class WatchVisualTest {
             { System.currentTimeMillis() },
             CoroutineScope(Dispatchers.Unconfined),
             autoTick = false,
-            dayPhaseAt = { DayPhase.morning },
+            hourAt = { 9 },
         )
         runBlocking { controller.load() }
         controller.hatch("Kiwi")
@@ -101,7 +100,7 @@ class WatchVisualTest {
         }
         val controller = PetController(
             LocalPetRepository(store), { System.currentTimeMillis() }, CoroutineScope(Dispatchers.Unconfined),
-            autoTick = false, dayPhaseAt = { DayPhase.morning },
+            autoTick = false, hourAt = { 9 },
         )
         runBlocking { controller.load() }
         assertNotNull(controller.gameState.value?.active)

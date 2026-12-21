@@ -19,17 +19,22 @@ data class FeatherEntity(val species: PetSpecies, val rarity: Int)
 data class FeatherStack(val feather: FeatherEntity, val count: Int)
 
 /**
- * Una pluma regalada que está en el suelo de [biome], en ([x], [y]) (fracciones de 0 a 1 del
- * escenario), hasta que se recoge con un toque. No desaparece sola. [giver]: quién la regaló.
+ * Un regalo que está en el suelo de [biome], en ([x], [y]) (fracciones de 0 a 1 del escenario),
+ * hasta que se recoge con un toque (GiftRules.pickUp). No desaparece solo. Es una cosa de estas: una
+ * pluma de colección ([feather]), monedas ([coins] > 0) o un manjar ([rareTreat]). [giver]: el nombre
+ * de quien lo regaló; [giverId], su id (mientras siga en el suelo, esa mascota no trae otro).
  */
 @Serializable
-data class GroundFeather(
+data class GroundGift(
     val id: String,
-    val feather: FeatherEntity,
+    val feather: FeatherEntity? = null,
     val biome: Biome,
     val x: Double,
     val y: Double,
     val giver: String,
+    val giverId: String = "",
+    val coins: Int = 0,
+    val rareTreat: Boolean = false,
 )
 
 /** Lo que pasa al dar una pluma a una mascota (ver [FeatherRules.give]). */
@@ -50,8 +55,10 @@ sealed interface FeatherResult {
  * Ver docs/reglas-de-combate.md y docs/reglas-de-cuidado.md.
  * - Una especie de rareza N da plumas de rareza entre 1 y N, al azar ([drop]).
  * - Se acumulan en la bolsa de la partida ([GameStateEntity.feathers]).
- * - Las regala una mascota bien cuidada (GiftRules): caen al suelo de su bioma ([GroundFeather]) y
- *   se quedan ahí hasta que se recogen ([pickUp]); entonces van a la bolsa.
+ * - Las regala una mascota con vínculo y bien cuidada (GiftRules): caen al suelo de su bioma
+ *   ([GroundGift]) y se quedan ahí hasta que se recogen (GiftRules.pickUp); entonces van a la bolsa.
+ * - Cada pluma conseguida se apunta además en el **álbum** ([GameStateEntity.featherAlbum]), que no
+ *   baja al gastarlas.
  * - Una pluma se da a **una** mascota adulta que tenga el elemento de la pluma (el primario de su
  *   especie) entre los suyos ([canReceive]): gana 1 punto de habilidad y se gasta la pluma.
  */
@@ -71,39 +78,49 @@ object FeatherRules {
      * Deja en el suelo del bioma de [giver] la pluma [feather] que regala, en un sitio al azar de la
      * franja del suelo, hasta que se recoja.
      */
-    fun dropOnGround(gameState: GameStateEntity, giver: PetEntity, feather: FeatherEntity, now: Long, random: Random): GameStateEntity {
-        val ground = GroundFeather(
-            id = "feather-$now-${giver.id}",
-            feather = feather,
+    fun dropOnGround(gameState: GameStateEntity, giver: PetEntity, feather: FeatherEntity, now: Long, random: Random): GameStateEntity =
+        dropGift(gameState, giver, now, random) { it.copy(feather = feather) }
+
+    /** Deja en el suelo del bioma de [giver] un regalo (lo que ponga [what]) en un sitio al azar de la franja del suelo. */
+    fun dropGift(
+        gameState: GameStateEntity,
+        giver: PetEntity,
+        now: Long,
+        random: Random,
+        what: (GroundGift) -> GroundGift,
+    ): GameStateEntity {
+        val ground = GroundGift(
+            id = "gift-$now-${giver.id}",
             biome = giver.biome,
             x = random.nextDouble(0.12, 0.88),
             y = random.nextDouble(0.70, 0.88),
             giver = giver.name,
+            giverId = giver.id,
         )
-        return gameState.copy(groundFeathers = gameState.groundFeathers + ground)
-    }
-
-    /** Recoge la pluma del suelo [id]: pasa a la bolsa. Devuelve también la recogida (null si no estaba). */
-    fun pickUp(gameState: GameStateEntity, id: String): Pair<GameStateEntity, GroundFeather?> {
-        val ground = gameState.groundFeathers.firstOrNull { it.id == id } ?: return gameState to null
-        val state = add(gameState.copy(groundFeathers = gameState.groundFeathers - ground), ground.feather)
-        return state to ground
+        return gameState.copy(groundGifts = gameState.groundGifts + what(ground))
     }
 
     /** Cuántas plumas de [feather] hay en la bolsa. */
     fun countOf(gameState: GameStateEntity, feather: FeatherEntity): Int =
         gameState.feathers.firstOrNull { it.feather == feather }?.count ?: 0
 
-    /** La partida con una pluma más de [feather] en la bolsa. */
-    fun add(gameState: GameStateEntity, feather: FeatherEntity): GameStateEntity {
-        val stacks = gameState.feathers
+    /** La partida con una pluma más de [feather] en la bolsa (y apuntada en el álbum). */
+    fun add(gameState: GameStateEntity, feather: FeatherEntity): GameStateEntity =
+        gameState.copy(feathers = plusOne(gameState.feathers, feather), featherAlbum = plusOne(gameState.featherAlbum, feather))
+
+    /** [stacks] con una más de [feather], ordenadas por especie y rareza. */
+    private fun plusOne(stacks: List<FeatherStack>, feather: FeatherEntity): List<FeatherStack> {
         val next = if (stacks.any { it.feather == feather }) {
             stacks.map { if (it.feather == feather) it.copy(count = it.count + 1) else it }
         } else {
             stacks + FeatherStack(feather, 1)
         }
-        return gameState.copy(feathers = next.sortedWith(compareBy({ it.feather.species.ordinal }, { it.feather.rarity })))
+        return next.sortedWith(compareBy({ it.feather.species.ordinal }, { it.feather.rarity }))
     }
+
+    /** Cuántas plumas de [feather] se han conseguido en total (el álbum: aunque ya se hayan gastado). */
+    fun collectedOf(gameState: GameStateEntity, feather: FeatherEntity): Int =
+        gameState.featherAlbum.firstOrNull { it.feather == feather }?.count ?: 0
 
     /** La partida con una pluma menos de [feather] (si se acaba, desaparece de la bolsa). */
     private fun remove(gameState: GameStateEntity, feather: FeatherEntity): GameStateEntity =

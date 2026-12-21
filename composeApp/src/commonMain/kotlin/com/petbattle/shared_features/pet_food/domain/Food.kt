@@ -29,4 +29,15 @@ enum class Food {
 
     /** Pescado (martín pescador, gaviotas, flamencos). */
     fish,
+
+    /**
+     * Manjar: comida rara que solo llega como regalo (GiftRules), no se compra. La come cualquier
+     * especie y cumple cualquier antojo (ver FoodBalance).
+     */
+    rareTreat;
+
+    companion object {
+        /** Las comidas que se compran en el menú de comida (todas menos el manjar). */
+        val shop: List<Food> get() = entries.filter { it != rareTreat }
+    }
 }

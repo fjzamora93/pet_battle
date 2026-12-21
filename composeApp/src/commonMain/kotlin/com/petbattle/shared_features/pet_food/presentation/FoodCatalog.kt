@@ -14,6 +14,7 @@ val Food.label: String
         Food.nectar -> "Néctar"
         Food.carrion -> "Carroña"
         Food.fish -> "Pescado"
+        Food.rareTreat -> "Manjar"
     }
 
 val Food.icon: GameIcon
@@ -26,4 +27,6 @@ val Food.icon: GameIcon
         Food.nectar -> GameIcon.Nectar
         Food.carrion -> GameIcon.Carrion
         Food.fish -> GameIcon.Fish
+        // Provisional: el manjar aún no tiene icono propio.
+        Food.rareTreat -> GameIcon.Star
     }

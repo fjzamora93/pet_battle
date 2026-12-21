@@ -36,6 +36,7 @@ import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_skills.domain.FeatherResult
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
+import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.presentation.label
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.isChick
@@ -51,6 +52,7 @@ import kotlin.random.Random
  * Se toca una y se elige la mascota que la recibe (las que no tienen su elemento salen apagadas);
  * al dársela se cuenta el punto de habilidad que gana. En el modo de pruebas hay botones para conseguir
  * plumas de cada rareza (en la partida normal solo llegan como regalo).
+ * Arriba, un botón cambia al **álbum** ([FeatherAlbum]): todas las plumas que se han conseguido.
  */
 @Composable
 fun FeatherBagDialog(
@@ -63,9 +65,15 @@ fun FeatherBagDialog(
 ) {
     var selected by remember { mutableStateOf<FeatherEntity?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
+    var album by remember { mutableStateOf(false) }
     // Si se acaban las plumas elegidas, se deselecciona.
     val chosen = selected?.takeIf { FeatherRules.countOf(gameState, it) > 0 }
-    GameDialog(onDismiss = onDismiss, title = "Bolsa de plumas", maxWidth = 460.dp) {
+    GameDialog(onDismiss = onDismiss, title = if (album) "Álbum de plumas" else "Bolsa de plumas", maxWidth = 460.dp) {
+        WoodButton(if (album) "Ver la bolsa" else "Ver el álbum", { album = !album }, icon = GameIcon.Plumage)
+        if (album) {
+            FeatherAlbum(gameState)
+            return@GameDialog
+        }
         Text(
             "Cada pluma da 1 punto de habilidad a una mascota de su elemento, para gastarlo en el árbol de mejoras de cualquier habilidad.",
             style = GameUi.bodyText(14.sp),
@@ -98,6 +106,41 @@ fun FeatherBagDialog(
                 val reason = refusal(pet, chosen)
                 PetChoice(pet, reason) {
                     result = describe(onGive(chosen, pet.id), pet)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * El álbum: una página (fila) por especie adulta con una casilla por cada rareza que puede dar (de 1 a
+ * la suya) y cuántas se han conseguido de cada una, aunque ya se hayan gastado. Las que faltan, apagadas.
+ */
+@Composable
+private fun FeatherAlbum(gameState: GameStateEntity) {
+    val species = PetSpecies.adults.sortedWith(compareBy({ it.element.ordinal }, { it.rarity }))
+    val slots = species.sumOf { it.rarity }
+    val filled = species.sumOf { sp -> (1..sp.rarity).count { FeatherRules.collectedOf(gameState, FeatherEntity(sp, it)) > 0 } }
+    Text("Casillas conseguidas: $filled de $slots", style = GameUi.text(14.sp, GameUi.Gold))
+    Text(
+        "Cada especie da plumas de 1 estrella hasta su rareza. Se cuentan todas las que has conseguido, aunque ya las hayas dado.",
+        style = GameUi.noteText(13.sp),
+    )
+    val shape = RoundedCornerShape(8.dp)
+    for (sp in species) {
+        Row(
+            Modifier.fillMaxWidth().clip(shape).background(GameUi.Raised).padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(sp.label, style = GameUi.text(13.sp), modifier = Modifier.weight(1f))
+            for (rarity in 1..sp.rarity) {
+                val count = FeatherRules.collectedOf(gameState, FeatherEntity(sp, rarity))
+                Column(
+                    Modifier.padding(start = 4.dp).alpha(if (count > 0) 1f else 0.35f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row { repeat(rarity) { GameIconImage(GameIcon.Star, 9.dp) } }
+                    Text(if (count > 0) "× $count" else "—", style = GameUi.text(11.sp, if (count > 0) GameUi.Gold else GameUi.TextMuted))
                 }
             }
         }

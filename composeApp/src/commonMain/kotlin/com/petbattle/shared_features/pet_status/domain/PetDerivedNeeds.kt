@@ -35,8 +35,7 @@ object PetDerivedNeeds {
     fun satisfaction(pet: PetEntity, gameState: GameStateEntity): Double {
         val n = pet.needs
         val all = listOf(
-            n.satiety, n.energy, n.happiness,
-            n.hygiene, n.plumage, n.beakAndClaws,
+            n.satiety, n.energy, n.happiness, n.hygiene,
             socialization(pet, gameState), climate(pet),
         )
         return all.sum() / all.size

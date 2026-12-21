@@ -1,6 +1,7 @@
 package com.petbattle.shared_features.pet_species.presentation
 
 import androidx.compose.ui.graphics.FilterQuality
+import com.petbattle.shared_features.pet_species.domain.SleepRhythm
 import com.petbattle.resources.Res
 import com.petbattle.resources.pet_bee_eater
 import com.petbattle.resources.pet_blue_jay
@@ -258,4 +259,12 @@ val PetSpecies.spriteScale: Float
         PetSpecies.swallow,
         -> 0.8f
         else -> 1f
+    }
+
+/** Nombre del ritmo de vida (SleepRhythm), para la ficha. */
+val SleepRhythm.label: String
+    get() = when (this) {
+        SleepRhythm.diurnal -> "Diurna"
+        SleepRhythm.crepuscular -> "Crepuscular"
+        SleepRhythm.nocturnal -> "Nocturna"
     }

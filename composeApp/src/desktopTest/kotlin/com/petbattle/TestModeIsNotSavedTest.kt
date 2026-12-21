@@ -1,7 +1,6 @@
 package com.petbattle
 
 import com.petbattle.core.persistence.InMemoryKeyValueStore
-import com.petbattle.core.time.DayPhase
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.data.LocalPetRepository
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
@@ -19,7 +18,7 @@ import kotlin.test.assertTrue
 class TestModeIsNotSavedTest {
     private fun controller(store: InMemoryKeyValueStore) = PetController(
         LocalPetRepository(store), { System.currentTimeMillis() }, CoroutineScope(Dispatchers.Unconfined),
-        autoTick = false, dayPhaseAt = { DayPhase.morning },
+        autoTick = false, hourAt = { 9 },
     )
 
     @Test

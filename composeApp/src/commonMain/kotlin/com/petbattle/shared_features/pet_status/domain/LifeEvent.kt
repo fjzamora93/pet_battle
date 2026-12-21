@@ -1,0 +1,27 @@
+package com.petbattle.shared_features.pet_status.domain
+
+import com.petbattle.shared_features.pet_status.domain.entities.WishKind
+
+/** Algo que ha pasado en la vida de las mascotas y conviene contar al jugador. */
+sealed interface LifeEvent {
+    /** Una pareja ha puesto un huevo. */
+    data class EggLaid(val parents: Pair<String, String>, val eggName: String) : LifeEvent
+
+    /** Un huevo ha eclosionado. */
+    data class Hatched(val name: String) : LifeEvent
+
+    /**
+     * Se ha cumplido la petición de necesidad [need] de [name] ([petId]); [craved]: comió su antojo.
+     * Se celebra con una animación de alegría (CareRules).
+     */
+    data class NeedFulfilled(val petId: String, val name: String, val need: NeedRequest, val craved: Boolean = false) : LifeEvent
+
+    /** Se ha cumplido el deseo [kind] de [name] ([petId]), que da [gold] de oro (CareRules). */
+    data class WishFulfilled(val petId: String, val name: String, val kind: WishKind, val gold: Int) : LifeEvent
+
+    /** [name] ([petId]) se ha despertado sola de una siesta completa: está descansada (+vínculo). */
+    data class Rested(val petId: String, val name: String) : LifeEvent
+
+    /** El vínculo de [name] ([petId]) ha pasado a [hearts] corazones ([gained]: ha subido; si no, ha bajado). */
+    data class HeartsChanged(val petId: String, val name: String, val hearts: Int, val gained: Boolean) : LifeEvent
+}

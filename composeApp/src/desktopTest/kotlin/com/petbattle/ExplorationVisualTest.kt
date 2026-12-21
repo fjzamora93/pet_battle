@@ -4,7 +4,6 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.petbattle.core.persistence.InMemoryKeyValueStore
-import com.petbattle.core.time.DayPhase
 import com.petbattle.features.exploration.presentation.ExplorationScreen
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_status.application.PetController
@@ -39,7 +38,7 @@ class ExplorationVisualTest {
         }
         val controller = PetController(
             LocalPetRepository(store), { System.currentTimeMillis() }, CoroutineScope(Dispatchers.Unconfined),
-            autoTick = false, dayPhaseAt = { DayPhase.morning },
+            autoTick = false, hourAt = { 9 },
         )
         runBlocking { controller.load() }
         assertNotNull(controller.gameState.value?.active)

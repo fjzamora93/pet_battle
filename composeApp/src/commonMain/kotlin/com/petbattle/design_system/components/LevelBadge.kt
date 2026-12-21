@@ -43,6 +43,8 @@ import com.petbattle.shared_features.pet_species.domain.diet
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.GrowthRules
+import com.petbattle.shared_features.pet_status.domain.SleepRules
+import com.petbattle.shared_features.pet_species.domain.SleepRhythm
 import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 
@@ -142,6 +144,13 @@ private fun PetSheet(pet: PetEntity) {
                 }
             }
             SheetLine(GameIcon.Biome, "Vive en", pet.biome.label.lowercase())
+            // Su horario de sueño (SleepRules): se duerme sola a esas horas.
+            val rhythm = SleepRules.rhythmOf(pet)
+            SheetLine(
+                if (rhythm == SleepRhythm.nocturnal) GameIcon.Sleep else GameIcon.Wake,
+                rhythm.label,
+                "duerme " + SleepRules.sleepHoursText(rhythm),
+            )
             if (pet.species.isChick) {
                 SheetLine(GameIcon.Feed, "Come", "de todo")
             } else {

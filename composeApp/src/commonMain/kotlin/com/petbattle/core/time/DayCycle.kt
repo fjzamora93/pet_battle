@@ -5,7 +5,7 @@ expect fun localUtcOffsetMillis(epochMillis: Long): Int
 
 /** Momentos del día del juego: cuatro franjas de 6 horas. */
 enum class DayPhase {
-    /** De 0 a [DayCycle.MORNING_HOUR]: pantalla oscura y azulada; las mascotas descansan. */
+    /** De 0 a [DayCycle.MORNING_HOUR]: pantalla oscura y azulada (cada especie duerme a sus horas). */
     night,
 
     /** De [DayCycle.MORNING_HOUR] a [DayCycle.MIDDAY_HOUR]: el alba, tonos rosados y dorados con neblina. */
@@ -42,6 +42,9 @@ object DayCycle {
 
     /** Número de día según la fecha local: cambia a medianoche. */
     fun dayAt(epochMillis: Long) = dayOf(epochMillis, localUtcOffsetMillis(epochMillis))
+
+    /** Hora local (0..23) en [epochMillis]. */
+    fun hourAt(epochMillis: Long) = hourOf(epochMillis, localUtcOffsetMillis(epochMillis))
 
     /** Momento del día en [epochMillis] según la hora local. */
     fun phaseAt(epochMillis: Long) = phaseOfHour(hourOf(epochMillis, localUtcOffsetMillis(epochMillis)))

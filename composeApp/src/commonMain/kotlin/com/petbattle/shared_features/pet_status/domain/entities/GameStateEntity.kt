@@ -2,7 +2,9 @@ package com.petbattle.shared_features.pet_status.domain.entities
 
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_skills.domain.FeatherStack
-import com.petbattle.shared_features.pet_skills.domain.GroundFeather
+import com.petbattle.shared_features.pet_skills.domain.GroundGift
+import com.petbattle.shared_features.pet_food.domain.FoodBalance
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -30,7 +32,7 @@ data class GameStateEntity(
     val activeId: String? = null,
     /** `null` solo en partidas antiguas sin migrar (ver GameRules.migrate). */
     val currentBiome: Biome? = null,
-    /** Monedas de oro: se ganan derrotando enemigos y se gastan en huevos y biomas. */
+    /** Monedas de oro: se ganan en los duelos, los deseos y los regalos, y se gastan en huevos, biomas y comida. */
     val gold: Int = 0,
     /** Biomas comprados (el resto están bloqueados). */
     val unlockedBiomes: List<Biome> = emptyList(),
@@ -51,8 +53,12 @@ data class GameStateEntity(
     val rivalSkillIds: RivalSkillIds? = null,
     /** La bolsa de plumas de colección, acumuladas por especie y rareza (ver FeatherRules). */
     val feathers: List<FeatherStack> = emptyList(),
-    /** Plumas regaladas que están en el suelo de los biomas hasta que se recogen (ver FeatherRules). */
-    val groundFeathers: List<GroundFeather> = emptyList(),
+    /** Regalos que están en el suelo de los biomas hasta que se recogen (ver GiftRules). Clave JSON antigua. */
+    @SerialName("groundFeathers") val groundGifts: List<GroundGift> = emptyList(),
+    /** Plumas conseguidas en total, por especie y rareza (el álbum; no baja al gastarlas). */
+    val featherAlbum: List<FeatherStack> = emptyList(),
+    /** Manjares guardados (regalos): se dejan en el suelo desde el menú de comida. */
+    val rareTreats: Int = 0,
     /** Las opciones del minijuego del señuelo de la última vez (se recuerdan). */
     val decoySettings: DecoySettings = DecoySettings(),
 ) {
@@ -74,8 +80,15 @@ data class GameStateEntity(
         /** Partida vacía sin bioma (solo como punto de partida de las migraciones y los tests). */
         val empty = GameStateEntity()
 
-        /** Partida nueva: en la pradera, que viene gratis, con el primer huevo gratis. */
-        val newGame = GameStateEntity(currentBiome = Biome.grassland, unlockedBiomes = listOf(Biome.grassland))
+        /**
+         * Partida nueva: en la pradera, que viene gratis, con el primer huevo gratis y algo de oro para
+         * las primeras comidas (FoodBalance.STARTING_GOLD).
+         */
+        val newGame = GameStateEntity(
+            currentBiome = Biome.grassland,
+            unlockedBiomes = listOf(Biome.grassland),
+            gold = FoodBalance.STARTING_GOLD,
+        )
     }
 }
 

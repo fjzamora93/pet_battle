@@ -57,6 +57,7 @@ import com.petbattle.features.watch.presentation.widgets.PetSwitcher
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.shared_features.pet_food.presentation.icon
 import com.petbattle.shared_features.pet_status.application.PetController
+import com.petbattle.shared_features.pet_status.domain.CareRequests
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
@@ -148,7 +149,7 @@ fun WatchScreen(
             biome = biome,
             pets = listOfNotNull(pet),
             activeId = pet?.id,
-            onPetTapped = { controller.cuddle() },
+            onPetTapped = {},
             modifier = Modifier.fillMaxSize(),
             dayPhase = dayPhase,
             // En el reloj redondo, que no se vaya a las esquinas (fuera de la esfera).
@@ -163,6 +164,7 @@ fun WatchScreen(
             handTool = handTool,
             groundFood = groundFood,
             wantsFood = GameRules::wantsGroundFood,
+            requestOf = CareRequests::current,
             // Ducha: manteniendo pulsada la mascota con el agua en la mano.
             onPetShowered = { id, seconds ->
                 val target = current.byId(id) ?: return@BiomeScene

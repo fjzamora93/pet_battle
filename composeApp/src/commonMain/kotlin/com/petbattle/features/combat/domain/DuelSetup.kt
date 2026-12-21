@@ -71,8 +71,9 @@ data class DuelFighter(
     /** Su velocidad de vuelo respecto a la normal (oleadas de la campaña). */
     val speedFactor: Double = 1.0,
     /**
-     * Su necesidad de pico y garras al empezar (0..100; el rival, a 100). Ya cuenta en [stats]; en
-     * el duelo se va afilando (ver DuelBalance.SHARPEN_PER_SECOND y DuelFlyer.sharpness).
+     * Su pico y garras al empezar (0..100). Ya no es una necesidad: todos empiezan en su valor base
+     * (DuelBalance.SHARP_FULL) y en el duelo se va afilando (ver DuelBalance.SHARPEN_PER_SECOND y
+     * DuelFlyer.sharpness).
      */
     val beakAndClaws: Double = DuelBalance.SHARP_FULL,
     /** Su pasiva (hueco pasivo): una al chocar (nivel 1) o un halo (nivel 2); null, ninguna. */
@@ -152,7 +153,6 @@ object DuelSetup {
             health = PetDerivedNeeds.satisfaction(pet, gameState).coerceIn(0.0, DuelBalance.MAX_HEALTH),
             upgrades = p.upgradesFor(gameState.gameMode),
             petId = pet.id,
-            beakAndClaws = pet.needs.beakAndClaws,
         )
     }
 
@@ -307,8 +307,7 @@ object DuelSetup {
         val max = PetNeedsBalance.MAX_STAT
         return pet.copy(
             needs = pet.needs.copy(
-                satiety = max, energy = max, happiness = max, hygiene = max,
-                beakAndClaws = max, plumage = max, isSleeping = false,
+                satiety = max, energy = max, happiness = max, hygiene = max, isSleeping = false,
             ),
         )
     }

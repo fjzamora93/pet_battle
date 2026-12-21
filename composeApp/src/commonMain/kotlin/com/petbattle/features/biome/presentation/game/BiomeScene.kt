@@ -63,7 +63,10 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
 import com.petbattle.shared_features.pet_species.presentation.sheet
 import com.petbattle.shared_features.pet_species.presentation.spriteScale
+import com.petbattle.shared_features.pet_status.domain.CareRequest
 import com.petbattle.shared_features.pet_status.domain.GameRules
+import com.petbattle.shared_features.pet_status.domain.RequestUrgency
+import com.petbattle.shared_features.pet_status.presentation.icon
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.wellbeing
 import kotlin.math.abs
@@ -121,6 +124,11 @@ private const val DEPTH_GAP = 0.35
  * la deja allí ([onFoodDropped]). La comida del suelo ([groundFood]) atrae a todas las
  * mascotas despiertas que la quieran ([wantsFood]): vuelan hasta ella, la primera en llegar la
  * picotea y avisa con [onFoodEaten], y las demás desisten.
+ *
+ * Sobre cada mascota va el **bocadillo** de lo que pide ([requestOf]: una necesidad, con su color de
+ * urgencia, o un deseo), un **corazón** junto al nombre si está bien cuidada ([wellCared]) y, cada vez
+ * que sube su cuenta en [celebrations], una **animación de alegría** (abre las alas, rebota y le salen
+ * corazones): al cumplir una petición o un deseo.
  */
 @Composable
 fun BiomeScene(
@@ -144,6 +152,10 @@ fun BiomeScene(
     onPetShowered: (String, Double) -> Unit = { _, _ -> },
     onFoodDropped: (food: Food, x: Double, depth: Double) -> Unit = { _, _, _ -> },
     onFoodEaten: (foodId: Long, petId: String) -> Unit = { _, _ -> },
+    requestOf: (PetEntity) -> CareRequest? = { null },
+    wellCared: (PetEntity) -> Boolean = { false },
+    /** Cuántas veces se ha celebrado algo de cada mascota (por id): al subir, se alegra. */
+    celebrations: Map<String, Int> = emptyMap(),
 ) {
     val backdrop = imageResource(biome.background)
     val layers = biome.backgroundLayers?.let {
@@ -159,6 +171,8 @@ fun BiomeScene(
     val eggImage = imageResource(Res.drawable.pet_egg)
     val foodImages = Food.entries.associateWith { imageResource(it.icon.res) }
     val waterImage = imageResource(GameIcon.Wash.res)
+    // Iconos de los bocadillos: las comidas (antojos) y los de cada petición o deseo.
+    val bubbleImages = (BubbleIcons + Food.entries.map { it.icon }).distinct().associateWith { imageResource(it.res) }
     val state = remember(biome) { BiomeSceneState() }
     state.depthRange = depthRange
     state.showNames = showNames
@@ -172,6 +186,7 @@ fun BiomeScene(
     val onShowered by rememberUpdatedState(onPetShowered)
     val onDropped by rememberUpdatedState(onFoodDropped)
     val onEaten by rememberUpdatedState(onFoodEaten)
+    val currentCelebrations by rememberUpdatedState(celebrations)
     val textMeasurer = rememberTextMeasurer()
     var frame by remember { mutableLongStateOf(0L) }
 
@@ -184,6 +199,7 @@ fun BiomeScene(
                 if (last != 0L && now - last < minStep) return@withFrameNanos
                 val dt = if (last == 0L) 0.0 else (now - last) / 1e9
                 last = now
+                state.celebrate(currentCelebrations)
                 val eaten = state.update(min(dt, 0.1), currentPets, currentPhase, currentFood, currentWants)
                 eaten.forEach { (foodId, petId) -> onEaten(foodId, petId) }
                 // Ducha: con el agua en la mano y pulsando sobre una mascota (que no sea un huevo).
@@ -284,7 +300,10 @@ fun BiomeScene(
             drawHearts(actor)
             drawZzz(textMeasurer, state, actor)
             val label = if (pet.isEgg) "Huevo · ${timeLeft(pet.hatchesAt!! - now)}" else pet.name
-            if (showNames) drawName(textMeasurer, actor, label, active = pet.id == activeId)
+            if (showNames) drawName(textMeasurer, actor, label, active = pet.id == activeId, heart = !pet.isEgg && wellCared(pet))
+            requestOf(pet)?.let { request ->
+                bubbleImages[request.icon]?.let { drawBubble(state, actor, request, it, nameRoom = showNames) }
+            }
         }
         // La herramienta en la mano, donde esté el puntero (con el dedo, algo por encima para verla).
         val tool = handTool
@@ -533,14 +552,11 @@ private class BiomeSceneState {
         return x to depth.coerceIn(depthRange.start, maxDepthUnderCeiling(x))
     }
 
-    /** Si es de noche (lo último que dijo la pantalla): descansan todas. */
-    var night = false
-
     // Aspecto del momento del día, con transición suave al cambiar de franja.
     var look = DayLook.Midday
 
-    /** Dormida o de noche: descansa (pose de dormir, sin volar). */
-    fun isResting(pet: PetEntity) = pet.needs.isSleeping || night
+    /** Dormida: descansa (pose de dormir, sin volar). De noche ya no descansan todas: cada especie duerme a sus horas. */
+    fun isResting(pet: PetEntity) = pet.needs.isSleeping
 
     /**
      * Avanza [dt] segundos. Devuelve la comida que se ha terminado de comer en este frame
@@ -556,7 +572,6 @@ private class BiomeSceneState {
         val eaten = mutableListOf<Pair<Long, String>>()
         val foodIds = foods.map { it.id }.toSet()
         time += dt
-        night = phase == DayPhase.night
         val ids = pets.map { it.id }.toSet()
         actors.keys.retainAll(ids)
         for (pet in pets) if (pet.id !in actors) {
@@ -754,9 +769,27 @@ private class BiomeSceneState {
         val a = actors[id] ?: return
         a.bounceT = 0.0
         val pet = pets.firstOrNull { it.id == id } ?: return
-        // Dormida no se entera; de noche descansando sí recibe el mimo (sin cambiar de pose).
-        if (!pet.needs.isSleeping) a.hearts += Actor.Heart()
+        // Tocarla la selecciona (rebota y, despierta y sin descansar, abre las alas); ya no sube el ánimo.
         if (!isResting(pet)) a.reactT = 0.0
+    }
+
+    /** Lo último que se ha visto de [celebrate] (por id). */
+    private val celebrated = mutableMapOf<String, Int>()
+
+    /**
+     * Las mascotas cuya cuenta de [counts] ha subido desde la última vez se alegran: abren las alas,
+     * rebotan y les salen corazones (al cumplir una petición o un deseo).
+     */
+    fun celebrate(counts: Map<String, Int>) {
+        for ((id, count) in counts) {
+            val seen = celebrated[id]
+            celebrated[id] = count
+            if (seen == null || count <= seen) continue
+            val a = actors[id] ?: continue
+            a.reactT = 0.0
+            a.bounceT = 0.0
+            repeat(3) { a.hearts += Actor.Heart(age = -it * 0.25) }
+        }
     }
 
     companion object {
@@ -929,6 +962,8 @@ private fun DrawScope.drawSplash(a: Actor) {
 
 private fun DrawScope.drawHearts(a: Actor) {
     for (heart in a.hearts) {
+        // Los que aún esperan su turno (edad negativa) no se ven.
+        if (heart.age < 0) continue
         val k = (heart.age / BiomeSceneState.HEART_LIFE).toFloat()
         val s = 26f * density / 2
         translate(a.rect.center.x - s / 2, a.rect.top - 70f * density / 2 * k - s / 2) {
@@ -960,7 +995,7 @@ private fun DrawScope.drawZzz(textMeasurer: TextMeasurer, state: BiomeSceneState
 /** Lo que ocupa el nombre (y la flecha de la activa) por encima del frame de la mascota. */
 private val NAME_ROOM = 34.dp
 
-private fun DrawScope.drawName(textMeasurer: TextMeasurer, a: Actor, name: String, active: Boolean) {
+private fun DrawScope.drawName(textMeasurer: TextMeasurer, a: Actor, name: String, active: Boolean, heart: Boolean = false) {
     val style = TextStyle(
         color = if (active) Color(0xFFFFE066) else Color.White,
         fontSize = 13.sp,
@@ -972,12 +1007,77 @@ private fun DrawScope.drawName(textMeasurer: TextMeasurer, a: Actor, name: Strin
     val y = a.rect.top + a.rect.height * 0.15f - layout.size.height - 6.dp.toPx()
     drawText(textMeasurer, name, Offset(x + 1.5f, y + 1.5f), style.copy(color = Color(0xAA000000)))
     drawText(textMeasurer, name, Offset(x, y), style)
+    // Bien cuidada: un corazón brillante junto al nombre.
+    if (heart) {
+        val s = 14.dp.toPx()
+        val hx = x + layout.size.width + 3.dp.toPx()
+        val hy = y + (layout.size.height - s) / 2
+        drawHeart(Offset(hx + 1f, hy + 1.5f), s, Color(0xAA000000))
+        drawHeart(Offset(hx, hy), s, Color(0xFFFF4F79))
+        drawHeart(Offset(hx + s * 0.22f, hy + s * 0.18f), s * 0.3f, Color(0xCCFFFFFF))
+    }
     if (active) {
         val s = 6.dp.toPx()
         val cx = a.rect.center.x
         val ty = y - s - 3.dp.toPx()
         drawPath(Path().apply { moveTo(cx - s, ty); lineTo(cx + s, ty); lineTo(cx, ty + s); close() }, Color(0xFFFFE066))
     }
+}
+
+/** Un corazón de lado [s] con la esquina de arriba a la izquierda en [topLeft]. */
+private fun DrawScope.drawHeart(topLeft: Offset, s: Float, color: Color) {
+    translate(topLeft.x, topLeft.y) {
+        val path = Path().apply {
+            moveTo(s / 2, s * 0.9f)
+            cubicTo(-s * 0.1f, s * 0.45f, s * 0.2f, -s * 0.1f, s / 2, s * 0.28f)
+            cubicTo(s * 0.8f, -s * 0.1f, s * 1.1f, s * 0.45f, s / 2, s * 0.9f)
+            close()
+        }
+        drawPath(path, color)
+    }
+}
+
+/** Iconos de los bocadillos que no son comida (ver CareRequest.icon). */
+private val BubbleIcons = listOf(GameIcon.Feed, GameIcon.Sleep, GameIcon.Wash, GameIcon.Decoy, GameIcon.Combat, GameIcon.Social)
+
+/**
+ * El bocadillo de lo que pide [a] ([request]), por encima de su cabeza (y de su nombre, si se dibuja:
+ * [nameRoom]), con un leve vaivén. El borde dice la urgencia de una necesidad (blanco, ámbar o rojo);
+ * los deseos van en dorado.
+ */
+private fun DrawScope.drawBubble(state: BiomeSceneState, a: Actor, request: CareRequest, icon: ImageBitmap, nameRoom: Boolean) {
+    if (a.rect.isEmpty) return
+    val r = 19.dp.toPx()
+    val bob = sin(state.time * 2.4 + a.phase).toFloat() * 2.dp.toPx()
+    val cx = a.rect.center.x + a.rect.width * 0.18f
+    val bottom = a.rect.top + a.rect.height * 0.15f - (if (nameRoom) NAME_ROOM.toPx() else 0f) - 6.dp.toPx() + bob
+    val cy = bottom - r
+    val (fill, edge) = when (request) {
+        is CareRequest.Wish -> Color(0xFFFFF4C9) to Color(0xFFE0A21A)
+        is CareRequest.Need -> when (request.urgency) {
+            RequestUrgency.mild -> Color(0xFFFFFFFF) to Color(0xFF3A2416)
+            RequestUrgency.high -> Color(0xFFFFE7B8) to Color(0xFFF29A1F)
+            RequestUrgency.critical -> Color(0xFFFFD3CC) to Color(0xFFE5484D)
+        }
+    }
+    // El rabito, apuntando a la mascota.
+    val tail = Path().apply {
+        moveTo(cx - r * 0.35f, cy + r * 0.75f)
+        lineTo(cx - r * 0.55f, cy + r * 1.45f)
+        lineTo(cx + r * 0.1f, cy + r * 0.9f)
+        close()
+    }
+    drawCircle(Color(0x55000000), r, Offset(cx + 1.5f, cy + 2f))
+    drawPath(tail, edge)
+    drawCircle(edge, r, Offset(cx, cy))
+    drawCircle(fill, r - 2.5.dp.toPx(), Offset(cx, cy))
+    val side = (r * 1.25f).roundToInt()
+    drawImage(
+        icon,
+        dstOffset = IntOffset((cx - side / 2f).roundToInt(), (cy - side / 2f).roundToInt()),
+        dstSize = IntSize(side, side),
+        filterQuality = FilterQuality.Medium,
+    )
 }
 
 /**

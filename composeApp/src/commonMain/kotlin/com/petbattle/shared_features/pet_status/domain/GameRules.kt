@@ -13,6 +13,7 @@ import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_food.domain.Food
+import com.petbattle.shared_features.pet_food.domain.FoodBalance
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
@@ -32,8 +33,9 @@ enum class PetNameError { empty, tooLong, taken }
  * Reglas puras sobre toda la partida.
  * - El jugador elige bioma, nunca especie. Una mascota nueva es siempre un polluelo del bioma
  *   actual (hay que ponerle nombre); varias mascotas pueden convivir en el mismo bioma.
- * - Economía: el oro se gana en los duelos ([duelGold]). Un huevo cuesta [EGG_PRICE]
- *   (el primero es gratis) y desbloquear un bioma [BIOME_PRICE] (la pradera viene gratis).
+ * - Economía: el oro se gana en los duelos ([duelGold]), los deseos y los regalos. Un huevo cuesta
+ *   [EGG_PRICE] (el primero es gratis), desbloquear un bioma [BIOME_PRICE] (la pradera viene gratis)
+ *   y cada ración de comida su precio ([foodPrice]).
  * - Solo se puede ir a biomas comprados; cada uno muestra las mascotas que viven allí.
  * - El tiempo es absoluto y común: todas las mascotas viven en tiempo real (sus necesidades
  *   avanzan igual estén seleccionadas o no, y en cualquier bioma).
@@ -65,8 +67,42 @@ object GameRules {
     /** Lo que dura la comida dejada en el suelo si nadie se la come. */
     const val GROUND_FOOD_LIFETIME_MS = 10_000L
 
-    /** Lo que cuesta el próximo huevo (0 si aún no se ha usado el gratis). */
-    fun eggPrice(gameState: GameStateEntity) = if (gameState.freeEggUsed) EGG_PRICE else 0
+    /**
+     * Oro que cuesta dejar en el suelo una ración de [food] (FoodBalance.price). En el modo de
+     * pruebas, gratis. El manjar no se paga con oro: se gasta uno de los guardados. **Rescate:** si no
+     * tiene ninguna mascota que pueda luchar (la única forma segura de ganar oro) y no le alcanza, las
+     * comidas más baratas son gratis; así nunca se queda atascado con un polluelo y sin oro.
+     */
+    fun foodPrice(gameState: GameStateEntity, food: Food): Int {
+        if (gameState.gameMode == GameMode.test || food == Food.rareTreat) return 0
+        val price = FoodBalance.price(food)
+        val cheapest = Food.shop.minOf { FoodBalance.price(it) }
+        if (price == cheapest && gameState.gold < price && !canEarnGold(gameState)) return 0
+        return price
+    }
+
+    /** Tiene alguna adulta, que puede luchar y ganar oro (los huevos y los polluelos no luchan). */
+    fun canEarnGold(gameState: GameStateEntity) = gameState.pets.any { !it.isEgg && !it.species.isChick }
+
+    /**
+     * Paga una ración de [food] para dejarla en el suelo: resta su precio, o un manjar de los
+     * guardados. Devuelve null si no alcanza el oro (o no quedan manjares).
+     */
+    fun payForFood(gameState: GameStateEntity, food: Food): GameStateEntity? {
+        if (food == Food.rareTreat) {
+            return if (gameState.rareTreats > 0) gameState.copy(rareTreats = gameState.rareTreats - 1) else null
+        }
+        val price = foodPrice(gameState, food)
+        if (gameState.gold < price) return null
+        return gameState.copy(gold = gameState.gold - price)
+    }
+
+    /**
+     * Lo que cuesta el próximo huevo: 0 si aún no se ha usado el gratis o si no tiene ninguna mascota
+     * (ni huevos): quien las libera todas y se queda sin oro puede volver a empezar.
+     */
+    fun eggPrice(gameState: GameStateEntity) =
+        if (!gameState.freeEggUsed || gameState.pets.isEmpty()) 0 else EGG_PRICE
 
     /** Oro que falta para el próximo huevo (0 si alcanza). */
     fun goldMissingForEgg(gameState: GameStateEntity) = (eggPrice(gameState) - gameState.gold).coerceAtLeast(0)
@@ -186,26 +222,40 @@ object GameRules {
     }
 
     /**
-     * La mascota [petId] se come [food]. Si es un polluelo, cuenta la comida y, al llegar a
-     * GrowthRules.MEALS_TO_GROW, crece. `null` si ahora no puede comer (o no existe).
+     * La mascota [petId] se come [food] (con su antojo, si lo es: PetNeedsRules.offerFood). Si es un
+     * polluelo, cuenta la comida y, al llegar a GrowthRules.MEALS_TO_GROW, crece. Si deja de tener
+     * hambre, pierde el antojo. `null` si ahora no puede comer (o no existe). Los premios por cumplir
+     * lo que pedía están en CareRules.feed.
      */
     fun feedPet(gameState: GameStateEntity, petId: String, food: Food, random: Random): Pair<GameStateEntity, FeedResult?> {
         val pet = gameState.byId(petId) ?: return gameState to null
         if (pet.isEgg || !PetNeedsRules.canFeed(pet.needs)) return gameState to null
-        val (needs, result) = PetNeedsRules.offerFood(pet.needs, food, pet.diet)
+        val (needs, result) = PetNeedsRules.offerFood(pet.needs, food, pet.diet, pet.craving)
         if (result == null) return gameState to null
+        val craving = pet.craving.takeIf { needs.satiety < CareRequests.THRESHOLD }
         // Siempre se la come: el polluelo cuenta cualquier comida para crecer.
-        val fed = GrowthRules.recordMeal(pet.copy(needs = needs), food)
+        val fed = GrowthRules.recordMeal(pet.copy(needs = needs, craving = craving), food)
         if (GrowthRules.shouldGrow(fed)) return gameState.replace(GrowthRules.grow(fed, random)) to FeedResult.grew
         return gameState.replace(fed) to result
     }
 
     /**
      * Si la mascota irá a por [food] dejada en el suelo: despierta y si es de su dieta (los
-     * polluelos comen de todo), tenga hambre o no (ver PetNeedsRules.offerFood).
+     * polluelos comen de todo; el manjar, cualquiera), tenga hambre o no (ver PetNeedsRules.offerFood).
      */
     fun wantsGroundFood(pet: PetEntity, food: Food) =
-        !pet.isEgg && PetNeedsRules.canFeed(pet.needs) && food in pet.diet
+        !pet.isEgg && PetNeedsRules.canFeed(pet.needs) && PetNeedsRules.accepts(food, pet.diet)
+
+    /**
+     * Como [wantsGroundFood], pero con las demás mascotas del bioma ([others]): si alguna despierta
+     * tiene [food] de antojo (o de deseo) y [pet] no, va primero la que lo pidió y [pet] no va.
+     */
+    fun wantsGroundFood(pet: PetEntity, food: Food, others: List<PetEntity>): Boolean {
+        if (!wantsGroundFood(pet, food)) return false
+        fun craves(p: PetEntity) = p.craving == food || p.wish?.food == food
+        if (craves(pet)) return true
+        return others.none { it.id != pet.id && wantsGroundFood(it, food) && craves(it) }
+    }
 
     /** Aplica [change] al estado de la mascota [petId] (no hace nada si no existe o es un huevo). */
     fun updateNeeds(
@@ -316,13 +366,30 @@ object GameRules {
 
     /**
      * Pone al día a **todas** las mascotas hasta [now]: el tiempo es absoluto y común, estén
-     * seleccionadas o no. [isNight] dice qué instantes son de noche (de noche descansan).
+     * seleccionadas o no. Con [hourAt] (la hora local de un instante; solo en la partida normal) cada
+     * una sigue su horario de sueño (SleepRules); sin él, solo duermen a mano. Las horas con alguna
+     * necesidad vacía le bajan el vínculo (BondRules.neglect). Si se despierta sola de una siesta que
+     * se le dio cuando pedía dormir ([PetEntity.napPending]), está descansada: +BondRules.NAP_COMPLETED
+     * de vínculo y se anota en [PetEntity.lastRestedAt]. El ánimo del polluelo no baja (aún no sabe usar
+     * el señuelo, que es lo que lo sube).
      */
-    fun advanceAll(gameState: GameStateEntity, now: Long, isNight: (Long) -> Boolean = { false }) =
+    fun advanceAll(gameState: GameStateEntity, now: Long, hourAt: ((Long) -> Int)? = null) =
         gameState.copy(pets = gameState.pets.map { pet ->
             // Un huevo aún no vive: sus necesidades empiezan al eclosionar.
-            if (pet.isEgg) pet.copy(needs = pet.needs.copy(lastUpdatedAt = now))
-            else pet.copy(needs = PetNeedsRules.advanceTo(pet.needs, now, isNight = isNight))
+            if (pet.isEgg) return@map pet.copy(needs = pet.needs.copy(lastUpdatedAt = now))
+            val rhythm = SleepRules.rhythmOf(pet)
+            val sleepHourAt: (Long) -> Boolean =
+                if (hourAt == null) ({ false }) else ({ SleepRules.isSleepHour(rhythm, hourAt(it)) })
+            val (advanced, empty, wokeUp) = PetNeedsRules.advance(pet.needs, now, sleepHourAt, schedule = hourAt != null)
+            val needs = if (pet.species.isChick) advanced.copy(happiness = pet.needs.happiness) else advanced
+            var next = BondRules.neglect(pet.copy(needs = needs), empty)
+            if (wokeUp && pet.napPending) {
+                next = BondRules.gain(next, BondRules.NAP_COMPLETED).copy(napPending = false, lastRestedAt = now)
+            } else if (pet.napPending && !needs.isSleeping) {
+                // Se la despertó antes de tiempo: ya no cuenta como siesta completa.
+                next = next.copy(napPending = false)
+            }
+            next
         })
 
 
@@ -356,7 +423,8 @@ object GameRules {
     /**
      * Fin de una partida del señuelo de [petId] con [downed] señuelos derribados: +ánimo por cada uno
      * (DecoyRules.HAPPINESS_PER_DECOY, sin pasar de 100), −DecoyRules.ENERGY_COST de energía y, si es
-     * su mejor partida, su récord. No da oro ni experiencia.
+     * su mejor partida, su récord. No da oro ni experiencia. Los premios de petición y vínculo están
+     * en CareRules.finishDecoy.
      */
     fun finishDecoy(gameState: GameStateEntity, petId: String, downed: Int): GameStateEntity {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
@@ -438,7 +506,7 @@ object GameRules {
         val pets = gameState.pets.map { pet ->
             if (pet.isEgg) return@map pet
             val n = pet.needs
-            val full = n.copy(satiety = max, energy = max, happiness = max, hygiene = max, beakAndClaws = max, plumage = max)
+            val full = n.copy(satiety = max, energy = max, happiness = max, hygiene = max)
             if (full == n) pet else pet.copy(needs = full)
         }
         return if (pets == gameState.pets) gameState else gameState.copy(pets = pets)

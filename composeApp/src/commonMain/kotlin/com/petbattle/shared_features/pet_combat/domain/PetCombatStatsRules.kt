@@ -27,6 +27,13 @@ object PetCombatBalance {
     /** Velocidad que quita el clima a 0: un tercio del total. */
     const val CLIMATE_SPEED_PENALTY = 1.0 / 3.0
 
+    /**
+     * Peso de la necesidad principal de un stat (hambre en el daño, ánimo en la confianza) frente al
+     * aseo, que cuenta a medias en los dos ([HYGIENE_WEIGHT]).
+     */
+    const val MAIN_NEED_WEIGHT = 2.0
+    const val HYGIENE_WEIGHT = 1.0
+
     /** Alcance de referencia (px de mapa); cada especie tiene el suyo (ver [range]). */
     const val DEFAULT_RANGE = 300.0
 
@@ -73,14 +80,15 @@ object PetCombatBalance {
  * Cómo se calculan los stats de combate. Los totales dependen del nivel; lo que rinde ahora
  * es el total multiplicado por la media de sus necesidades (todas al 100% = el total):
  *
- * | stat de combate     | necesidades que lo suben o bajan          |
- * |---------------------|-------------------------------------------|
- * | daño                | hambre (saciedad), plumaje, pico y garras |
- * | velocidad de ataque | descanso (energía), clima                 |
- * | confianza (acierto) | diversión, higiene                        |
+ * | stat de combate     | necesidades que lo suben o bajan              |
+ * |---------------------|-----------------------------------------------|
+ * | daño                | hambre (peso 2) y aseo (peso 1)               |
+ * | velocidad de ataque | energía, clima                                |
+ * | confianza (acierto) | ánimo (peso 2) y aseo (peso 1)                |
  *
- * La velocidad no usa la media: cada necesidad resta su propia penalización por punto que
- * falta (descanso 0,5 %, clima 0,33 %; ver PetCombatBalance). Sin descanso no
+ * El aseo cuenta a medias en el daño y en la confianza (PetCombatBalance.MAIN_NEED_WEIGHT y
+ * HYGIENE_WEIGHT). La velocidad no usa la media: cada necesidad resta su propia penalización por
+ * punto que falta (energía 0,5 %, clima 0,33 %; ver PetCombatBalance). Sin energía no
  * hay corte: ataca a la mitad. El rango (alcance) no depende de las necesidades: es fijo
  * por especie (PetCombatBalance.range). La socialización no influye en el combate.
  */
@@ -98,7 +106,7 @@ object PetCombatStatsRules {
     /** Stats de combate de [pet] ahora. */
     fun statsFor(pet: PetEntity): PetCombatStats {
         val n = pet.needs
-        val damageFactor = mean(n.satiety, n.plumage, n.beakAndClaws)
+        val damageFactor = withHygiene(n.satiety, n.hygiene)
         val speedFactor = speedFactor(n.energy, PetDerivedNeeds.climate(pet))
         val maxDamage = maxDamage(pet.progression.level)
         return PetCombatStats(
@@ -111,9 +119,16 @@ object PetCombatStatsRules {
         )
     }
 
-    /** Confianza (0..100): el equilibrio entre diversión e higiene. */
+    /** Confianza (0..100): el ánimo y, a medias, el aseo. */
     fun confidence(pet: PetEntity) =
-        PetCombatBalance.MAX_CONFIDENCE * mean(pet.needs.happiness, pet.needs.hygiene)
+        PetCombatBalance.MAX_CONFIDENCE * withHygiene(pet.needs.happiness, pet.needs.hygiene)
+
+    /** Media ponderada (0..1) de la necesidad principal de un stat ([main]) y el aseo ([hygiene]). */
+    private fun withHygiene(main: Double, hygiene: Double): Double {
+        val w = PetCombatBalance.MAIN_NEED_WEIGHT
+        val h = PetCombatBalance.HYGIENE_WEIGHT
+        return ((main * w + hygiene * h) / (w + h) / PetNeedsBalance.MAX_STAT).coerceIn(0.0, 1.0)
+    }
 
     /**
      * Fracción (0..1) de la velocidad total que rinde ahora: el total menos lo que resta cada
@@ -126,7 +141,4 @@ object PetCombatStatsRules {
         return (1.0 - penalty).coerceIn(0.0, 1.0)
     }
 
-    /** Media de necesidades como fracción 0..1. */
-    private fun mean(vararg needs: Double) =
-        (needs.sum() / needs.size / PetNeedsBalance.MAX_STAT).coerceIn(0.0, 1.0)
 }

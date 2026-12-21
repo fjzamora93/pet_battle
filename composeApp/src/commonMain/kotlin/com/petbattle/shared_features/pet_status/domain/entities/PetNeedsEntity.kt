@@ -1,24 +1,20 @@
 package com.petbattle.shared_features.pet_status.domain.entities
 
-import com.petbattle.shared_features.pet_status.domain.PetNeedsBalance
 import kotlinx.serialization.Serializable
 
 /**
- * Necesidades de una mascota (su mantenimiento). Cada una: 0 = crítico, 100 = perfecto, y
- * cada una sube o baja un stat de combate (ver PetCombatStatsRules). Todas bajan con el
- * tiempo, cada una a su ritmo; qué las sube está en PetNeedsRules.
+ * Las cuatro necesidades de una mascota (su mantenimiento). Cada una: 0 = crítico, 100 = perfecto,
+ * y cada una tiene **una sola forma de cuidarla**. Todas bajan con el tiempo, cada una a su ritmo
+ * (ver PetNeedsBalance); qué las sube está en PetNeedsRules. Cómo afectan al combate, en
+ * PetCombatStatsRules.
  *
- * - [satiety]      hambre (llena = sin hambre). Comida. Combate: daño.
- * - [energy]       descanso. Dormir (o la noche) lo recupera; luchar lo gasta. Combate: velocidad.
- * - [happiness]    diversión. Interacción directa (mimos). Combate: confianza.
+ * - [satiety]   hambre (llena = sin hambre). Comida (y antojos). Combate: daño.
+ * - [energy]    energía. Dormir (o la noche) la recupera; el combate y el señuelo la gastan. Combate: velocidad.
+ * - [happiness] ánimo. El señuelo y las peticiones cumplidas. Combate: confianza.
+ * - [hygiene]   aseo. La ducha; el combate la gasta. Combate: daño y confianza (a medias).
  *
- * Salud (mejora limpiándola):
- * - [hygiene]      higiene. Luchar ensucia. Combate: confianza.
- * - [plumage]      plumaje. Luchar despeina. Combate: daño.
- * - [beakAndClaws] pico y garras. Luchar los afila. Combate: daño.
- *
- * Las ambientales (social y clima) no dependen de la interacción y no se guardan: se
- * calculan (ver PetDerivedNeeds). La social no influye en el combate.
+ * Las ambientales (social y clima) no dependen de la interacción y no se guardan: se calculan
+ * (ver PetDerivedNeeds). El pico y las garras ya no son una necesidad: son un estado solo del duelo.
  */
 @Serializable
 data class PetNeedsEntity(
@@ -27,9 +23,6 @@ data class PetNeedsEntity(
     val happiness: Double,
     val hygiene: Double,
     val isSleeping: Boolean = false,
-    // Partidas antiguas sin estas estadísticas: valores iniciales.
-    val beakAndClaws: Double = PetNeedsBalance.MAX_STAT,
-    val plumage: Double = PetNeedsBalance.MAX_STAT,
     /** Milisegundos epoch UTC. */
     val lastUpdatedAt: Long,
 ) {

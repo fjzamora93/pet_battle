@@ -41,6 +41,27 @@ data class PetEntity(
     val lastGiftRollAt: Long = 0,
     /** Su récord en el minijuego del señuelo: señuelos derribados en una partida. */
     val decoyRecord: Int = 0,
+    /** Puntos de vínculo (BondRules): suben cuidándola y bajan si se la descuida. Los corazones se calculan. */
+    val bond: Double = 0.0,
+    /** Su antojo mientras tiene hambre (CravingRules); null si no tiene hambre. */
+    val craving: Food? = null,
+    /** Su deseo de ahora (WishRules); null si no desea nada. */
+    val wish: PetWish? = null,
+    /** Día local (DayCycle.dayAt) de los deseos de [wishesToday]. */
+    val wishDay: Long = -1,
+    /** Deseos que ha tenido ese día (como mucho WishRules.MAX_WISHES_PER_DAY). */
+    val wishesToday: Int = 0,
+    /** Última vez (ms epoch) que se tiró el dado de un deseo; 0 = aún nunca. */
+    val lastWishRollAt: Long = 0,
+    /** Última vez (ms epoch) que el señuelo le dio vínculo (una vez cada BondRules.DECOY_BOND_INTERVAL_MS). */
+    val lastDecoyBondAt: Long = 0,
+    /**
+     * Se la acostó cuando pedía dormir: si se despierta sola (sin despertarla), está descansada y gana
+     * vínculo (GameRules.advanceAll, SleepRules).
+     */
+    val napPending: Boolean = false,
+    /** Última vez (ms epoch) que se despertó descansada de una siesta completa; 0 = aún nunca. */
+    val lastRestedAt: Long = 0,
 ) {
     /**
      * Rareza, de 1 a 5 estrellas: la de su especie (PetSpecies.rarity); en un huevo o polluelo de

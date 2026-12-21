@@ -6,15 +6,6 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
 import kotlin.random.Random
 
-/** Algo que ha pasado en la vida de las mascotas y conviene contar al jugador. */
-sealed interface LifeEvent {
-    /** Una pareja ha puesto un huevo. */
-    data class EggLaid(val parents: Pair<String, String>, val eggName: String) : LifeEvent
-
-    /** Un huevo ha eclosionado. */
-    data class Hatched(val name: String) : LifeEvent
-}
-
 /**
  * Cría. Dos adultos de la misma especie que viven en el mismo bioma forman pareja (si hay más,
  * se emparejan de dos en dos). Una vez al día (fecha local), la primera vez que **los dos**
