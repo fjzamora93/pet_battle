@@ -70,12 +70,6 @@ data class DuelFighter(
     val sizeFactor: Double = 1.0,
     /** Su velocidad de vuelo respecto a la normal (oleadas de la campaña). */
     val speedFactor: Double = 1.0,
-    /**
-     * Su pico y garras al empezar (0..100). Ya no es una necesidad: todos empiezan en su valor base
-     * (DuelBalance.SHARP_FULL) y en el duelo se va afilando (ver DuelBalance.SHARPEN_PER_SECOND y
-     * DuelFlyer.sharpness).
-     */
-    val beakAndClaws: Double = DuelBalance.SHARP_FULL,
     /** Su pasiva (hueco pasivo): una al chocar (nivel 1) o un halo (nivel 2); null, ninguna. */
     val passiveSkill: PetSkillEntity? = null,
     /** Es un señuelo de madera (minijuego del señuelo): no ataca y cada golpe le quita 1 de vida. */

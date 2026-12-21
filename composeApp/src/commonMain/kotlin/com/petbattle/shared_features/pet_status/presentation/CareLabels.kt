@@ -5,6 +5,8 @@ import com.petbattle.shared_features.pet_food.presentation.icon
 import com.petbattle.shared_features.pet_status.domain.CareNeed
 import com.petbattle.shared_features.pet_status.domain.CareRequest
 import com.petbattle.shared_features.pet_status.domain.NeedRequest
+import com.petbattle.shared_features.pet_status.domain.ChestReward
+import com.petbattle.shared_features.pet_status.domain.entities.DailyTaskKind
 import com.petbattle.shared_features.pet_status.domain.entities.WishKind
 
 /** Nombre visible de cada necesidad. */
@@ -56,3 +58,24 @@ val CareRequest.icon: GameIcon
             WishKind.treat -> wish.food?.icon ?: GameIcon.Feed
         }
     }
+
+/** Texto de cada tarea de la rutina diaria (DailyRules). */
+val DailyTaskKind.label: String
+    get() = when (this) {
+        DailyTaskKind.requests -> "Cumple ${target} peticiones"
+        DailyTaskKind.cravings -> "Dale su antojo ${target} veces"
+        DailyTaskKind.decoy -> "Derriba ${target} señuelos en una partida"
+        DailyTaskKind.nap -> "Completa una siesta (acuéstala cuando pida dormir y deja que se despierte sola)"
+        DailyTaskKind.duelWellCared -> "Gana un duelo con una mascota bien cuidada"
+        DailyTaskKind.wish -> "Cumple un deseo"
+        DailyTaskKind.feed -> "Da de comer ${target} veces"
+    }
+
+/** Lo que trae un cofre, en una lista corta ("15 de oro, 2 barras de energía"). */
+fun ChestReward.description(): String = listOfNotNull(
+    "$gold de oro".takeIf { gold > 0 },
+    (if (energyBars == 1) "1 barra de energía" else "$energyBars barras de energía").takeIf { energyBars > 0 },
+    (if (rareTreats == 1) "1 manjar" else "$rareTreats manjares").takeIf { rareTreats > 0 },
+    (if (freeEggs == 1) "1 huevo gratis" else "$freeEggs huevos gratis").takeIf { freeEggs > 0 },
+).joinToString(", ")
+

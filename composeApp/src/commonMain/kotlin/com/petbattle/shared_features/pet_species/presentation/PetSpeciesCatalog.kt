@@ -107,12 +107,12 @@ enum class BirdAnimation(
     Idle(3, listOf(1), 3.2),
 
     /**
-     * Volando hacia la cámara (hacia abajo en la exploración): alas abiertas, a medias y abajo,
+     * Volando hacia la cámara (hacia abajo en el duelo): alas abiertas, a medias y abajo,
      * con las patas recogidas (fila 6), como de perfil.
      */
     FlyFront(6, listOf(0, 1, 2, 1), 0.4),
 
-    /** Volando de espaldas (hacia arriba en la exploración), con las patas recogidas (fila 7). */
+    /** Volando de espaldas (hacia arriba en el duelo), con las patas recogidas (fila 7). */
     FlyBack(7, listOf(0, 1, 2, 3), 0.4),
 
     /** Volando de perfil hacia la izquierda. */
@@ -120,15 +120,6 @@ enum class BirdAnimation(
 
     /** Volando de perfil hacia la derecha (la misma fila, reflejada). */
     FlyRight(0, (0..7).toList(), 0.5, facesRight = false),
-
-    /** Volando en diagonal hacia abajo-izquierda: la hoja no tiene ¾, se usa el perfil. */
-    FlyDownLeft(0, (0..7).toList(), 0.5, facesRight = false),
-
-    /** Volando en diagonal hacia abajo-derecha: el perfil, reflejado. */
-    FlyDownRight(0, (0..7).toList(), 0.5, facesRight = false),
-
-    /** Volando en diagonal hacia arriba (izquierda o derecha): el perfil, mirando hacia donde va. */
-    FlyUp(0, (0..7).toList(), 0.5, facesRight = false),
 
     /** Andando de perfil a saltitos (aún no se usa). */
     Walk(2, (0..8).toList(), 0.9, facesRight = false),

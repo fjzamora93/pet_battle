@@ -7,7 +7,7 @@ import com.petbattle.shared_features.pet_food.domain.Food
  * lo que hace un toque.
  */
 sealed interface HandTool {
-    /** Agua: tocar una mascota la limpia. */
+    /** Agua: tocar el suelo deja un charco, y las que necesiten un baño van a bañarse. */
     data object Water : HandTool
 
     /** Comida: tocar el suelo la deja allí para quien tenga hambre y le guste. */

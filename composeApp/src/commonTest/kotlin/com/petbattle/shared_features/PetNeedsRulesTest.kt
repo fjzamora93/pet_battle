@@ -36,10 +36,12 @@ class PetNeedsRulesTest {
         val r = PetNeedsRules.advanceTo(needs(stats = 60.0), threeHours, sleepHourAt = { false }, schedule = true)
         assertEquals(60.0, r.energy, 1e-6)
         assertEquals(60.0 - 3 * PetNeedsBalance.SATIETY_DECAY_PER_HOUR, r.satiety, 1e-6)
-        // Despierta en su horario de sueño (se la despertó): se cansa, y no se vuelve a dormir sola.
-        val woken = PetNeedsRules.advanceTo(needs(stats = 60.0), threeHours, sleepHourAt = { true }, schedule = true)
-        assertEquals(60.0 - 3 * PetNeedsBalance.ENERGY_DECAY_PER_HOUR, woken.energy, 1e-6)
+        // Despierta en su horario de sueño (se la despertó): 1 punto cada 10 s, y no se vuelve a dormir sola.
+        val woken = PetNeedsRules.advanceTo(needs(stats = 60.0), t0 + 5 * minute, sleepHourAt = { true }, schedule = true)
+        assertEquals(60.0 - 30.0, woken.energy, 1e-6)
         assertFalse(woken.isSleeping)
+        assertTrue(woken.inSleepHours)
+        assertEquals(0.0, PetNeedsRules.advanceTo(needs(stats = 60.0), threeHours, sleepHourAt = { true }, schedule = true).energy)
     }
 
     @Test fun fallsAsleepWhenItsSleepHoursStartAndWakesUpWhenTheyEnd() {
@@ -65,21 +67,21 @@ class PetNeedsRulesTest {
         assertEquals(t0 - 3_600_000, r.lastUpdatedAt)
     }
 
-    @Test fun aNapRecoversEnergyInThirtyMinutesAndEndsByItself() {
+    @Test fun sleepRecoversOneEnergyPerMinuteAndANapEndsByItself() {
         val empty = needs(sleeping = true).copy(energy = 0.0)
-        val half = PetNeedsRules.advanceTo(empty, t0 + 15 * minute, schedule = true)
+        val half = PetNeedsRules.advanceTo(empty, t0 + 30 * minute, schedule = true)
         assertTrue(half.isSleeping)
-        close(50.0, half.energy)
+        close(30.0, half.energy)
         // Fuera de su horario, al llenar la energía se despierta sola.
-        val nap = PetNeedsRules.advance(empty, t0 + 31 * minute, schedule = true)
+        val nap = PetNeedsRules.advance(empty, t0 + 101 * minute, schedule = true)
         assertEquals(PetNeedsBalance.MAX_STAT, nap.needs.energy)
         assertFalse(nap.needs.isSleeping)
         assertTrue(nap.wokeUp)
         // En su horario de sueño sigue dormida aunque esté llena.
-        val inSchedule = PetNeedsRules.advanceTo(empty, t0 + 60 * minute, sleepHourAt = { true }, schedule = true)
+        val inSchedule = PetNeedsRules.advanceTo(empty, t0 + 120 * minute, sleepHourAt = { true }, schedule = true)
         assertTrue(inSchedule.isSleeping)
         // Sin horario (modo de pruebas), solo se despierta a mano.
-        val s = PetNeedsRules.advanceTo(empty, t0 + 60 * minute)
+        val s = PetNeedsRules.advanceTo(empty, t0 + 120 * minute)
         assertTrue(s.isSleeping)
         assertEquals(PetNeedsBalance.MAX_STAT, s.energy)
         assertFalse(PetNeedsRules.wake(s).isSleeping)
@@ -112,15 +114,11 @@ class PetNeedsRulesTest {
         assertEquals(2.0, PetNeedsRules.advance(starving, t0 + 2 * 3_600_000L).emptyHours, 1e-9)
     }
 
-    @Test fun showerCleansInProportionToTheTimeUnderWater() {
+    @Test fun aBathFillsTheHygieneAtOnce() {
         val dirty = needs(stats = 20.0)
-        // Medio lavado: la mitad de lo que da un lavado completo.
-        val half = PetNeedsRules.shower(dirty, PetNeedsBalance.SHOWER_SECONDS / 2)
-        assertEquals(20.0 + PetNeedsBalance.CLEAN_HYGIENE / 2, half.hygiene, 1e-9)
-        // Un lavado completo es lo mismo que limpiar de golpe.
-        assertEquals(PetNeedsRules.clean(dirty), PetNeedsRules.shower(dirty, PetNeedsBalance.SHOWER_SECONDS))
-        // Dormida no se ducha.
+        assertEquals(PetNeedsBalance.MAX_STAT, PetNeedsRules.clean(dirty).hygiene)
+        // Dormida no se baña.
         val asleep = dirty.copy(isSleeping = true)
-        assertEquals(asleep, PetNeedsRules.shower(asleep, 1.0))
+        assertEquals(asleep, PetNeedsRules.clean(asleep))
     }
 }

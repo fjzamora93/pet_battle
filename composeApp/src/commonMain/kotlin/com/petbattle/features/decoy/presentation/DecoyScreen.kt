@@ -275,7 +275,7 @@ private fun DecoyResult(run: DecoyRun, previousRecord: Int, testMode: Boolean, o
                 )
                 if (!testMode) {
                     val happiness = (DecoyRules.HAPPINESS_PER_DECOY * run.downed).toInt()
-                    Text("+$happiness de ánimo · −${DecoyRules.ENERGY_COST.toInt()} de energía", style = GameUi.noteText(14.sp))
+                    Text("+$happiness de ánimo", style = GameUi.noteText(14.sp))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

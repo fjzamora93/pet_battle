@@ -216,7 +216,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
         TeamPickerDialog(
             pets = fighters,
             // La mascota seleccionada ya viene en el equipo, la primera (se puede quitar).
-            initial = fighters.filter { it.id == pet.id && !it.needs.isSleeping },
+            initial = fighters.filter { it.id == pet.id && GameRules.canFight(it) },
             rival = rival,
             waveNote = if (waves.size > 1 || waves.first().size > 1) {
                 "${waves.size} oleadas: ${waves.joinToString(" · ") { "${it.size} ${if (it.size == 1) "rival" else "rivales"}" }}. Este es uno de la primera."
@@ -336,7 +336,7 @@ private fun DuelContent(
                 game.resize((size.width / size.height).toDouble(), DuelGame.birdSizeFor(scale.toDouble(), BirdSheet.FRAME_SIZE))
                 drawDuel(game, sprites, text, scale = scale)
             }
-            // Tinte de la arena con el frenesí (pico y garras por encima de 100).
+            // Tinte de la arena con el frenesí (pasada la gracia).
             FrenzyTint(game, frame, Modifier.fillMaxSize())
 
             Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {

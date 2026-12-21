@@ -245,15 +245,10 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     var resistance = 0.0
 
     /**
-     * Pico y garras en el duelo: empieza en su necesidad (DuelFighter.beakAndClaws) y se afila
-     * DuelBalance.SHARPEN_PER_SECOND por segundo; durante la gracia no pasa de
-     * DuelBalance.SHARP_FULL, y después sigue sin tope (lo que pasa de 100 es frenesí). Solo dura
-     * el duelo: no cambia la necesidad guardada.
+     * Multiplicador de daño del frenesí: ×1 durante la gracia y luego +DuelBalance.FRENZY_PER_SECOND
+     * por segundo, sin tope (×2 a los 30 s). Solo dura el duelo.
      */
-    var sharpness = fighter.beakAndClaws
-
-    /** Multiplicador de daño del frenesí: afilado / 100 por encima de 100 (200 → ×2); si no, ×1. */
-    val frenzy: Double get() = max(1.0, sharpness / DuelBalance.SHARP_FULL)
+    var frenzy = 1.0
 
     /**
      * Velocidad de vuelo ganada golpeando con habilidades de aire (fracción, durante el resto del
@@ -891,8 +886,8 @@ class DuelGame(
         // Vida de cada pájaro al empezar el paso, para medir al final el daño y la curación.
         val before = flyers.associateWith { max(0.0, it.health) }
 
-        // En el señuelo no hay frenesí: el pico y las garras no se afilan.
-        if (decoyRun == null) sharpen(dt)
+        // En el señuelo no hay frenesí.
+        if (decoyRun == null) growFrenzy(dt)
         val escaping = decoyRun?.phase == DecoyRun.Phase.Escaping
         for (f in flyers) {
             if (escaping && f.side == DuelSide.Opponent) {
@@ -2202,20 +2197,14 @@ class DuelGame(
         return DuelBalance.HIT_DAMAGE * fraction
     }
 
-    /**
-     * Daño de un golpe de [attacker] ahora: el de [hitDamage] con el pico y las garras de ahora
-     * (el daño sale de la media de hambre, plumaje y pico y garras, así que cada punto afilado hasta
-     * 100 suma un tercio de punto porcentual) y por su frenesí (DuelFlyer.frenzy).
-     */
+    /** Daño de un golpe de [attacker] ahora: el de [hitDamage] por su frenesí (DuelFlyer.frenzy). */
     fun hitDamage(attacker: DuelFlyer): Double {
-        val fighter = attacker.fighter
-        val stats = fighter.stats
+        val stats = attacker.fighter.stats
         val base = if (stats.maxDamage <= 0.0) 1.0 else stats.damage / stats.maxDamage
-        val sharpened = (min(attacker.sharpness, DuelBalance.SHARP_FULL) - fighter.beakAndClaws) / (3 * DuelBalance.SHARP_FULL)
-        return DuelBalance.HIT_DAMAGE * (base + sharpened).coerceIn(0.0, 1.0) * attacker.frenzy
+        return DuelBalance.HIT_DAMAGE * base.coerceIn(0.0, 1.0) * attacker.frenzy
     }
 
-    /** Segundos de gracia que quedan antes de que el pico y las garras puedan pasar de 100. */
+    /** Segundos de gracia que quedan antes de que empiece el frenesí. */
     val graceLeft: Double get() = max(0.0, DuelBalance.FRENZY_GRACE_SECONDS - fightClock)
 
     /** El mayor frenesí de los que están en la arena (el que muestra el aviso de arriba). */
@@ -2229,20 +2218,13 @@ class DuelGame(
         get() = flyers.none { it.fighter.passiveSkill != null && it.fighter.autoSkill != null && it.fighter.manualSkill != null }
 
     /**
-     * Afila el pico y las garras de todos los que vuelan ([dt] segundos): sin pasar de 100 durante la
-     * gracia, ni nunca si no hay frenesí ([frenzyEnabled]).
+     * Hace crecer el frenesí de todos los que vuelan ([dt] segundos): nada durante la gracia, ni nunca
+     * si no hay frenesí ([frenzyEnabled]).
      */
-    private fun sharpen(dt: Double) {
+    private fun growFrenzy(dt: Double) {
         // El reloj es el del combate ([fightClock], que avanza en [update]).
-        val inGrace = fightClock < DuelBalance.FRENZY_GRACE_SECONDS
-        val capped = inGrace || !frenzyEnabled
-        // En la gracia, más rápido: todos llegan a 100 al acabarla (ver DuelBalance.SHARPEN_PER_SECOND_IN_GRACE).
-        val rate = if (inGrace) DuelBalance.SHARPEN_PER_SECOND_IN_GRACE else DuelBalance.SHARPEN_PER_SECOND
-        for (f in flyers) {
-            if (!f.alive) continue
-            val sharper = f.sharpness + rate * dt
-            f.sharpness = if (capped) min(sharper, max(f.sharpness, DuelBalance.SHARP_FULL)) else sharper
-        }
+        if (fightClock < DuelBalance.FRENZY_GRACE_SECONDS || !frenzyEnabled) return
+        for (f in flyers) if (f.alive) f.frenzy += DuelBalance.FRENZY_PER_SECOND * dt
     }
 
     /**
@@ -2611,9 +2593,9 @@ class DuelGame(
         opponents += spawn(pendingWaves.removeFirst())
         wave++
         // Cada oleada tiene su propio tiempo y es un combate nuevo para el frenesí: vuelve la gracia
-        // y tu pájaro se queda con el pico y las garras llenos, sin lo que tuviera de frenesí.
+        // y tu pájaro pierde lo que tuviera de frenesí.
         fightClock = 0.0
-        player.sharpness = min(player.sharpness, DuelBalance.SHARP_FULL)
+        player.frenzy = 1.0
         for (o in opponents) {
             clampInside(o)
             startOpponent(o)
@@ -2643,11 +2625,11 @@ class DuelGame(
         tornadoes.removeAll { it.owner == mine }
         blasts.removeAll { it.owner == mine }
         cones.removeAll { it.owner == mine }
-        val fallenSharpness = player.sharpness
+        val fallenFrenzy = player.frenzy
         player = DuelFlyer(waiting.removeFirst(), mine, width * 0.25, height * 0.5)
-        // Sale con el pico y las garras de la que ha caído, si los tenía más afilados: el frenesí
-        // del duelo sigue (como la vida del rival), y no llega en desventaja frente al rival.
-        player.sharpness = max(player.sharpness, fallenSharpness)
+        // Sale con el frenesí de la que ha caído: el frenesí del duelo sigue (como la vida del rival),
+        // y no llega en desventaja frente al rival.
+        player.frenzy = max(player.frenzy, fallenFrenzy)
         player.fighter.petId?.let { fought += it }
         clampInside(player)
         launch(player, towardsRight = true)

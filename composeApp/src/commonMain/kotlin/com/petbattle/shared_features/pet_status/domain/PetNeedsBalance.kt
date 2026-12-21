@@ -21,16 +21,17 @@ object PetNeedsBalance {
     const val HYGIENE_DECAY_PER_HOUR = 5.0
 
     /**
-     * La energía solo baja sola si está despierta en su horario de sueño (SleepRules): en su horario
-     * de estar despierta no baja (la gastan el combate y el señuelo).
+     * La energía solo baja sola si está despierta en su horario de sueño (SleepRules): 1 punto cada
+     * 10 s (de 100 a 0 en menos de 17 min), para que se pueda despertar a luchar pero el juego empuje
+     * a no hacerlo. En su horario de estar despierta no baja (la gasta el duelo).
      */
-    const val ENERGY_DECAY_PER_HOUR = 4.0
+    const val ENERGY_DECAY_PER_HOUR = 360.0
 
     /** Dormida, todo lo demás baja más despacio. */
     const val SLEEP_DECAY_MULTIPLIER = 0.4
 
-    /** Dormida, la energía se recupera en tiempo real: de vacía a llena en 30 minutos. */
-    const val SLEEP_ENERGY_REGEN_PER_HOUR = MAX_STAT / 0.5
+    /** Dormida, la energía se recupera en tiempo real: 1 punto por minuto (30 min = 3 duelos). */
+    const val SLEEP_ENERGY_REGEN_PER_HOUR = 60.0
 
     /**
      * Una necesidad en esto o menos está vacía: mientras alguna lo esté, el vínculo baja (BondRules).
@@ -50,12 +51,7 @@ object PetNeedsBalance {
     const val NEED_THRESHOLD = 75.0
 
     // --- Limpieza (aseo) --------------------------------------------------------------
-    // Lo que da un lavado completo. Con la ducha (mantener pulsado) se reparte en
-    // SHOWER_SECONDS segundos: cuanto más rato bajo el agua, más limpia.
-    const val CLEAN_HYGIENE = 45.0
-
-    /** Segundos de ducha que equivalen a un lavado completo. */
-    const val SHOWER_SECONDS = 0.5
+    // Un baño en el charco deja el aseo lleno (MAX_STAT) de una vez: ver PetNeedsRules.clean.
 
     // --- Combate -------------------------------------------------------------------------
 
@@ -64,6 +60,9 @@ object PetNeedsBalance {
 
     /** Aseo que gasta cada mascota que lucha en un duelo (partida normal). */
     const val DUEL_HYGIENE_COST = 10.0
+
+    /** Por debajo de esta energía no puede luchar: no le llega para un duelo (DUEL_ENERGY_COST). */
+    const val MIN_FIGHT_ENERGY = 10.0
 
     /** Granularidad (ms) y límite (ms) de la puesta al día sin conexión. */
     const val SIMULATION_STEP_MS = 60_000L

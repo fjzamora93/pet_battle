@@ -156,29 +156,19 @@ class DuelGameTest {
     }
 
     @Test
-    fun beakAndClawsSharpenUpToFullDuringTheGraceSoTheSharpOneHasNoAdvantage() {
-        // Pico y garras a 0: su daño es 2/3 del total (la media de hambre y plumaje llenos y pico a 0).
-        val blunt = fighter(health = 10_000.0, damage = 4.0).copy(beakAndClaws = 0.0)
-        val game = DuelGame(blunt, fighter(health = 10_000.0), Random(5))
-        assertEquals(DuelBalance.HIT_DAMAGE * 2 / 3, game.hitDamage(game.player), 1e-9)
-        val grace = DuelBalance.FRENZY_GRACE_SECONDS
-        game.run(grace / 2)
-        // A mitad de la gracia: 50 de pico; el rival, que ya venía afilado, no pasa de 100.
-        assertEquals(50.0, game.player.sharpness, 0.5)
-        assertEquals(DuelBalance.SHARP_FULL, game.opponent.sharpness, 1e-9)
+    fun noFrenzyDuringTheGrace() {
+        val game = DuelGame(fighter(health = 10_000.0), fighter(health = 10_000.0), Random(5))
+        game.run(DuelBalance.FRENZY_GRACE_SECONDS - 1.0 / 60)
+        assertEquals(1.0, game.player.frenzy, 1e-9)
         assertEquals(1.0, game.opponent.frenzy, 1e-9)
-        game.run(grace / 2 - 1.0 / 60)
-        // Al acabar la gracia los dos están igual: pico lleno, daño total y sin frenesí.
-        assertEquals(DuelBalance.SHARP_FULL, game.player.sharpness, 0.5)
-        assertEquals(game.hitDamage(game.opponent), game.hitDamage(game.player), 0.05)
+        assertEquals(game.hitDamage(game.opponent), game.hitDamage(game.player), 1e-9)
     }
 
     @Test
-    fun afterTheGraceBeakAndClawsGoPastFullAndTheFrenzyMultipliesTheDamage() {
+    fun afterTheGraceTheFrenzyMultipliesTheDamage() {
         val game = DuelGame(fighter(health = 10_000.0), fighter(health = 10_000.0), Random(6))
-        // Pasada la gracia, lo que tarda en afilarse otros 100: 200 de pico, ×2 de daño.
-        game.run(DuelBalance.FRENZY_GRACE_SECONDS + DuelBalance.SHARP_FULL / DuelBalance.SHARPEN_PER_SECOND)
-        assertEquals(200.0, game.player.sharpness, 0.5)
+        // Pasada la gracia, lo que tarda en sumar ×1 más: ×2 de daño.
+        game.run(DuelBalance.FRENZY_GRACE_SECONDS + 1.0 / DuelBalance.FRENZY_PER_SECOND)
         assertEquals(2.0, game.player.frenzy, 0.01)
         assertEquals(DuelBalance.HIT_DAMAGE * 2, game.hitDamage(game.player), 0.05)
         assertEquals(0.0, game.graceLeft, 1e-9)
@@ -190,15 +180,16 @@ class DuelGameTest {
         // La que lucha tiene poca vida y el rival mucha: cae en pleno frenesí y sale la siguiente.
         val game = DuelGame(
             fighter(health = 1.0, confidence = 0.0), fighter(health = 10_000.0), Random(7),
-            reserves = listOf(fighter(health = 10_000.0).copy(name = "Reserva", beakAndClaws = 20.0)),
+            reserves = listOf(fighter(health = 10_000.0).copy(name = "Reserva")),
         )
         game.player.health = 10_000.0
         game.run(DuelBalance.FRENZY_GRACE_SECONDS + 5.0)
-        val sharpness = game.player.sharpness
+        val frenzy = game.player.frenzy
+        assertTrue(frenzy > 1.0)
         game.player.health = 0.0
         game.run(1.0 / 60)
         assertEquals("Reserva", game.player.fighter.name)
-        assertTrue(game.player.sharpness >= sharpness, "sale con el pico de la que ha caído (${game.player.sharpness})")
+        assertTrue(game.player.frenzy >= frenzy, "sale con el frenesí de la que ha caído (${game.player.frenzy})")
     }
 
     @Test

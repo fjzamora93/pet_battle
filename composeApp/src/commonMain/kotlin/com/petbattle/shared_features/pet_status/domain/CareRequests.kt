@@ -38,6 +38,7 @@ sealed interface CareRequest {
  * - Enseña **como mucho un bocadillo a la vez** ([current]): la necesidad más baja y, si no pide
  *   ninguna, su deseo.
  * - La urgencia cambia el color: por debajo de [THRESHOLD], [HIGH] y [CRITICAL].
+ * - Despierta en su **horario de sueño** pide dormir siempre, en rojo (SleepRules).
  * - **Dormida no pide.** Los huevos tampoco. El polluelo no pide practicar (no sabe usar el
  *   señuelo; su ánimo no baja).
  * - Cumplirla tiene premio (CareRules).
@@ -59,7 +60,8 @@ object CareRequests {
         val n = pet.needs
         val all = listOfNotNull(
             CareRequest.Need(NeedRequest.hunger, n.satiety, pet.craving),
-            CareRequest.Need(NeedRequest.sleep, n.energy),
+            // Despierta en su horario de sueño, pide dormir siempre y con urgencia (cuenta como vacía).
+            CareRequest.Need(NeedRequest.sleep, if (n.inSleepHours) 0.0 else n.energy),
             CareRequest.Need(NeedRequest.bath, n.hygiene),
             if (pet.species.isChick) null else CareRequest.Need(NeedRequest.practice, n.happiness),
         )

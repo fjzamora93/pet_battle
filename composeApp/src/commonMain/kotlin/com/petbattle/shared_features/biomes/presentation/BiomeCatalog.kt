@@ -65,6 +65,11 @@ class BiomeLayers(
      * posan sobre esta línea. Si es null, el borde es la primera fila opaca del terreno.
      */
     val groundEdge: List<Pair<Float, Float>>? = null,
+    /**
+     * Lado, en píxeles de la imagen, de cada píxel del dibujo en las capas de pixel art (el bosque
+     * está dibujado a 4x4): lo que se pinta por código encima (los charcos) usa la misma cuadrícula.
+     */
+    val artPixel: Int = 1,
 )
 
 /**
@@ -92,6 +97,7 @@ val Biome.backgroundLayers: BiomeLayers?
             sky = Res.drawable.biome_woodland_sky,
             back = Res.drawable.biome_woodland_back,
             terrain = Res.drawable.biome_woodland_terrain,
+            artPixel = 4,
         )
         else -> null
     }

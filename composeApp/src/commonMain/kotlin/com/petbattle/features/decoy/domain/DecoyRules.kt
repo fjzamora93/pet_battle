@@ -15,7 +15,7 @@ data class DecoyWave(val count: Int, val health: Int)
  *   [HIT_GRACE_SECONDS] (así una ráfaga o una estela no lo derriba de una vez). Los efectos que duran
  *   (quemadura, sangrado…) no quitan vida. Los señuelos no atacan.
  * - Progresión ([wave]): primero sube la vida, de la mínima a 3, y luego un señuelo más.
- * - Premio ([happinessFor]): ánimo por señuelo derribado; gasta [ENERGY_COST] de energía. No da oro ni XP.
+ * - Premio ([happinessFor]): ánimo por señuelo derribado. No gasta energía ni da oro ni XP.
  */
 object DecoyRules {
     /** Segundos que dura cada oleada. */
@@ -38,9 +38,6 @@ object DecoyRules {
 
     /** Ánimo por cada señuelo derribado. */
     const val HAPPINESS_PER_DECOY = 2.0
-
-    /** Energía que gasta cada partida. */
-    const val ENERGY_COST = 5.0
 
     /** [settings] dentro de sus límites. */
     fun clamp(settings: DecoySettings) = DecoySettings(

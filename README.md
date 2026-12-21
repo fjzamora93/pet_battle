@@ -48,7 +48,12 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   volver a cualquiera de los comprados cuando quieras.
 - **Oro**: se empieza con **30**. Cada combate da oro (**10** si ganas, **5** si pierdes); también
   los deseos cumplidos y los regalos. Un huevo nuevo cuesta **10 de oro** (el primero es gratis, y también si no te queda ninguna mascota) y
-  la comida, de **1 a 4** (las que más sacian, más caras; gratis en el reloj y en el modo de pruebas).
+  la comida, de **1 a 4** (las caras sacian más por ración: 20, 35, 50 y 60; mantener una mascota
+  cuesta de 8 a 11 de oro al día; gratis en el reloj y en el modo de pruebas).
+- **Rutina diaria**: el botón de la estrella muestra 3 tareas del día; hacerlas todas da un cofre
+  (oro y un extra: barras de energía, un manjar o más oro) y alarga la **racha**, con premios a los
+  3, 7 y 14 días (y un huevo gratis cada 7 días después). Perder un día deja la racha a la mitad.
+  Las **barras de energía** llenan la energía de la mascota al momento.
 - **Polluelos**: toda mascota nace como polluelo (hay que ponerle nombre). Come de todo y,
   tras 10 comidas, crece en una especie adulta de su bioma que coma su comida favorita (la
   que más veces le has dado). Si hay empate, o ninguna especie del bioma come eso, se elige
@@ -62,6 +67,7 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   falta con un bocadillo (comida con su antojo, dormir, baño o practicar en el señuelo) y a veces
   tiene **deseos**; cumplirlos sube su ánimo y su **vínculo** (corazones), que baja si se la
   descuida. Con vínculo y bien cuidada deja **regalos** en el suelo (plumas, monedas o un manjar).
+  Para bañarla, con el agua en la mano se toca el suelo: aparece un **charco** y va sola a bañarse.
 - **Habilidades**: el libro del bioma (solo, abajo a la derecha) abre las habilidades de combate de la
   mascota seleccionada.
 - **Reloj**: una sola pantalla, el bioma con una sola mascota visible (se cambia con un
@@ -74,8 +80,8 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   clima; confianza (% de acierto) ← ánimo (×2) y aseo (la socialización no influye en el combate).
   Sin energía ataca a la mitad de velocidad. Cada duelo gasta 10 de energía y 10 de aseo.
 - **Sueño**: cada especie (diurna, crepuscular o nocturna) se duerme y se despierta sola a sus
-  horas; despierta en su horario, la energía no baja sola. Se la puede dormir cuando quieras (una
-  siesta llena la energía en 30 min). Dormida no pelea. Detalle completo en
+  horas; despierta en su horario, la energía no baja sola (despierta en su horario de sueño, baja
+  muy rápido). Dormida recupera 1 de energía por minuto. Dormida o con menos de 10 no pelea. Detalle completo en
   `docs/reglas-de-combate.md` (combate) y `docs/reglas-de-cuidado.md` (cuidados).
 - **Habilidades por elemento**: fuego quema (120% del daño en 3 s), agua
   ralentiza, aire empuja hacia atrás, tierra golpea normal.

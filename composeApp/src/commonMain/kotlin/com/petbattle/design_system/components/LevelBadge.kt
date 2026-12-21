@@ -23,6 +23,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -42,6 +49,8 @@ import com.petbattle.shared_features.pet_skills.presentation.label
 import com.petbattle.shared_features.pet_species.domain.diet
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.presentation.label
+import com.petbattle.shared_features.pet_status.domain.BondRules
+import com.petbattle.shared_features.pet_status.domain.BondRules.hearts
 import com.petbattle.shared_features.pet_status.domain.GrowthRules
 import com.petbattle.shared_features.pet_status.domain.SleepRules
 import com.petbattle.shared_features.pet_species.domain.SleepRhythm
@@ -71,7 +80,9 @@ fun LevelBadge(pet: PetEntity, modifier: Modifier = Modifier) {
     }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(contentAlignment = Alignment.Center) {
+            // Con el vínculo al máximo, el escudo va sobre un corazón (sin cambiar el tamaño del hueco).
+            val heartFrame = !chick && pet.hearts >= BondRules.MAX_HEARTS
+            Box(if (heartFrame) Modifier.drawBehind { drawHeartFrame() } else Modifier, contentAlignment = Alignment.Center) {
                 // El escudo toma el color de su rareza (tier).
                 GameIconImage(if (chick) GameIcon.Egg else tierShield(pet.tier), 50.dp)
                 if (!chick) OutlinedText("${progression.level}", GameUi.title(20.sp), Modifier.offset(y = (-2).dp), outlineWidth = 5f)
@@ -90,6 +101,44 @@ fun LevelBadge(pet: PetEntity, modifier: Modifier = Modifier) {
         AnimatedVisibility(showInfo) { PetSheet(pet) }
     }
 }
+
+/**
+ * Corazón rosa detrás del escudo de nivel (vínculo al máximo): más grande que el escudo, para que
+ * asomen sus dos lóbulos por arriba y la punta por abajo, con el mismo contorno oscuro que la madera.
+ */
+private fun DrawScope.drawHeartFrame() {
+    val w = size.width * 1.5f
+    val h = size.height * 1.45f
+    val left = (size.width - w) / 2
+    val top = (size.height - h) / 2 - size.height * 0.04f
+    // Contorno del corazón (de 0 a 1 en cada eje).
+    fun heart(inset: Float) = Path().apply {
+        fun p(x: Float, y: Float) = Offset(left + inset + x * (w - 2 * inset), top + inset + y * (h - 2 * inset))
+        val start = p(0.5f, 0.97f)
+        moveTo(start.x, start.y)
+        fun c(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) {
+            val a = p(x1, y1)
+            val b = p(x2, y2)
+            val e = p(x3, y3)
+            cubicTo(a.x, a.y, b.x, b.y, e.x, e.y)
+        }
+        c(0.15f, 0.72f, 0f, 0.47f, 0f, 0.3f)
+        c(0f, 0.12f, 0.14f, 0.02f, 0.28f, 0.02f)
+        c(0.38f, 0.02f, 0.46f, 0.08f, 0.5f, 0.17f)
+        c(0.54f, 0.08f, 0.62f, 0.02f, 0.72f, 0.02f)
+        c(0.86f, 0.02f, 1f, 0.12f, 1f, 0.3f)
+        c(1f, 0.47f, 0.85f, 0.72f, 0.5f, 0.97f)
+        close()
+    }
+    val outline = 3.dp.toPx()
+    drawPath(heart(0f), GameUi.Outline, style = Stroke(width = outline * 2))
+    drawPath(heart(0f), Brush.verticalGradient(listOf(HeartLight, HeartDark), top, top + h))
+    // Brillo en el lóbulo izquierdo.
+    drawOval(Color.White.copy(alpha = 0.45f), Offset(left + w * 0.12f, top + h * 0.1f), Size(w * 0.16f, h * 0.1f))
+}
+
+private val HeartLight = Color(0xFFFF8FB0)
+private val HeartDark = Color(0xFFE0356A)
 
 /**
  * Ficha de la mascota: especie, elemento, tipo, habilidad, dónde vive, sus biomas posibles y

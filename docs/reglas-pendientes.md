@@ -5,7 +5,7 @@ Ideas y sistemas **aún no implementados**. A diferencia de
 que describen lo que hace el código, aquí se apunta lo planeado. Cuando algo se implemente,
 se pasa al documento que corresponda y se quita de aquí.
 
-Última actualización: 2026-12-21 (propuesta pendiente: equilibrar el coste de la comida con los ingresos). 2026-12-20 (quitado el modo defensa, y con él la rotación de mascotas en la reserva y las especiales en defensa).
+Última actualización: 2026-12-21 (el equilibrio de la comida ya está hecho: pasa a reglas-de-cuidado.md, sección 5). 2026-12-20 (quitado el modo defensa, y con él la rotación de mascotas en la reserva y las especiales en defensa).
 
 ---
 
@@ -67,23 +67,3 @@ las auras (pasiva 2, con su lógica propia) y los golpes en área (activa 5) ya 
 [habilidades.md](habilidades.md)). Falta la lógica propia que describen las áreas
 de fuego y aire (arrastrar, subir la velocidad de ataque de los cercanos…), además de decidir si se
 desbloquean por nivel.
-
-## 4. Equilibrar el coste de la comida con los ingresos
-
-Desde el 2026-12-21 la comida cuesta oro (de 1 a 4 según lo que sacia; ver
-[reglas-de-cuidado.md](reglas-de-cuidado.md), sección 5) y la partida empieza con 30 de oro. Los
-precios son **provisionales**: **hay que crear una propuesta** que equilibre lo que cuesta
-alimentar a las mascotas con lo que se ingresa.
-
-Datos de partida para la propuesta:
-- **Gasto:** cada mascota pierde unos 163 de hambre al día (−8/h despierta, al 40 % de noche):
-  de ~8 de oro al día (solo semillas) a ~19 (solo pescado), por mascota; hasta 5 mascotas.
-- **Ingresos:** duelos (10 / 5, o 15 / 8 con el equipo bien cuidado), deseos cumplidos (+3),
-  regalos de monedas (5 a 10, con vínculo), y lo que se gasta en huevos (10) y biomas (20).
-- **El arranque:** el polluelo no puede luchar; con 30 de oro tiene que llegar a crecer
-  (10 comidas). Red de seguridad ya hecha: sin ninguna adulta y sin oro, las comidas más baratas
-  son gratis, y sin ninguna mascota el huevo es gratis.
-
-Por definir: precios y saciedad de cada comida, si el antojo o el bioma cambian el precio, y si
-la rutina diaria (cofre) debe dar oro para compensar.
-

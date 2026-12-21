@@ -43,6 +43,12 @@ object BondRules {
     /** Corazones con los que empieza a traer regalos. */
     const val GIFT_MIN_HEARTS = 2
 
+    /** Corazones con los que, en el bioma, a veces hace un truco al terminar de descansar. */
+    const val TRICK_MIN_HEARTS = 3
+
+    /** Probabilidad de hacer un truco (en vez de echar a volar sin más) cada vez que termina de descansar. */
+    const val TRICK_CHANCE = 0.35
+
     /** Corazones de [bond] puntos (0 a [MAX_HEARTS]). */
     fun hearts(bond: Double): Int = HEART_THRESHOLDS.count { bond >= it }
 

@@ -128,6 +128,9 @@ es al revés (largo alcance, 3; cono, 4).
 
 ### 1. Frenesí (pico y garras se afilan en el duelo)
 
+> 2026-12-21: el pico y las garras se han quitado; el frenesí es ahora un multiplicador directo
+> (×1 en la gracia, +5 %/s después) con el mismo resultado que el que se simuló aquí.
+
 **Problema:** combates largos, sobre todo entre elementos defensivos (tierra contra tierra llegaba
 al límite de tiempo). **Cambio:** pico y garras se afilan durante el duelo; por encima de 100 el
 daño se multiplica (frenesí). Primero con una gracia inicial en la que todos llegan a 100 sin

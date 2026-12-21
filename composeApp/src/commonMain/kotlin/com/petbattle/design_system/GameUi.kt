@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.sp
 import com.petbattle.resources.Res
 import com.petbattle.resources.ui_arrow_down
 import com.petbattle.resources.ui_biome
-import com.petbattle.resources.ui_clean
 import com.petbattle.resources.ui_wash
 import com.petbattle.resources.ui_close
 import com.petbattle.resources.ui_coin
@@ -24,12 +23,10 @@ import com.petbattle.resources.ui_skills
 import com.petbattle.resources.ui_egg
 import com.petbattle.resources.ui_feed
 import com.petbattle.resources.ui_level
-import com.petbattle.resources.ui_menu
 import com.petbattle.resources.ui_play
 import com.petbattle.resources.ui_plus
 import com.petbattle.resources.ui_release
 import com.petbattle.resources.ui_sleep
-import com.petbattle.resources.ui_stat_beak
 import com.petbattle.resources.ui_stat_climate
 import com.petbattle.resources.ui_stat_energy
 import com.petbattle.resources.ui_stat_fun
@@ -165,13 +162,13 @@ object GameUi {
 /** Iconos de la interfaz (ui_*.png). */
 enum class GameIcon(val res: DrawableResource) {
     Coin(Res.drawable.ui_coin), Egg(Res.drawable.ui_egg), Biome(Res.drawable.ui_biome),
-    Menu(Res.drawable.ui_menu), Level(Res.drawable.ui_level), Feed(Res.drawable.ui_feed),
-    Sleep(Res.drawable.ui_sleep), Wake(Res.drawable.ui_wake), Clean(Res.drawable.ui_clean),
+    Level(Res.drawable.ui_level), Feed(Res.drawable.ui_feed),
+    Sleep(Res.drawable.ui_sleep), Wake(Res.drawable.ui_wake),
     Defend(Res.drawable.ui_defend), Combat(Res.drawable.ui_combat), Wash(Res.drawable.ui_wash), Skills(Res.drawable.ui_skills), Release(Res.drawable.ui_release), Plus(Res.drawable.ui_plus),
     ArrowDown(Res.drawable.ui_arrow_down), Close(Res.drawable.ui_close), Play(Res.drawable.ui_play),
     Hunger(Res.drawable.ui_stat_hunger), Energy(Res.drawable.ui_stat_energy), Fun(Res.drawable.ui_stat_fun),
     Hygiene(Res.drawable.ui_stat_hygiene), Social(Res.drawable.ui_stat_social), Climate(Res.drawable.ui_stat_climate),
-    Plumage(Res.drawable.ui_stat_plumage), Beak(Res.drawable.ui_stat_beak),
+    Plumage(Res.drawable.ui_stat_plumage),
     Confidence(Res.drawable.ui_stat_confidence), Info(Res.drawable.ui_info),
     Damage(Res.drawable.ui_combat_damage), Speed(Res.drawable.ui_combat_speed), Range(Res.drawable.ui_combat_range),
     Fire(Res.drawable.ui_element_fire), Air(Res.drawable.ui_element_air), Electric(Res.drawable.ui_element_electric),

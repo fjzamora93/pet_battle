@@ -61,6 +61,18 @@ data class GameStateEntity(
     val rareTreats: Int = 0,
     /** Las opciones del minijuego del señuelo de la última vez (se recuerdan). */
     val decoySettings: DecoySettings = DecoySettings(),
+    /** La rutina diaria de hoy (DailyRules); null hasta que se sortea la primera. */
+    val daily: DailyRoutine? = null,
+    /** Días seguidos con la rutina completa (se parte a la mitad por cada día perdido). */
+    val streak: Int = 0,
+    /** Último día (fecha local) en que se completó la rutina; -1 = nunca. */
+    val lastCompletedDay: Long = -1,
+    /** Cofres de la rutina por abrir: la racha con la que se ganó cada uno. */
+    val chests: List<Int> = emptyList(),
+    /** Barras de energía guardadas: al usar una, la mascota llena la energía al momento. */
+    val energyBars: Int = 0,
+    /** Huevos gratis ganados con la racha (además del primero). */
+    val freeEggs: Int = 0,
 ) {
     val active: PetEntity? get() = pets.firstOrNull { it.id == activeId }
 

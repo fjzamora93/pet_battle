@@ -5,7 +5,7 @@ package com.petbattle.core.config
  * (`normal` o `watch`); en escritorio es [normal] salvo que se arranque con `-Pwatch`.
  */
 enum class AppVariant {
-    /** Móvil, tableta o escritorio: todas las pantallas (bioma, combate y exploración). */
+    /** Móvil, tableta o escritorio: todas las pantallas (bioma, combate y señuelo). */
     normal,
 
     /** Reloj: una sola pantalla, el bioma con una sola mascota visible (WatchScreen). */

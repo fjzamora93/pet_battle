@@ -571,13 +571,13 @@ class GameStateAndSkillsTest {
         // Las opciones se recuerdan en la partida.
         val saved = GameRules.setDecoySettings(inGrassland, DecoySettings(4, 2))
         assertEquals(DecoySettings(4, 2), saved.decoySettings)
-        // Al acabar: ánimo por derribado (sin pasar de 100), −5 de energía y el récord.
+        // Al acabar: ánimo por derribado (sin pasar de 100), sin gastar energía, y el récord.
         val withPet = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
         val id = withPet.active!!.id
         val before = withPet.active!!.needs
         val after = GameRules.finishDecoy(withPet, id, 7).byId(id)!!
         assertEquals(minOf(100.0, before.happiness + 14.0), after.needs.happiness, 1e-9)
-        assertEquals(before.energy - DecoyRules.ENERGY_COST, after.needs.energy, 1e-9)
+        assertEquals(before.energy, after.needs.energy, 1e-9)
         assertEquals(7, after.decoyRecord)
         assertEquals(7, GameRules.finishDecoy(GameRules.finishDecoy(withPet, id, 7), id, 3).byId(id)!!.decoyRecord, "el récord no baja")
     }
@@ -864,7 +864,7 @@ class GameStateAndSkillsTest {
         val pet = PetNeedsEntity.initial(now).copy(hygiene = 50.0)
         // Limpieza: solo el aseo.
         val cleaned = PetNeedsRules.clean(pet)
-        assertEquals(50.0 + PetNeedsBalance.CLEAN_HYGIENE, cleaned.hygiene)
+        assertEquals(PetNeedsBalance.MAX_STAT, cleaned.hygiene)
         assertEquals(pet.copy(hygiene = cleaned.hygiene), cleaned)
         // Limpia del todo, no hace falta.
         assertFalse(PetNeedsRules.canClean(pet.copy(hygiene = 100.0)))

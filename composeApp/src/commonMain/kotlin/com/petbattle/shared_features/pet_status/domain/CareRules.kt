@@ -1,5 +1,7 @@
 package com.petbattle.shared_features.pet_status.domain
 
+import com.petbattle.shared_features.pet_status.domain.entities.DailyTaskKind
+
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
@@ -32,7 +34,10 @@ object CareRules {
         val pet = state.byId(petId) ?: return state to null
         val happier = moodUp(pet)
         val bonded = BondRules.gain(happier, if (craved) BondRules.CRAVING_FED else BondRules.REQUEST_FULFILLED)
-        return state.replace(bonded) to LifeEvent.NeedFulfilled(pet.id, pet.name, need, craved)
+        // Cuenta para la rutina diaria (DailyRules).
+        var next = DailyRules.record(state.replace(bonded), DailyTaskKind.requests)
+        if (craved) next = DailyRules.record(next, DailyTaskKind.cravings)
+        return next to LifeEvent.NeedFulfilled(pet.id, pet.name, need, craved)
     }
 
     /** Premia a [petId] por cumplir su deseo (y se lo quita). */
@@ -40,8 +45,19 @@ object CareRules {
         val pet = state.byId(petId) ?: return state to null
         val wish = pet.wish ?: return state to null
         val rewarded = BondRules.gain(moodUp(pet), BondRules.WISH_FULFILLED).copy(wish = null)
-        val next = GameRules.awardGold(state.replace(rewarded), WISH_GOLD)
+        val next = DailyRules.record(GameRules.awardGold(state.replace(rewarded), WISH_GOLD), DailyTaskKind.wish)
         return next to LifeEvent.WishFulfilled(pet.id, pet.name, wish.kind, WISH_GOLD)
+    }
+
+    /**
+     * Usa una barra de energía (de la rutina diaria) con [petId]: le llena la energía al momento y la
+     * despierta. null si no quedan, es un huevo o ya la tiene llena.
+     */
+    fun useEnergyBar(state: GameStateEntity, petId: String): GameStateEntity? {
+        if (state.energyBars <= 0) return null
+        val pet = state.byId(petId)?.takeIf { !it.isEgg && it.needs.energy < PetNeedsBalance.MAX_STAT } ?: return null
+        val rested = pet.copy(needs = pet.needs.copy(energy = PetNeedsBalance.MAX_STAT, isSleeping = false))
+        return state.replace(rested).copy(energyBars = state.energyBars - 1)
     }
 
     private fun moodUp(pet: PetEntity) =
@@ -53,7 +69,7 @@ object CareRules {
         val askedToEat = CareRequests.isAsking(before, NeedRequest.hunger)
         val (fed, result) = GameRules.feedPet(state, petId, food, random)
         if (result == null || result == FeedResult.disliked) return CareOutcome(fed, result)
-        var next = fed
+        var next = DailyRules.record(fed, DailyTaskKind.feed)
         val events = mutableListOf<LifeEvent>()
         if (askedToEat) {
             val (s, e) = rewardNeed(next, petId, NeedRequest.hunger, craved = result == FeedResult.craved)
@@ -75,7 +91,9 @@ object CareRules {
      */
     fun toggleSleep(state: GameStateEntity, petId: String): CareOutcome<Unit> {
         val before = state.byId(petId)?.takeIf { !it.isEgg } ?: return CareOutcome(state, Unit)
-        val askedToSleep = CareRequests.isAsking(before, NeedRequest.sleep)
+        // Solo se premia si de verdad le falta energía: despertarla en su horario de sueño y volver a
+        // dormirla no da nada.
+        val askedToSleep = CareRequests.isAsking(before, NeedRequest.sleep) && before.needs.energy < CareRequests.THRESHOLD
         val toggled = GameRules.updateNeeds(state, petId, PetNeedsRules::toggleSleep)
         if (!askedToSleep) return CareOutcome(toggled, Unit)
         val (rewarded, event) = rewardNeed(toggled, petId, NeedRequest.sleep)
@@ -83,14 +101,17 @@ object CareRules {
         return CareOutcome(next, Unit, listOfNotNull(event))
     }
 
-    /** Ducha a [petId] [seconds] segundos (`false` si no se puede); si pedía un baño, se la premia. */
-    fun shower(state: GameStateEntity, petId: String, seconds: Double): CareOutcome<Boolean> {
+    /**
+     * [petId] ha terminado de bañarse en un charco: aseo lleno (`false` si no se podía: dormida, un
+     * huevo o ya limpia). Si pedía un baño, se la premia.
+     */
+    fun bathe(state: GameStateEntity, petId: String): CareOutcome<Boolean> {
         val before = state.byId(petId)?.takeIf { !it.isEgg } ?: return CareOutcome(state, false)
         if (!PetNeedsRules.canClean(before.needs)) return CareOutcome(state, false)
         val askedForBath = CareRequests.isAsking(before, NeedRequest.bath)
-        val showered = GameRules.updateNeeds(state, petId) { PetNeedsRules.shower(it, seconds) }
-        if (!askedForBath) return CareOutcome(showered, true)
-        val (next, event) = rewardNeed(showered, petId, NeedRequest.bath)
+        val bathed = GameRules.updateNeeds(state, petId, PetNeedsRules::clean)
+        if (!askedForBath) return CareOutcome(bathed, true)
+        val (next, event) = rewardNeed(bathed, petId, NeedRequest.bath)
         return CareOutcome(next, true, listOfNotNull(event))
     }
 
@@ -102,7 +123,7 @@ object CareRules {
     fun finishDecoy(state: GameStateEntity, petId: String, downed: Int, now: Long): CareOutcome<Unit> {
         val before = state.byId(petId)?.takeIf { !it.isEgg } ?: return CareOutcome(state, Unit)
         val askedToPractice = CareRequests.isAsking(before, NeedRequest.practice)
-        var next = GameRules.finishDecoy(state, petId, downed)
+        var next = DailyRules.recordBest(GameRules.finishDecoy(state, petId, downed), DailyTaskKind.decoy, downed)
         val events = mutableListOf<LifeEvent>()
         if (askedToPractice && downed > 0) {
             val (s, e) = rewardNeed(next, petId, NeedRequest.practice)
@@ -124,6 +145,9 @@ object CareRules {
      */
     fun afterDuel(state: GameStateEntity, fought: List<String>, winnerId: String?, won: Boolean): CareOutcome<Unit> {
         var next = state
+        // Rutina diaria: ganar con una mascota bien cuidada (como entró al duelo, antes del desgaste).
+        val winner = winnerId?.let(state::byId)
+        if (won && winner != null && PetCare.isWellCared(winner.needs)) next = DailyRules.record(next, DailyTaskKind.duelWellCared)
         val events = mutableListOf<LifeEvent>()
         for (id in fought.distinct()) {
             val pet = next.byId(id)?.takeIf { !it.isEgg } ?: continue

@@ -1,6 +1,6 @@
 # Arquitectura del proyecto
 
-Última actualización: 2026-11-30.
+Última actualización: 2026-12-21 (eliminada la exploración).
 
 ## En resumen
 
@@ -179,9 +179,9 @@ controller.load(); music.load()
 App(controller, music, variant)   // variant: AppVariant.normal o .watch
 ```
 
-`App()` aplica el tema Material 3 y decide qué pantalla se ve (`BiomeScreen`, `CareScreen`
-o `ExplorationScreen`) con un simple `enum` y `mutableStateOf`: no hay librería de navegación.
-También elige la música de cada pantalla. Con `AppVariant.watch` arranca en `CareScreen` y
+`App()` aplica el tema Material 3 y decide qué pantalla se ve (`BiomeScreen`, `CombatScreen`
+o `DecoyScreen`) con un simple `enum` y `mutableStateOf`: no hay librería de navegación.
+También elige la música de cada pantalla. Con `AppVariant.watch` arranca en `WatchScreen` y
 no ofrece salir de ella; en escritorio la variante sale de `-Pwatch` (propiedad
 `petbattle.variant`).
 

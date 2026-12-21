@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -64,12 +65,15 @@ import com.petbattle.shared_features.pet_species.presentation.BirdSheet
 import com.petbattle.shared_features.pet_species.presentation.sheet
 import com.petbattle.shared_features.pet_species.presentation.spriteScale
 import com.petbattle.shared_features.pet_status.domain.CareRequest
+import com.petbattle.shared_features.pet_status.domain.BondRules
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.RequestUrgency
 import com.petbattle.shared_features.pet_status.presentation.icon
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.wellbeing
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -119,11 +123,12 @@ private const val DEPTH_GAP = 0.35
  * al volar.
  *
  * Con una herramienta en la mano ([handTool]) el cursor se convierte en ella y los toques
- * cambian: con agua, **mantener pulsada** una mascota la ducha (le caen gotas y se va limpiando
- * mientras dure, ver [onPetShowered]); con comida, tocar el suelo
- * la deja allí ([onFoodDropped]). La comida del suelo ([groundFood]) atrae a todas las
+ * cambian: con agua, tocar el suelo pide un **charco** allí ([onPuddleDropped]); con comida, tocar
+ * el suelo la deja allí ([onFoodDropped]). La comida del suelo ([groundFood]) atrae a todas las
  * mascotas despiertas que la quieran ([wantsFood]): vuelan hasta ella, la primera en llegar la
- * picotea y avisa con [onFoodEaten], y las demás desisten.
+ * picotea y avisa con [onFoodEaten], y las demás desisten. Los charcos ([puddles]) atraen a las que
+ * quieran bañarse ([wantsBath]), una por charco: se posa en medio, chapotea salpicando, se sacude y
+ * avisa con [onBathed]; al empezar y al acabar avisa también con [onPuddleUsed] (para que no se seque).
  *
  * Sobre cada mascota va el **bocadillo** de lo que pide ([requestOf]: una necesidad, con su color de
  * urgencia, o un deseo), un **corazón** junto al nombre si está bien cuidada ([wellCared]) y, cada vez
@@ -148,14 +153,27 @@ fun BiomeScene(
     handTool: HandTool? = null,
     groundFood: List<GroundFood> = emptyList(),
     wantsFood: (PetEntity, Food) -> Boolean = { _, _ -> false },
-    /** Una mascota ha estado bajo la ducha: (id, segundos). Se avisa a ratos mientras dura. */
-    onPetShowered: (String, Double) -> Unit = { _, _ -> },
+    /** Con el agua en la mano se ha tocado el suelo en (x, profundidad): el sitio de un charco. */
+    onPuddleDropped: (x: Double, depth: Double) -> Unit = { _, _ -> },
+    /** Si la mascota irá a bañarse a un charco. */
+    wantsBath: (PetEntity) -> Boolean = { false },
+    /** Una mascota empieza o termina de bañarse en el charco (id): vuelve a contar su secado. */
+    onPuddleUsed: (puddleId: Long) -> Unit = {},
+    /** Una mascota ha terminado de bañarse en un charco. */
+    onBathed: (puddleId: Long, petId: String) -> Unit = { _, _ -> },
     onFoodDropped: (food: Food, x: Double, depth: Double) -> Unit = { _, _, _ -> },
     onFoodEaten: (foodId: Long, petId: String) -> Unit = { _, _ -> },
     requestOf: (PetEntity) -> CareRequest? = { null },
     wellCared: (PetEntity) -> Boolean = { false },
     /** Cuántas veces se ha celebrado algo de cada mascota (por id): al subir, se alegra. */
     celebrations: Map<String, Int> = emptyMap(),
+    /** Charcos del suelo, para bañarse (con el cielo y los pájaros reflejados). */
+    puddles: List<GroundPuddle> = emptyList(),
+    /**
+     * Mascotas quietas en un sitio fijo (id -> x, profundidad), sin echar a volar: para las
+     * capturas de prueba.
+     */
+    pinned: Map<String, Pair<Double, Double>> = emptyMap(),
 ) {
     val backdrop = imageResource(biome.background)
     val layers = biome.backgroundLayers?.let {
@@ -165,8 +183,10 @@ fun BiomeScene(
         val windMap = it.wind?.let { res -> imageResource(res) }
         val wind = remember(terrain, windMap) { windMap?.let { map -> createWindPainter(terrain, map) } }
         val filter = if (it.smooth) FilterQuality.Medium else FilterQuality.None
-        BackdropLayers(imageResource(it.sky), imageResource(it.back), terrain, solid, wind, filter, it.groundEdge)
+        BackdropLayers(imageResource(it.sky), imageResource(it.back), terrain, solid, wind, filter, it.groundEdge, it.artPixel)
     }
+    // El cielo reducido, para reflejarlo en los charcos de pixel art (solo si hay charcos).
+    val skyGrid = layers?.takeIf { puddles.isNotEmpty() && it.filter == FilterQuality.None }?.let { remember(it.sky) { SkyGrid.of(it.sky) } }
     val birdSheets = PetSpecies.entries.associateWith { imageResource(it.sheet) }
     val eggImage = imageResource(Res.drawable.pet_egg)
     val foodImages = Food.entries.associateWith { imageResource(it.icon.res) }
@@ -176,6 +196,7 @@ fun BiomeScene(
     val state = remember(biome) { BiomeSceneState() }
     state.depthRange = depthRange
     state.showNames = showNames
+    state.pinned = pinned
     val currentPets by rememberUpdatedState(pets)
     val currentActive by rememberUpdatedState(activeId)
     val currentPhase by rememberUpdatedState(dayPhase)
@@ -183,7 +204,11 @@ fun BiomeScene(
     val currentTool by rememberUpdatedState(handTool)
     val currentFood by rememberUpdatedState(groundFood)
     val currentWants by rememberUpdatedState(wantsFood)
-    val onShowered by rememberUpdatedState(onPetShowered)
+    val currentPuddles by rememberUpdatedState(puddles)
+    val currentWantsBath by rememberUpdatedState(wantsBath)
+    val onPuddleDrop by rememberUpdatedState(onPuddleDropped)
+    val onPuddleUse by rememberUpdatedState(onPuddleUsed)
+    val onBath by rememberUpdatedState(onBathed)
     val onDropped by rememberUpdatedState(onFoodDropped)
     val onEaten by rememberUpdatedState(onFoodEaten)
     val currentCelebrations by rememberUpdatedState(celebrations)
@@ -200,16 +225,13 @@ fun BiomeScene(
                 val dt = if (last == 0L) 0.0 else (now - last) / 1e9
                 last = now
                 state.celebrate(currentCelebrations)
-                val eaten = state.update(min(dt, 0.1), currentPets, currentPhase, currentFood, currentWants)
+                val eaten = state.update(min(dt, 0.1), currentPets, currentPhase, currentFood, currentWants, currentPuddles, currentWantsBath)
                 eaten.forEach { (foodId, petId) -> onEaten(foodId, petId) }
-                // Ducha: con el agua en la mano y pulsando sobre una mascota (que no sea un huevo).
-                val showered = if (currentTool == HandTool.Water && state.pointerPressed) {
-                    state.petAt(state.pointer, currentActive)
-                        ?.takeIf { id -> currentPets.firstOrNull { it.id == id }?.isEgg == false }
-                } else {
-                    null
+                state.bathsStarted.forEach { onPuddleUse(it) }
+                state.bathsDone.forEach { (puddleId, petId) ->
+                    onPuddleUse(puddleId)
+                    onBath(puddleId, petId)
                 }
-                state.shower(showered, min(dt, 0.1))?.let { (id, seconds) -> onShowered(id, seconds) }
                 frame++
             }
         }
@@ -226,7 +248,6 @@ fun BiomeScene(
                         val change = event.changes.firstOrNull() ?: continue
                         state.pointer = change.position
                         state.pointerIsTouch = change.type != PointerType.Mouse
-                        state.pointerPressed = change.pressed
                         // Con ratón se ve mientras esté sobre la escena; con el dedo, mientras toca.
                         state.pointerVisible = when {
                             event.type == PointerEventType.Exit -> false
@@ -239,8 +260,11 @@ fun BiomeScene(
             .pointerInput(state) {
                 detectTapGestures { pos ->
                     when (val tool = currentTool) {
-                        // La ducha va mientras se mantiene pulsado (ver el bucle de frames).
-                        HandTool.Water -> Unit
+                        // Con el agua, un charco donde se toque el suelo.
+                        HandTool.Water -> {
+                            val (x, depth) = state.groundSpotAt(pos)
+                            onPuddleDrop(x, depth)
+                        }
                         is HandTool.FoodItem -> {
                             val (x, depth) = state.groundSpotAt(pos)
                             onDropped(tool.food, x, depth)
@@ -276,7 +300,9 @@ fun BiomeScene(
         val crop = layers?.let { layerCrop(it.terrain, zoom = 1f, shift = 0f) }
         // De atrás adelante: las que están más cerca tapan a las del fondo.
         val ordered = pets.sortedByDescending { state.actors[it.id]?.depth ?: 0.0 }
+        // Los charcos van pegados al suelo: debajo de todo lo demás.
         val now = systemNowMillis()
+        for (puddle in puddles.sortedByDescending { it.depth }) drawPuddle(state, puddle, layers, skyGrid, ordered, birdSheets, now)
         // La comida del suelo se intercala por profundidad con las mascotas.
         val foods = groundFood.sortedByDescending { it.depth }.toMutableList()
         fun drawFoodsBehind(depth: Double) {
@@ -291,12 +317,14 @@ fun BiomeScene(
             if (pet.isEgg) drawEgg(state, actor, pet, eggImage, now)
             else drawActor(state, actor, pet, birdSheets.getValue(pet.species))
             // La hierba que nace por delante de ella la tapa (y deja ver entre las briznas).
-            if (wind != null && crop != null) drawGrassInFront(wind, crop, state.time, actor)
+            // Dentro de un charco no hay hierba delante que la tape (taparía el agua).
+            val inPuddle = puddles.any { puddleShape(state, it, now).reach(state.centerXAt(actor.x), actor.groundY) < 1.1 }
+            if (wind != null && crop != null && !inPuddle) drawGrassInFront(wind, crop, state.time, actor.grassRect(), actor.groundY)
         }
         drawFoodsBehind(Double.NEGATIVE_INFINITY)
         for (pet in ordered) {
             val actor = state.actors[pet.id] ?: continue
-            drawSplash(actor)
+            drawBathSplash(state, actor)
             drawHearts(actor)
             drawZzz(textMeasurer, state, actor)
             val label = if (pet.isEgg) "Huevo · ${timeLeft(pet.hatchesAt!! - now)}" else pet.name
@@ -341,7 +369,20 @@ private class Actor(var x: Double, var depth: Double, val phase: Double) {
     var saturation = 1.0
     var reactT = -1.0 // segundos de reacción al toque, <0 = sin reaccionar
     var bounceT = -1.0
-    var splashT = -1.0 // segundos desde que le cayó agua, <0 = sin gotas
+
+    /** Charco al que va (o en el que se está bañando) y cuánto lleva bañándose, <0 = no se baña. */
+    var puddleId: Long? = null
+    var bathT = -1.0
+
+    /**
+     * Segundos que le quedan sin volver a un charco tras bañarse: su aseo tarda algún fotograma en
+     * llegar a la escena y, mientras, parecería que aún quiere bañarse.
+     */
+    var bathCooldown = 0.0
+
+    /** Truco que está haciendo (con 3 corazones o más) y cuánto lleva, <0 = ninguno. */
+    var trick = Trick.Flip
+    var trickT = -1.0
 
     /** Comida del suelo a la que va (o que está comiendo) y dónde está. */
     var foodId: Long? = null
@@ -354,6 +395,9 @@ private class Actor(var x: Double, var depth: Double, val phase: Double) {
     var groundY = 0f
 
     class Heart(var age: Double = 0.0)
+
+    /** Zona donde se repinta la hierba de delante: algo más ancha que el sprite (el rebote la ensancha hasta un 18 %). */
+    fun grassRect() = rect.let { Rect(it.left - it.width * 0.12f, it.top, it.right + it.width * 0.12f, it.bottom + 2f) }
 
     /** Squash & stretch: (1.18, .82) -> (.9, 1.12) -> (1, 1) con overshoot. */
     fun bounceScale(): Pair<Float, Float> {
@@ -422,6 +466,9 @@ private class BiomeSceneState {
 
     /** Profundidades permitidas (ver BiomeScene). */
     var depthRange: ClosedFloatingPointRange<Double> = 0.0..1.0
+
+    /** Mascotas quietas en un sitio fijo (ver BiomeScene.pinned). */
+    var pinned: Map<String, Pair<Double, Double>> = emptyMap()
 
     /** Si se dibuja el nombre sobre cada mascota (ver BiomeScene). */
     var showNames = true
@@ -515,33 +562,10 @@ private class BiomeSceneState {
     var pointer = Offset.Zero
     var pointerVisible = false
     var pointerIsTouch = false
-    var pointerPressed = false
 
-    // Ducha en curso: a quién y cuántos segundos van sin avisar.
-    private var showerId: String? = null
-    private var showerPending = 0.0
-
-    /**
-     * Un frame de ducha sobre [id] (null = nadie bajo el agua): le caen gotas sin parar y no
-     * echa a volar. Devuelve (id, segundos) cuando toca avisar: cada [SHOWER_REPORT_SECONDS] o
-     * al cambiar de mascota o soltar.
-     */
-    fun shower(id: String?, dt: Double): Pair<String, Double>? {
-        var report: Pair<String, Double>? = null
-        val previous = showerId
-        if (previous != null && previous != id && showerPending > 0) report = previous to showerPending
-        if (previous != id) showerPending = 0.0
-        showerId = id
-        val a = id?.let { actors[it] } ?: return report
-        if (a.splashT < 0) a.splashT = 0.0
-        a.restFor = max(a.restFor, 1.0) // quieta bajo el agua
-        showerPending += dt
-        if (showerPending >= SHOWER_REPORT_SECONDS) {
-            report = id to showerPending
-            showerPending = 0.0
-        }
-        return report
-    }
+    /** Baños que han empezado (id del charco) y terminado (charco, mascota) en el último frame. */
+    val bathsStarted = mutableListOf<Long>()
+    val bathsDone = mutableListOf<Pair<Long, String>>()
 
     /** Posición (x 0..1, profundidad 0..1) del suelo bajo el punto de pantalla [pos]. */
     fun groundSpotAt(pos: Offset): Pair<Double, Double> {
@@ -568,9 +592,14 @@ private class BiomeSceneState {
         phase: DayPhase,
         foods: List<GroundFood> = emptyList(),
         wantsFood: (PetEntity, Food) -> Boolean = { _, _ -> false },
+        puddles: List<GroundPuddle> = emptyList(),
+        wantsBath: (PetEntity) -> Boolean = { false },
     ): List<Pair<Long, String>> {
         val eaten = mutableListOf<Pair<Long, String>>()
         val foodIds = foods.map { it.id }.toSet()
+        val puddleIds = puddles.map { it.id }.toSet()
+        bathsStarted.clear()
+        bathsDone.clear()
         time += dt
         val ids = pets.map { it.id }.toSet()
         actors.keys.retainAll(ids)
@@ -596,6 +625,14 @@ private class BiomeSceneState {
         val ease = (dt * 4).coerceIn(0.0, 1.0)
         for (pet in pets) {
             val a = actors.getValue(pet.id)
+            pinned[pet.id]?.let { (x, depth) ->
+                a.x = x
+                a.target = x
+                a.depth = depth
+                a.targetDepth = depth
+                a.moving = false
+                a.restFor = Double.MAX_VALUE
+            }
             val asleep = isResting(pet)
             a.sleepT += ((if (asleep) 1.0 else 0.0) - a.sleepT) * ease
             val targetSat = 0.3 + 0.7 * pet.needs.wellbeing.coerceIn(0.0, 1.0)
@@ -609,7 +646,22 @@ private class BiomeSceneState {
             }
             // Otra llegó antes y ya se la está comiendo: sigue su vuelo y se posa donde pueda.
             if (a.foodId != null && a.eatT < 0 && isBeingEatenByOther(a.foodId!!, a)) a.foodId = null
-            if (a.eatT >= 0) {
+            // El charco al que iba (o en el que se bañaba) se ha secado.
+            if (a.puddleId != null && a.puddleId !in puddleIds) {
+                a.puddleId = null
+                a.bathT = -1.0
+            }
+            a.bathCooldown = max(0.0, a.bathCooldown - dt)
+            if (a.bathT >= 0) {
+                a.bathT += dt
+                if (a.bathT >= BATH_DURATION) {
+                    a.puddleId?.let { bathsDone += it to pet.id }
+                    a.puddleId = null
+                    a.bathT = -1.0
+                    a.bathCooldown = BATH_COOLDOWN
+                    a.restFor = 2.0 + Random.nextDouble() * 3
+                }
+            } else if (a.eatT >= 0) {
                 a.eatT += dt
                 if (a.eatT >= EAT_DURATION) {
                     a.foodId?.let { eaten += it to pet.id }
@@ -619,15 +671,31 @@ private class BiomeSceneState {
                 }
             } else if (pet.isEgg) a.moving = false // los huevos no se mueven
             else if (a.moving) fly(a, dt)
-            else if (!asleep && a.reactT < 0) {
+            else if (!asleep && a.reactT < 0 && a.trickT >= 0) {
+                a.trickT += dt
+                if (a.trickT > a.trick.seconds) {
+                    a.trickT = -1.0
+                    a.restFor = 1.5 + Random.nextDouble() * 2
+                }
+            } else if (!asleep && a.reactT < 0) {
                 a.restFor -= dt
                 a.nextTurnIn -= dt
                 if (a.nextTurnIn <= 0) {
                     a.nextTurnIn = 2.5 + Random.nextDouble() * 4
                     a.facingRight = !a.facingRight
                 }
-                if (a.restFor <= 0) takeOff(a)
+                if (a.restFor <= 0) {
+                    // Con vínculo, a veces hace un truco antes de echar a volar.
+                    if (BondRules.hearts(pet.bond) >= BondRules.TRICK_MIN_HEARTS && Random.nextDouble() < BondRules.TRICK_CHANCE) {
+                        a.trick = Trick.entries.random()
+                        a.trickT = 0.0
+                    } else {
+                        takeOff(a)
+                    }
+                }
             }
+            // Cualquier otra cosa (volar, comer, bañarse, alegrarse, dormir) corta el truco.
+            if (a.moving || a.eatT >= 0 || a.bathT >= 0 || a.reactT >= 0 || asleep) a.trickT = -1.0
 
             if (a.reactT >= 0) a.reactT += dt
             // La reacción dura lo que su animación (abrir las alas contenta).
@@ -636,9 +704,6 @@ private class BiomeSceneState {
             if (a.bounceT > BOUNCE_DURATION) a.bounceT = -1.0
             a.hearts.forEach { it.age += dt }
             a.hearts.removeAll { it.age > HEART_LIFE }
-            if (a.splashT >= 0) a.splashT += dt
-            // Bajo la ducha las gotas no paran: el ciclo vuelve a empezar.
-            if (a.splashT > SPLASH_DURATION) a.splashT = if (showerId == pet.id) a.splashT - SPLASH_DURATION else -1.0
         }
 
         // Cada mascota libre va a por la comida que quiera más cercana que nadie esté comiendo.
@@ -648,7 +713,7 @@ private class BiomeSceneState {
         if (available.isNotEmpty()) {
             for (pet in pets) {
                 if (isResting(pet)) continue
-                val a = actors[pet.id]?.takeIf { it.foodId == null && it.eatT < 0 } ?: continue
+                val a = actors[pet.id]?.takeIf { it.foodId == null && it.eatT < 0 && it.puddleId == null } ?: continue
                 val food = available
                     .filter { wantsFood(pet, it.food) }
                     .minByOrNull { abs(it.x - a.x) + abs(it.depth - a.depth) * 0.3 }
@@ -656,7 +721,35 @@ private class BiomeSceneState {
                 goToFood(a, food)
             }
         }
+
+        // Cada mascota libre que quiera bañarse va al charco libre más cercano: uno por charco (las
+        // demás esperan a que quede libre).
+        if (puddles.isNotEmpty()) {
+            val taken = actors.values.mapNotNull { it.puddleId }.toMutableSet()
+            for (pet in pets) {
+                if (isResting(pet) || !wantsBath(pet)) continue
+                val a = actors[pet.id]?.takeIf { it.foodId == null && it.eatT < 0 && it.puddleId == null && it.bathCooldown <= 0 } ?: continue
+                val puddle = puddles
+                    .filter { it.id !in taken }
+                    .minByOrNull { abs(it.x - a.x) + abs(it.depth - a.depth) * 0.3 }
+                    ?: continue
+                taken += puddle.id
+                goToPuddle(a, puddle)
+            }
+        }
         return eaten
+    }
+
+    /** Vuela hasta el centro del charco [puddle] para bañarse. */
+    private fun goToPuddle(a: Actor, puddle: GroundPuddle) {
+        a.puddleId = puddle.id
+        a.reactT = -1.0
+        a.target = puddle.x
+        a.targetDepth = puddle.depth
+        val flightTime = max(abs(a.target - a.x) / SPEED, 0.5)
+        a.depthSpeed = abs(a.targetDepth - a.depth) / flightTime
+        startFlight(a)
+        if (a.target != a.x) a.facingRight = a.target > a.x
     }
 
     /** Alguna mascota distinta de [self] ya está comiéndose la comida [foodId]. */
@@ -715,6 +808,13 @@ private class BiomeSceneState {
         if (a.depth != a.targetDepth) return
         // Si otra llegó antes a su comida, se posa como cualquier otra vez.
         if (a.foodId != null && isBeingEatenByOther(a.foodId!!, a)) a.foodId = null
+        // Si venía a bañarse, se posa en medio del charco y empieza a chapotear.
+        if (a.puddleId != null) {
+            land(a)
+            a.bathT = 0.0
+            bathsStarted += a.puddleId!!
+            return
+        }
         // Si venía a por comida, se posa a su lado aunque haya otra cerca, y empieza a picotear.
         if (a.foodId != null) {
             land(a)
@@ -796,10 +896,13 @@ private class BiomeSceneState {
         const val SPEED = 0.16 // fracción de la zona de paseo por segundo
         const val BOUNCE_DURATION = 0.35
         const val HEART_LIFE = 0.9
-        const val SPLASH_DURATION = 0.7
 
-        /** Cada cuánto se avisa de los segundos de ducha acumulados. */
-        const val SHOWER_REPORT_SECONDS = 0.25
+        /** Segundos que dura un baño en el charco; los últimos [BATH_SHAKE], sacudiéndose. */
+        const val BATH_DURATION = 2.6
+        const val BATH_SHAKE = 0.6
+
+        /** Ver Actor.bathCooldown. */
+        const val BATH_COOLDOWN = 2.0
         const val EAT_DURATION = 1.6 // segundos picoteando antes de acabarse la comida
     }
 }
@@ -837,27 +940,34 @@ private fun DrawScope.drawEgg(state: BiomeSceneState, a: Actor, pet: PetEntity, 
     }
 }
 
-private fun DrawScope.drawActor(state: BiomeSceneState, a: Actor, pet: PetEntity, sheet: ImageBitmap) {
+private fun DrawScope.drawActor(state: BiomeSceneState, a: Actor, pet: PetEntity, sheet: ImageBitmap, reflection: Boolean = false) {
     // Los sprites son de alta resolución: se escalan libremente con suavizado.
     // Más lejos (al fondo), más pequeño y más arriba en la pantalla.
     val perspective = state.scaleAt(a.depth)
     val side = state.slotSide * pet.species.spriteScale * perspective
     val slotLeft = state.walkLeft + a.x.toFloat() * state.walkWidth
-    val left = slotLeft + (state.slotSide - side) / 2
+    // Truco en marcha (con 3 corazones): salto, desplazamiento, giro y volteo del sprite.
+    val pose = when {
+        a.bathT >= 0 -> bathPose(a.bathT)
+        a.trickT >= 0 -> a.trick.pose(a.trickT, a.facingRight)
+        else -> TrickPose.None
+    }
+    val left = slotLeft + (state.slotSide - side) / 2 + pose.dx * side
     val groundY = state.groundYAt(a.depth, a.x)
-    a.groundY = groundY
-    val flap =if (a.lift > 0.01) sin((state.time + a.phase) * 9).toFloat() * side * 0.03f else 0f
+    if (!reflection) a.groundY = groundY
+    val flap = if (a.lift > 0.01) sin((state.time + a.phase) * 9).toFloat() * side * 0.03f else 0f
     var liftPx = (a.lift.toFloat() * state.slotSide * perspective * 0.35f) + flap * a.lift.toFloat()
     if (state.ceilingPx > 0f) {
         // Con techo, no sube más allá (el techo ya deja sitio para el nombre, si se dibuja).
         liftPx = liftPx.coerceAtMost(max(0f, groundY - side - state.ceilingPx))
     }
+    liftPx += pose.lift * side
     val topY = groundY - side - liftPx
-    a.rect = Rect(left, topY, left + side, topY + side)
+    if (!reflection) a.rect = Rect(left, topY, left + side, topY + side)
 
-    // Sombra en el suelo (más pequeña cuanto más alto vuela).
+    // Sombra en el suelo (más pequeña cuanto más alto vuela); el reflejo no la lleva.
     val shadow = side * (0.6f - 0.25f * a.lift.toFloat())
-    drawOval(Color(0x26000000), Offset(left + side / 2 - shadow / 2, groundY - side * 0.04f), Size(shadow, side * 0.08f))
+    if (!reflection) drawOval(Color(0x26000000), Offset(left + side / 2 - shadow / 2, groundY - side * 0.04f), Size(shadow, side * 0.08f))
 
     val asleep = state.isResting(pet)
     val t = state.time + a.phase
@@ -866,15 +976,24 @@ private fun DrawScope.drawActor(state: BiomeSceneState, a: Actor, pet: PetEntity
         a.lift > 0.05 -> BirdAnimation.flySideways(a.facingRight)
         // Comiendo: agachada mirando al suelo (y picotea, ver abajo).
         a.eatT >= 0 -> BirdAnimation.Peck
+        // Bañándose: aletea chapoteando y al final se sacude de pie.
+        a.bathT >= 0 -> if (a.bathT < BiomeSceneState.BATH_DURATION - BiomeSceneState.BATH_SHAKE) BirdAnimation.Cheer else BirdAnimation.Idle
         // Al tocarla, abre las alas contenta.
         a.reactT >= 0 -> BirdAnimation.Cheer
+        // Haciendo un truco: con las alas abiertas (o de pie, según el truco).
+        a.trickT >= 0 -> a.trick.animation
         // Dormida: tumbada, muy lento. De noche despierta: sentada, descansando.
         pet.needs.isSleeping -> BirdAnimation.Sleep
         asleep -> BirdAnimation.Rest
         else -> BirdAnimation.Idle
     }
     val frame = when (animation) {
-        BirdAnimation.Cheer -> animation.onceFrame(a.reactT)
+        BirdAnimation.Cheer -> when {
+            // Chapoteando: las alas arriba y abajo, deprisa.
+            a.bathT >= 0 -> animation.loopFrame(a.bathT * 2)
+            a.trickT >= 0 -> a.trick.frame(a.trickT)
+            else -> animation.onceFrame(a.reactT)
+        }
         BirdAnimation.Peck -> animation.loopFrame(a.eatT)
         else -> animation.loopFrame(t)
     }
@@ -894,6 +1013,9 @@ private fun DrawScope.drawActor(state: BiomeSceneState, a: Actor, pet: PetEntity
 
     // Comiendo: picotea inclinándose hacia delante (hacia donde mira) a golpes.
     val peck = if (a.eatT >= 0) (max(0.0, sin(a.eatT * 2 * kotlin.math.PI * 2.2)) * 24).toFloat() else 0f
+    val center = Offset(left + side / 2, topY + side / 2)
+    rotate(pose.rotation, if (pose.aroundCenter) center else pivot) {
+    scale(pose.scaleX, 1f, center) {
     rotate(if (a.facingRight) peck else -peck, pivot) {
     scale(bx * (1 + b), by * (1 - b), pivot) {
         val bounds = Rect(left, topY, left + side, topY + side)
@@ -920,6 +1042,67 @@ private fun DrawScope.drawActor(state: BiomeSceneState, a: Actor, pet: PetEntity
         drawIntoCanvas { it.restore() }
     }
     }
+    }
+    }
+}
+
+/** Cómo se mueve el sprite en un instante de un truco (en lados del sprite y grados). */
+private class TrickPose(
+    val lift: Float = 0f,
+    val dx: Float = 0f,
+    val rotation: Float = 0f,
+    /** Si gira alrededor del centro del cuerpo (la voltereta) o de las patas (el balanceo). */
+    val aroundCenter: Boolean = false,
+    /** Ancho del sprite: al cruzar 0 se ve reflejado, como si se diera la vuelta. */
+    val scaleX: Float = 1f,
+) {
+    companion object {
+        val None = TrickPose()
+    }
+}
+
+/**
+ * Trucos (con [BondRules.TRICK_MIN_HEARTS] corazones): los mismos para todas las especies y hechos
+ * solo moviendo los fotogramas de siempre (sin dibujos nuevos). Duran [seconds] y usan [animation].
+ */
+private enum class Trick(val seconds: Double, val animation: BirdAnimation) {
+    /** Voltereta: salta, da una vuelta entera en el aire hacia donde mira y cae. */
+    Flip(1.0, BirdAnimation.Cheer),
+
+    /** Giro: se da la vuelta sobre sí misma dos veces, con un saltito en cada una. */
+    Spin(0.9, BirdAnimation.Idle),
+
+    /** Bailecito: saltitos de lado a lado, balanceándose, con las alas abiertas. */
+    Dance(1.6, BirdAnimation.Cheer),
+    ;
+
+    /** Fotograma de [animation] a los [t] segundos. */
+    fun frame(t: Double): Int = when (this) {
+        Flip -> animation.onceFrame(t / seconds * animation.cycleSeconds)
+        else -> animation.loopFrame(t)
+    }
+
+    fun pose(t: Double, facingRight: Boolean): TrickPose {
+        val k = (t / seconds).coerceIn(0.0, 1.0)
+        val dir = if (facingRight) 1f else -1f
+        return when (this) {
+            Flip -> {
+                // La vuelta, en la parte alta del salto (suavizada al empezar y al acabar).
+                val r = ((k - 0.15) / 0.7).coerceIn(0.0, 1.0)
+                val turn = r * r * (3 - 2 * r)
+                TrickPose(lift = (sin(PI * k) * 0.6).toFloat(), rotation = (360 * turn).toFloat() * dir, aroundCenter = true)
+            }
+            Spin -> TrickPose(
+                lift = (abs(sin(2 * PI * 2 * k)) * 0.08).toFloat(),
+                scaleX = cos(2 * PI * 2 * k).toFloat(),
+            )
+            Dance -> TrickPose(
+                lift = (abs(sin(2 * PI * 4 * k)) * 0.1).toFloat(),
+                dx = (sin(2 * PI * 2 * k) * 0.12).toFloat(),
+                rotation = (-sin(2 * PI * 2 * k) * 12).toFloat(),
+            )
+        }
+    }
 }
 
 /** Comida en el suelo: cae desde un poco más arriba al dejarla y se desvanece al caducar. */
@@ -942,21 +1125,54 @@ private fun DrawScope.drawGroundFood(state: BiomeSceneState, food: GroundFood, i
     )
 }
 
-/** Gotas de agua que caen sobre la mascota al limpiarla. */
-private fun DrawScope.drawSplash(a: Actor) {
-    if (a.splashT < 0) return
-    val k = (a.splashT / BiomeSceneState.SPLASH_DURATION).toFloat()
+/**
+ * Gotas del baño: mientras chapotea saltan del charco en arco a los dos lados; al sacudirse salen
+ * despedidas del cuerpo hacia los lados.
+ */
+private fun DrawScope.drawBathSplash(state: BiomeSceneState, a: Actor) {
+    if (a.bathT < 0) return
     val r = a.rect
-    val drop = 5.dp.toPx()
-    for (i in 0 until 7) {
-        // Cada gota sale a su altura y con un pequeño retraso, y cae hasta el cuerpo.
-        val delay = (i % 3) * 0.12f
-        val t = ((k - delay) / (1f - delay)).coerceIn(0f, 1f)
-        if (t <= 0f) continue
-        val x = r.left + r.width * (0.2f + 0.6f * ((i * 0.37f) % 1f))
-        val y = r.top - r.height * 0.2f + t * r.height * 0.7f
-        val color = Color(0xFF7FCBF2).copy(alpha = 1f - t * 0.7f)
-        drawOval(color, Offset(x - drop / 2, y - drop), Size(drop, drop * 1.6f))
+    val drop = 6.dp.toPx() * state.scaleAt(a.depth)
+    // Cada gota: borde azul y centro claro, para que se vea tanto sobre el agua como sobre la hierba.
+    fun drop(x: Float, y: Float, w: Float, h: Float, alpha: Float) {
+        drawOval(Color(0xFF3E8FC8).copy(alpha = alpha), Offset(x - w / 2, y - h / 2), Size(w, h))
+        drawOval(Color(0xFFE8F7FF).copy(alpha = alpha), Offset(x - w * 0.3f, y - h * 0.3f), Size(w * 0.6f, h * 0.6f))
+    }
+    val shakeFrom = BiomeSceneState.BATH_DURATION - BiomeSceneState.BATH_SHAKE
+    if (a.bathT < shakeFrom) {
+        for (i in 0 until 14) {
+            // Cada gota repite su arco a su ritmo, desfasada de las demás.
+            val period = 0.45 + (i % 4) * 0.07
+            val k = ((a.bathT / period + i * 0.37) % 1.0).toFloat()
+            val dir = if (i % 2 == 0) 1f else -1f
+            val spread = 0.25f + (i * 0.29f) % 0.35f
+            val x = r.center.x + dir * r.width * (0.12f + spread * k)
+            val y = a.groundY - r.height * (0.15f + 0.3f * (i % 3) / 2f) * sin(PI * k).toFloat()
+            drop(x, y, drop, drop * 1.3f, 0.95f * (1f - k * 0.6f))
+        }
+    } else {
+        val k = ((a.bathT - shakeFrom) / BiomeSceneState.BATH_SHAKE).toFloat()
+        for (i in 0 until 10) {
+            val dir = if (i % 2 == 0) 1f else -1f
+            val height = 0.3f + (i * 0.17f) % 0.45f
+            val x = r.center.x + dir * r.width * (0.2f + 0.55f * k * (0.7f + (i % 3) * 0.15f))
+            val y = r.top + r.height * height + r.height * 0.25f * k * k
+            drop(x, y, drop * 1.3f, drop, 1f - k)
+        }
+    }
+}
+
+/**
+ * Cómo se mueve en el baño a los [t] segundos: chapoteando se hunde un poco y se balancea; al final
+ * se sacude de lado a lado muy deprisa.
+ */
+private fun bathPose(t: Double): TrickPose {
+    val shakeFrom = BiomeSceneState.BATH_DURATION - BiomeSceneState.BATH_SHAKE
+    return if (t < shakeFrom) {
+        TrickPose(lift = (-0.05 + abs(sin(t * 9)) * 0.04).toFloat(), rotation = (sin(t * 7) * 7).toFloat())
+    } else {
+        val k = (t - shakeFrom) / BiomeSceneState.BATH_SHAKE
+        TrickPose(rotation = (sin(k * PI * 8) * 12 * (1 - k)).toFloat(), aroundCenter = true)
     }
 }
 
@@ -1102,19 +1318,20 @@ class BackdropLayers(
     val filter: FilterQuality = FilterQuality.None,
     /** Borde del fondo del suelo si está en cuesta (ver BiomeLayers.groundEdge). */
     val groundEdge: List<Pair<Float, Float>>? = null,
+    /** Lado, en píxeles de la imagen, de un píxel del dibujo (pixel art; ver BiomeLayers.artPixel). */
+    val artPixel: Int = 1,
 )
 
 /**
- * Repinta, sobre la mascota [a] recién dibujada, la hierba del terreno que nace por delante
- * de su suelo y sobresale por encima: así la tapan las briznas que tiene delante (con el mismo
- * vaivén del viento). [crop] es el recorte con el que se dibuja el terreno.
+ * Repinta, dentro de [rect] (sobre una mascota o un charco recién dibujados), la hierba del
+ * terreno que nace por delante de su suelo ([groundY]) y sobresale por encima: así la tapan las
+ * briznas que tiene delante (con el mismo vaivén del viento). [crop] es el recorte con el que se
+ * dibuja el terreno.
  */
-private fun DrawScope.drawGrassInFront(wind: WindPainter, crop: IntRect, time: Double, a: Actor) {
-    // Algo más ancho que el sprite: el rebote al tocarla lo ensancha hasta un 18%.
-    val rect = a.rect.let { Rect(it.left - it.width * 0.12f, it.top, it.right + it.width * 0.12f, it.bottom + 2f) }
+private fun DrawScope.drawGrassInFront(wind: WindPainter, crop: IntRect, time: Double, rect: Rect, groundY: Float) {
     if (rect.isEmpty) return
     val srcPerDst = crop.width.toFloat() / size.width
-    val groundInImage = crop.top + a.groundY * srcPerDst
+    val groundInImage = crop.top + groundY * srcPerDst
     drawRect(
         wind.brush(crop.left.toFloat(), crop.top.toFloat(), srcPerDst, time.toFloat(), grassFrontOf = groundInImage),
         topLeft = rect.topLeft,
@@ -1257,4 +1474,65 @@ private fun DrawScope.layerCrop(image: ImageBitmap, zoom: Float, shift: Float): 
     val slack = (image.width - srcW) / 2
     val left = (slack + shift.coerceIn(-1f, 1f) * slack).roundToInt().coerceIn(0, image.width - srcW)
     return IntRect(IntOffset(left, top), IntSize(srcW, srcH))
+}
+
+/**
+ * Forma en pantalla del charco [puddle] en el instante [now]: centrado en su sitio del suelo, más
+ * pequeño al fondo; crece al aparecer y encoge al secarse (GroundPuddle.sizeAt).
+ */
+private fun puddleShape(state: BiomeSceneState, puddle: GroundPuddle, now: Long): PuddleShape {
+    val halfWidth = state.slotSide * PUDDLE_WIDTH / 2 * state.scaleAt(puddle.depth) * puddle.sizeAt(now)
+    val center = Offset(state.centerXAt(puddle.x), state.groundYAt(puddle.depth, puddle.x))
+    return PuddleShape(center, halfWidth, puddleHalfHeight(halfWidth), puddle.id.toInt())
+}
+
+/**
+ * Un charco: el agua (con el cielo reflejado), los pájaros que tiene detrás o encima reflejados
+ * del revés y, encima, sus orillas, el brillo y las ondas. En los fondos de pixel art ([layers]
+ * sin suavizado) se pinta sobre la cuadrícula del dibujo del terreno.
+ */
+private fun DrawScope.drawPuddle(
+    state: BiomeSceneState,
+    puddle: GroundPuddle,
+    layers: BackdropLayers?,
+    skyGrid: SkyGrid?,
+    pets: List<PetEntity>,
+    sheets: Map<PetSpecies, ImageBitmap>,
+    now: Long,
+) {
+    val shape = puddleShape(state, puddle, now)
+    if (shape.halfWidth < 1f) return
+    // Con alguna bañándose dentro, el agua se agita: más ondas, que salen de ella.
+    val agitated = state.actors.values.any { it.puddleId == puddle.id && it.bathT >= 0 }
+    val pixelArt = layers != null && layers.filter == FilterQuality.None && layers.artPixel > 1
+    var texel = 0f
+    var origin = Offset.Zero
+    val water = if (pixelArt) {
+        // La cuadrícula del dibujo del terreno en pantalla, para que los píxeles casen.
+        val crop = layerCrop(layers!!.terrain, zoom = 1f, shift = 0f)
+        val k = size.width / crop.width
+        val n = layers.artPixel
+        texel = n * k
+        origin = Offset(((n - crop.left % n) % n) * k, ((n - crop.top % n) % n) * k)
+        drawPixelPuddleWater(shape, texel, origin, skyGrid, state.look, state.time)
+    } else {
+        drawSmoothPuddleWater(shape, layers?.sky, state.look, state.time)
+    }
+    // Reflejos: los pájaros que no están por delante del charco, del revés bajo sus patas y tenues.
+    clipPath(water) {
+        for (pet in pets) {
+            if (pet.isEgg) continue
+            val a = state.actors[pet.id] ?: continue
+            if (a.depth < puddle.depth - 0.05 || a.rect.isEmpty) continue
+            val groundY = state.groundYAt(a.depth, a.x)
+            val flipped = Rect(a.rect.left, 2 * groundY - a.rect.bottom, a.rect.right, 2 * groundY - a.rect.top)
+            if (!flipped.overlaps(shape.bounds)) continue
+            drawIntoCanvas { it.saveLayer(flipped.inflate(flipped.width * 0.2f), Paint().apply { alpha = 0.5f }) }
+            scale(1f, -1f, pivot = Offset(0f, groundY)) {
+                drawActor(state, a, pet, sheets.getValue(pet.species), reflection = true)
+            }
+            drawIntoCanvas { it.restore() }
+        }
+    }
+    if (pixelArt) drawPixelPuddleSurface(shape, texel, origin, state.time, agitated) else drawSmoothPuddleSurface(shape, water, state.time, agitated)
 }

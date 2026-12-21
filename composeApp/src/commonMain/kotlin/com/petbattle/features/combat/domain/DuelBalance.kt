@@ -67,34 +67,21 @@ object DuelBalance {
      */
     const val FIGHT_TIME_LIMIT_SECONDS = 120.0
 
-    // --- Pico y garras: afilado y frenesí -----------------------------------------------------
+    // --- Frenesí ------------------------------------------------------------------------------
 
     /**
-     * Lo que se afilan el pico y las garras de cada pájaro por segundo de duelo **en el frenesí**
-     * (puntos de la necesidad; +5 % de daño por segundo). Empiezan en la de la mascota (el rival, a
-     * 100). Durante la gracia se afilan más rápido: [SHARPEN_PER_SECOND_IN_GRACE].
-     */
-    const val SHARPEN_PER_SECOND = 5.0
-
-    /**
-     * Gracia: durante los primeros segundos del duelo (de cada oleada) el pico y las garras no pasan
-     * de [SHARP_FULL]. Después siguen afilándose sin tope y entra el **frenesí**.
+     * Gracia: durante los primeros segundos del duelo (de cada oleada) no hay frenesí. Después entra
+     * el **frenesí**: el daño de cada pájaro crece sin tope.
      */
     const val FRENZY_GRACE_SECONDS = 10.0
 
     /**
-     * Lo que se afilan por segundo durante la gracia: lo justo para que uno que empiece a 0 llegue a
-     * 100 al acabarla (100 / 10 s = 10/s; nunca menos que [SHARPEN_PER_SECOND]). Así, al acabar la
-     * gracia todos están igual de afilados y el que venía afilado no tiene ventaja.
+     * Lo que crece el multiplicador de daño del frenesí por segundo, pasada la gracia: +5 % de daño
+     * por segundo (×2 a los 30 s, ×3 a los 50 s; DuelFlyer.frenzy).
      */
-    val SHARPEN_PER_SECOND_IN_GRACE: Double get() = maxOf(SHARPEN_PER_SECOND, SHARP_FULL / FRENZY_GRACE_SECONDS)
-
-    /** Pico y garras llenos (la necesidad al máximo). Lo que pase de aquí es frenesí. */
-    const val SHARP_FULL = 100.0
+    const val FRENZY_PER_SECOND = 0.05
 
     /**
-     * Frenesí: con el pico y las garras por encima de [SHARP_FULL], todo su daño se multiplica por
-     * afilado / [SHARP_FULL] (200 → ×2). Con [SHARPEN_PER_SECOND] = 5, +5 % de daño por segundo (×2 a los 30 s).
      * Umbrales en los que la pantalla avisa (cambio de color y pulso).
      */
     val FRENZY_ALERT_MULTIPLIERS = listOf(2.0, 3.0, 5.0)

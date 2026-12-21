@@ -1,6 +1,8 @@
 package com.petbattle.features.biome.presentation
 
+import com.petbattle.features.biome.presentation.game.GroundPuddles
 import com.petbattle.shared_features.pet_food.domain.Food
+import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_food.presentation.label
 import com.petbattle.shared_features.pet_species.presentation.label
@@ -8,6 +10,7 @@ import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.domain.FeedResult
 import com.petbattle.shared_features.pet_status.domain.LifeEvent
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
+import com.petbattle.shared_features.pet_status.presentation.label
 import com.petbattle.shared_features.pet_status.domain.NeedRequest
 import com.petbattle.shared_features.pet_status.domain.entities.WishKind
 import com.petbattle.shared_features.pet_skills.domain.GroundGift
@@ -26,6 +29,8 @@ fun lifeEventMessage(event: LifeEvent): String = when (event) {
     }
     is LifeEvent.WishFulfilled -> "¡Deseo cumplido! ${event.name} está feliz (+${event.gold} de oro)" +
         if (event.kind == WishKind.companion) ": ya no está sola" else ""
+    is LifeEvent.DailyTaskDone -> "Tarea del día cumplida: ${event.kind.label.substringBefore(" (")}"
+    is LifeEvent.DailyChestReady -> "¡Rutina del día completa! Tienes un cofre por abrir (racha: ${event.streak} ${if (event.streak == 1) "día" else "días"})"
     is LifeEvent.Rested -> "¡${event.name} se ha despertado descansada! Su vínculo sube"
     is LifeEvent.HeartsChanged ->
         if (event.gained) "¡Tu vínculo con ${event.name} sube a ${event.hearts} ${hearts(event.hearts)}!"
@@ -66,3 +71,28 @@ fun feedAndDescribe(controller: PetController, eater: PetEntity, food: Food): St
         }
         null -> null
     }
+
+/**
+ * Aviso al despertar a [pet] en su horario de sueño (SleepRules): despierta pierde energía muy rápido.
+ * null si está dormida o fuera de su horario de sueño.
+ */
+fun sleepHoursWarning(pet: PetEntity): String? =
+    if (pet.needs.isSleeping || !pet.needs.inSleepHours) null
+    else "${pet.name} está en su horario de sueño: despierta pierde energía muy rápido. Necesita dormir"
+
+/**
+ * Con el agua en la mano se ha tocado el suelo en ([x], [depth]): deja allí un charco si alguna de
+ * [pets] irá a bañarse (GameRules.wantsBath; la seleccionada es [activeId]). Si no, no lo deja y
+ * devuelve el aviso de por qué.
+ */
+fun dropPuddle(puddles: GroundPuddles, pets: List<PetEntity>, activeId: String?, x: Double, depth: Double): String? {
+    if (pets.any { GameRules.wantsBath(it, isActive = it.id == activeId) }) {
+        puddles.drop(x, depth)
+        return null
+    }
+    return pets.firstOrNull { it.id == activeId }?.let(::cleanRefusedMessage) ?: "Ninguna necesita un baño"
+}
+
+/** [pet] ha terminado de bañarse en un charco: aseo lleno con el controlador y el aviso (o null). */
+fun batheAndDescribe(controller: PetController, pet: PetEntity): String? =
+    if (controller.bathe(pet.id)) "¡${pet.name} se ha dado un buen baño!" else null

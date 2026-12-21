@@ -1,5 +1,7 @@
 package com.petbattle.shared_features.pet_status.domain
 
+import com.petbattle.shared_features.pet_status.domain.entities.DailyTaskKind
+
 import com.petbattle.shared_features.pet_status.domain.entities.WishKind
 
 /** Algo que ha pasado en la vida de las mascotas y conviene contar al jugador. */
@@ -21,6 +23,12 @@ sealed interface LifeEvent {
 
     /** [name] ([petId]) se ha despertado sola de una siesta completa: está descansada (+vínculo). */
     data class Rested(val petId: String, val name: String) : LifeEvent
+
+    /** Se ha completado la tarea [kind] de la rutina diaria. */
+    data class DailyTaskDone(val kind: DailyTaskKind) : LifeEvent
+
+    /** Las tres tareas del día hechas: hay un cofre por abrir (racha de [streak] días). */
+    data class DailyChestReady(val streak: Int) : LifeEvent
 
     /** El vínculo de [name] ([petId]) ha pasado a [hearts] corazones ([gained]: ha subido; si no, ha bajado). */
     data class HeartsChanged(val petId: String, val name: String, val hearts: Int, val gained: Boolean) : LifeEvent

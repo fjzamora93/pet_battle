@@ -14,6 +14,10 @@ import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.biome.presentation.game.HandTool
 import com.petbattle.shared_features.pet_food.presentation.icon
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
+import androidx.compose.ui.unit.sp
+import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.OutlinedText
+import androidx.compose.foundation.layout.Box
 
 /** Ancho que ocupa la columna de acciones (la escena deja ese hueco libre a la izquierda). */
 val ActionBarWidth: Dp = 100.dp
@@ -41,6 +45,10 @@ fun ActionBar(
     modifier: Modifier = Modifier,
     /** Abre el minijuego del señuelo (null: no se muestra el botón). */
     onDecoy: (() -> Unit)? = null,
+    /** Barras de energía guardadas (rutina diaria); con alguna sale su botón, con la cantidad. */
+    energyBars: Int = 0,
+    /** Usa una barra de energía con [pet]. */
+    onEnergyBar: () -> Unit = {},
 ) {
     val sleeping = pet.needs.isSleeping
     val food = (handTool as? HandTool.FoodItem)?.food
@@ -54,6 +62,13 @@ fun ActionBar(
                     size = CareButtonSize,
                 )
                 WoodIconButton(GameIcon.Wash, "Limpiar", onClean, size = CareButtonSize, selected = handTool == HandTool.Water)
+                // Barra de energía: llena la energía al momento (se ganan en el cofre de la rutina diaria).
+                if (energyBars > 0) {
+                    Box {
+                        WoodIconButton(GameIcon.Energy, "Barra de energía", onEnergyBar, size = CareButtonSize)
+                        OutlinedText("$energyBars", GameUi.title(14.sp), Modifier.align(Alignment.BottomEnd))
+                    }
+                }
             }
         }
         // El señuelo: práctica de puntería con las habilidades equipadas.

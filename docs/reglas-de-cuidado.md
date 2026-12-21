@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-21 (horario de sueño por especie: se duermen y despiertan solas a sus horas, la energía no baja sola en su horario de estar despierta y la siesta recupera la energía en 30 min, con +1 de vínculo si se completa; dormida no pelea; de noche ya no descansan todas; el vínculo solo baja con alguna necesidad a 0, así que desde todo a 100 no se pierde en al menos 12 h; huevo gratis si no queda ninguna mascota; comida más barata gratis si no hay ninguna adulta y no alcanza el oro. Antes, el mismo día: 4 necesidades: hambre, energía, ánimo y aseo, con el ritmo nuevo (−8, −4, −6 y −5 por hora); fuera el plumaje, el pico y las garras como necesidad y los mimos; peticiones con bocadillo; antojos; deseos; vínculo en corazones, que baja por descuido; regalos completos (plumas, monedas y manjar) según el vínculo; álbum de plumas; la comida cuesta oro (se empieza con 30); el duelo gasta energía y aseo; indicadores de bien cuidada en el bioma, el panel y la elección de equipo; daño ← hambre ×2 + aseo, confianza ← ánimo ×2 + aseo). 2026-12-20 (cada pluma de colección da 1 punto de habilidad en vez de desbloquear mejoras; el pato mandarín pasa a ser el ánade real, con las mismas reglas; nombre por defecto: el nombre común de la especie; rareza en estrellas al elegir especie en el modo de pruebas; minijuego del señuelo, sección 2; las plumas regaladas caen al suelo del bioma y se quedan hasta que se recogen; mejoras sin árbol, con Tamaño y Enfriamiento en todas; las plumas de 1★ también mejoran la pasiva 1; regalos: las mascotas bien cuidadas regalan plumas de colección de su especie, con una bolsa para dárselas a una mascota y desbloquear mejoras; quitado el modo defensa: el combate ya no desgasta necesidades ni hay reserva; modo de pruebas: no se gana experiencia, el nivel se sube y baja a mano en el panel de la mascota; rareza por especie, ya no al azar por mascota, y el polluelo crece con más probabilidad a las comunes; todos los biomas se pueden comprar y visitar, con un botón de biomas arriba a la izquierda; bien cuidada: +50 % de oro en el duelo y experiencia proporcional al cuidado; modo de pruebas: al comprar un huevo se elige su especie, y las adultas salen ya crecidas; 3 especies nuevas: chotacabras, cárabo común y garza bueyera; 16 especies nuevas: milano real, alcaudón, gorrión, pájaro carpintero, mito, curruca, petirrojo, estrilda común, vencejo, jilguero, mosquitero, mirlo, flamenco, pato mandarín, focha común y gaviota reidora; comida nueva: pescado). 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
+Última actualización: 2026-12-21 (baño en el charco en lugar de la ducha: con el agua se deja un charco en el suelo, la mascota va sola a bañarse y queda con el aseo lleno; se seca a los 15 s. Antes, el mismo día: vínculo: con 3 corazones, trucos en el bioma (voltereta, giro y bailecito); con 5, el escudo de nivel va sobre un corazón. Antes, el mismo día: equilibrio de la comida: las caras sacian más por ración (20, 35, 50 y 60) y alimentar una mascota cuesta de 8 a 11 de oro al día; rutina diaria con 3 tareas, racha y cofres (oro, barras de energía, manjares y huevos gratis); barras de energía, que llenan la energía al momento. Antes, el mismo día: energía: dormida recupera 1 por minuto (30 min = 3 duelos) y despierta en su horario de sueño pierde 1 cada 10 s, pidiendo dormir en rojo y con aviso; con menos de 10 de energía no se puede luchar; el señuelo no gasta energía; fuera el pico y las garras: el duelo solo tiene el frenesí. Antes, el mismo día: horario de sueño por especie: se duermen y despiertan solas a sus horas, la energía no baja sola en su horario de estar despierta y la siesta recupera la energía en 30 min, con +1 de vínculo si se completa; dormida no pelea; de noche ya no descansan todas; el vínculo solo baja con alguna necesidad a 0, así que desde todo a 100 no se pierde en al menos 12 h; huevo gratis si no queda ninguna mascota; comida más barata gratis si no hay ninguna adulta y no alcanza el oro. Antes, el mismo día: 4 necesidades: hambre, energía, ánimo y aseo, con el ritmo nuevo (−8, −4, −6 y −5 por hora); fuera el plumaje, el pico y las garras como necesidad y los mimos; peticiones con bocadillo; antojos; deseos; vínculo en corazones, que baja por descuido; regalos completos (plumas, monedas y manjar) según el vínculo; álbum de plumas; la comida cuesta oro (se empieza con 30); el duelo gasta energía y aseo; indicadores de bien cuidada en el bioma, el panel y la elección de equipo; daño ← hambre ×2 + aseo, confianza ← ánimo ×2 + aseo). 2026-12-20 (cada pluma de colección da 1 punto de habilidad en vez de desbloquear mejoras; el pato mandarín pasa a ser el ánade real, con las mismas reglas; nombre por defecto: el nombre común de la especie; rareza en estrellas al elegir especie en el modo de pruebas; minijuego del señuelo, sección 2; las plumas regaladas caen al suelo del bioma y se quedan hasta que se recogen; mejoras sin árbol, con Tamaño y Enfriamiento en todas; las plumas de 1★ también mejoran la pasiva 1; regalos: las mascotas bien cuidadas regalan plumas de colección de su especie, con una bolsa para dárselas a una mascota y desbloquear mejoras; quitado el modo defensa: el combate ya no desgasta necesidades ni hay reserva; modo de pruebas: no se gana experiencia, el nivel se sube y baja a mano en el panel de la mascota; rareza por especie, ya no al azar por mascota, y el polluelo crece con más probabilidad a las comunes; todos los biomas se pueden comprar y visitar, con un botón de biomas arriba a la izquierda; bien cuidada: +50 % de oro en el duelo y experiencia proporcional al cuidado; modo de pruebas: al comprar un huevo se elige su especie, y las adultas salen ya crecidas; 3 especies nuevas: chotacabras, cárabo común y garza bueyera; 16 especies nuevas: milano real, alcaudón, gorrión, pájaro carpintero, mito, curruca, petirrojo, estrilda común, vencejo, jilguero, mosquitero, mirlo, flamenco, pato mandarín, focha común y gaviota reidora; comida nueva: pescado). 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -19,6 +19,7 @@ Fuentes en el código:
 - Peticiones, antojos, deseos, vínculo, regalos y premios de los cuidados: `CareRequests.kt`,
   `CravingRules.kt`, `WishRules.kt`, `BondRules.kt`, `GiftRules.kt`, `CareRules.kt` (en
   `shared_features/pet_status/domain/`).
+- Rutina diaria y racha: `shared_features/pet_status/domain/DailyRules.kt`.
 - Ciclo del día: `core/time/DayCycle.kt`; horario de sueño: `shared_features/pet_status/domain/SleepRules.kt`
   y `shared_features/pet_species/domain/SleepRhythm.kt`.
 
@@ -31,16 +32,15 @@ mascotas viven en tiempo real a la vez, estén seleccionadas o no y en cualquier
 también mientras la app está cerrada).
 
 Son **4 necesidades** que dependen del jugador, cada una con **una sola forma de cuidarla**, y 2
-ambientales. El plumaje y el pico y las garras ya no son necesidades (el pico y las garras son
-solo un estado del duelo, sección 2).
+ambientales. El plumaje y el pico y las garras ya no existen.
 
 ### Resumen: qué mueve cada necesidad
 | Necesidad | Baja con el tiempo | Se cuida con | Stat de combate |
 |---|---|---|---|
 | **Hambre** (saciedad) | −8/h | Comida de su dieta (sección 5; con su antojo, más) | Daño (peso 2) |
-| **Energía** | **No baja sola** en su horario de estar despierta; −4/h si está despierta en su horario de sueño. La gastan el duelo (−10) y el señuelo (−5) | Dormir: de 0 a 100 en **30 min** (sola en su horario de sueño, o una siesta) | Velocidad |
+| **Energía** | **No baja sola** en su horario de estar despierta; **−1 cada 10 s** si está despierta en su horario de sueño. La gasta el duelo (−10); con menos de 10 no puede luchar | Dormir: **+1 por minuto** (sola en su horario de sueño, o una siesta) | Velocidad |
 | **Ánimo** | −6/h (+50 % por cada necesidad descuidada) | El señuelo (+2 por derribado) y las peticiones o deseos cumplidos (+5) | Confianza (peso 2) |
-| **Aseo** | −5/h | Ducha: +45 cada 0,5 s | Daño y confianza (peso 1 en cada uno) |
+| **Aseo** | −5/h | Baño en el charco: aseo lleno | Daño y confianza (peso 1 en cada uno) |
 | Social *(ambiental)* | No (se calcula) | Otra de su especie en el bioma: 100 · solo otras especies: 50 · sola: 0 | Ninguno (sí cuenta en la satisfacción) |
 | Clima *(ambiental)* | No (se calcula) | — (siempre 100, pendiente de reglas) | Velocidad |
 
@@ -90,10 +90,28 @@ Las **ambientales** no dependen de la interacción del jugador y no se guardan.
   - **comer no ensucia**;
   - el polluelo come de todo (nunca hay comida ajena para él);
   - con saciedad < 75 cuenta como "con hambre", solo cambia el mensaje.
-- **Limpiar (ducha)**: con el agua en la mano se **mantiene pulsada** la mascota que se quiere
-  duchar (cualquiera del bioma, no solo la seleccionada). Mientras dura le caen gotas, se queda
-  quieta y se va limpiando: cada **0,5 s** de ducha equivalen a aseo +45, repartido de forma
-  continua. Al soltar se para. Se puede si le falta aseo.
+- **Limpiar (baño en el charco)**: con el agua en la mano, **tocar el suelo deja un charco** ahí
+  (gratis; `GroundPuddles`). Las mascotas **van solas** a bañarse (`GameRules.wantsBath`):
+  - la **seleccionada**, si le falta algo de aseo;
+  - las **demás**, solo si **piden un baño** (su bocadillo, aseo por debajo de 50);
+  - ninguna dormida ni los huevos. Si ninguna irá, no aparece el charco y sale un aviso ("X no
+    necesita un baño" o "X está durmiendo").
+  - **Una por charco:** vuela al charco libre más cercano y se posa en medio; si está ocupado, las
+    demás esperan a que quede libre. Comer va antes: la que va a por comida no va al charco.
+  - **El baño dura 2,6 s:** chapotea aleteando, hundida un poco y salpicando gotas, y los últimos
+    0,6 s se sacude. Al acabar, **aseo lleno** (100) de una vez (`CareRules.bathe`) y el aviso "¡X se
+    ha dado un buen baño!". Si pedía un baño, cuenta como petición cumplida (con su premio).
+  - **El charco se seca a los 15 s** de dejarlo o de que alguna empezara o terminara de bañarse en
+    él (`GameRules.PUDDLE_DRY_MS`), encogiendo los últimos 2 s. Como mucho hay **2** a la vez
+    (`MAX_PUDDLES`): uno más seca el más antiguo. No se guardan en la partida ni viajan de bioma.
+  - **Cómo se ve:** dibujado por código (un óvalo irregular, distinto en cada charco), más pequeño
+    al fondo. Refleja el cielo del bioma del revés, moviéndose con las nubes, y del revés y tenues
+    a los pájaros que tiene encima o justo detrás; tiene orilla de tierra mojada, brillo y ondas
+    (más y más rápidas mientras alguna se baña). De noche se oscurece solo a medias. En el bosque
+    (pixel art) se pinta sobre la cuadrícula del dibujo del terreno (4×4 píxeles de la imagen).
+  - Tras bañarse, 2 s sin volver a un charco.
+- **La suciedad se ve:** con el aseo por debajo de **60**, el sprite lleva manchas de barro, más
+  cuantas menos le quedan (hasta 8 a aseo 0).
 - **Dormida** no come, no se limpia, no pide nada y **no puede luchar** (sale apagada en la
   elección de equipo, "Está durmiendo: no puede luchar"; si todas las adultas duermen, el botón de
   combatir avisa). Se la despierta con el botón o eligiendo alimentar o limpiar. Es igual en el
@@ -114,13 +132,19 @@ nivel), con un sol o una luna y sus horas.
 
 - **Al empezar su horario de sueño se duerme sola**, y al acabarlo **se despierta sola**, también
   con la app cerrada (la puesta al día va minuto a minuto con la hora de cada momento).
-- **En su horario de estar despierta la energía no baja sola**: solo la gastan el duelo y el
-  señuelo.
-- **Se la puede despertar** en su horario de sueño sin castigo; entonces sigue despierta hasta su
-  próximo horario de sueño, y mientras esté en él la energía le baja −4/h.
+- **En su horario de estar despierta la energía no baja sola**: solo la gasta el duelo (−10). El
+  señuelo no la gasta.
+- **Se la puede despertar** en su horario de sueño (por ejemplo, para luchar); entonces sigue
+  despierta hasta su próximo horario de sueño, pero mientras esté en él **pierde 1 de energía cada
+  10 s** (`PetNeedsBalance.ENERGY_DECAY_PER_HOUR`; de 100 a 0 en menos de 17 min), **pide dormir**
+  con el bocadillo en rojo y, al despertarla, sale el aviso de que necesita dormir. Volver a
+  dormirla no da premio (no se puede ganar vínculo despertándola y durmiéndola).
 - **Se la puede dormir cuando quieras**: fuera de su horario es una **siesta**. Dormida recupera la
-  energía en tiempo real (de 0 a 100 en **30 min**) y, de una siesta, **se despierta sola al
-  llenarla**. Dormida en su horario sigue dormida aunque esté llena, hasta que acabe.
+  energía en tiempo real, **1 punto por minuto** (`SLEEP_ENERGY_REGEN_PER_HOUR`; 30 min dan 30, lo
+  justo para 3 duelos) y, de una siesta, **se despierta sola al llenarla**. Dormida en su horario
+  sigue dormida aunque esté llena, hasta que acabe.
+- **Para luchar** hace falta estar despierta y con al menos **10 de energía** (lo que gasta un duelo;
+  `PetNeedsBalance.MIN_FIGHT_ENERGY`, `GameRules.canFight`).
 - **Descansada:** si se la acuesta cuando **pedía dormir** y se despierta sola (sin despertarla),
   gana **+1 de vínculo** (`BondRules.NAP_COMPLETED`, `PetEntity.napPending`) y sale el aviso con la
   animación de alegría.
@@ -134,8 +158,8 @@ las dormidas.
 | Petición | Sale cuando | Icono | Se cumple |
 |---|---|---|---|
 | Hambre | Hambre < 50 | Su antojo (o un cuenco) | Comiendo algo de su dieta (o el manjar) |
-| Sueño | Energía < 50 | Luna | Acostándola |
-| Baño | Aseo < 50 | Gotas | Duchándola |
+| Sueño | Energía < 50, o despierta en su horario de sueño (siempre en rojo) | Luna | Acostándola (solo da premio si le faltaba energía) |
+| Baño | Aseo < 50 | Gotas | Bañándose en un charco |
 | Practicar | Ánimo < 50 (no en el polluelo) | Diana | Derribando al menos un señuelo |
 
 - **Urgencia:** el borde del bocadillo es blanco por debajo de 50, **ámbar** por debajo de 30 y
@@ -191,9 +215,16 @@ dorado). Solo en la partida normal.
   **desde todo a 100 no se puede perder vínculo en al menos 12 h**: el hambre, la que más rápido
   baja, tarda 12,5 h en vaciarse (lo comprueba un test; si se cambia el ritmo, hay que mantenerlo).
 - Al ganar o perder un corazón sale un aviso.
-- **Qué desbloquea hoy:** con **2 corazones** empieza a traer **regalos** (abajo), y cuantos más
-  tiene, más probables. Trucos (3), accesorios (4) y el borde de corazón del escudo (5) están
-  pendientes ([propuesta-cuidados.md](propuesta-cuidados.md)).
+- **Qué desbloquea** (solo se ve; nada cambia los stats):
+  - **2 corazones:** empieza a traer **regalos** (abajo), y cuantos más tiene, más probables.
+  - **3 corazones: trucos.** En el bioma, cada vez que termina de descansar y va a echar a volar,
+    con un **35 %** de probabilidad (`BondRules.TRICK_CHANCE`) hace antes un truco al azar: una
+    **voltereta** (salta y da una vuelta entera en el aire), un **giro** (se da la vuelta sobre sí
+    misma dos veces) o un **bailecito** (saltitos de lado a lado con las alas abiertas). Son los
+    mismos para todas las especies y están hechos moviendo sus fotogramas de siempre (sin dibujos
+    nuevos). Volar, comer, tocarla o dormirse cortan el truco. También en el reloj.
+  - **5 corazones: borde de corazón.** El escudo de nivel (arriba en el centro) va sobre un corazón
+    rosa.
 - **No afecta a los stats de combate.**
 
 ### Regalos
@@ -214,6 +245,37 @@ El regalo **cae al suelo del bioma** junto a la mascota, con un brillo dorado qu
 (`GameStateEntity.groundGifts`), y se queda ahí **hasta que se recoge** con un toque. Al
 recogerlo sale el aviso ("¡X te ha regalado…!"). Funciona igual con la app cerrada. La primera
 tirada solo pone en marcha el reloj.
+
+### Rutina diaria y racha
+`DailyRules` (solo en la partida normal). Botón de la **estrella** arriba a la izquierda (con una
+moneda encima si hay un cofre por abrir).
+- **Cada día** (fecha local) salen **3 tareas** al azar de esta lista; con solo polluelos, solo las
+  que se pueden hacer sin luchar (sin las marcadas con *):
+
+  | Tarea | Cuenta |
+  |---|---|
+  | Cumple 3 peticiones | Cada petición de necesidad cumplida |
+  | Dale su antojo 2 veces | Cada antojo dado con hambre |
+  | Derriba 15 señuelos en una partida * | La mejor partida del día |
+  | Completa una siesta * | Acostada cuando pedía dormir y despierta sola |
+  | Gana un duelo con una mascota bien cuidada * | La ganadora, bien cuidada al entrar |
+  | Cumple un deseo | Cada deseo cumplido |
+  | Da de comer 5 veces | Cada comida de su dieta |
+
+  Al completar una sale un aviso, y al completar las tres, otro.
+- **Las tres hechas:** la **racha** sube 1 y se gana un **cofre**, que se guarda hasta abrirlo en la
+  ventana de la rutina. Trae **15 de oro** y un extra al azar: **2 barras de energía** (50 %), **un
+  manjar** (25 %) o **10 de oro más** (25 %).
+- **Premios de racha** (en el cofre del día que se alcanza): **3 días**, 3 barras de energía; **7**,
+  un **huevo gratis**; **14**, 3 manjares y 30 de oro; después, **cada 7 días** (21, 28…), un huevo
+  gratis. Los huevos gratis se guardan (`GameStateEntity.freeEggs`) y se gastan al comprar el siguiente.
+- **Perder un día deja la racha a la mitad**, no a 0 (por cada día perdido, otra vez a la mitad).
+- **Barras de energía** (`GameStateEntity.energyBars`): con alguna, en la tarjeta de cuidados sale el
+  botón del rayo con la cantidad. Usar una con la mascota seleccionada le **llena la energía al
+  momento** y la despierta (`CareRules.useEnergyBar`); no se gasta si ya la tenía llena. No cuenta como
+  petición cumplida.
+- En el reloj no se ve la rutina ni se usan barras, pero lo que se hace allí (comer, peticiones,
+  deseos) cuenta para las tareas.
 
 ### En el panel de la mascota
 Plegado solo muestra su nombre. Al desplegarlo aparece su especie y todo lo demás: la
@@ -278,11 +340,12 @@ bajar de 0.
   (la media de sus 4 necesidades, social y clima): descuidada, empieza el duelo con menos vida,
   además de con menos daño, velocidad y confianza. El rival tiene siempre todas sus necesidades al
   máximo.
-- **Pico y garras:** ya no son una necesidad, sino un estado **solo del duelo** que empieza siempre
-  en **100** (`SHARP_FULL`). Durante los primeros **10 s** (la gracia) no pasan de 100; después
-  siguen a **+5 por segundo**, y entra el **frenesí**: su daño se multiplica por afilado / 100 (×2
-  a los 30 s), salvo si alguno de los que luchan lleva 3 habilidades equipadas: entonces no hay
-  frenesí y no pasan de 100. Detalle en [reglas-de-combate.md](reglas-de-combate.md), sección 0.
+- **Frenesí:** el pico y las garras ya no existen. En el duelo, pasados los primeros **10 s** (la
+  gracia), el daño de cada pájaro crece **+5 % por segundo** (×2 a los 30 s), salvo si alguno de los
+  que luchan lleva 3 habilidades equipadas. Detalle en [reglas-de-combate.md](reglas-de-combate.md),
+  sección 0.
+- **Energía para luchar:** con menos de **10** no puede luchar (igual que dormida). Con poca sí
+  lucha, pero más lenta (cada punto que falta, −0,5 % de velocidad: con 10, al 55 %).
 
 **Cómo afecta el combate a los cuidados** (`CareRules.afterDuel`, solo en la partida normal):
 - Cada mascota que ha luchado un **duelo** (también en la campaña y los entrenamientos) gasta
@@ -290,7 +353,7 @@ bajar de 0.
   gane o se pierda.
 - Si tenía el deseo **¡Quiero pelear!**, se cumple (+5 de ánimo, +2 de vínculo, +3 de oro).
 - La ganadora gana **+1 de vínculo**.
-- El **señuelo** gasta 5 de energía y da ánimo (abajo).
+- El **señuelo** no gasta energía; da ánimo (abajo).
 
 Los totales de cada stat, el rango por especie y el resto del combate están en
 [reglas-de-combate.md](reglas-de-combate.md).
@@ -316,7 +379,7 @@ reglas-de-combate.md). Juego de puntería con las habilidades equipadas, en la a
   refuerzos de metal (`decoy_1..3.png`, `tools/decoy_sprites/generate_decoy.py`).
 - **Al acabar**: derribados, oleada a la que se llegó y **récord** de la mascota
   (`PetEntity.decoyRecord`). En la partida normal da **+2 de ánimo por derribado** (sin pasar de
-  100) y gasta **5 de energía** (`GameRules.finishDecoy`). Si pedía **practicar** y derriba al menos
+  100; no gasta energía; `GameRules.finishDecoy`). Si pedía **practicar** y derriba al menos
   uno, cuenta como petición cumplida; y con **10 / 25 derribados** gana **+2 / +3 de vínculo**, una
   vez por mascota cada 4 h (`CareRules.finishDecoy`). No da oro ni experiencia. Es la forma de
   probar las habilidades equipadas (el libro no tiene botón para probarlas).
@@ -446,22 +509,34 @@ en el árbol de mejoras de cualquier habilidad. La rareza de la pluma ya solo es
   comida hasta que el polluelo crezca y pueda luchar.
 - El oro se gana en combate (**10 monedas** por duelo ganado y **5** por duelo perdido, un 50 %
   más con el equipo bien cuidado; ver la sección 2 y
-  [reglas-de-combate.md](reglas-de-combate.md)), con los **deseos** cumplidos (+3) y con los
-  **regalos** de monedas (5 a 10).
+  [reglas-de-combate.md](reglas-de-combate.md)), con los **deseos** cumplidos (+3), los **regalos**
+  de monedas (5 a 10) y el **cofre** de la rutina diaria (sección 1).
 - **La comida cuesta oro** (partida normal; `FoodBalance`, `GameRules.foodPrice`): se paga al
-  dejarla en el suelo. Las mejores sacian más y son más caras. **Valores provisionales**:
+  dejarla en el suelo. Las mejores sacian más **por ración** y son más caras:
 
-  | Comida | Precio | Sacia |
-  |---|---|---|
-  | Semillas, insectos | 1 | +20 |
-  | Gusanos, fruta | 2 | +25 |
-  | Frutos secos, carroña | 3 | +30 |
-  | Pescado, néctar | 4 | +35 |
-  | Manjar (solo de regalo) | Gratis | +40 |
+  | Comida | Precio | Sacia | Por moneda | Raciones al día | Oro al día |
+  |---|---|---|---|---|---|
+  | Semillas, insectos | 1 | +20 | 20 | ~8 | ~8 |
+  | Gusanos, fruta | 2 | +35 | 17,5 | ~4,7 | ~9 |
+  | Frutos secos, carroña | 3 | +50 | 16,7 | ~3,3 | ~10 |
+  | Pescado, néctar | 4 | +60 | 15 | ~2,7 | ~11 |
+  | Manjar (solo de regalo y del cofre) | Gratis | +60 | — | — | — |
 
-  El selector de comida muestra el precio de cada una y, si hay manjares, cuántos quedan. En el
-  modo de pruebas y en el reloj la comida es gratis. Falta una propuesta para equilibrar el coste
-  de la comida con lo que se ingresa ([reglas-pendientes.md](reglas-pendientes.md)).
+  El selector de comida muestra el precio de cada una ("Gratis" si sale gratis) y, si hay
+  manjares, cuántos quedan. En el modo de pruebas y en el reloj la comida es gratis.
+- **Equilibrio de la comida** (2026-12-21; `FoodBalance`): una mascota pierde unos **163 de hambre al
+  día** (18 h despierta a −8/h y 6 h dormida al 40 %). Con estos precios, alimentarla cuesta **de 8 a
+  11 de oro al día** según lo que coma: algo menos que **un duelo ganado** (10, o 15 bien cuidada).
+  Las comidas caras **no salen más a cuenta por punto de hambre, sino por comodidad**: con pescado
+  basta una ración por visita (menos de 3 al día) y con semillas hacen falta 8. Así la dieta de una
+  especie apenas cambia lo que cuesta mantenerla (el flamenco, que solo come pescado, 11 al día; la
+  paloma, que solo come semillas, 8).
+  - **Ingresos de referencia** (al día): duelos (10 / 5, o 15 / 8 bien cuidadas), el cofre de la
+    rutina (15 + su extra, unos 20 de media), deseos (+3 cada uno, hasta 3 por mascota) y regalos de
+    monedas (5 a 10, con vínculo).
+  - **Ejemplos:** con 1-2 mascotas sobra oro para huevos (10) y biomas (20). Con 5 mascotas comiendo
+    lo más cómodo (~55 al día), un jugador que hace la rutina y 3 duelos al día (~60-65) se mantiene
+    justo: la comida es el gasto principal y empuja a luchar o a comer más barato.
 - **Sin forma de ganar oro:** si no tiene **ninguna adulta** (los polluelos no luchan) y no le
   alcanza el oro, las **comidas más baratas** (semillas e insectos) son **gratis**
   (`GameRules.foodPrice`, `canEarnGold`). Así nunca se queda atascado con un polluelo y sin oro.
@@ -496,13 +571,14 @@ se pixele) y a **30 fotogramas por segundo**. Sus necesidades y stats son los de
   (muestra la seleccionada; al tocarlo lista las del bioma con su nombre y tocar una la
   selecciona) y el panel desplegable de estados (plegado es solo una flecha).
 - **Abajo, en fila:** alimentar, limpiar, dormir/despertar y el libro de habilidades. La comida y
-  el agua se llevan en la mano como en el bioma. La comida es **gratis** (en el reloj no se gana
+  el agua se llevan en la mano como en el bioma (el agua deja un charco y va a bañarse si le falta
+  aseo). La comida es **gratis** (en el reloj no se gana
   oro). Los **bocadillos** de las peticiones y deseos salen igual que en el bioma.
 - **Movimiento:** se posa y vuela algo al fondo (profundidad 0,45–0,85), para que la fila de
   botones no le tape las patas, y al volar no sube por encima de la fila de arriba. En el reloj
   redondo no se acerca a las esquinas (se quedarían fuera de la esfera). No se dibuja su nombre
   encima: ya sale en el panel.
-- **Lo que no hay:** combate, exploración, cambio de bioma ni el botón de liberar.
+- **Lo que no hay:** combate, señuelo, cambio de bioma ni el botón de liberar.
 - **Sin mascotas en el bioma:** se puede comprar un huevo desde ahí mismo (el primero es gratis).
 
 Las reglas de necesidades, cría y rareza son las mismas en el reloj y en el bioma. En el reloj no
@@ -534,14 +610,13 @@ momento, y con ella quién dormía), con un máximo de 7 días.
    olvidada en otro bioma sigue pasando hambre (y pierde vínculo si se descuida).
 2. Entre "tener hambre" (< 75) y alimentar (+20 a +35) el margen es estrecho: una recién nacida
    (80) siempre empieza "sin hambre". La petición de hambre sale por debajo de 50.
-3. *(Compartida)* La energía solo baja combatiendo (−10 por duelo), con el señuelo (−5) o
-   despierta en su horario de sueño: quien no lucha casi nunca pide dormir. Una siesta la llena en
-   30 min y, mientras, la mascota no puede luchar. El sueño por especie y la siesta en tiempo real están pendientes.
+3. *(Compartida)* La energía solo baja combatiendo (−10 por duelo) o despierta en su horario de
+   sueño (−1 cada 10 s). Quien lucha mucho necesita dormir: 1 por minuto, así que tras 3 duelos
+   seguidos hacen falta 30 min de siesta, y mientras tanto no puede luchar.
 4. *(Compartida)* El clima siempre vale 100: un tercio de la velocidad no se puede perder.
-5. **Coste de la comida frente a los ingresos:** los precios son provisionales y no están
-   equilibrados con lo que se gana (duelos, deseos, regalos). Una mascota pierde unos 163 de
-   hambre al día (18 h despierta a −8/h y 6 h dormida al 40 %): unas 8 semillas (8 de oro) o 4,7
-   pescados (19 de oro) al día, frente a 10-15 de oro por duelo ganado.
+5. **Coste de la comida frente a los ingresos:** equilibrado en la sección 5 (de 8 a 11 de oro por
+   mascota y día). Con 5 mascotas es el gasto principal: si se juega poco (sin duelos), solo el cofre
+   y los deseos no alcanzan para todas.
 6. En el **reloj** la petición de practicar (ánimo bajo) no se puede cumplir: hay que jugar al
    señuelo en el móvil.
 7. Los **deseos** de pelear y de antojo especial se suman al trabajo de cuidado; con varias

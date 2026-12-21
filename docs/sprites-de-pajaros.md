@@ -1,10 +1,10 @@
 # Sprites de los pájaros
 
-Última actualización: 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
+Última actualización: 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
 
 ## Una hoja por especie
 
-Cada especie se dibuja con su hoja (en el bioma, el reloj, la exploración, el duelo y
+Cada especie se dibuja con su hoja (en el bioma, el reloj, el duelo y
 las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 
 | Especie | Hoja | Fuente (`tools/bird_sprites/`) |
@@ -85,10 +85,9 @@ Cada animación dice hacia qué lado mira su dibujo (`facesRight`); para mirar a
 | Animación | Casillas (fila: columnas) | Ciclo | Mira a | Cuándo se usa |
 |---|---|---|---|---|
 | `Idle` | 3: 1 (fijo) | — | frente | De pie, despierta (bioma, fichas). Un solo frame: todos los de pie de la fuente mueven las patas, y quieta no debe moverlas (el juego ya le añade la respiración) |
-| `FlyLeft` / `FlyRight` | 0: 0-7 | 0,5 s | izq. | Volando de lado (bioma, cuidado, exploración); a la derecha, reflejada |
-| `FlyFront` | 6: 0,1,2,1 | 0,4 s | frente | Exploración: hacia abajo (y quieta en el aire); patas recogidas, como de perfil |
-| `FlyBack` | 7: 0,1,2,3 | 0,4 s | espaldas | Exploración: hacia arriba; patas recogidas |
-| `FlyDownLeft` / `FlyDownRight` / `FlyUp` | 0: 0-7 | 0,5 s | izq. | Exploración: diagonales (el perfil, mirando hacia donde va) |
+| `FlyLeft` / `FlyRight` | 0: 0-7 | 0,5 s | izq. | Volando de lado (bioma, duelo); a la derecha, reflejada |
+| `FlyFront` | 6: 0,1,2,1 | 0,4 s | frente | Duelo: hacia abajo; patas recogidas, como de perfil |
+| `FlyBack` | 7: 0,1,2,3 | 0,4 s | espaldas | Duelo: hacia arriba; patas recogidas |
 | `Cheer` | 3: 0,3,3,0,8,8,0 | 1,2 s, una vez | frente | Al tocarla (mimo) |
 | `Peck` | 1: 0 (fijo) | — | izq. | Comiendo del suelo (el juego la inclina a golpes: la hoja no trae picoteo); fijo para que no mueva las patas |
 | `Rest` | 5: 2,3,4,3 | 2,8 s | frente | De noche, despierta (descansando) |
@@ -181,11 +180,11 @@ vuelve a lanzar desde la raíz del repositorio.
 
 ## Hojas antiguas (sin usar)
 
-`pet_care_bird_1.png`, `pet_vanilla_chick.png` y las herramientas de las hojas por especie
-anteriores (de 8 o 12 columnas con frames de 256 px: `build_grid.py`, `split_sheet.py`,
-`care_sheet.py`, `extract_frames.py` y lo que hay en las carpetas de cada especie en
-`tools/bird_sprites/` aparte de `fuente_meshy_negro.png`) siguen en el proyecto pero el juego ya
-no las usa. Las hojas de las especies retiradas se han borrado.
+Las herramientas de las hojas por especie anteriores (de 8 o 12 columnas con frames de 256 px:
+`build_grid.py`, `split_sheet.py`, `care_sheet.py`, `extract_frames.py` y lo que hay en las carpetas
+de cada especie en `tools/bird_sprites/` aparte de `fuente_meshy_negro.png`) siguen en el proyecto
+pero el juego ya no las usa. Sus hojas (`pet_care_bird_1.png`, `pet_vanilla_chick.png`) y las de
+las especies retiradas se han borrado (2026-12-21).
 
 ### Especies repintadas (`tools/bird_sprites/recolor_species.py`)
 

@@ -116,15 +116,10 @@ fun FighterCard(
             // Stats de combate.
             SectionTitle("Stats")
             StatLine(GameIcon.Damage, "Ataque", hitDamage.format(1), if (flyer.frenzy > 1.0) frenzyColor(flyer.frenzy) else Color.White)
-            // Pico y garras: se afilan en el duelo; por encima de 100, frenesí.
-            val sharp = flyer.sharpness
+            // Frenesí: multiplica el daño; crece pasada la gracia.
             StatLine(
-                GameIcon.Beak, "Pico y garras", "${sharp.toInt()} %",
-                when {
-                    sharp > DuelBalance.SHARP_FULL -> frenzyColor(flyer.frenzy)
-                    sharp < DuelBalance.SHARP_FULL -> GameUi.Danger
-                    else -> Color.White
-                },
+                GameIcon.Combat, "Frenesí", "×${flyer.frenzy.format(2)}",
+                if (flyer.frenzy > 1.0) frenzyColor(flyer.frenzy) else Color.White,
             )
             // Todo con el valor de ahora: dorado si está por encima de lo normal y rojo si por debajo (p. ej. enfriado).
             val attacks = flyer.currentAttacksPerSecond
@@ -204,7 +199,7 @@ fun FrenzyTint(game: DuelGame, frame: Long, modifier: Modifier = Modifier) {
 
 /**
  * Aviso del frenesí, arriba en el centro de la arena (no sale si no hay frenesí, DuelGame.frenzyEnabled):
- * - durante la **gracia**, *"Afilando picos y garras · 7 s"* (los segundos que faltan);
+ * - durante la **gracia**, *"Frenesí en 7 s"* (los segundos que faltan);
  * - después, *"¡Frenesí! ×2,3"* con el mayor multiplicador de los que vuelan, del color de su
  *   umbral ([frenzyColor]) y un pulso al pasar cada uno (×2, ×3, ×5).
  */
@@ -217,7 +212,7 @@ fun FrenzyBanner(game: DuelGame, frame: Long, modifier: Modifier = Modifier) {
     val grace = game.graceLeft
     val frenzy = game.arenaFrenzy
     val (text, color) = when {
-        grace > 0.0 -> "Afilando picos y garras · ${ceil(grace).toInt()} s" to Color.White
+        grace > 0.0 -> "Frenesí en ${ceil(grace).toInt()} s" to Color.White
         frenzy > 1.0 -> "¡Frenesí! ×${frenzy.format(1)}" to frenzyColor(frenzy)
         else -> "¡Frenesí!" to GameUi.Gold
     }

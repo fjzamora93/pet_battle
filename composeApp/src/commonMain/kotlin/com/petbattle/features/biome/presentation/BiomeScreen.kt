@@ -55,6 +55,7 @@ import com.petbattle.features.biome.presentation.game.BiomeScene
 import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.biome.presentation.game.GroundFood
 import com.petbattle.features.biome.presentation.game.HandTool
+import com.petbattle.features.biome.presentation.game.rememberGroundPuddles
 import com.petbattle.features.biome.presentation.widgets.GroundGiftSize
 import com.petbattle.features.biome.presentation.widgets.GroundGiftView
 import com.petbattle.features.biome.presentation.widgets.FeatherBagDialog
@@ -77,6 +78,7 @@ import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlinx.coroutines.delay
+import com.petbattle.features.biome.presentation.widgets.DailyRoutineDialog
 
 /** Lo que ocupa el botón del menú de juego (la escena deja ese hueco libre a la derecha). */
 private val MenuButtonSize = 68.dp
@@ -112,6 +114,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     var showingSkills by remember { mutableStateOf(false) }
     var showingBiomes by remember { mutableStateOf(false) }
     var showingFeathers by remember { mutableStateOf(false) }
+    var showingDaily by remember { mutableStateOf(false) }
     var menuTab by remember { mutableStateOf(MenuTab.biomes) }
     var feedback by remember { mutableStateOf<String?>(null) } // aviso breve (comida, compras...)
     var handTool by remember { mutableStateOf<HandTool?>(null) }
@@ -153,8 +156,9 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             return@BoxWithConstraints
         }
 
-        // La comida dejada en un bioma no viaja con el jugador.
+        // La comida dejada en un bioma no viaja con el jugador (ni los charcos, que se secan solos).
         LaunchedEffect(biome) { groundFood.clear() }
+        val puddles = rememberGroundPuddles(biome)
         // Cada comida desaparece sola si nadie se la come a tiempo.
         for (item in groundFood) {
             key(item.id) {
@@ -202,9 +206,16 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             // El corazón de "bien cuidada" (en el modo de pruebas lo estarían siempre: no se muestra).
             wellCared = { current.gameMode == GameMode.normal && PetCare.isWellCared(it.needs) },
             celebrations = celebrations,
-            onPetShowered = { id, seconds ->
-                val target = current.byId(id) ?: return@BiomeScene
-                if (!controller.shower(id, seconds)) feedback = cleanRefusedMessage(target)
+            // El agua deja un charco: va a bañarse la seleccionada si le falta aseo, y las que lo pidan.
+            puddles = puddles.items,
+            wantsBath = { GameRules.wantsBath(it, isActive = it.id == current.activeId) },
+            onPuddleDropped = { x, depth ->
+                dropPuddle(puddles, current.biomePets, current.activeId, x, depth)?.let { feedback = it }
+            },
+            onPuddleUsed = puddles::used,
+            onBathed = { _, petId ->
+                val bather = current.byId(petId) ?: return@BiomeScene
+                batheAndDescribe(controller, bather)?.let { feedback = it }
             },
             // Cada ración se paga al dejarla en el suelo (el manjar gasta uno de los guardados).
             onFoodDropped = { food, x, depth ->
@@ -254,6 +265,13 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     handTool = null
                     showingFeathers = true
                 }, Modifier.padding(start = 6.dp), size = EggButtonSize)
+                // La rutina diaria (partida normal): tareas, racha y cofres; con un cofre por abrir, lleva una moneda.
+                if (current.gameMode == GameMode.normal) {
+                    WoodIconButton(GameIcon.Star, "Rutina diaria", {
+                        handTool = null
+                        showingDaily = true
+                    }, Modifier.padding(start = 6.dp), size = EggButtonSize, badge = GameIcon.Coin.takeIf { current.chests.isNotEmpty() })
+                }
                 CoinCounter(current.gold, onShop = ::requestEgg, Modifier.padding(start = 6.dp))
                 // El nivel de la mascota seleccionada, a continuación (centrado chocaba con las monedas).
                 if (pet != null) LevelBadge(pet, Modifier.padding(start = 16.dp))
@@ -292,6 +310,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     onToggleSleep = {
                         handTool = null
                         controller.toggleSleep()
+                        // Despertarla en su horario de sueño: se cansa muy rápido (SleepRules).
+                        controller.gameState.value?.active?.let(::sleepHoursWarning)?.let { feedback = it }
                     },
                     onClean = {
                         controller.wake()
@@ -299,16 +319,22 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     },
                     onFight = {
                         handTool = null
-                        // Hace falta alguna mascota adulta y despierta (la seleccionada no tiene por qué
-                        // luchar; dormida no pelea).
+                        // Hace falta alguna mascota que pueda luchar (GameRules.canFight: adulta, despierta y
+                        // con energía); la seleccionada no tiene por qué luchar.
                         val adults = current.pets.filter { !it.isEgg && !it.species.isChick }
                         when {
                             adults.isEmpty() -> feedback = "Aún no tienes ninguna mascota que sepa luchar"
-                            adults.all { it.needs.isSleeping } -> feedback = "Tus mascotas que saben luchar están durmiendo"
+                            adults.none(GameRules::canFight) -> feedback = "Tus mascotas que saben luchar están durmiendo o sin energía"
                             else -> onFight()
                         }
                     },
                     modifier = Modifier.align(Alignment.BottomStart),
+                    energyBars = current.energyBars,
+                    onEnergyBar = {
+                        handTool = null
+                        feedback = if (controller.useEnergyBar()) "¡${pet.name} recupera toda la energía!"
+                        else "${pet.name} ya tiene la energía llena"
+                    },
                     onDecoy = {
                         handTool = null
                         when {
@@ -362,6 +388,9 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             onClose = { showingBiomes = false },
         )
 
+        if (showingDaily) {
+            DailyRoutineDialog(current, onOpenChest = controller::openDailyChest, onDismiss = { showingDaily = false })
+        }
         if (showingFeathers) {
             FeatherBagDialog(
                 gameState = current,

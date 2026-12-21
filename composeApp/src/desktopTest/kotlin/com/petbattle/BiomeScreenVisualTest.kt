@@ -25,13 +25,14 @@ import kotlin.test.assertNotNull
 /**
  * Prueba de humo de la pantalla principal (BiomeScreen) con una mascota adulta: la renderiza fuera
  * de pantalla, en apaisado como un móvil, y la guarda en build/visual/biome-screen.png para revisar
- * a ojo el HUD (cuidados, combate, huevo, engranaje y libro).
+ * a ojo el HUD (cuidados, combate, huevo, engranaje y libro) y el corazón del escudo de nivel.
  */
 class BiomeScreenVisualTest {
     @Test
     fun rendersTheMainScreenHud() {
         val store = InMemoryKeyValueStore()
-        val magpie = PetEntity.newborn("Urraca", PetSpecies.magpie, System.currentTimeMillis(), id = "urraca")
+        // Con el vínculo al máximo, para ver el corazón detrás del escudo de nivel.
+        val magpie = PetEntity.newborn("Urraca", PetSpecies.magpie, System.currentTimeMillis(), id = "urraca").copy(bond = 80.0)
         runBlocking {
             LocalPetRepository(store).save(
                 GameStateEntity.newGame.copy(

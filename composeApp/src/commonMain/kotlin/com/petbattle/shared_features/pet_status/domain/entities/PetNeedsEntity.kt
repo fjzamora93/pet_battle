@@ -9,12 +9,12 @@ import kotlinx.serialization.Serializable
  * PetCombatStatsRules.
  *
  * - [satiety]   hambre (llena = sin hambre). Comida (y antojos). Combate: daño.
- * - [energy]    energía. Dormir (o la noche) la recupera; el combate y el señuelo la gastan. Combate: velocidad.
+ * - [energy]    energía. Dormir la recupera; el duelo la gasta (y estar despierta en su horario de sueño). Combate: velocidad.
  * - [happiness] ánimo. El señuelo y las peticiones cumplidas. Combate: confianza.
  * - [hygiene]   aseo. La ducha; el combate la gasta. Combate: daño y confianza (a medias).
  *
  * Las ambientales (social y clima) no dependen de la interacción y no se guardan: se calculan
- * (ver PetDerivedNeeds). El pico y las garras ya no son una necesidad: son un estado solo del duelo.
+ * (ver PetDerivedNeeds). (El pico y las garras ya no existen: el duelo solo tiene el frenesí.)
  */
 @Serializable
 data class PetNeedsEntity(
@@ -23,6 +23,8 @@ data class PetNeedsEntity(
     val happiness: Double,
     val hygiene: Double,
     val isSleeping: Boolean = false,
+    /** Si ahora está en su horario de sueño (SleepRules; lo pone al día PetNeedsRules.advance). */
+    val inSleepHours: Boolean = false,
     /** Milisegundos epoch UTC. */
     val lastUpdatedAt: Long,
 ) {

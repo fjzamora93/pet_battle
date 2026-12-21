@@ -46,12 +46,15 @@ import com.petbattle.design_system.components.StatsPanel
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
 import com.petbattle.design_system.components.WoodPanel
-import com.petbattle.features.biome.presentation.cleanRefusedMessage
+import com.petbattle.features.biome.presentation.batheAndDescribe
+import com.petbattle.features.biome.presentation.dropPuddle
+import com.petbattle.features.biome.presentation.sleepHoursWarning
 import com.petbattle.features.biome.presentation.feedAndDescribe
 import com.petbattle.features.biome.presentation.game.BiomeScene
 import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.biome.presentation.game.GroundFood
 import com.petbattle.features.biome.presentation.game.HandTool
+import com.petbattle.features.biome.presentation.game.rememberGroundPuddles
 import com.petbattle.features.biome.presentation.lifeEventMessage
 import com.petbattle.features.watch.presentation.widgets.PetSwitcher
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
@@ -128,6 +131,7 @@ fun WatchScreen(
             return@BoxWithConstraints
         }
         val pet = current.active
+        val puddles = rememberGroundPuddles(biome)
 
         // Cada comida desaparece sola si nadie se la come a tiempo.
         for (item in groundFood) {
@@ -165,10 +169,16 @@ fun WatchScreen(
             groundFood = groundFood,
             wantsFood = GameRules::wantsGroundFood,
             requestOf = CareRequests::current,
-            // Ducha: manteniendo pulsada la mascota con el agua en la mano.
-            onPetShowered = { id, seconds ->
-                val target = current.byId(id) ?: return@BiomeScene
-                if (!controller.shower(id, seconds)) feedback = cleanRefusedMessage(target)
+            // Baño: el agua deja un charco y la mascota va a bañarse si le falta aseo.
+            puddles = puddles.items,
+            wantsBath = { GameRules.wantsBath(it, isActive = true) },
+            onPuddleDropped = { x, depth ->
+                dropPuddle(puddles, listOfNotNull(pet), pet?.id, x, depth)?.let { feedback = it }
+            },
+            onPuddleUsed = puddles::used,
+            onBathed = { _, petId ->
+                val bather = current.byId(petId) ?: return@BiomeScene
+                batheAndDescribe(controller, bather)?.let { feedback = it }
             },
             onFoodDropped = { food, x, depth ->
                 groundFood += GroundFood(nextFoodId++, food, x, depth, systemNowMillis())
@@ -237,6 +247,8 @@ fun WatchScreen(
                     WoodIconButton(if (sleeping) GameIcon.Wake else GameIcon.Sleep, if (sleeping) "Despertar" else "Dormir", {
                         handTool = null
                         controller.toggleSleep()
+                        // Despertarla en su horario de sueño: se cansa muy rápido (SleepRules).
+                        controller.gameState.value?.active?.let(::sleepHoursWarning)?.let { feedback = it }
                     }, size = buttonSize)
                     WoodIconButton(GameIcon.Skills, "Habilidades", {
                         handTool = null

@@ -7,12 +7,14 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 /**
  * Horario de sueño por especie (solo en la partida normal; la simulación está en PetNeedsRules.advance):
  * - **En su horario de sueño** (SleepRhythm) se duerme sola al empezar y se despierta sola al acabar.
- *   Se la puede despertar antes sin castigo; despierta en su horario, la energía baja.
- * - **En su horario despierta**, la energía **no baja sola**: solo la gastan el combate y el señuelo.
- * - **Siesta:** dormirla a mano fuera de su horario recupera la energía en tiempo real
- *   (PetNeedsBalance.SLEEP_ENERGY_REGEN_PER_HOUR) y se despierta sola al llenarla. Si se la acostó
+ *   Se la puede despertar antes (p. ej. para luchar), pero despierta en su horario pierde energía muy
+ *   rápido (PetNeedsBalance.ENERGY_DECAY_PER_HOUR) y pide dormir con urgencia.
+ * - **En su horario de estar despierta**, la energía **no baja sola**: solo la gasta el duelo.
+ * - **Dormida** recupera la energía en tiempo real (PetNeedsBalance.SLEEP_ENERGY_REGEN_PER_HOUR, 1 por
+ *   minuto). **Siesta:** dormida fuera de su horario, se despierta sola al llenarla. Si se la acostó
  *   cuando pedía dormir y se despierta sola, está "descansada": +BondRules.NAP_COMPLETED de vínculo.
- * - Dormida no pelea, no come, no se baña ni pide nada.
+ * - Dormida no pelea, no come, no se baña ni pide nada; con menos de PetNeedsBalance.MIN_FIGHT_ENERGY de
+ *   energía tampoco pelea (GameRules.canFight).
  */
 object SleepRules {
     /** Ritmo de [pet]: el de su especie; el polluelo de cría, el de la especie a la que crecerá. */

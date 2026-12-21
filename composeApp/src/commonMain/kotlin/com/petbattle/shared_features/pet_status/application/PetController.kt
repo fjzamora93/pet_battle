@@ -15,6 +15,8 @@ import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_status.domain.entities.DecoySettings
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
+import com.petbattle.shared_features.pet_status.domain.ChestReward
+import com.petbattle.shared_features.pet_status.domain.DailyRules
 import com.petbattle.core.config.AppConfig
 import com.petbattle.core.time.Clock
 import com.petbattle.core.time.DayCycle
@@ -145,13 +147,10 @@ class PetController(
         if (_gameState.value?.active?.needs?.isSleeping == true) applyToActive(PetNeedsRules::wake, saveNow = true)
     }
 
-    /**
-     * Ducha a la mascota [petId] durante [seconds] segundos (mientras se mantiene pulsada);
-     * `false` si ahora no se puede (dormida o ya limpia).
-     */
-    fun shower(petId: String, seconds: Double): Boolean {
+    /** La mascota [petId] ha terminado de bañarse en un charco: aseo lleno; `false` si no se podía. */
+    fun bathe(petId: String): Boolean {
         val gameState = _gameState.value ?: return false
-        val outcome = CareRules.shower(advanceAll(gameState, clock.nowMillis()), petId, seconds)
+        val outcome = CareRules.bathe(advanceAll(gameState, clock.nowMillis()), petId)
         if (outcome.value) apply(outcome)
         return outcome.value
     }
@@ -239,6 +238,23 @@ class PetController(
         val (next, picked) = GiftRules.pickUp(gameState, id)
         set(next, saveNow = true)
         return picked
+    }
+
+    /** Abre el primer cofre de la rutina diaria (DailyRules.openChest); null si no hay. */
+    fun openDailyChest(): ChestReward? {
+        val gameState = _gameState.value ?: return null
+        val (next, reward) = DailyRules.openChest(gameState, random) ?: return null
+        set(next, saveNow = true)
+        return reward
+    }
+
+    /** Usa una barra de energía con la mascota seleccionada (CareRules.useEnergyBar); false si no se puede. */
+    fun useEnergyBar(): Boolean {
+        val gameState = _gameState.value ?: return false
+        val id = gameState.activeId ?: return false
+        val next = CareRules.useEnergyBar(advanceAll(gameState, clock.nowMillis()), id) ?: return false
+        set(next, saveNow = true)
+        return true
     }
 
     /** Modo de pruebas: deja en el suelo del bioma una pluma regalada por la mascota [petId], para probar la recogida. */
@@ -398,9 +414,19 @@ class PetController(
         // Los corazones de vínculo que se ganan o se pierden, se cuentan (cambien por lo que cambien).
         if (previous != null) {
             restedChanges(previous, next).forEach { _events.trySend(it) }
+            dailyChanges(previous, next).forEach { _events.trySend(it) }
             heartChanges(previous, next).forEach { _events.trySend(it) }
         }
         if (saveNow) flush() else scheduleSave()
+    }
+
+    /** Avisos de la rutina diaria: tareas que se acaban de completar y el cofre del día. */
+    private fun dailyChanges(before: GameStateEntity, after: GameStateEntity): List<LifeEvent> {
+        val now = after.daily ?: return emptyList()
+        val old = before.daily?.takeIf { it.day == now.day } ?: return emptyList()
+        val done = now.tasks.filter { t -> t.done && old.tasks.none { it.kind == t.kind && it.done } }
+            .map { LifeEvent.DailyTaskDone(it.kind) }
+        return if (now.completed && !old.completed) done + LifeEvent.DailyChestReady(after.streak) else done
     }
 
     /** Avisos de las mascotas que se han despertado descansadas de una siesta completa. */
@@ -440,7 +466,8 @@ class PetController(
         val (bred, lifeEvents) = BreedingRules.step(gameState, now, today, random)
         val craving = CravingRules.step(bred, random)
         val (wished, wishEvents) = WishRules.step(craving, now, today, random)
-        return GiftRules.step(wished, now, random) to lifeEvents + wishEvents
+        val daily = DailyRules.step(wished, today, random)
+        return GiftRules.step(daily, now, random) to lifeEvents + wishEvents
     }
 
     private fun startTicker() {

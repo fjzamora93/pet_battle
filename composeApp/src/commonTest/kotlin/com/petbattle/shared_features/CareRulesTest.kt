@@ -76,7 +76,7 @@ class CareRulesTest {
         // Darle su antojo: sacia la comida × 1,6, y cumple la petición con más vínculo.
         val outcome = CareRules.feed(state, "Kai", craving, Random(0))
         assertEquals(FeedResult.craved, outcome.value)
-        assertEquals(30.0 + FoodBalance.satiety(craving) * FoodBalance.CRAVING_MULTIPLIER, outcome.state.kai.needs.satiety, 1e-9)
+        assertEquals(minOf(100.0, 30.0 + FoodBalance.satiety(craving) * FoodBalance.CRAVING_MULTIPLIER), outcome.state.kai.needs.satiety, 1e-9)
         assertEquals(BondRules.CRAVING_FED, outcome.state.kai.bond, 1e-9)
         assertEquals(80.0 + CareRules.MOOD_PER_REQUEST, outcome.state.kai.needs.happiness, 1e-9)
         assertEquals(LifeEvent.NeedFulfilled("Kai", "Kai", NeedRequest.hunger, craved = true), outcome.events.single())
@@ -128,13 +128,25 @@ class CareRulesTest {
         val slept = CareRules.toggleSleep(tired, "Kai")
         assertTrue(slept.state.kai.needs.isSleeping)
         assertEquals(NeedRequest.sleep, (slept.events.single() as LifeEvent.NeedFulfilled).need)
-        val bathed = CareRules.shower(tired, "Kai", 0.1)
+        val bathed = CareRules.bathe(tired, "Kai")
         assertTrue(bathed.value)
+        assertEquals(100.0, bathed.state.kai.needs.hygiene)
         assertEquals(NeedRequest.bath, (bathed.events.single() as LifeEvent.NeedFulfilled).need)
         val practiced = CareRules.finishDecoy(tired, "Kai", downed = 3, now = now)
         assertEquals(NeedRequest.practice, (practiced.events.single() as LifeEvent.NeedFulfilled).need)
         // Sin petición, no hay premio.
         assertTrue(CareRules.toggleSleep(game(), "Kai").events.isEmpty())
+    }
+
+    @Test fun theSelectedPetGoesToThePuddleWithAnyDirtAndTheOthersOnlyIfTheyAskForABath() {
+        val slightlyDirty = game(needs = needs().copy(hygiene = 90.0)).kai
+        assertTrue(GameRules.wantsBath(slightlyDirty, isActive = true))
+        assertFalse(GameRules.wantsBath(slightlyDirty, isActive = false))
+        val asking = game(needs = needs().copy(hygiene = 30.0)).kai
+        assertTrue(GameRules.wantsBath(asking, isActive = false))
+        // Limpia del todo o dormida, no va.
+        assertFalse(GameRules.wantsBath(game(needs = needs(100.0)).kai, isActive = true))
+        assertFalse(GameRules.wantsBath(asking.copy(needs = asking.needs.copy(isSleeping = true)), isActive = true))
     }
 
     @Test fun theDecoyGivesBondAtMostOnceEveryFourHours() {
@@ -239,10 +251,11 @@ class CareRulesTest {
         assertTrue(asleep.kai.needs.isSleeping)
         assertTrue(asleep.kai.napPending)
         val bondAfterRequest = asleep.kai.bond
-        val rested = GameRules.advanceAll(asleep, now + 30 * 60_000L, hourAt = { 9 })
+        // De 30 a 100 a 1 punto por minuto: 70 min.
+        val rested = GameRules.advanceAll(asleep, now + 71 * 60_000L, hourAt = { 9 })
         assertFalse(rested.kai.needs.isSleeping)
         assertEquals(bondAfterRequest + BondRules.NAP_COMPLETED, rested.kai.bond, 1e-9)
-        assertEquals(now + 30 * 60_000L, rested.kai.lastRestedAt)
+        assertEquals(now + 71 * 60_000L, rested.kai.lastRestedAt)
         // Si se la despierta antes, no cuenta.
         val woken = asleep.replace(asleep.kai.copy(needs = asleep.kai.needs.copy(isSleeping = false)))
         val later = GameRules.advanceAll(woken, now + 30 * 60_000L, hourAt = { 9 })
@@ -279,5 +292,27 @@ class CareRulesTest {
         val withAdult = game().copy(gold = 0)
         assertEquals(FoodBalance.price(Food.seeds), GameRules.foodPrice(withAdult, Food.seeds))
         assertNull(GameRules.payForFood(withAdult, Food.seeds))
+    }
+
+    @Test fun petsBelowTenEnergyOrAsleepCannotFight() {
+        val kai = game().kai
+        assertTrue(GameRules.canFight(kai))
+        assertFalse(GameRules.canFight(kai.copy(needs = kai.needs.copy(energy = 9.0))))
+        assertTrue(GameRules.canFight(kai.copy(needs = kai.needs.copy(energy = PetNeedsBalance.MIN_FIGHT_ENERGY))))
+        assertFalse(GameRules.canFight(kai.copy(needs = kai.needs.copy(isSleeping = true))))
+        assertEquals("Sin energía: necesita dormir", GameRules.whyCantFight(kai.copy(needs = kai.needs.copy(energy = 0.0))))
+    }
+
+    @Test fun awakeInItsSleepHoursItAsksToSleepUrgentlyButSleepingAgainGivesNothing() {
+        val woken = game(needs = needs(90.0).copy(inSleepHours = true))
+        val request = CareRequests.current(woken.kai)
+        assertIs<CareRequest.Need>(request)
+        assertEquals(NeedRequest.sleep, request.need)
+        assertEquals(RequestUrgency.critical, request.urgency)
+        // Volver a dormirla no premia: no le faltaba energía.
+        val asleep = CareRules.toggleSleep(woken, "Kai")
+        assertTrue(asleep.events.isEmpty())
+        assertFalse(asleep.state.kai.napPending)
+        assertEquals(woken.kai.bond, asleep.state.kai.bond, 1e-9)
     }
 }

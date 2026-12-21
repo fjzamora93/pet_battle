@@ -20,11 +20,10 @@ import com.petbattle.design_system.components.GameModeDialog
 import com.petbattle.design_system.components.OptionsDialog
 import com.petbattle.features.biome.presentation.BiomeScreen
 import com.petbattle.features.combat.presentation.CombatScreen
-import com.petbattle.features.exploration.presentation.ExplorationScreen
 import com.petbattle.features.watch.presentation.WatchScreen
 import com.petbattle.shared_features.pet_status.application.PetController
 
-private enum class Screen { Biome, Combat, Exploration, Decoy }
+private enum class Screen { Biome, Combat, Decoy }
 
 /**
  * Colores de Material a juego con el tema del juego (design_system/GameUi): solo los usan los
@@ -43,9 +42,8 @@ private val AppColors = darkColorScheme(
 )
 
 /**
- * Raíz: decide qué pantalla se ve (bioma, combate o exploración), cada una con su música en
- * bucle. El botón de combatir del bioma lleva al combate 1 contra 1; la exploración sigue aquí,
- * pero sin botón que lleve a ella.
+ * Raíz: decide qué pantalla se ve (bioma, combate o señuelo), cada una con su música en
+ * bucle. El botón de combatir del bioma lleva al combate y el del señuelo, a practicar.
  * En la variante [AppVariant.watch] hay una sola pantalla, WatchScreen (el bioma con una sola
  * mascota visible), y no se sale de ella.
  */
@@ -72,7 +70,6 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                         onDecoy = { screen = Screen.Decoy },
                     )
                     Screen.Decoy -> DecoyScreen(controller, onExit = { screen = Screen.Biome }, onSound = music::playEffect)
-                    Screen.Exploration -> ExplorationScreen(controller, onExit = { screen = Screen.Biome })
                     Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome }, onSound = music::playEffect)
                 }
             }

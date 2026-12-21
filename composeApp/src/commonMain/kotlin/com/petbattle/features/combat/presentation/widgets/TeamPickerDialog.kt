@@ -40,6 +40,7 @@ import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.features.combat.domain.DuelSetup
+import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.features.combat.presentation.game.DuelFlyer
 import com.petbattle.features.combat.presentation.game.DuelSide
 import com.petbattle.design_system.components.upgradeName
@@ -128,9 +129,9 @@ fun TeamPickerDialog(
                   ) {
                     for (pet in pets) {
                         val place = team.indexOf(pet)
-                        // Dormida no pelea: sale apagada, con el motivo.
-                        val asleep = pet.needs.isSleeping
-                        PetRow(pet, place.takeIf { it >= 0 }?.plus(1), enabled = !asleep && (place >= 0 || team.size < DuelSetup.MAX_TEAM), showCare = showCare) {
+                        // Dormida o sin energía no pelea: sale apagada, con el motivo (GameRules.canFight).
+                        val fit = GameRules.canFight(pet)
+                        PetRow(pet, place.takeIf { it >= 0 }?.plus(1), enabled = fit && (place >= 0 || team.size < DuelSetup.MAX_TEAM), showCare = showCare) {
                             if (place >= 0) team.removeAt(place) else if (team.size < DuelSetup.MAX_TEAM) team.add(pet)
                         }
                     }
@@ -171,8 +172,9 @@ private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, showCare: Bool
         Column {
             Text(pet.name, style = GameUi.text(15.sp, if (enabled) GameUi.TextLight else GameUi.TextMuted))
             Text("${pet.species.label} · nivel ${pet.progression.level}", style = GameUi.noteText(13.sp))
-            if (pet.needs.isSleeping) {
-                Text("Está durmiendo: no puede luchar", style = GameUi.noteText(12.sp, GameUi.TextMuted))
+            val cantFight = GameRules.whyCantFight(pet)
+            if (cantFight != null) {
+                Text(cantFight, style = GameUi.noteText(12.sp, GameUi.TextMuted))
             } else if (showCare) {
                 val missing = PetCare.missing(pet.needs)
                 Text(

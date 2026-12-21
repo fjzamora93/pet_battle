@@ -19,10 +19,10 @@ data class NeedsAdvance(val needs: PetNeedsEntity, val emptyHours: Double, val w
  * Qué mueve cada necesidad (valores en PetNeedsBalance; cada una, una sola forma de cuidarla):
  * - Con el tiempo bajan hambre, ánimo y aseo, cada una a su ritmo (dormida, más despacio).
  * - Hambre: la comida ([offerFood]; su antojo sacia más).
- * - Energía: dormir. Despierta en su horario de estar despierta no baja sola; solo la gastan el
- *   combate y el señuelo (y baja si se la despierta en su horario de sueño). Ver SleepRules.
+ * - Energía: dormir. Despierta en su horario de estar despierta no baja sola; solo la gasta el
+ *   duelo (y baja muy rápido si se la despierta en su horario de sueño). Ver SleepRules.
  * - Ánimo: el señuelo y las peticiones cumplidas (CareRules). Tocarla ya no lo sube.
- * - Aseo: la ducha ([shower]). El combate lo gasta.
+ * - Aseo: el baño en el charco ([clean]), que lo llena. El combate lo gasta.
  */
 object PetNeedsRules {
     private const val MS_PER_HOUR = 3_600_000.0
@@ -59,7 +59,8 @@ object PetNeedsRules {
         var empty = 0.0
         var wokeUp = false
         var t = now - elapsed
-        var wasSleepHour = sleepHourAt(t)
+        var wasSleepHour = schedule && sleepHourAt(t)
+        current = current.copy(inSleepHours = wasSleepHour)
         while (remaining > 0) {
             val chunk = min(PetNeedsBalance.SIMULATION_STEP_MS, remaining)
             val hours = chunk / MS_PER_HOUR
@@ -84,6 +85,7 @@ object PetNeedsRules {
                     }
                 }
                 wasSleepHour = sleepHour
+                current = current.copy(inSleepHours = sleepHour)
             }
         }
         return NeedsAdvance(current.copy(lastUpdatedAt = now), empty, wokeUp)
@@ -107,7 +109,7 @@ object PetNeedsRules {
             (1 + neglected * PetNeedsBalance.NEGLECT_HAPPINESS_PENALTY)
         val energy = when {
             asleep -> pet.energy + PetNeedsBalance.SLEEP_ENERGY_REGEN_PER_HOUR * h
-            // Despierta en su horario de sueño (se la ha despertado): se cansa.
+            // Despierta en su horario de sueño (se la ha despertado): se cansa muy rápido.
             sleepHour -> pet.energy - PetNeedsBalance.ENERGY_DECAY_PER_HOUR * h
             // Despierta en su horario de estar despierta: no baja sola.
             else -> pet.energy
@@ -175,19 +177,9 @@ object PetNeedsRules {
     /** Se puede bañar despierta si le falta aseo. */
     fun canClean(pet: PetNeedsEntity) = !pet.isSleeping && pet.hygiene < PetNeedsBalance.MAX_STAT
 
-    /** Un lavado completo: +PetNeedsBalance.CLEAN_HYGIENE de aseo. */
+    /** Un baño en el charco: el aseo, lleno. */
     fun clean(pet: PetNeedsEntity) =
-        if (!canClean(pet)) pet else pet.copy(hygiene = clamp(pet.hygiene + PetNeedsBalance.CLEAN_HYGIENE))
-
-    /**
-     * Ducha de [seconds] segundos: limpia la parte proporcional de un lavado completo
-     * ([clean] equivale a PetNeedsBalance.SHOWER_SECONDS segundos).
-     */
-    fun shower(pet: PetNeedsEntity, seconds: Double): PetNeedsEntity {
-        if (!canClean(pet) || seconds <= 0) return pet
-        val k = seconds / PetNeedsBalance.SHOWER_SECONDS
-        return pet.copy(hygiene = clamp(pet.hygiene + PetNeedsBalance.CLEAN_HYGIENE * k))
-    }
+        if (!canClean(pet)) pet else pet.copy(hygiene = PetNeedsBalance.MAX_STAT)
 
     /** Lo que gasta luchar un duelo: energía y aseo (PetNeedsBalance.DUEL_ENERGY_COST, DUEL_HYGIENE_COST). */
     fun afterDuel(pet: PetNeedsEntity) = pet.copy(
