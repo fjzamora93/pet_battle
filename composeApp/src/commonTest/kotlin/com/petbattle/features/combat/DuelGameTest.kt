@@ -221,6 +221,161 @@ class DuelGameTest {
     }
 
     @Test
+    fun theForkSplitsTheShotAtTheEdgeIntoHalvesThatCanSplitAgain() {
+        // Activa 3 (Arenal): Rebote, Bifurcación y Bifurcación II.
+        val sand = PetSkillsCatalog.combatSkills.first { it.range == SkillRange.long && it.special is SandSkill }
+        val tree = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.longBounce, SkillUpgrade.fork, SkillUpgrade.fork2)
+        val game = upgradedGame(mapOf(sand.id to tree))
+        game.opponent.x = -10_000.0
+        game.opponent.paralyzedLeft = 1e9
+        val shot = DuelShot(DuelSide.Player, sand, game.width - 5.0, game.height / 2, 600.0, 0.0, sizeFactor = 1.0, bouncesLeft = 1)
+        game.shots += shot
+        game.update(1.0 / 60)
+        // Al tocar el borde se divide en dos, rebotados, a la mitad de daño y de tamaño, con su rebote.
+        assertTrue(shot !in game.shots)
+        val halves = game.shots.filter { it.owner == DuelSide.Player }
+        assertEquals(2, halves.size)
+        for (h in halves) {
+            assertTrue(h.vx < 0.0, "rebotado")
+            assertEquals(0.5, h.skill.power, 1e-9)
+            assertEquals(0.5, h.sizeFactor, 1e-9)
+            assertEquals(1, h.bouncesLeft)
+            assertEquals(1, h.forkDepth)
+        }
+        assertTrue(halves[0].vy * halves[1].vy < 0.0, "se abren a cada lado")
+        // En el siguiente borde, cada mitad vuelve a dividirse: cuatro cuartos.
+        var steps = 0
+        while (game.shots.none { it.forkDepth == 2 } && steps++ < 600) game.update(1.0 / 60)
+        val quarters = game.shots.filter { it.forkDepth == 2 }
+        assertTrue(quarters.isNotEmpty())
+        for (q in quarters) {
+            assertEquals(0.25, q.skill.power, 1e-9)
+            assertEquals(0.25, q.sizeFactor, 1e-9)
+        }
+        // Sin Bifurcación, solo rebota.
+        val plain = upgradedGame(mapOf(sand.id to listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.longBounce)))
+        plain.opponent.x = -10_000.0
+        val single = DuelShot(DuelSide.Player, sand, plain.width - 5.0, plain.height / 2, 600.0, 0.0, bouncesLeft = 1)
+        plain.shots += single
+        plain.update(1.0 / 60)
+        assertEquals(listOf(single), plain.shots.filter { it.owner == DuelSide.Player })
+    }
+
+    /** Un tiro de [skill] de tu pájaro justo encima del rival: le da en el siguiente paso. */
+    private fun DuelGame.hitOpponentWith(skill: PetSkillEntity) {
+        shots += DuelShot(DuelSide.Player, skill, opponent.x, opponent.y, 1.0, 0.0)
+        update(1e-4)
+    }
+
+    /** Tu pájaro sin atacar solo, con [upgrades] por id de habilidad. */
+    private fun upgradedGame(upgrades: Map<String, List<SkillUpgrade>>): DuelGame {
+        val game = DuelGame(fighter(damage = 6.0).copy(upgrades = upgrades), harmless(), Random(1))
+        game.player.cooldown = 1e9
+        game.opponent.cooldown = 1e9
+        game.opponent.manualCooldown = 1e9
+        return game
+    }
+
+    private val toReplica = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.effect, SkillUpgrade.replica)
+
+    @Test
+    fun mistStaysWhereItHitsAndSlowsTheEnemyStackingUpToTheCap() {
+        val water = PetSkillsCatalog.waterSlow
+        val game = upgradedGame(mapOf(water.id to toReplica + SkillUpgrade.mist))
+        game.hitOpponentWith(water)
+        assertEquals(1, game.mists.size)
+        assertFalse(game.mists.first().dark)
+        game.update(1e-4)
+        assertEquals(SkillUpgrades.MIST_SLOW, game.opponent.mistSlow, 1e-9)
+        // Una encima de otra: se suman.
+        game.hitOpponentWith(water)
+        game.update(1e-4)
+        assertEquals(2 * SkillUpgrades.MIST_SLOW, game.opponent.mistSlow, 1e-9)
+        // Con muchas, hasta el tope.
+        repeat(30) { game.hitOpponentWith(water) }
+        game.update(1e-4)
+        assertEquals(SkillUpgrades.MIST_MAX_SLOW, game.opponent.mistSlow, 1e-9)
+        // Las propias no frenan a quien las deja.
+        game.player.x = game.mists.first().x
+        game.player.y = game.mists.first().y
+        game.update(1e-4)
+        assertEquals(0.0, game.player.mistSlow)
+        // La oscuridad deja la bruma oscura.
+        val dark = upgradedGame(mapOf(PetSkillsCatalog.darkOrb.id to toReplica + SkillUpgrade.mist))
+        dark.hitOpponentWith(PetSkillsCatalog.darkOrb)
+        assertTrue(dark.mists.single().dark)
+    }
+
+    @Test
+    fun staticIsDischargedByAWaterAttackWithAnExtraHitAndParalysis() {
+        val electric = PetSkillsCatalog.electricBolt
+        val game = upgradedGame(mapOf(electric.id to toReplica + SkillUpgrade.staticCharge))
+        game.hitOpponentWith(electric)
+        val rival = game.opponent
+        assertTrue(rival.staticCharged)
+        // Pasada la parálisis del rayo, el hielo (activa 3 de agua) no la descarga.
+        rival.paralyzedLeft = 0.0
+        game.hitOpponentWith(PetSkillsCatalog.iceNeedle)
+        assertTrue(rival.staticCharged)
+        // Un ataque de agua (activa 1): el golpe del agua y uno más, y paralizado.
+        rival.paralyzedLeft = 0.0
+        val before = rival.health
+        game.hitOpponentWith(PetSkillsCatalog.waterSlow)
+        assertFalse(rival.staticCharged)
+        assertEquals(2 * game.hitDamage(game.player), before - rival.health, 1e-6)
+        assertTrue(rival.isParalyzed)
+        assertEquals(DuelParalysis.Shocked, rival.paralysis)
+    }
+
+    @Test
+    fun theStraightRayGivesLightningSpeedWhenItTouchesItsOwnerAndTheRamPassesThrough() {
+        val mega = PetSkillsCatalog.megaspark
+        val game = upgradedGame(mapOf(mega.id to toReplica + SkillUpgrade.lightningSpeed + SkillUpgrade.lightningRam))
+        val me = game.player
+        // Quieto (movimiento manual sin tocar el joystick), con el rival lejos.
+        game.manualMovement = true
+        me.x = game.width * 0.3; me.y = game.height / 2
+        game.opponent.x = game.width * 0.8; game.opponent.y = game.height * 0.1
+        val normal = me.currentFlightFactor
+        // Con la mejora, el rayo sale recto: cruza la pantalla, toca a su dueño y sigue sin girar.
+        val ray = DuelShot(DuelSide.Player, mega, game.width - 2.0, me.y, -600.0, 0.0, canHit = false, ray = true)
+        ray.straight = true
+        game.shots += ray
+        var steps = 0
+        while (!me.isLightningFast && steps++ < 300) game.update(1.0 / 60)
+        assertTrue(me.isLightningFast, "tocar a su dueño le da la Velocidad del rayo")
+        assertEquals(normal * SkillUpgrades.LIGHTNING_SPEED_FACTOR, me.currentFlightFactor, 1e-9)
+        game.update(0.2)
+        assertTrue(ray in game.shots && ray.x < me.x && ray.vx < 0.0 && ray.vy == 0.0, "sigue recto tras pasar por su dueño")
+        steps = 0
+        while (ray in game.shots && steps++ < 300) game.update(1.0 / 60)
+        assertTrue(ray !in game.shots, "sale por el otro lado y se acaba")
+        game.manualMovement = false
+        // Velocidad del rayo II: al chocar, el rival queda paralizado y no hay rebote.
+        val rival = game.opponent
+        rival.paralyzedLeft = 0.0
+        rival.x = game.player.x
+        rival.y = game.player.y
+        game.player.vx = 100.0
+        game.player.vy = 0.0
+        game.update(1e-4)
+        assertTrue(rival.isParalyzed)
+        assertTrue(game.player.vx > 0.0, "atraviesa: sigue en su dirección")
+        assertEquals(0.0, game.player.bumpLeft, "atraviesa: no se para")
+        // A los 2 s se acaba.
+        game.run(SkillUpgrades.LIGHTNING_SPEED_SECONDS + 0.1)
+        assertFalse(game.player.isLightningFast)
+        // Solo con la I, chocar no paraliza.
+        val plain = upgradedGame(mapOf(mega.id to toReplica + SkillUpgrade.lightningSpeed))
+        plain.player.lightningLeft = SkillUpgrades.LIGHTNING_SPEED_SECONDS
+        plain.opponent.paralyzedLeft = 0.0
+        plain.opponent.x = plain.player.x
+        plain.opponent.y = plain.player.y
+        plain.update(1e-4)
+        assertFalse(plain.opponent.isParalyzed)
+    }
+
+    @Test
     fun theRangeUpgradeMakesShortShotsTravelFurther() {
         val short = PetSkillsCatalog.combatSkills.first { it.range == SkillRange.short && it.special is ShrinkingRockSkill }
         fun travel(upgrades: List<SkillUpgrade>): Double {
@@ -395,6 +550,20 @@ class DuelGameTest {
         // Sin pasiva, si así se elige.
         val bare = DuelSetup.opponent(pet, nameOf = { it.name }, random = Random(1), skills = skills)
         assertNull(bare.passiveSkill)
+    }
+
+    @Test
+    fun theTrainingRivalTakesTheLevelOfTheStrongestOfTheTeam() {
+        val pet = PetEntity.newborn("Yo", PetSpecies.kestrel, now = 0L).let { it.copy(progression = it.progression.copy(level = 2)) }
+        val rival = DuelSetup.opponent(pet, nameOf = { it.name }, random = Random(3))
+        assertEquals(2, rival.level)
+        // Al nivel 6: más vida y otros stats, con la misma especie y las mismas habilidades.
+        val strong = DuelSetup.atLevel(rival, 6)
+        assertEquals(6, strong.level)
+        assertEquals(DuelBalance.maxHealth(6), strong.health)
+        assertEquals(rival.species, strong.species)
+        assertEquals(listOf(rival.passiveSkill, rival.autoSkill, rival.manualSkill), listOf(strong.passiveSkill, strong.autoSkill, strong.manualSkill))
+        assertTrue(rival === DuelSetup.atLevel(rival, 2))
     }
 
     @Test
@@ -2213,6 +2382,50 @@ class DuelGameTest {
         alone.selectManual(PetSkillsCatalog.fireTongues)
         assertEquals(PetSkillsCatalog.fireTongues, alone.autoSkill)
         assertNull(alone.manualSkill)
+    }
+
+    @Test
+    fun thePreferenceOfWhichSlotIsManualAppliesToThePlayerOnlyWithBothSkills() {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.fireTongues, manual = PetSkillsCatalog.purgatory), harmless(), Random(1))
+        // Por defecto, la 1 automática y la 2 manual.
+        assertFalse(game.playerFirstSlotManual)
+        game.firstSlotManual = true
+        assertEquals(PetSkillsCatalog.fireTongues, game.player.manualSkill)
+        assertEquals(PetSkillsCatalog.purgatory, game.player.autoSkill)
+        assertTrue(game.playerFirstSlotManual)
+        // Con una sola habilidad no cambia nada.
+        val alone = DuelGame(fighter(skill = PetSkillsCatalog.fireTongues), harmless(), Random(1))
+        alone.firstSlotManual = true
+        assertEquals(PetSkillsCatalog.fireTongues, alone.player.autoSkill)
+        assertNull(alone.player.manualSkill)
+    }
+
+    @Test
+    fun withManualMovementThePlayerStaysStillAndFollowsTheJoystickUpToTheEdge() {
+        val game = DuelGame(harmless(), harmless(), Random(1))
+        game.manualMovement = true
+        val p = game.player
+        val (x, y) = p.x to p.y
+        // Sin tocar el joystick, quieto.
+        game.run(1.0)
+        assertEquals(x, p.x, 1e-9)
+        assertEquals(y, p.y, 1e-9)
+        // Hacia la izquierda: avanza y se queda en el borde, sin rebotar.
+        game.steer(-5.0, 0.0)
+        assertEquals(-1.0, game.steerX, 1e-9)
+        game.run(0.1)
+        assertTrue(p.x < x)
+        assertEquals(y, p.y, 1e-9)
+        game.run(10.0)
+        val edge = p.x
+        game.run(1.0)
+        assertEquals(edge, p.x, 1e-9)
+        assertTrue(edge < game.birdSize)
+        // De vuelta a automático, vuela solo otra vez.
+        game.manualMovement = false
+        game.steer(0.0, 0.0)
+        game.run(0.5)
+        assertTrue(hypot(p.x - edge, p.y - y) > 1.0)
     }
 
     @Test

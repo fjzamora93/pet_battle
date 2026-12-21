@@ -40,6 +40,15 @@ class DuelFireZone(val owner: DuelSide, val skill: PetSkillEntity, val x: Double
     val cooldowns = mutableMapOf<DuelFlyer, Double>()
 }
 
+/**
+ * Bruma de la mejora de Bruma (SkillUpgrade.mist) de [owner]: una niebla en ([x], [y]) que dura
+ * todo el combate y frena a los enemigos que están dentro (ver DuelGame.updateMists). [dark]: la
+ * Bruma oscura (de la oscuridad), que solo cambia de aspecto.
+ */
+class DuelMist(val owner: DuelSide, val x: Double, val y: Double, val dark: Boolean) {
+    var age = 0.0
+}
+
 /** Toque helado: un virote que gira alrededor de su dueño, a [angle] radianes. */
 class DuelIceBolt(val owner: DuelSide, val skill: PetSkillEntity, var angle: Double, val size: Double = 1.0) {
     var x = 0.0

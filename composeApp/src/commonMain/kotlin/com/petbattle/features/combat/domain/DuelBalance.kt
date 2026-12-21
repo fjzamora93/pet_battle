@@ -37,6 +37,13 @@ object DuelBalance {
     const val MAX_SPEED = 400.0
 
     /**
+     * Movimiento manual de tu pájaro (joystick): velocidad con el joystick al fondo (unidades/s),
+     * la media del rango de vuelo automático. Con el joystick a medias, la parte proporcional; se
+     * multiplica por su factor de vuelo de ahora (aire, agua, tamaño), como el vuelo automático.
+     */
+    const val MANUAL_FLIGHT_SPEED = (MIN_SPEED + MAX_SPEED) / 2
+
+    /**
      * En cada rebote la velocidad se multiplica por un valor al azar de este rango (sube o
      * baja) y se ajusta a [MIN_SPEED]..[MAX_SPEED].
      */

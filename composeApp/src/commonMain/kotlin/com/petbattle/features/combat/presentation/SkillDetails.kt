@@ -118,154 +118,77 @@ private fun Double.fmt(): String {
 
 
 /**
- * Cómo se lanza un cono: la canalización (solo si la tiene; el de fuego no) y el cono, que avanza
- * desde el lanzador, con su largo y su abertura.
- */
-private fun coneText(element: PetElement, lengthFactor: Double = 1.0, warnSeconds: Double = 0.0): String {
-    val channel = DuelBalance.coneChannelSeconds(element, warnSeconds)
-    val cone = "un cono de ${(DuelBalance.CONE_LENGTH_FRACTION * lengthFactor).fmt()} cuerpos y " +
-        "${round(degrees(DuelBalance.CONE_HALF_ANGLE * 2)).toInt()}° que avanza desde el lanzador."
-    return if (channel > 0.0) "${channelText(channel)} y lanza $cone" else "Lanza $cone"
-}
-
-/** "Canaliza durante [seconds] segundos" (en singular si es 1). */
-private fun channelText(seconds: Double): String =
-    "Canaliza durante ${seconds.fmt()} ${if (seconds == 1.0) "segundo" else "segundos"}"
-
-/** Zona de golpe de un proyectil de corto alcance, si no es la normal. */
-private fun hitSizeText(hitSize: Double): String = if (hitSize == 1.0) "" else " Zona de golpe: ${pct(hitSize)} de lo normal."
-
-/**
- * Descripción técnica de [skill] en el duelo, con los números de DuelBalance y de su lógica
- * propia: primero cómo se lanza o se activa y luego el efecto de su elemento. El daño, el
- * enfriamiento, la velocidad y el rango van aparte ([duelSkillStats]). Registro técnico, sin
- * coloquialismos y sin decir lo que la habilidad no hace (salvo que no sea evidente). Ver
- * docs/habilidades.md.
+ * Descripción de [skill] en el duelo: primero qué hace (breve, como mucho
+ * [MAX_DESCRIPTION_WORDS] palabras, sin números: el daño, el enfriamiento, la velocidad y el
+ * rango van en la ficha, [duelSkillStats]) y luego, aparte, el efecto de su elemento. Dice lo que
+ * hace la habilidad, no cómo se ve. Ver docs/habilidades.md.
  */
 fun duelSkillDescription(skill: PetSkillEntity): String =
     duelSkillParts(skill).let { (how, effect) -> if (effect == null) how else "$how\n$effect" }
 
+/** Palabras como mucho de lo que hace una habilidad (sin contar el efecto de su elemento). */
+const val MAX_DESCRIPTION_WORDS = 25
+
 /**
- * La descripción de [skill] en dos partes: lo suyo (cómo se lanza o se activa) y el efecto de su
+ * La descripción de [skill] en dos partes: lo suyo (qué hace, a grandes rasgos) y el efecto de su
  * elemento, común a las de ese elemento (null si no lo lleva o si su texto ya lo explica).
  */
 private fun duelSkillParts(skill: PetSkillEntity): Pair<String, String?> {
     val element = skill.element ?: return skill.description to null
     val name = elementName(element)
-    // La Lanza de luz explica su absorción (la del láser) en su texto: no se repite.
+    // La Lanza de luz explica su absorción en su texto: no se repite.
     val effect = elementEffectText(element, projectile = SkillUpgrades.isProjectile(skill) && skill.special !is LightBeamSkill)
+    // Los conos que se canalizan antes de salir (el fuego, el aire y la oscuridad salen al instante).
+    val channel = if (DuelBalance.coneChannelSeconds(element) > 0.0) "Tras canalizar, lanza" else "Lanza"
     val how: String = when (val special = skill.special) {
-        is PurgatorySkill ->
-            "Crea una llama que rebota por la arena al ${pct(special.speedFactor)} de la velocidad del lanzador. Las llamas se acumulan sin límite. " +
-                "Al tocar al enemigo, aplica una quemadura del ${pct(DuelBalance.PURGATORY_DAMAGE_FACTOR)} del daño (como máximo cada ${special.hitCooldown.fmt()} s)."
+        is PurgatorySkill -> "Crea una llama que rebota por la arena y quema al enemigo al tocarlo. Las llamas se acumulan."
         is ChainLightningSkill ->
-            "Orbe que rebota ${special.bounces} veces en los bordes. Cada rebote deja un nodo y activa durante ${special.lineSeconds.fmt()} s " +
-                "una cadena de rayos entre el lanzador y los nodos. El orbe y los rayos golpean y paralizan ${special.stunSeconds.fmt()} s."
+            "Orbe que rebota en los bordes dejando nodos; cadenas de rayos los unen contigo y golpean y paralizan a quien crucen."
         is FrostTouchSkill ->
-            "${special.bolts} virotes de hielo orbitan alrededor del lanzador; el que toca al enemigo lo golpea y se consume. " +
-                "Al lanzar la habilidad, salen hacia el punto elegido. Cada virote se regenera tras el enfriamiento."
-        is MeteorShowerSkill ->
-            "Durante ${special.seconds.fmt()} s cae un meteorito cada ${special.everySeconds.fmt()} s en un punto aleatorio " +
-                "(radio ${DuelBalance.METEOR_BLAST_FRACTION.fmt()} cuerpos)."
-        is TornadoSkill ->
-            "Tornado en el punto elegido durante ${special.seconds.fmt()} s: atrae hacia su centro a los enemigos a menos de " +
-                "${special.radiusFraction.fmt()} cuerpos."
+            "Virotes de hielo giran a tu alrededor y golpean al enemigo que los toca. Al lanzarla salen disparados; se regeneran con el tiempo."
+        is MeteorShowerSkill -> "Durante un rato caen meteoritos en puntos al azar de la arena."
+        is TornadoSkill -> "Crea un tornado en la zona elegida que atrae hacia su centro a los enemigos cercanos durante un rato."
         is VampirismSkill ->
-            "${special.bolts} virotes de sangre orbitan alrededor del lanzador; al lanzar la habilidad, salen hacia el punto elegido. " +
-                "Mientras el enemigo permanezca a menos de ${special.rangeFraction.fmt()} cuerpos, el robo de vida no se agota " +
-                "(+${DuelBalance.VAMPIRISM_RANGE_PER_HIT.fmt()} cuerpos por cada virote lanzado que acierta)."
-        is DarkCloneSkill ->
-            "Crea una copia que rebota por la arena hasta tocar al enemigo: lo golpea, le roba ${special.confidenceSteal.fmt()} de " +
-                "confianza (que pasa al lanzador) y añade ${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s a sus recargas en curso. Las copias se acumulan sin límite."
-        is HeatLaserSkill ->
-            "Proyectil. Al chocar con el borde de la pantalla, el suelo arde durante ${special.zoneSeconds.fmt()} s " +
-                "(radio ${special.radiusFraction.fmt()} cuerpos) y aplica un golpe de fuego al enemigo que lo toque, como máximo cada ${special.hitCooldown.fmt()} s."
-        is IceNeedleSkill ->
-            "Proyectil. Al impactar, se divide en ${special.shards} esquirlas desviadas " +
-                "±${round(degrees(special.spreadRadians)).toInt()}° que quedan clavadas en el borde durante ${special.stuckSeconds.fmt()} s. " +
-                "Cada esquirla enfría al enemigo que la toca, sin causar daño, y se consume."
+            "Virotes de sangre giran a tu alrededor y salen disparados al lanzarla. Mientras el enemigo siga cerca, su robo de vida no se agota."
+        is DarkCloneSkill -> "Crea una copia que rebota por la arena hasta tocar al enemigo: lo golpea y te pasa parte de su confianza."
+        is HeatLaserSkill -> "Proyectil que, al chocar con el borde de la pantalla, deja el suelo ardiendo un rato y quema a quien lo toque."
+        is IceNeedleSkill -> "Proyectil que al impactar se parte en esquirlas; quedan clavadas en el borde y enfrían, sin daño, al enemigo que las toque."
         is LightBeamSkill ->
-            "1. Láser (${special.aimSeconds.fmt()} s, sin daño): el lanzador queda inmóvil mientras un láser lo une al borde de la pantalla siguiendo al enemigo. " +
-                "Cada ataque enemigo que lo cruza puede ser absorbido (probabilidad: el extra de luz). " +
-                "2. Rayo arcoíris: sale en la última dirección del láser hasta abandonar la pantalla. Golpea con toda su estela " +
-                "(${DuelBalance.LIGHT_BEAM_TRAIL_BIRDS.fmt()} cuerpos de largo), una vez a cada enemigo, y absorbe igual que el láser. Cada ataque absorbido potencia el rayo: " +
-                "+${pct(DuelBalance.LIGHT_ABSORB_DAMAGE_FRACTION)} del daño absorbido y ${DuelBalance.LIGHT_ABSORB_SIZE_FACTOR.fmt()} veces su anchura."
-        is CharmSkill ->
-            "Proyectil. Al impactar, roba vida y hechiza al enemigo durante ${special.seconds.fmt()} s: vuela hacia el lanzador a su velocidad. " +
-                "Al terminar, sale despedido en una dirección aleatoria que lo aleja. El hechizo se rompe si choca con el lanzador."
-        is GaleSkill ->
-            "Un remolino nace junto al lanzador, crece durante ${special.chargeSeconds.fmt()} s (de ${special.startSize.fmt()} a " +
-                "${special.maxSize.fmt()} veces su tamaño) y sale hacia el enemigo. Mientras crece y mientras vuela, " +
-                "atrae al enemigo cercano hacia su centro; solo golpea en vuelo."
-        // Corto alcance (activas de nivel 2) con movimiento propio.
-        is HelixSkill ->
-            "Dos proyectiles avanzan trenzados hacia la posición del enemigo (se separan hasta ${special.amplitude.fmt()} cuerpos " +
-                "y se cruzan a mitad de camino y al final). Cada uno golpea por separado. Zona de golpe: ${pct(special.hitSize)} de lo normal."
-        is SparkBurstSkill ->
-            "Proyectil. Si llega al final de su alcance sin impactar, estalla en rayos que golpean a los enemigos a menos de " +
-                "${special.burstRadius.fmt()} cuerpos." + hitSizeText(special.hitSize)
-        is LingerSkill ->
-            "Proyectil. Al final de su alcance se detiene ${special.lingerSeconds.fmt()} s, golpeando al contacto, y colapsa: " +
-                "golpea a los enemigos dentro de ${special.collapseSize.fmt()} veces su zona de golpe." + hitSizeText(special.hitSize)
-        is BoomerangSkill ->
-            "Avanza hasta el final de su alcance describiendo una curva y regresa al lanzador curvándose hacia el lado contrario. " +
-                "Si impacta a la ida, regresa sin golpear; si no, puede golpear a la vuelta. Sale a ${special.startSize.fmt()} veces su tamaño, " +
-                "alcanza ${special.peakSize.fmt()} veces al final del recorrido y encoge al regresar." + hitSizeText(special.hitSize)
-        is ShrinkingRockSkill ->
-            "Proyectil que sale ${special.startSize.fmt()} veces más grande (dibujo y zona de golpe) y encoge hasta su tamaño normal " +
-                "al final de su alcance: es más eficaz a corta distancia." + hitSizeText(special.hitSize)
-        is TrailWaveSkill ->
-            "Proyectil ondulante que deja una estela de ${special.trailBirds.fmt()} cuerpos que también golpea (una vez a cada enemigo). " +
-                "Al final de su alcance se detiene y desaparece cuando la estela lo alcanza." + hitSizeText(special.hitSize)
+            "Apunta un instante con un láser y dispara un rayo que cruza la pantalla. Los dos absorben ataques enemigos para hacerse más fuertes."
+        is CharmSkill -> "Proyectil que roba vida y hechiza al enemigo: vuela hacia ti un momento y después sale despedido lejos."
+        is GaleSkill -> "Remolino que crece junto a ti y sale hacia el enemigo, atrayéndolo hacia su centro. Solo golpea en vuelo."
+        // Corto alcance (activas de nivel 2), cada una con su movimiento.
+        is HelixSkill -> "Dos proyectiles de corto alcance avanzan trenzados hacia el enemigo; cada uno golpea por separado."
+        is SparkBurstSkill -> "Proyectil de corto alcance que, si no acierta, estalla al final en rayos que golpean alrededor."
+        is LingerSkill -> "Proyectil de corto alcance que se detiene al final, golpea al contacto y colapsa en un estallido de luz."
+        is BoomerangSkill -> "Bumerán de corto alcance que crece a la ida y vuelve. Si falla a la ida, puede golpear a la vuelta."
+        is ShrinkingRockSkill -> "Roca de corto alcance que sale grande y encoge al avanzar: de cerca es más fácil acertar."
+        is TrailWaveSkill -> "Proyectil ondulante de corto alcance que deja una estela que también golpea."
         // Conos (activas de nivel 4): cada uno golpea a su manera.
-        is FrontConeSkill -> coneText(element, special.lengthFactor) + (
-            if (special.frostBurstAt != null) {
-                " Una ventisca lo recorre en ${special.frontSeconds.fmt()} s y golpea por igual en todo el cono. " +
-                    "A los ${special.frostBurstAt.fmt()} s del lanzamiento, el frío estalla en todo el cono: enfría a los enemigos que estén dentro.\n" +
-                    "Congelado: los que ya estuvieran enfriados quedan congelados ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s (inmóviles y sin atacar) y pierden el enfriado."
-            } else {
-                " Un frente de llamas lo recorre en ${special.frontSeconds.fmt()} s y golpea a los enemigos que alcanza."
-            })
-        is StormConeSkill -> coneText(element, special.lengthFactor) +
-            " Los rayos lo recorren en ${special.travelSeconds.fmt()} s y golpean una vez a cada enemigo alcanzado."
-        is InfinityWindSkill ->
-            "Una ráfaga recorre en ${special.seconds.fmt()} s un infinito centrado en el lanzador (dos lóbulos de " +
-                "${(DuelBalance.CONE_LENGTH_FRACTION * special.lobeFraction).fmt()} cuerpos; primero el delantero y después el trasero), " +
-                "y el lanzador sale despedido hacia atrás. Golpea una vez al enemigo alcanzado y lo arrastra ${special.pushBirds.fmt()} cuerpos en el sentido del flujo."
+        is FrontConeSkill -> if (special.frostBurstAt != null) {
+            "$channel un cono de nieve que golpea y, poco después, estalla en frío: enfría y congela a quien ya estaba enfriado."
+        } else {
+            "$channel un frente de llamas en cono que quema a los enemigos que alcanza."
+        }
+        is StormConeSkill -> "$channel un abanico de rayos que golpea una vez a cada enemigo alcanzado."
+        is InfinityWindSkill -> "Ráfaga en forma de infinito a tu alrededor que te impulsa hacia atrás y arrastra al enemigo que alcanza."
         is PelletConeSkill ->
-            "${channelText(DuelBalance.coneChannelSeconds(element))} y dispara ${special.volleys} perdigonadas, una cada ${special.interval.fmt()} s, " +
-                "que avanzan como proyectiles. Cada una se dirige al enemigo sin salir del cono de la anterior, de modo que un enemigo " +
-                "que se aleja deprisa puede esquivarlas. Cada impacto inflige el ${pct(special.pelletDamage)} de un golpe y otorga " +
-                "1/${special.volleys} de la resistencia de un golpe de tierra."
-        is SolarBurstSkill -> coneText(element, special.lengthFactor, special.warnSeconds) +
-            " Unas líneas de luz lo marcan durante ${special.warnSeconds.fmt()} s; después, una onda lo recorre en ${special.waveSeconds.fmt()} s y golpea a los enemigos que alcanza."
-        is ShadowTendrilsSkill -> coneText(element) +
-            " De él brotan ${special.tendrils} zarcillos sinuosos en direcciones aleatorias (hasta el ${pct(special.reach)} del largo del cono), " +
-            "que golpean a los enemigos que tocan. Cada golpe de oscuridad acumulado en el enemigo amplía la abertura " +
-            "${round(degrees(DuelBalance.TENDRIL_ANGLE_PER_DARK_HIT)).toInt()}° (hasta ${DuelBalance.TENDRIL_MAX_DARK_HITS} golpes) y añade zarcillos."
-        is FangsConeSkill -> coneText(element, special.lengthFactor) +
-            " Tres garras espectrales se cierran sobre el cono a los ${special.snapSeconds.fmt()} s: el zarpazo golpea a los enemigos que estén dentro. " +
-            "Si el enemigo ya sufre robo de vida, el acierto aumenta la curación y el daño restante se inflige y se cura de inmediato, en lugar de aplicar un robo nuevo."
-        is SandSkill ->
-            "Proyectil que se abre al avanzar: en " +
-                "${special.spreadBirds.fmt()} cuerpos, su zona de golpe crece hasta el ${pct(special.maxSize)} y su daño baja hasta el ${pct(special.minDamage)}."
+            "Tras canalizar, dispara una ráfaga de perdigones que persiguen al enemigo. Cada uno hace poco daño y da algo de resistencia."
+        is SolarBurstSkill -> "$channel un cono marcado con líneas de luz; luego lo barre una onda que golpea a los enemigos dentro."
+        is ShadowTendrilsSkill ->
+            "Cono del que brotan zarcillos que golpean al enemigo. Se abre más y saca más zarcillos cuanta más oscuridad lleve el enemigo."
+        is FangsConeSkill -> "Tras canalizar, unas garras se cierran en cono ante ti. Si el enemigo ya sangra, le arrancas de golpe todo el robo de vida."
+        is SandSkill -> "Puñado de arena que se abre al avanzar: cuanto más lejos llega, más fácil es acertar, pero menos daño hace."
         NightmareSkill ->
-            "Proyectil. Tras impactar, regresa en línea recta hacia la posición que ocupaba el lanzador en ese momento y continúa " +
-                "hasta salir de la pantalla, sin golpear. Si el lanzador lo atrapa, su siguiente ataque es crítico: +1 % de daño " +
-                "por cada 1 % de confianza que le falte al enemigo (el crítico se consume aunque el ataque falle)."
-        MegasparkSkill ->
-            "Rayo que parte del borde de la pantalla, alineado con el objetivo, y viaja hasta el lanzador " +
-                "${DuelBalance.MEGASPARK_SPEED_FACTOR.fmt()} veces más rápido que un proyectil. Golpea al enemigo que toque " +
-                "cualquier punto del rayo. El enfriamiento empieza al golpear o al llegar al lanzador. " +
-                "Cada rebote se produce en el lanzador: el rayo sale hacia el enemigo y, si quedan rebotes, vuelve desde el borde."
-        is PrismSkill ->
-            "Prisma alrededor del lanzador durante ${special.seconds.fmt()} s: devuelve al enemigo hasta ${special.reflections} proyectiles normales."
-        JudgmentSkill -> "${areaText()} Además, elimina los ataques enemigos dentro del círculo."
+            "Proyectil que tras impactar vuelve hacia ti. Si lo atrapas, tu siguiente ataque es crítico, más cuanta menos confianza tenga el enemigo."
+        MegasparkSkill -> "Rayo que cruza desde el borde de la pantalla hasta ti y golpea al enemigo que encuentre en medio. Puede rebotar en ti."
+        is PrismSkill -> "Te rodea un prisma durante un rato que devuelve al enemigo algunos de sus proyectiles."
+        JudgmentSkill -> "Golpea la zona elegida tras un breve retraso y elimina los ataques enemigos que haya dentro."
         else -> when (skill.range) {
-            SkillRange.touch -> "Al chocar con el enemigo: golpe de $name."
-            SkillRange.defensive -> ringText(element, name)
-            SkillRange.short -> "Proyectil de corto alcance (${DuelBalance.SHORT_RANGE_FRACTION.fmt()} cuerpos)."
-            SkillRange.cone -> coneText(element) + " Golpea una vez a cada enemigo dentro."
+            SkillRange.touch -> "Al chocar con el enemigo, le da un golpe de $name."
+            SkillRange.defensive -> ringText(element)
+            SkillRange.short -> "Proyectil de corto alcance."
+            SkillRange.cone -> "$channel un cono que golpea una vez a cada enemigo dentro."
             SkillRange.area -> areaText(element)
             else -> "Proyectil de $name."
         }
@@ -278,44 +201,28 @@ private fun duelSkillParts(skill: PetSkillEntity): Pair<String, String?> {
     }
 }
 
-private fun areaText(element: PetElement? = null): String {
-    val delay = DuelBalance.areaDelaySeconds(element)
-    val first = "Golpe en el punto elegido (radio ${DuelBalance.AREA_RADIUS_FRACTION.fmt()} cuerpos) que impacta " +
-        if (delay == 0.0) "al instante." else "a los ${delay.fmt()} s."
-    val second = DuelBalance.areaSecondHitSeconds(element) ?: return first
-    return when (element) {
-        PetElement.water -> "$first Segundo golpe igual a los ${second.fmt()} s.\nCongelado: quien ya estuviera enfriado queda congelado ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s (inmóvil y sin atacar) y pierde el enfriado."
-        else -> "$first Réplica a los ${second.fmt()} s: radio × ${DuelBalance.areaSecondHitRadius(element).fmt()}, daño × ${DuelBalance.areaSecondHitDamage(element).fmt()}."
+/** Las áreas (activas de nivel 5) sin lógica propia: cuándo golpean y, si la tienen, su réplica o su segundo golpe. */
+private fun areaText(element: PetElement): String {
+    val delayed = DuelBalance.areaDelaySeconds(element) > 0.0
+    val hit = if (delayed) "Golpea la zona elegida tras un breve retraso" else "Golpea al instante la zona elegida"
+    return when {
+        element == PetElement.water -> "Golpea dos veces la zona elegida, con una pausa entre ambas. Congela a quien ya estaba enfriado."
+        DuelBalance.areaSecondHitSeconds(element) != null -> "$hit y, enseguida, con una réplica más pequeña y más fuerte en el mismo sitio."
+        DuelBalance.areaLingerSeconds(element) != null -> "$hit. Si no alcanza a nadie, los parásitos rondan la zona y atacan al primero que entre."
+        else -> "$hit."
     }
 }
 
-/** El anillo (pasiva de nivel 2): qué hace al tocar al enemigo y al tocar un ataque. */
-private fun ringText(element: PetElement, name: String): String {
-    val onAttack = when (element) {
-        PetElement.earth -> "lo bloquea."
-        PetElement.fire ->
-            "estalla en ese punto y aplica un golpe de fuego a los enemigos a menos de ${DuelBalance.TORCH_BURST_RADIUS_FRACTION.fmt()} cuerpos; el ataque continúa."
-        PetElement.air ->
-            "el lanzador sale despedido en dirección opuesta a ×${DuelBalance.ZEPHYR_LAUNCH_FACTOR.fmt()} su velocidad " +
-                "(±${round(degrees(DuelBalance.ZEPHYR_LAUNCH_SPREAD)).toInt()}°)."
-        PetElement.water -> "si es un proyectil, lo congela ${DuelBalance.CHILL_FREEZE_SECONDS.fmt()} s."
-        PetElement.electric -> "devuelve un rayo hacia su origen (±${round(degrees(DuelBalance.STATIC_RAY_SPREAD)).toInt()}°)."
-        PetElement.light ->
-            "si la confianza supera el máximo, lo absorbe, cura su daño y la confianza vuelve al máximo; " +
-                "si no, aumenta la confianza como un acierto de luz."
-        PetElement.darkness ->
-            "estalla hasta ×${DuelBalance.VEIL_BURST_RADIUS_FACTOR.fmt()} su radio y aplica un golpe de oscuridad a los enemigos alcanzados. " +
-                "Al reactivarse, su radio aumenta ${DuelBalance.VEIL_GROWTH_PER_CATCH.fmt()} cuerpos (máx. +${DuelBalance.VEIL_MAX_GROWTH.fmt()})."
-        PetElement.blood ->
-            "lo atrapa: el lanzador recibe el ${pct(1 - DuelBalance.BIND_REFLECT_FRACTION)} de su daño y el ${pct(DuelBalance.BIND_REFLECT_FRACTION)} se devuelve a quien lo lanzó."
-    }
-    // Círculo polar: al enemigo que ya estaba enfriado, además lo congela.
-    val freeze = if (element == PetElement.water) {
-        "\nCongelado: si ya estaba enfriado, lo congela ${DuelBalance.POLAR_FREEZE_SECONDS.fmt()} s: queda inmóvil, sin atacar, y pierde el enfriado."
-    } else ""
-    return "Anillo de $name alrededor del lanzador (radio ${DuelBalance.AURA_RADIUS_FRACTION.fmt()} cuerpos).\n" +
-        "Al tocar al enemigo: golpe de $name.$freeze\nAl tocar un ataque: $onAttack\n" +
-        "Tras activarse, se desactiva durante el enfriamiento."
+/** El anillo (pasiva de nivel 2): golpea al enemigo al tocarlo y cada elemento hace algo con los ataques que toca. */
+private fun ringText(element: PetElement): String = when (element) {
+    PetElement.fire -> "Anillo de fuego que golpea al enemigo al tocarlo. Si toca un ataque, estalla y quema a los enemigos cercanos. Se apaga mientras se recarga."
+    PetElement.air -> "Anillo de viento que golpea al enemigo al tocarlo. Si toca un ataque, te impulsa lejos de él. Se apaga mientras se recarga."
+    PetElement.water -> "Anillo de agua que golpea al enemigo y congela al que ya estaba enfriado. Congela los proyectiles que toca. Se apaga mientras se recarga."
+    PetElement.earth -> "Anillo de tierra que golpea al enemigo al tocarlo y bloquea los ataques que toca. Se apaga mientras se recarga."
+    PetElement.electric -> "Anillo eléctrico que golpea al enemigo al tocarlo. Si toca un ataque, devuelve un rayo hacia quien lo lanzó. Se apaga mientras se recarga."
+    PetElement.light -> "Anillo de luz que golpea al enemigo. Con extra de luz absorbe los ataques que toca y te cura; sin él, sube tu confianza."
+    PetElement.darkness -> "Anillo de oscuridad que golpea al enemigo. Si toca un ataque, estalla dañando alrededor y se apaga; vuelve algo más grande."
+    PetElement.blood -> "Anillo de sangre que golpea al enemigo. Atrapa los ataques que toca: recibes parte del daño y el resto vuelve a quien lo lanzó."
 }
 
 /** El efecto de un golpe de [element] (lo mismo en todas las habilidades de ese elemento). */
@@ -370,6 +277,3 @@ private val CONFIDENCE_LOSS = (PetSkillsCatalog.darkShade.effect as? ConfidenceL
 
 /** [f] como porcentaje entero ("30 %"). */
 private fun pct(f: Double) = "${round(f * 100).toInt()} %"
-
-/** Radianes a grados (en común no hay Math.toDegrees). */
-private fun degrees(radians: Double) = radians * 180.0 / kotlin.math.PI

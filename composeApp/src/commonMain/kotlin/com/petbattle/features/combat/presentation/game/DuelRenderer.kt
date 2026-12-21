@@ -88,6 +88,12 @@ class DuelSprites(
      * material en el acto.
      */
     val decoys: Map<Int, ImageBitmap> = emptyMap(),
+    /**
+     * Hojas de las mejoras del árbol (`upgrade_<id>.png`, una fila en bucle; ver
+     * tools/skill_sprites): "mist" y "dark_mist" (las Brumas), "static" (enemigo cargado de
+     * Estática) y "lightning" (la Velocidad del rayo).
+     */
+    val upgrades: Map<String, ImageBitmap> = emptyMap(),
 ) {
     /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales); el señuelo, la de su vida. */
     fun birdOf(f: DuelFlyer): ImageBitmap =
@@ -468,6 +474,17 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
     if (f.isDarkened) overlay(PetElement.darkness, 0.1)
     // Le están robando vida: gotitas de sangre.
     if (f.isBleeding) overlay(PetElement.blood, 0.1)
+    // Cargado de Estática: arcos azules alrededor; con la Velocidad del rayo, envuelto en rayos.
+    fun upgradeLayer(id: String, step: Double, grow: Float) {
+        val image = sprites.upgrades[id] ?: return
+        val size = side * grow
+        drawSpriteFrame(
+            image, ParticleSheet.frameOf(image), floor(game.time / step).toInt() % ParticleSheet.COLUMNS, 0,
+            center - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,
+        )
+    }
+    if (f.staticCharged && !lost) upgradeLayer("static", 0.08, 1f)
+    if (f.isLightningFast && !lost) upgradeLayer("lightning", 0.05, 1.3f)
     // Hechizado (Encanto carmesí): corazones que giran sobre su cabeza (fila 2 de su hoja).
     if (f.isCharmed) {
         sprites.sheetOf(f.charmSkill)?.takeIf { it.height / ParticleSheet.frameOf(it) > ParticleSheet.STATUS_ROW }?.let { image ->
@@ -886,8 +903,26 @@ private fun DrawScope.drawRay(s: DuelShot, image: ImageBitmap, scale: Float) {
 
 /** Lo que va por debajo de los pájaros: las zonas de fuego y las auras. */
 private fun DrawScope.drawZonesAndAuras(game: DuelGame, sprites: DuelSprites, scale: Float) {
+    for (m in game.mists) drawMist(m, game, sprites, scale)
     for (z in game.fireZones) drawFireZone(z, game, sprites, scale)
     for (f in game.flyers) drawAura(game, f, sprites, scale)
+}
+
+/**
+ * Una Bruma (mejora de Bruma): su hoja en bucle, algo más grande que el círculo que frena (la niebla
+ * se difumina por el borde), con su propia fase para que varias juntas no laten a la vez. Aparece en
+ * medio segundo y ya no se va.
+ */
+private fun DrawScope.drawMist(m: DuelMist, game: DuelGame, sprites: DuelSprites, scale: Float) {
+    val image = sprites.upgrades[if (m.dark) "dark_mist" else "mist"] ?: return
+    val size = (game.mistRadius * 2 * 1.3).toFloat() * scale
+    val center = Offset(m.x.toFloat() * scale, m.y.toFloat() * scale)
+    val phase = ((m.x + m.y) * 0.01).toInt()
+    val col = (floor(game.time / 0.2).toInt() + phase).mod(ParticleSheet.COLUMNS)
+    drawSpriteFrame(
+        image, ParticleSheet.frameOf(image), col, 0, center - Offset(size / 2, size / 2), size,
+        alpha = (m.age / 0.5).toFloat().coerceIn(0f, 1f) * 0.85f, filterQuality = FilterQuality.Medium,
+    )
 }
 
 /**

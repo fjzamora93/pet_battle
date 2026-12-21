@@ -52,7 +52,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.presentation.label
 
 /**
- * Antes del combate, en una misma pantalla: a la izquierda, **tu rival** ([rival]: su ficha, la
+ * Antes del combate, en una misma pantalla: a la izquierda, **tu rival** ([rivalFor]: su ficha, la
  * misma de la barra lateral del duelo, y las mejoras de sus habilidades); a la derecha, **tu
  * equipo**: se tocan las mascotas en el orden en que saldrán a luchar (hasta DuelSetup.MAX_TEAM);
  * tocar una elegida la quita (y las de detrás suben un puesto). Empieza con [initial] elegidas
@@ -65,7 +65,8 @@ import com.petbattle.shared_features.pet_status.presentation.label
 fun TeamPickerDialog(
     pets: List<PetEntity>,
     initial: List<PetEntity>,
-    rival: DuelFighter,
+    /** El rival para el equipo elegido (en el entrenamiento de pruebas su nivel depende de él). */
+    rivalFor: (List<PetEntity>) -> DuelFighter,
     referenceModel: Boolean,
     /** Si hay oleadas, cuántas y de cuántos rivales (se ve debajo de la ficha del rival). */
     waveNote: String? = null,
@@ -74,6 +75,8 @@ fun TeamPickerDialog(
     onBack: () -> Unit,
 ) {
     val team = remember { mutableStateListOf<PetEntity>().apply { addAll(initial.take(DuelSetup.MAX_TEAM)) } }
+    // Cambia (de nivel) si cambia el equipo.
+    val rival = rivalFor(team.toList())
     // Para la ficha (no lucha: es solo para verlo).
     val rivalFlyer = remember(rival) { DuelFlyer(rival, DuelSide.Opponent, 0.0, 0.0) }
     val rivalHit = remember(rival) {

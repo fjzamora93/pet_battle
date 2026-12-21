@@ -3219,6 +3219,95 @@ def hemorrhage_blast(L, t, rnd):
         L.over.circle(d * math.cos(ang), d * math.sin(ang), 0.018, BLOOD[2], fade)
 
 
+# --- Mejoras del árbol (rama de utilidad) ------------------------------------------------------
+
+MIST = [(150, 185, 210), (195, 220, 238), (235, 245, 252)]
+DARK_MIST = [(35, 20, 55), (75, 45, 105), (125, 90, 165)]
+
+
+def _mist(L, t, pal, a):
+    """Bruma en bucle: bocanadas difuminadas que giran despacio alrededor del centro y laten un
+    poco, sin contorno ni bordes, para que varias superpuestas se fundan."""
+    _soft(L)
+    L.under.circle(0, 0, 0.62, pal[0], 0.35 * a, blur=0.3)
+    for k in range(9):
+        ang = TAU * (k / 9 + t / 9)
+        d = 0.38 + 0.12 * math.sin(TAU * (t + k / 4))
+        r = 0.26 + 0.05 * math.sin(TAU * (t * 2 + k / 3))
+        L.under.circle(d * math.cos(ang), d * math.sin(ang) * 0.8, r, pal[1], 0.4 * a, blur=0.16)
+    for k in range(5):
+        ang = -TAU * (k / 5 + t / 5) + 0.6
+        d = 0.2 + 0.08 * math.sin(TAU * (t + k / 5))
+        L.over.circle(d * math.cos(ang), d * math.sin(ang) * 0.8, 0.18, pal[2], 0.28 * a, blur=0.12)
+
+
+def mist_cloud(L, t, rnd):
+    """Bruma (agua): niebla blanca azulada que queda en el sitio del acierto."""
+    _mist(L, t, MIST, 1.0)
+
+
+def dark_mist_cloud(L, t, rnd):
+    """Bruma oscura (oscuridad): niebla violeta oscura, con algún jirón que se retuerce."""
+    _mist(L, t, DARK_MIST, 1.1)
+    for k in range(3):
+        ang = TAU * (k / 3 + t / 3)
+        pts = wisp_path(0.15 * math.cos(ang), 0.15 * math.sin(ang), 0.45, ang, t * 2 + k, amp=0.06)
+        L.over.taper(pts, DARK[2], 0.03, 0.004, 0.45)
+
+
+def static_mark(L, t, rnd):
+    """Estática: el enemigo cargado. Arcos azules cortos que saltan por el contorno del cuerpo y
+    chispitas que lo rodean (azul, para no confundirlo con el electrocutado amarillo)."""
+    arcs = random.Random(int(t * 60) + 21)
+    L.under.circle(0, 0, 0.55, VOLT[1], 0.28, blur=0.2)
+    for k in range(5):
+        a0 = TAU * (k / 5 + t / 5) + arcs.uniform(-0.2, 0.2)
+        r = 0.5 + arcs.uniform(-0.05, 0.05)
+        pts = bolt(r * math.cos(a0), r * math.sin(a0), r * math.cos(a0 + 0.6), r * math.sin(a0 + 0.6), 4, 0.07, arcs)
+        L.under.line(pts, VOLT[1], 0.13, 0.7, blur=0.04)
+        L.over.line(pts, VOLT[2], 0.04)
+        L.over.line(pts, VOLT[3], 0.014)
+    for k in range(6):
+        a = TAU * (k / 6 - t / 3)
+        d = 0.62 + 0.04 * math.sin(TAU * (t * 3 + k / 2))
+        if (k + int(t * 6)) % 3:
+            L.over.poly(star(d * math.cos(a), d * math.sin(a), 0.06, 0.018, 4, a), VOLT[3], 0.9)
+
+
+def lightning_cloak(L, t, rnd):
+    """Velocidad del rayo: el pájaro envuelto en un manto de rayos amarillos que restallan a su
+    alrededor (como la Estática, pero más grande, más denso y amarillo) y estelas hacia atrás."""
+    arcs = random.Random(int(t * 60) + 37)
+    L.under.circle(0, 0, 0.7, ELECTRIC[1], 0.3, blur=0.25)
+    for k in range(9):
+        a0 = TAU * (k / 9 + t / 4) + arcs.uniform(-0.25, 0.25)
+        r0, r1 = arcs.uniform(0.3, 0.5), arcs.uniform(0.72, 0.92)
+        a1 = a0 + arcs.uniform(-0.5, 0.5)
+        pts = bolt(r0 * math.cos(a0), r0 * math.sin(a0), r1 * math.cos(a1), r1 * math.sin(a1), 5, 0.1, arcs)
+        # Sin contorno: solo luz (resplandor, trazo amarillo y alma blanca).
+        L.under.line(pts, ELECTRIC[1], 0.16, 0.6, blur=0.05)
+        L.over.line(pts, ELECTRIC[2], 0.035)
+        L.over.line(pts, ELECTRIC[3], 0.014)
+    # Estelas de velocidad: rayas que se alejan hacia atrás (a la izquierda: el pájaro mira a la derecha).
+    for k in range(4):
+        y = -0.35 + 0.23 * k
+        x = -0.35 - 0.5 * ((t + k * 0.27) % 1)
+        L.under.line([(x, y), (x - 0.3, y)], ELECTRIC[2], 0.05, 0.6, blur=0.02)
+    for k in range(5):
+        a = TAU * (k / 5 + t)
+        L.over.circle(0.85 * math.cos(a), 0.85 * math.sin(a), 0.04, ELECTRIC[3])
+
+
+# Hojas de las mejoras (una fila en bucle), `upgrade_<id>.png`: las brumas se pintan sobre el
+# suelo de la arena y las otras dos encima del pájaro (ver DuelRenderer).
+UPGRADE_SHEETS = {
+    "mist": [(mist_cloud, True)],
+    "dark_mist": [(dark_mist_cloud, True)],
+    "static": [(static_mark, True)],
+    "lightning": [(lightning_cloak, True)],
+}
+
+
 # Hojas auxiliares de rebote (una fila): la partícula del ataque que devuelve un anillo al tocar
 # un ataque enemigo, por id del anillo (`skill_<id>_rebound.png`).
 REBOUND_SHEETS = {
@@ -3312,6 +3401,7 @@ SKILL_SHEETS = {
 # alrededor del pájaro), las de la columna 4 (su impacto cubre todo el círculo) y las especiales
 # que ocupan sitio (purgatorio, prisma). Van a LARGE_FRAME para que no se vean pixeladas.
 LARGE_SHEETS = {
+    "mist", "dark_mist", "static", "lightning",
     "blood_cone",
     "earth_sand",
     "darkness_nightmare", "air_gale",

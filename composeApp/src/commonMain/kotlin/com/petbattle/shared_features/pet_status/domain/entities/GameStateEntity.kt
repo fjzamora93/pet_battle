@@ -59,6 +59,8 @@ data class GameStateEntity(
     val featherAlbum: List<FeatherStack> = emptyList(),
     /** Manjares guardados (regalos): se dejan en el suelo desde el menú de comida. */
     val rareTreats: Int = 0,
+    /** Los controles del combate de la última vez (movimiento y qué habilidad es la manual; se recuerdan). */
+    val combatControls: CombatControls = CombatControls(),
     /** Las opciones del minijuego del señuelo de la última vez (se recuerdan). */
     val decoySettings: DecoySettings = DecoySettings(),
     /** La rutina diaria de hoy (DailyRules); null hasta que se sortea la primera. */
@@ -108,6 +110,14 @@ data class GameStateEntity(
 /** Ids de las habilidades elegidas para el rival (ver [GameStateEntity.rivalSkillIds]). */
 @Serializable
 data class RivalSkillIds(val passive: String? = null, val auto: String? = null, val manual: String? = null)
+
+/**
+ * Preferencias de los controles del combate (pestaña Controles de la barra lateral):
+ * [manualMovement], si tu pájaro se mueve con el joystick en vez de volar solo (por defecto, solo);
+ * [firstSlotManual], si la habilidad 1 va como manual y la 2 como automática (por defecto, al revés).
+ */
+@Serializable
+data class CombatControls(val manualMovement: Boolean = false, val firstSlotManual: Boolean = false)
 
 /**
  * Opciones del minijuego del señuelo (ver DecoyRules): cuántos señuelos salen en la primera oleada

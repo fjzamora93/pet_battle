@@ -189,6 +189,26 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     var paralyzedLeft = 0.0
 
     /**
+     * Lo que le frenan ahora las Brumas del rival en las que está (SkillUpgrade.mist): la suma de
+     * todas, hasta SkillUpgrades.MIST_MAX_SLOW. La calcula DuelGame.updateMists en cada paso.
+     */
+    var mistSlow = 0.0
+
+    /**
+     * Cargado de Estática (SkillUpgrade.staticCharge): no se gasta con el tiempo, solo cuando le
+     * alcanza un ataque de agua del rival (ver DuelGame.upgradeHit).
+     */
+    var staticCharged = false
+
+    /**
+     * Velocidad del rayo (SkillUpgrade.lightningSpeed): segundos que le quedan con el vuelo
+     * multiplicado. Con [lightningRam] (Velocidad del rayo II), chocar mientras dura paraliza y atraviesa.
+     */
+    var lightningLeft = 0.0
+    var lightningRam = false
+    val isLightningFast get() = lightningLeft > 0.0
+
+    /**
      * Hechizado por el Encanto carmesí ([CharmSkill]): segundos que le quedan y quién lo ha
      * hechizado. Mientras dura, vuela hacia él (ver DuelGame.fly).
      */
@@ -336,9 +356,13 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     val currentAttacksPerSecond: Double
         get() = fighter.stats.attacksPerSecond * (1 + attackHaste) * flightFactor
 
-    /** Velocidad de vuelo de ahora sobre la normal (1 = 100 %): con el aire, lo que frena el agua y su tamaño. */
+    /**
+     * Velocidad de vuelo de ahora sobre la normal (1 = 100 %): con el aire, lo que frena el agua, su
+     * tamaño, las Brumas del rival en las que está y la Velocidad del rayo.
+     */
     val currentFlightFactor: Double
-        get() = flightFactor * (1 + flightHaste) * fighter.speedFactor
+        get() = flightFactor * (1 + flightHaste) * fighter.speedFactor * (1 - mistSlow) *
+            (if (isLightningFast) SkillUpgrades.LIGHTNING_SPEED_FACTOR else 1.0)
 
     /** Ticks de más que llevan sus quemaduras siguientes: uno por acierto de fuego, dos si hizo estallar una. */
     var fireHits = 0
@@ -583,6 +607,18 @@ class DuelShot(
     /** Rayo: si este tramo va hacia su dueño (si no, sale de él hacia el borde). */
     var inbound = true
 
+    /** Veces que ya se ha dividido (Bifurcación): sus mejoras deciden si puede volver a hacerlo. */
+    var forkDepth = 0
+
+    /**
+     * Rayo con Velocidad del rayo I (SkillUpgrade.lightningSpeed): no sigue a su dueño, cruza la
+     * pantalla en línea recta hacia donde estaba al lanzarlo y sale por el otro lado.
+     */
+    var straight = false
+
+    /** Rayo recto: ya ha tocado a su dueño en este tramo (le da la Velocidad del rayo una vez). */
+    var ownerTouched = false
+
     /** Segundos que le quedan helado (quieto) por un aura de Círculo polar. */
     var frozenLeft = 0.0
 
@@ -774,6 +810,9 @@ class DuelGame(
 
     /** Zonas de fuego que deja el Láser de calor al chocar con el borde. */
     val fireZones = mutableListOf<DuelFireZone>()
+
+    /** Brumas de la mejora de Bruma: duran todo el combate (también entre oleadas y relevos). */
+    val mists = mutableListOf<DuelMist>()
     val iceBolts = mutableListOf<DuelIceBolt>()
     val meteors = mutableListOf<DuelMeteor>()
     val chainBolts = mutableListOf<DuelChainBolt>()
@@ -889,6 +928,7 @@ class DuelGame(
         // En el señuelo no hay frenesí.
         if (decoyRun == null) growFrenzy(dt)
         val escaping = decoyRun?.phase == DecoyRun.Phase.Escaping
+        updateMists(dt)
         for (f in flyers) {
             if (escaping && f.side == DuelSide.Opponent) {
                 // Los señuelos que quedan salen en línea recta de la pantalla, sin rebotar.
@@ -1036,6 +1076,9 @@ class DuelGame(
 
         /** Segundos mínimos entre dos sonidos de golpe de la misma habilidad (ver [onImpact]). */
         private const val IMPACT_SOUND_GAP = 0.12
+
+        /** La parálisis de la electricidad (la de su básica): la de la Estática y la Velocidad del rayo II. */
+        private val ELECTRIC_PARALYSIS = (PetSkillsCatalog.electricBolt.effect as? ParalyzeEffect)?.seconds ?: 0.0
     }
 
     /** El enemigo de [f]: el jugador para los rivales; para el jugador, el rival en pie más cercano. */
@@ -1046,10 +1089,61 @@ class DuelGame(
     fun flyer(side: DuelSide) = if (side == DuelSide.Player) player else opponent
 
     /**
+     * Si tu pájaro se mueve a mano (joystick de la barra lateral) en vez de volar solo. En manual
+     * va hacia donde apunta el joystick ([steer]); sin tocarlo se queda quieto y, al llegar a un
+     * borde, se queda en él (no rebota). Al volver a automático sigue con la velocidad que llevaba
+     * antes de pasar a manual. Vale también para las mascotas del equipo que salen después.
+     */
+    var manualMovement = false
+
+    /** Dirección del joystick (x, y; módulo de 0 a 1, ajustado si se pasa). 0, 0: quieto. */
+    var steerX = 0.0
+        private set
+    var steerY = 0.0
+        private set
+
+    /** El joystick apunta a ([x], [y]) (y hacia abajo, como la pantalla; módulo hasta 1). */
+    fun steer(x: Double, y: Double) {
+        val length = hypot(x, y)
+        val scale = if (length > 1.0) 1.0 / length else 1.0
+        steerX = x * scale
+        steerY = y * scale
+    }
+
+    /**
+     * Si la primera habilidad (la del hueco 1, la automática de partida) va como **manual** y la
+     * segunda como automática. Por defecto, no (la 1 automática y la 2 manual). Se aplica a tu
+     * pájaro de ahora y a los del equipo que salen después; solo si lleva las dos.
+     */
+    var firstSlotManual = false
+        set(value) {
+            field = value
+            applySlotPreference(player)
+        }
+
+    /** Pone en [f] como manual la habilidad que diga [firstSlotManual] (si lleva las dos). */
+    private fun applySlotPreference(f: DuelFlyer) {
+        val first = f.fighter.autoSkill ?: return
+        val second = f.fighter.manualSkill?.takeIf { it != first } ?: return
+        val wanted = if (firstSlotManual) first else second
+        if (f.manualSkill != wanted) f.selectManual(wanted)
+    }
+
+    /** Si la primera habilidad de tu pájaro de ahora es la manual (con las dos equipadas). */
+    val playerFirstSlotManual: Boolean
+        get() = player.fighter.autoSkill.let { it != null && it == player.manualSkill && player.autoSkill != null }
+
+    /**
      * Avanza en línea recta; al tocar un borde rebota y cambia un poco de velocidad. Hechizado
-     * (Encanto carmesí), antes gira hacia quien lo hechizó, sin cambiar de velocidad.
+     * (Encanto carmesí), antes gira hacia quien lo hechizó, sin cambiar de velocidad. Tu pájaro
+     * con el movimiento manual ([manualMovement]) va donde diga el joystick (hechizado, no: el
+     * hechizo manda).
      */
     private fun fly(f: DuelFlyer, dt: Double) {
+        if (manualMovement && f === player && !f.isCharmed) {
+            steerFly(f, dt)
+            return
+        }
         f.charmedBy?.takeIf { f.isCharmed }?.let { charmer ->
             val dx = charmer.x - f.x
             val dy = charmer.y - f.y
@@ -1078,6 +1172,20 @@ class DuelGame(
         clampInside(f)
         if (bounced) bounce(f)
         if (abs(f.vx) > 1e-6) f.facingRight = f.vx > 0
+    }
+
+    /**
+     * Un paso del movimiento manual de [f]: hacia donde apunta el joystick, a
+     * DuelBalance.MANUAL_FLIGHT_SPEED por lo que apunte (0 a 1) y su factor de vuelo; en los
+     * bordes se para. No toca su velocidad guardada ([DuelFlyer.vx], [DuelFlyer.vy]), que siguen
+     * usando el Purgatorio y los clones y con la que vuelve a volar en automático.
+     */
+    private fun steerFly(f: DuelFlyer, dt: Double) {
+        val speed = DuelBalance.MANUAL_FLIGHT_SPEED * f.currentFlightFactor
+        f.x += steerX * speed * dt
+        f.y += steerY * speed * dt
+        clampInside(f)
+        if (abs(steerX) > 0.05) f.facingRight = steerX > 0
     }
 
     /** Un paso del retroceso del aire de [f] (ver DuelFlyer.recoilLeft): se mueve aunque esté parado. */
@@ -1128,6 +1236,7 @@ class DuelGame(
         f.prismLeft = max(0.0, f.prismLeft - dt)
         f.castingLeft = max(0.0, f.castingLeft - dt)
         f.bumpLeft = max(0.0, f.bumpLeft - dt)
+        f.lightningLeft = max(0.0, f.lightningLeft - dt)
         f.bumpCooldown = max(0.0, f.bumpCooldown - dt)
         if (f.isParalyzed) {
             f.paralyzedLeft = max(0.0, f.paralyzedLeft - dt)
@@ -1514,7 +1623,7 @@ class DuelGame(
                 ray = true,
                 bouncesLeft = bounces,
                 breakBonus = breakBonus,
-            )
+            ).also { it.straight = SkillUpgrade.lightningSpeed in upgrades }
             return
         }
         shots += DuelShot(
@@ -1571,20 +1680,29 @@ class DuelGame(
      *   dueño); si no, desaparece.
      * - **Hacia fuera:** en línea recta. Al llegar al borde, si le quedan rebotes vuelve hacia su
      *   dueño desde ahí; si no, desaparece.
+     * - **Recto** ([DuelShot.straight], Velocidad del rayo I): ver [moveStraightRay].
      * Devuelve si hay que quitarlo.
      */
-    private fun moveRay(s: DuelShot, dt: Double): Boolean {
+    private fun moveRay(s: DuelShot, dt: Double, spawned: MutableList<DuelShot>): Boolean {
         val owner = flyer(s.owner)
         if (!owner.alive) return true
         val step = if (s.frozenLeft > 0.0) 0.0 else dt
         s.frozenLeft = max(0.0, s.frozenLeft - dt)
         s.age += step
+        if (s.straight) return moveStraightRay(s, owner, step, spawned)
         val speed = hypot(s.vx, s.vy)
         if (s.inbound) {
             val dx = owner.x - s.x
             val dy = owner.y - s.y
             val d = hypot(dx, dy)
             if (d <= speed * step + hitRadiusOf(owner) * 0.5) {
+                if (canFork(s)) {
+                    // Bifurcación: en vez de rebotar en su dueño, salen dos rayos abiertos hacia el rival.
+                    val aim = enemiesOf(s.owner).minByOrNull { hypot(it.x - owner.x, it.y - owner.y) } ?: return true
+                    val (angle, _) = aimFrom(owner, owner.x, owner.y, aim.x, aim.y, extra = shotExtraRadius(s))
+                    spawned += forkShots(s, owner.x, owner.y, angle, speed).onEach { it.inbound = false }
+                    return true
+                }
                 if (s.bouncesLeft <= 0) return true
                 // Rebota en su dueño: sale hacia el rival más cercano, con su puntería.
                 s.bouncesLeft--
@@ -1627,6 +1745,70 @@ class DuelGame(
             s.canHit = random.nextDouble() < owner.hitChance
         }
         return false
+    }
+
+    /**
+     * Rayo de Megalochispa con Velocidad del rayo I: no cambia de dirección; cruza la pantalla en
+     * línea recta (hacia donde estaba su dueño al lanzarlo) hasta salir por el otro lado. Si su
+     * trazo **toca a su dueño**, este gana la Velocidad del rayo (una vez por tramo, [lightningCharge]).
+     * Golpear al rival lo acaba, como siempre. Al salir, si le quedan rebotes (Rebote), vuelve a
+     * cruzar desde ese borde, recto hacia donde esté su dueño entonces (con Bifurcación, en dos
+     * rayos abiertos). Devuelve si hay que quitarlo.
+     */
+    private fun moveStraightRay(s: DuelShot, owner: DuelFlyer, step: Double, spawned: MutableList<DuelShot>): Boolean {
+        s.x += s.vx * step
+        s.y += s.vy * step
+        if (!s.ownerTouched &&
+            distanceToSegment(owner.x, owner.y, s.trailX, s.trailY, s.x, s.y) <= hitRadiusOf(owner) + shotExtraRadius(s)
+        ) {
+            s.ownerTouched = true
+            lightningCharge(owner, s.skill)
+        }
+        if (s.canHit) {
+            val struck = enemiesOf(s.owner).firstOrNull {
+                distanceToSegment(it.x, it.y, s.trailX, s.trailY, s.x, s.y) <= hitRadiusOf(it) + shotExtraRadius(s)
+            }
+            if (struck != null) {
+                strike(struck, s.owner, s.skill, s.vx, s.vy, bonusDamage = s.absorbed, critical = s.critical)
+                return true
+            }
+        }
+        if (s.x < 0.0 || s.x > width || s.y < 0.0 || s.y > height) {
+            if (canFork(s)) {
+                // Bifurcación: desde el borde salen dos rayos rectos, abiertos, hacia donde está su dueño.
+                val x = s.x.coerceIn(1.0, width - 1.0)
+                val y = s.y.coerceIn(1.0, height - 1.0)
+                spawned += forkShots(s, x, y, atan2(owner.y - y, owner.x - x), hypot(s.vx, s.vy)).onEach { it.straight = true }
+                return true
+            }
+            if (s.bouncesLeft <= 0) return true
+            // Rebote: vuelve a cruzar desde el borde, recto hacia donde está ahora su dueño.
+            s.bouncesLeft--
+            s.x = s.x.coerceIn(1.0, width - 1.0)
+            s.y = s.y.coerceIn(1.0, height - 1.0)
+            s.trailX = s.x; s.trailY = s.y
+            val speed = hypot(s.vx, s.vy)
+            val d = hypot(owner.x - s.x, owner.y - s.y)
+            if (d > 1e-6) {
+                s.vx = (owner.x - s.x) / d * speed
+                s.vy = (owner.y - s.y) / d * speed
+            }
+            s.ownerTouched = false
+            s.canHit = random.nextDouble() < owner.hitChance
+        }
+        return false
+    }
+
+    /**
+     * Velocidad del rayo I: [f] se envuelve en rayos y multiplica su vuelo por
+     * SkillUpgrades.LIGHTNING_SPEED_FACTOR durante SkillUpgrades.LIGHTNING_SPEED_SECONDS (si ya la
+     * tenía, empieza de nuevo). Con la II, mientras dura, chocar paraliza y atraviesa ([bumpCollisions]).
+     */
+    private fun lightningCharge(f: DuelFlyer, skill: PetSkillEntity) {
+        val upgrades = f.upgradesOf(skill)
+        if (SkillUpgrade.lightningSpeed !in upgrades) return
+        f.lightningLeft = SkillUpgrades.LIGHTNING_SPEED_SECONDS
+        f.lightningRam = SkillUpgrade.lightningRam in upgrades
     }
 
     /**
@@ -1845,7 +2027,7 @@ class DuelGame(
         while (it.hasNext()) {
             val s = it.next()
             if (s.ray) {
-                if (moveRay(s, dt)) it.remove()
+                if (moveRay(s, dt, reflected)) it.remove()
                 continue
             }
             if (s.returning) {
@@ -1989,7 +2171,7 @@ class DuelGame(
                 s.stuckLeft = (s.skill.special as? IceNeedleSkill)?.stuckSeconds ?: 0.0
                 s.ignore = null
                 if (s.stuckLeft <= 0.0) it.remove()
-            } else if (s.beam && s.bouncesLeft <= 0 && (s.x < 0.0 || s.x > width || s.y < 0.0 || s.y > height)) {
+            } else if (s.beam && s.bouncesLeft <= 0 && !canFork(s) && (s.x < 0.0 || s.x > width || s.y < 0.0 || s.y > height)) {
                 // Rayo arcoíris: la cabeza ha salido; la estela se queda y se apaga en un momento.
                 s.x = s.x.coerceIn(0.0, width)
                 s.y = s.y.coerceIn(0.0, height)
@@ -1999,7 +2181,15 @@ class DuelGame(
                 (s.skill.special as? HeatLaserSkill)?.let { rules ->
                     fireZones += DuelFireZone(s.owner, s.skill, s.x.coerceIn(0.0, width), s.y.coerceIn(0.0, height), rules.zoneSeconds)
                 }
-                if (s.bouncesLeft > 0) {
+                if (canFork(s)) {
+                    // Bifurcación: se divide en dos que salen rebotados y abiertos.
+                    var vx = s.vx
+                    var vy = s.vy
+                    if (s.x < 0.0 && vx < 0 || s.x > width && vx > 0) vx = -vx
+                    if (s.y < 0.0 && vy < 0 || s.y > height && vy > 0) vy = -vy
+                    reflected += forkShots(s, s.x.coerceIn(0.0, width), s.y.coerceIn(0.0, height), atan2(vy, vx), hypot(vx, vy))
+                    it.remove()
+                } else if (s.bouncesLeft > 0) {
                     // Mejora de rebote: rebota en el borde en vez de perderse.
                     if (s.x < 0.0 && s.vx < 0 || s.x > width && s.vx > 0) s.vx = -s.vx
                     if (s.y < 0.0 && s.vy < 0 || s.y > height && s.vy > 0) s.vy = -s.vy
@@ -2029,6 +2219,40 @@ class DuelGame(
             }
         }
         shots += reflected
+    }
+
+    /** Si [s] puede dividirse aún (Bifurcación): le quedan divisiones según las mejoras de su dueño. */
+    private fun canFork(s: DuelShot): Boolean =
+        s.forkDepth < SkillUpgrades.forks(flyer(s.owner).upgradesOf(s.skill))
+
+    /**
+     * Bifurcación: las dos mitades de [s] que salen de ([x], [y]) hacia [angle] ± SkillUpgrades.FORK_ANGLE
+     * a [speed]. Cada una, con la mitad de daño (SkillUpgrades.FORK_POWER, como una réplica) y de zona
+     * de golpe (SkillUpgrades.FORK_SIZE), los rebotes que le quedaban y una división más hecha; cada
+     * una vuelve a tirar la confianza para ver si puede dar al rival, y pueden acertar las dos.
+     */
+    private fun forkShots(s: DuelShot, x: Double, y: Double, angle: Double, speed: Double): List<DuelShot> {
+        val owner = flyer(s.owner)
+        val skill = s.skill.replica(SkillUpgrades.FORK_POWER)
+        effects += DuelEffect(DuelEffect.Kind.Impact, x, y, skill = s.skill, side = s.owner)
+        return listOf(-1.0, 1.0).map { side ->
+            val a = angle + side * SkillUpgrades.FORK_ANGLE
+            DuelShot(
+                s.owner, skill, x, y, cos(a) * speed, sin(a) * speed,
+                sizeFactor = s.sizeFactor * SkillUpgrades.FORK_SIZE,
+                bouncesLeft = s.bouncesLeft,
+                breakBonus = s.breakBonus,
+                canHit = random.nextDouble() < owner.hitChance,
+                ray = s.ray,
+                beam = s.beam,
+            ).also {
+                it.forkDepth = s.forkDepth + 1
+                it.absorbed = s.absorbed * SkillUpgrades.FORK_POWER
+                it.critical = s.critical
+                it.isCharged = s.isCharged
+                it.upgradeSize = s.upgradeSize * SkillUpgrades.FORK_SIZE
+            }
+        }
     }
 
     /**
@@ -2351,6 +2575,49 @@ class DuelGame(
             DuelEffect.Kind.DamageText, target.x, target.y - birdSize * 0.45,
             side = target.side, text = "-${shown.toInt().coerceAtLeast(1)}",
         )
+        upgradeHit(target, attacker, skill)
+    }
+
+    /**
+     * Lo que hacen al acertar las mejoras de utilidad de rango 3 y 4 (las que salen de Réplica):
+     * - **Estática**: un ataque de agua (activas de agua 1 y 2) sobre un enemigo cargado le da un
+     *   golpe más (de quien lo lanza, con su resistencia) y la parálisis de la electricidad, y le
+     *   gasta la carga; un acierto con Estática lo carga.
+     * - **Bruma**: deja una niebla donde está el enemigo, para todo el combate.
+     * (La Velocidad del rayo no va al acertar sino cuando el rayo toca a su dueño: [moveStraightRay].)
+     */
+    private fun upgradeHit(target: DuelFlyer, attacker: DuelFlyer, skill: PetSkillEntity) {
+        val upgrades = attacker.upgradesOf(skill)
+        if (target.staticCharged && SkillUpgrades.isWaterAttack(skill) && target.alive) {
+            target.staticCharged = false
+            val damage = hitDamage(attacker) * (1 - target.resistance)
+            target.health -= damage
+            paralyze(target, ELECTRIC_PARALYSIS, DuelParalysis.Shocked)
+            effects += DuelEffect(DuelEffect.Kind.Impact, target.x, target.y, skill = PetSkillsCatalog.electricBolt, side = attacker.side)
+            effects += DuelEffect(
+                DuelEffect.Kind.DamageText, target.x + birdSize * 0.3, target.y - birdSize * 0.7,
+                side = target.side, text = "-${damage.toInt().coerceAtLeast(1)}",
+            )
+        }
+        if (SkillUpgrade.staticCharge in upgrades && skill.element == PetElement.electric) target.staticCharged = true
+        if (SkillUpgrade.mist in upgrades) mists += DuelMist(attacker.side, target.x, target.y, dark = skill.element == PetElement.darkness)
+    }
+
+    /** Radio de una Bruma (unidades). */
+    val mistRadius: Double get() = birdSize * SkillUpgrades.MIST_RADIUS
+
+    /**
+     * Las Brumas: crecen en edad (solo para dibujarlas) y cada pájaro recibe lo que le frenan las
+     * del rival que lo cubren (su centro dentro del círculo): cada una, SkillUpgrades.MIST_SLOW,
+     * hasta SkillUpgrades.MIST_MAX_SLOW.
+     */
+    private fun updateMists(dt: Double) {
+        for (m in mists) m.age += dt
+        val r = mistRadius
+        for (f in flyers) {
+            val inside = mists.count { it.owner != f.side && hypot(f.x - it.x, f.y - it.y) <= r }
+            f.mistSlow = min(SkillUpgrades.MIST_MAX_SLOW, inside * SkillUpgrades.MIST_SLOW)
+        }
     }
 
     /**
@@ -2442,7 +2709,13 @@ class DuelGame(
             if (o.charmedBy == p) breakCharm(o)
             touchEffect(p, o, nx, ny)
             touchEffect(o, p, -nx, -ny)
-            bounceApart(p, o, touch)
+            // Velocidad del rayo II: con la Velocidad del rayo encima, el choque además paraliza y,
+            // en vez de rebotar, lo atraviesa.
+            val pRams = p.isLightningFast && p.lightningRam
+            val oRams = o.isLightningFast && o.lightningRam
+            if (pRams) paralyze(o, ELECTRIC_PARALYSIS, DuelParalysis.Shocked)
+            if (oRams) paralyze(p, ELECTRIC_PARALYSIS, DuelParalysis.Shocked)
+            if (pRams || oRams) passThrough(p, o) else bounceApart(p, o, touch)
             // El destello del choque, con la partícula del elemento de cada uno.
             val mx = (p.x + o.x) / 2
             val my = (p.y + o.y) / 2
@@ -2451,6 +2724,15 @@ class DuelGame(
             }
             return
         }
+    }
+
+    /**
+     * Velocidad del rayo II: [a] y [b] se cruzan sin rebotar ni pararse (cada uno sigue con su
+     * velocidad); solo esperan DuelBalance.BUMP_COOLDOWN_SECONDS para no volver a chocar mientras
+     * se atraviesan.
+     */
+    private fun passThrough(a: DuelFlyer, b: DuelFlyer) {
+        for (f in listOf(a, b)) f.bumpCooldown = DuelBalance.BUMP_COOLDOWN_SECONDS * f.cooldownFactorOf(f.touchSkill)
     }
 
     /**
@@ -2635,6 +2917,8 @@ class DuelGame(
         launch(player, towardsRight = true)
         player.cooldown = DuelBalance.FIRST_SHOT_DELAY + random.nextDouble(0.0, 0.6)
         player.manualCooldown = DuelBalance.FIRST_SHOT_DELAY
+        // La que sale lleva como manual la misma habilidad (1 o 2) que eligió el jugador.
+        applySlotPreference(player)
         for (skill in player.fighter.skills) {
             val bolts = skill.special.orbitingBolts ?: continue
             repeat(bolts) { addIceBolt(player, bolts, skill) }

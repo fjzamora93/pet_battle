@@ -1,5 +1,7 @@
 package com.petbattle.design_system.components
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.clickable
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
@@ -179,7 +181,9 @@ fun SkillsBook(
                 chosen = p.upgradesFor(gameMode)[tree.id].orEmpty(),
                 free = free,
                 canAfford = free || points >= SkillUpgrades.UPGRADE_COST,
-                pointsText = "Puntos: $points",
+                pointsText = skillPointsText(points),
+                // En la partida normal, cómo se ganan y se gastan; en el de pruebas las mejoras son gratis.
+                pointsInfo = if (free) SKILL_POINTS_INFO_TEST else SKILL_POINTS_INFO,
                 onUnlock = { onUpgrade(tree.id, it) },
                 onReset = { onResetUpgrades(tree.id) },
                 onClose = { treeFor = null },
@@ -234,7 +238,7 @@ fun SkillsBook(
             }
         }
         val detail = @Composable {
-            DetailPanel(pet, selected, showInfo, { skill, slot -> tryEquip(skill, slot) }, Modifier.fillMaxWidth(), info, gameMode, manualUnlocked, onOpenTree = { treeFor = it })
+            DetailPanel(pet, selected, showInfo, { skill -> tryEquip(skill) }, Modifier.fillMaxWidth(), info, gameMode, onOpenTree = { treeFor = it })
         }
         if (wide) {
             Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -369,19 +373,19 @@ private fun slotLabel(slot: Int) = when (slot) {
 
 /**
  * Panel de detalle: cómo funcionan los huecos ([showInfo]) o la habilidad tocada: icono y nombre en
- * una fila, el botón del árbol de mejoras (a todo el ancho), sus números clave, su descripción y,
- * si se puede equipar y no lo está, dónde ponerla.
+ * una fila, el botón del árbol de mejoras con los puntos de habilidad, sus números clave, su
+ * descripción y, abajo, **Equipar** (en el hueco que toque, como el doble toque: SkillsBook.targetFor;
+ * apagado si ya está equipada) y **Mejorar habilidad** (abre el árbol de mejoras).
  */
 @Composable
 private fun DetailPanel(
     pet: PetEntity,
     selected: PetSkillEntity?,
     showInfo: Boolean,
-    onEquip: (PetSkillEntity, Int) -> Unit,
+    onEquip: (PetSkillEntity) -> Unit,
     modifier: Modifier,
     info: ((PetSkillEntity) -> SkillInfo)?,
     gameMode: GameMode?,
-    manualUnlocked: Boolean,
     onOpenTree: (PetSkillEntity) -> Unit,
 ) {
     if (!showInfo && selected == null) return
@@ -397,14 +401,16 @@ private fun DetailPanel(
         val p = pet.progression
         val canEquip = PetSkillsCatalog.canEquip(p, selected, gameMode)
         val inSlot = PetSkillsCatalog.equippedSlot(p, selected)
-        // Icono y nombre y, a la derecha, el árbol de mejoras (en las que puede usar).
+        // Icono y nombre.
         Row(verticalAlignment = Alignment.CenterVertically) {
             selected.icon?.let { Image(painterResource(it), null, Modifier.size(40.dp)) }
             Text(selected.name, style = GameUi.text(17.sp), modifier = Modifier.padding(start = 8.dp).weight(1f))
-            // Con los puntos de mejora libres.
-            if (canEquip && SkillUpgrades.hasTree(selected)) {
-                val points = p.skillPoints
-                WoodButton(if (points == 1) "1 punto" else "$points puntos", { onOpenTree(selected) }, icon = GameIcon.Constellation)
+        }
+        // Debajo, a la derecha, los puntos de habilidad libres (abre el árbol de mejoras; en las que puede usar).
+        // En su propia fila: el texto es largo y, al lado del nombre, lo aplastaba.
+        if (canEquip && SkillUpgrades.hasTree(selected)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                WoodButton(skillPointsText(p.skillPoints), { onOpenTree(selected) }, icon = GameIcon.Constellation)
             }
         }
         val details = info?.invoke(selected)
@@ -447,16 +453,19 @@ private fun DetailPanel(
                 }
             }
         }
-        if (canEquip && inSlot == null) {
-            // Las pasivas, solo en el hueco pasivo; las activas, en cualquiera de los de activas.
-            // (La habilidad 2, solo si ya está desbloqueada.)
-            val slots = if (PetSkillsCatalog.isPassive(selected)) listOf(PetSkillsCatalog.PASSIVE_SLOT)
-            else listOfNotNull(PetSkillsCatalog.AUTO_SLOT, PetSkillsCatalog.MANUAL_SLOT.takeIf { manualUnlocked })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Equipar:", style = GameUi.text(14.sp, GameUi.Gold))
-                for (slot in slots) WoodButton(slotLabel(slot), { onEquip(selected, slot) })
+        if (canEquip) {
+            // Equipar (apagado si ya lo está) y, si tiene árbol, Mejorar habilidad.
+            // Los dos del mismo ancho y alto (el de mejorar lleva icono y sería más alto).
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WoodButton("Equipar", if (inSlot == null) ({ onEquip(selected) }) else null, Modifier.weight(1f).fillMaxHeight())
+                WoodButton(
+                    "Mejorar habilidad",
+                    if (SkillUpgrades.hasTree(selected)) ({ onOpenTree(selected) }) else null,
+                    Modifier.weight(1f).fillMaxHeight(),
+                    icon = GameIcon.Constellation,
+                )
             }
-        } else if (!canEquip) {
+        } else {
             Text(
                 if (PetSkillsCatalog.isOfItsTypes(p, selected)) "Aún no la conoce: se aprende en la campaña."
                 else "No es de sus elementos.",
@@ -465,6 +474,20 @@ private fun DetailPanel(
         }
     }
 }
+
+/** "1 punto de habilidad", "3 puntos de habilidad". */
+private fun skillPointsText(points: Int) = if (points == 1) "1 punto de habilidad" else "$points puntos de habilidad"
+
+/** La "i" de los puntos de habilidad en el árbol de mejoras (partida normal). */
+private const val SKILL_POINTS_INFO =
+    "Cada mascota gana 1 punto de habilidad al subir de nivel y otro por cada pluma de su elemento que le des.\n" +
+        "Cada mejora cuesta 1 punto. Los puntos son de la mascota: sirven para el árbol de cualquiera de sus habilidades.\n" +
+        "Las mejoras se desbloquean desde el centro hacia fuera, siguiendo las ramas. Reset quita las mejoras de esta habilidad y devuelve sus puntos."
+
+/** La "i" de los puntos de habilidad en el modo de pruebas: ahí las mejoras no cuestan. */
+private const val SKILL_POINTS_INFO_TEST =
+    "En la partida normal, cada mascota gana 1 punto de habilidad al subir de nivel y otro por cada pluma de su elemento, y cada mejora cuesta 1.\n" +
+        "En el modo de pruebas las mejoras son gratis y se desbloquean en cualquier orden."
 
 /** La explicación de la "i": cómo funcionan los huecos y qué hace cada columna. */
 @Composable

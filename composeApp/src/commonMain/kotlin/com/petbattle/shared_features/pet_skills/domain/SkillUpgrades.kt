@@ -36,7 +36,7 @@ enum class SkillUpgrade {
     /** Rango 1, velocidad: recarga −10 %. */
     cooldown,
 
-    /** Rango 1, daño: daño +10 %. */
+    /** Rango 1, daño: daño +10 %. Todas salvo la activa 3 (que en su lugar tiene [longBounce]). */
     damage,
 
     /** Rango 1, utilidad: el efecto de su elemento +10 % (sobre el valor base de la habilidad). */
@@ -77,15 +77,70 @@ enum class SkillUpgrade {
     bounce,
 
     /** Rango 3, daño (solo tras [hitbox]): **Alcance**, +0,5 lados de recorrido. Solo la activa 2. */
-    range;
+    range,
+
+    /**
+     * Rango 3, utilidad (solo tras [replica]): **Bruma** (agua: activas 1 y 2) o **Bruma oscura**
+     * (oscuridad: activas 2 y 5). Cada acierto deja en ese sitio una niebla que dura todo el combate;
+     * el enemigo que la cruza vuela un [SkillUpgrades.MIST_SLOW] más despacio. Se acumulan.
+     */
+    mist,
+
+    /**
+     * Rango 3, utilidad (solo tras [replica]): **Estática** (electricidad: activas 1 y 2). Cada
+     * acierto deja al enemigo cargado hasta que lo golpea un ataque de agua (activas de agua 1 y 2):
+     * entonces recibe un golpe más y la parálisis de la electricidad, y se le gasta la carga.
+     */
+    staticCharge,
+
+    /**
+     * Rango 3, utilidad (solo tras [replica]): **Velocidad del rayo I** (electricidad: activa 3). El rayo
+     * ya no sigue a su dueño: cruza la pantalla en línea recta y sale por el otro lado; si toca a su
+     * dueño, este multiplica su vuelo por [SkillUpgrades.LIGHTNING_SPEED_FACTOR] durante
+     * [SkillUpgrades.LIGHTNING_SPEED_SECONDS].
+     */
+    lightningSpeed,
+
+    /**
+     * Rango 4, utilidad (tras [lightningSpeed]): **Velocidad del rayo II**. Mientras dura la Velocidad
+     * del rayo, chocar con el enemigo le aplica también la parálisis de la electricidad (además de
+     * su pasiva, como siempre) y lo atraviesa en vez de rebotar.
+     */
+    lightningRam,
+
+    /**
+     * Rango 1, daño, **solo la activa 3** (en lugar de Daño I): **Rebote**, al tocar el borde rebota
+     * una vez en vez de perderse. Su rama de daño es toda de rebotes y bifurcaciones.
+     */
+    longBounce,
+
+    /** Rango 2, daño, activa 3 (tras [longBounce]): **Rebote II**, un rebote más (se suma). */
+    longBounce2,
+
+    /** Rango 3, daño, activa 3 (tras [longBounce2]): **Rebote III**, otro rebote más (se suma). */
+    longBounce3,
+
+    /**
+     * Rango 2, daño, activa 3 (tras [longBounce]): **Bifurcación**. Al tocar el borde, el proyectil se
+     * divide en dos que salen rebotados, abiertos (SkillUpgrades.FORK_ANGLE a cada lado), cada uno con
+     * la mitad de daño y de zona de golpe. No gasta rebotes.
+     */
+    fork,
+
+    /**
+     * Rango 3, daño, activa 3 (tras [fork]): **Bifurcación II**. Los proyectiles bifurcados vuelven a
+     * dividirse en el siguiente borde (un cuarto del daño y de la zona de golpe del original).
+     */
+    fork2;
 
     /** Profundidad en el árbol: 0 en el centro. */
     val rank: Int
         get() = when (this) {
             areaOfEffect, coolingTouch -> 0
-            cooldown, damage, effect -> 1
-            cooldown2, projectileSpeed, damage2, hitbox, effect2, replica -> 2
-            breaking, bounce, range -> 3
+            cooldown, damage, effect, longBounce -> 1
+            cooldown2, projectileSpeed, damage2, hitbox, effect2, replica, longBounce2, fork -> 2
+            breaking, bounce, range, mist, staticCharge, lightningSpeed, longBounce3, fork2 -> 3
+            lightningRam -> 4
         }
 
     /** Rama de la constelación (null: la del centro, común a las tres). */
@@ -93,8 +148,8 @@ enum class SkillUpgrade {
         get() = when (this) {
             areaOfEffect, coolingTouch -> null
             cooldown, cooldown2, projectileSpeed -> UpgradeKind.speed
-            damage, damage2, hitbox, bounce, range -> UpgradeKind.damage
-            effect, effect2, replica, breaking -> UpgradeKind.utility
+            damage, damage2, hitbox, bounce, range, longBounce, longBounce2, longBounce3, fork, fork2 -> UpgradeKind.damage
+            effect, effect2, replica, breaking, mist, staticCharge, lightningSpeed, lightningRam -> UpgradeKind.utility
         }
 
     /**
@@ -104,13 +159,18 @@ enum class SkillUpgrade {
     val parents: List<SkillUpgrade>
         get() = when (this) {
             areaOfEffect, coolingTouch -> emptyList()
-            cooldown, damage, effect -> listOf(areaOfEffect, coolingTouch)
+            cooldown, damage, effect, longBounce -> listOf(areaOfEffect, coolingTouch)
             cooldown2, projectileSpeed -> listOf(cooldown)
             damage2, hitbox -> listOf(damage)
             effect2, replica -> listOf(effect)
             breaking -> listOf(effect2, replica)
             bounce -> listOf(damage2, hitbox)
             range -> listOf(hitbox)
+            mist, staticCharge, lightningSpeed -> listOf(replica)
+            lightningRam -> listOf(lightningSpeed)
+            longBounce2, fork -> listOf(longBounce)
+            longBounce3 -> listOf(longBounce2)
+            fork2 -> listOf(fork)
         }
 }
 
@@ -119,7 +179,8 @@ enum class SkillUpgrade {
  * combate. En el centro, **Área de efecto** (rango 0, sin tipo; en el anillo, su efecto en
  * enfriamiento); de él salen tres ramas, una por tipo (velocidad, daño y utilidad), con una mejora
  * de rango 1, dos de rango 2 y, en algunas columnas, nodos de rango 3 que unen las dos de rango 2
- * ([optionsFor]). Para desbloquear una mejora hay que tener una de las anteriores de las que sale
+ * ([optionsFor]). La **activa 3** tiene otra rama de daño: Rebote, y de él Rebote II → III y
+ * Bifurcación → II. Para desbloquear una mejora hay que tener una de las anteriores de las que sale
  * ([SkillUpgrade.parents]). Cada una cuesta [UPGRADE_COST] punto de habilidad (los dan los
  * niveles y las plumas de colección: FeatherRules); en el modo de pruebas, gratis.
  * Ver docs/habilidades.md y docs/reglas-de-combate.md.
@@ -149,8 +210,15 @@ object SkillUpgrades {
     /** Probabilidad de romper de [SkillUpgrade.breaking] (+15 %). */
     const val BREAK_CHANCE = 0.15
 
-    /** Rebotes en el borde de [SkillUpgrade.bounce]. */
+    /** Rebotes en el borde de [SkillUpgrade.bounce] (y de cada Rebote de la activa 3). */
     const val BOUNCES = 1
+
+    /** Bifurcación: daño y zona de golpe de cada mitad respecto al proyectil que se divide. */
+    const val FORK_POWER = 0.5
+    const val FORK_SIZE = 0.5
+
+    /** Bifurcación: lo que se abre cada mitad respecto al rebote (radianes, a cada lado; 25°). */
+    const val FORK_ANGLE = 25 * kotlin.math.PI / 180
 
     /** Lados de recorrido de más del corto alcance con [SkillUpgrade.range]. */
     const val RANGE_BONUS = 0.5
@@ -170,6 +238,19 @@ object SkillUpgrades {
     /** Segundos tras el lanzamiento a los que sale la réplica o el segundo proyectil. */
     const val REPLICA_DELAY = 0.5
 
+    /** Lo que frena cada Bruma al enemigo que está dentro (−5 % de vuelo; se suman las que se pisan). */
+    const val MIST_SLOW = 0.05
+
+    /** Tope de lo que frenan las Brumas juntas (−50 %, como el del enfriado). */
+    const val MIST_MAX_SLOW = 0.5
+
+    /** Radio de cada Bruma, en lados de pájaro. */
+    const val MIST_RADIUS = 0.8
+
+    /** Velocidad del rayo: el vuelo × 3 durante 2 s. */
+    const val LIGHTNING_SPEED_FACTOR = 3.0
+    const val LIGHTNING_SPEED_SECONDS = 2.0
+
     /** Columnas de las activas de proyectil (1, 2 y 3). */
     private val projectileRanges = setOf(SkillRange.basic, SkillRange.short, SkillRange.long)
 
@@ -181,14 +262,36 @@ object SkillUpgrades {
             when (it) {
                 SkillUpgrade.areaOfEffect -> !aura
                 SkillUpgrade.coolingTouch -> aura
-                SkillUpgrade.projectileSpeed, SkillUpgrade.bounce -> skill.range in projectileRanges
+                SkillUpgrade.projectileSpeed -> skill.range in projectileRanges
+                // La activa 3 cambia su rama de daño entera por la de rebotes y bifurcaciones.
+                SkillUpgrade.damage, SkillUpgrade.damage2, SkillUpgrade.hitbox -> skill.range != SkillRange.long
+                SkillUpgrade.bounce -> skill.range == SkillRange.basic || skill.range == SkillRange.short
+                SkillUpgrade.longBounce, SkillUpgrade.longBounce2, SkillUpgrade.longBounce3,
+                SkillUpgrade.fork, SkillUpgrade.fork2 -> skill.range == SkillRange.long
                 SkillUpgrade.replica -> skill.range in projectileRanges || skill.range == SkillRange.cone || skill.range == SkillRange.area
                 SkillUpgrade.breaking -> skill.range in projectileRanges || skill.range == SkillRange.cone
                 SkillUpgrade.range -> skill.range == SkillRange.short
+                // Las de rango 3 que salen solo de Réplica, cada una en sus habilidades.
+                SkillUpgrade.mist -> hasMist(skill)
+                SkillUpgrade.staticCharge -> skill.element == PetElement.electric && skill.range in firstActives
+                SkillUpgrade.lightningSpeed, SkillUpgrade.lightningRam -> skill.element == PetElement.electric && skill.range == SkillRange.long
                 else -> true
             }
         }
     }
+
+    /** Activas 1 y 2 (las únicas de agua «de agua»: las demás son de hielo o nieve). */
+    private val firstActives = setOf(SkillRange.basic, SkillRange.short)
+
+    /** Si [skill] puede llevar Bruma: las activas 1 y 2 de agua y las 2 y 5 de oscuridad. */
+    private fun hasMist(skill: PetSkillEntity): Boolean = when (skill.element) {
+        PetElement.water -> skill.range in firstActives
+        PetElement.darkness -> skill.range == SkillRange.short || skill.range == SkillRange.area
+        else -> false
+    }
+
+    /** Si [skill] es un ataque **de agua** que descarga la Estática: las activas de agua 1 y 2. */
+    fun isWaterAttack(skill: PetSkillEntity): Boolean = skill.element == PetElement.water && skill.range in firstActives
 
     /** Si [skill] tiene árbol de mejoras: todas las de combate (las que tienen columna). */
     fun hasTree(skill: PetSkillEntity): Boolean = skill.range != null
@@ -260,7 +363,13 @@ object SkillUpgrades {
 
     /** Rebotes en el borde con estas mejoras. */
     fun bounces(upgrades: List<SkillUpgrade>): Int =
-        if (SkillUpgrade.bounce in upgrades) BOUNCES else 0
+        BOUNCES * upgrades.count { it in bounceUpgrades }
+
+    private val bounceUpgrades = setOf(SkillUpgrade.bounce, SkillUpgrade.longBounce, SkillUpgrade.longBounce2, SkillUpgrade.longBounce3)
+
+    /** Veces que el proyectil se divide en el borde con estas mejoras (Bifurcación y Bifurcación II). */
+    fun forks(upgrades: List<SkillUpgrade>): Int =
+        upgrades.count { it == SkillUpgrade.fork || it == SkillUpgrade.fork2 }
 
     /** Lados de recorrido de más del corto alcance con estas mejoras. */
     fun rangeBonus(upgrades: List<SkillUpgrade>): Double =

@@ -55,7 +55,9 @@ import com.petbattle.features.combat.presentation.game.DuelSprites
 import com.petbattle.features.combat.presentation.game.drawDuel
 import com.petbattle.features.combat.presentation.widgets.DuelResult
 import com.petbattle.features.combat.presentation.widgets.FighterCard
-import com.petbattle.features.combat.presentation.widgets.SkillBar
+import com.petbattle.features.combat.presentation.widgets.DuelControls
+import com.petbattle.design_system.components.TabChip
+import com.petbattle.shared_features.pet_status.domain.entities.CombatControls
 import com.petbattle.features.combat.presentation.widgets.FrenzyBanner
 import com.petbattle.features.combat.presentation.widgets.FrenzyTint
 import com.petbattle.features.combat.presentation.widgets.RivalSkillsDialog
@@ -68,6 +70,10 @@ import com.petbattle.resources.Res
 import com.petbattle.resources.decoy_1
 import com.petbattle.resources.decoy_2
 import com.petbattle.resources.decoy_3
+import com.petbattle.resources.upgrade_dark_mist
+import com.petbattle.resources.upgrade_lightning
+import com.petbattle.resources.upgrade_mist
+import com.petbattle.resources.upgrade_static
 import com.petbattle.resources.skill_air
 import com.petbattle.resources.skill_electric
 import com.petbattle.resources.skill_earth
@@ -100,7 +106,9 @@ import kotlin.math.min
  * Combate contra un pájaro rival (ver DuelSetup). Tu **equipo** son hasta 3 mascotas que luchan
  * por turnos, en el orden elegido (TeamPickerDialog): cuando una cae, sale la siguiente. Los
  * pájaros vuelan y lanzan su habilidad automática solos (DuelGame); el jugador lanza la activa
- * (si la tiene equipada) tocando la pantalla, hacia el punto tocado. Puede salir en cualquier
+ * (si la tiene equipada) tocando la pantalla, hacia el punto tocado. En la pestaña Controles de la
+ * barra lateral puede pasar a mover su pájaro con un joystick y elegir cuál de sus dos habilidades
+ * es la manual (las dos cosas se recuerdan de un combate a otro). Puede salir en cualquier
  * momento con el botón de cerrar o el de atrás.
  *
  * Antes de empezar, encima del fondo de la arena: en el modo de pruebas, el modo de combate
@@ -166,13 +174,11 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
                     RivalSkillIds(
                         passive = loadout.passive?.id,
                         auto = loadout.auto?.id,
-                        // Sin manual en este modo: se guarda la que hubiera para los que sí la llevan.
-                        manual = if (chosen.manualSkills) loadout.manual?.id else saved?.manual,
+                        manual = loadout.manual?.id,
                     ),
                 )
             },
             onBack = { mode = null },
-            allowManual = chosen.manualSkills,
             previous = saved?.let {
                 DuelLoadout(
                     PetSkillsCatalog.combatSkill(it.passive),
@@ -184,34 +190,40 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
         return
     }
 
-    /**
-     * Tu mascota [it] tal como sale al duelo en este modo (solo básicos: sin manual). En el modo de
-     * pruebas de la partida, siempre con los stats al máximo.
-     */
+    /** Tu mascota [it] tal como sale al duelo. En el modo de pruebas de la partida, siempre con los stats al máximo. */
     fun fighterOf(it: PetEntity) = DuelSetup.player(it, state, testMode = chosen.maxStats || !normalGame)
-        .let { f -> if (chosen.manualSkills) f else f.copy(manualSkill = null) }
 
     // El rival se decide antes de elegir el equipo, para verlo mientras se elige: en la campaña, el
     // jefe del escenario (CampaignBoss, según los puntos de dificultad de todas tus mascotas); en el
-    // entrenamiento, ajustado a tus mascotas más fuertes (las de más nivel, hasta 3); si no, al azar
-    // o con las habilidades elegidas, del nivel de la de más nivel. Se fija mientras dure la pantalla.
+    // entrenamiento, ajustado a tus mascotas más fuertes (las de más nivel, hasta 3); en el combate
+    // rápido, al azar del nivel de la seleccionada; en el entrenamiento de pruebas, con las habilidades
+    // elegidas (su nivel se ajusta al equipo: [rivalFor]). Se fija mientras dure la pantalla.
     val waves = remember(pet.id, chosen, rivalSkills, node) {
         val strongest = fighters.sortedByDescending { it.progression.level }.take(DuelSetup.MAX_TEAM)
-        val w = when {
+        when {
             // Un jefe de la campaña, o las oleadas de un escenario intermedio.
             node != null && node.isBoss -> listOf(listOf(CampaignBoss.boss(node.level, state.pets, nameOf = { it.label })))
             node != null -> CampaignBoss.stageWaves(
                 node.level, state.pets, playerHealth = strongest.maxOf { fighterOf(it).health }, nameOf = { it.label },
             )
             normalGame -> listOf(listOf(DuelSetup.normalOpponent(strongest.map { it to fighterOf(it) }, nameOf = { it.label })))
+            chosen == DuelMode.Quick -> listOf(listOf(DuelSetup.opponent(pet, nameOf = { it.label })))
             else -> listOf(listOf(DuelSetup.opponent(strongest.first(), nameOf = { it.label }, skills = rivalSkills)))
         }
-        w.map { wave -> wave.map { r -> if (chosen.manualSkills) r else r.copy(manualSkill = null) } }
     }
     val rival = waves.first().first()
+
+    /**
+     * El rival contra el equipo [members]: en el entrenamiento de pruebas, del nivel de la de más
+     * nivel del equipo (DuelSetup.atLevel); en los demás modos, el que ya está decidido.
+     */
+    fun rivalFor(members: List<PetEntity>): DuelFighter =
+        if (chosen == DuelMode.Training) DuelSetup.atLevel(rival, members.maxOfOrNull { it.progression.level } ?: rival.level) else rival
+
     // El escenario: en la campaña, el del elemento de la habilidad del jefe; si no, el bioma de tu mascota.
     val arena = node?.let { CampaignCatalog.arenaBiome(it.level).background } ?: pet.biome.background
-    val members = team
+    // Combate rápido: sin elegir equipo, la mascota seleccionada sola.
+    val members = team ?: listOf(pet).takeIf { chosen == DuelMode.Quick }
     if (members == null) {
         // El equipo y, a la vez, quién es el rival.
         DuelBackdrop(arena)
@@ -219,7 +231,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
             pets = fighters,
             // La mascota seleccionada ya viene en el equipo, la primera (se puede quitar).
             initial = fighters.filter { it.id == pet.id && GameRules.canFight(it) },
-            rival = rival,
+            rivalFor = ::rivalFor,
             waveNote = if (waves.size > 1 || waves.first().size > 1) {
                 "${waves.size} oleadas: ${waves.joinToString(" · ") { "${it.size} ${if (it.size == 1) "rival" else "rivales"}" }}. Este es uno de la primera."
             } else {
@@ -243,11 +255,20 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
     // Los luchadores se fijan al empezar: lo que cambie después en la partida no afecta al duelo.
     val game = remember(members.map { it.id }, rival) {
         val players = members.map(::fighterOf)
-        DuelGame(players.first(), rival, reserves = players.drop(1), waves = waves)
-            .apply { onImpact = { skill, element -> skillSound(skill, element)?.let(onSound) } }
+        // En el entrenamiento de pruebas, el rival al nivel del equipo que lucha.
+        val opponent = rivalFor(members)
+        val fightWaves = if (opponent === rival) waves else listOf(listOf(opponent))
+        DuelGame(players.first(), opponent, reserves = players.drop(1), waves = fightWaves).apply {
+            onImpact = { skill, element -> skillSound(skill, element)?.let(onSound) }
+            // Los controles como los dejó el jugador la última vez.
+            manualMovement = state.combatControls.manualMovement
+            firstSlotManual = state.combatControls.firstSlotManual
+        }
     }
     DuelContent(
         game, arena, members, onExit,
+        // Cada cambio de los controles se guarda para el siguiente combate.
+        onControls = { controller.rememberCombatControls(it) },
         onFinished = { won ->
             // La ganadora (la que lucha al acabar) se lleva la experiencia de todo el equipo, según
             // lo bien cuidada que esté (y los puntos de habilidad si sube de nivel). En la campaña,
@@ -296,8 +317,12 @@ private fun DuelContent(
     onExit: () -> Unit,
     onFinished: (won: Boolean) -> DuelRewards,
     referenceModel: Boolean,
+    onControls: (CombatControls) -> Unit,
 ) {
     var frame by remember { mutableLongStateOf(0L) }
+    // La pestaña de la barra lateral: los controles, de entrada.
+    var tab by remember { mutableStateOf(SidebarTab.controls) }
+    var automatic by remember(game) { mutableStateOf(!game.manualMovement) }
     var winner by remember { mutableStateOf<DuelSide?>(null) }
     var rewards by remember { mutableStateOf(DuelRewards(null, 0, 0, 0, false)) }
 
@@ -349,12 +374,8 @@ private fun DuelContent(
 
             Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
                 WoodIconButton(GameIcon.Close, "Salir del combate", onExit, Modifier.align(Alignment.TopStart))
-                // Abajo, sus dos habilidades: se elige cuál es la manual (se puede cambiar en todo momento).
                 // Arriba, en el centro: la gracia que queda o el frenesí de ahora.
                 FrenzyBanner(game, frame, Modifier.align(Alignment.TopCenter))
-                if (winner == null) {
-                    SkillBar(game, frame, onSelect = { game.player.selectManual(it) }, modifier = Modifier.align(Alignment.BottomCenter))
-                }
                 winner?.let { side ->
                     val fighter: DuelFighter = if (side == DuelSide.Player) game.player.fighter else game.opponent.fighter
                     val won = side == DuelSide.Player
@@ -367,16 +388,16 @@ private fun DuelContent(
                 }
             }
         }
-        // Barra lateral: el rival arriba y tu mascota abajo (con las que esperan su turno).
+        // Barra lateral, con dos pestañas: los controles (de entrada) y los stats del combate.
         Column(
             // El margen del sistema (muesca, barra de navegación) va por fuera del ancho de la barra:
             // las fichas usan siempre todo su ancho.
             Modifier.fillMaxHeight().background(GameUi.Surface).safeDrawingPadding()
-                .width(DuelSidebarWidth).padding(horizontal = 6.dp, vertical = 4.dp).verticalScroll(rememberScrollState()),
+                .width(DuelSidebarWidth).padding(horizontal = 6.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            frame // las fichas cambian en cada fotograma
+            frame // el tiempo y las fichas cambian en cada fotograma
             // El tiempo que queda (al acabarse, gana el que más vida tenga); en rojo los últimos 10 s.
             if (winner == null) {
                 val left = ceil(game.timeLeft).toInt()
@@ -392,17 +413,54 @@ private fun DuelContent(
                     style = GameUi.text(13.sp, GameUi.Gold),
                 )
             }
-            FighterCard(game.opponent, game.hitDamage(game.opponent), isPlayer = false, referenceModel = referenceModel, frame = frame)
-            // Una raya fina separa al rival de tu mascota (sin cajas).
-            Box(Modifier.fillMaxWidth().height(1.dp).background(GameUi.SurfaceEdge))
-            FighterCard(game.player, game.hitDamage(game.player), isPlayer = true, frame = frame)
-            val waiting = game.reservesLeft
-            if (waiting.isNotEmpty()) {
-                Text("Esperan: " + waiting.joinToString(", ") { it.name }, style = GameUi.noteText(13.sp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TabChip("Controles", tab == SidebarTab.controls, { tab = SidebarTab.controls }, Modifier.weight(1f))
+                TabChip("Stats", tab == SidebarTab.stats, { tab = SidebarTab.stats }, Modifier.weight(1f))
+            }
+            when (tab) {
+                SidebarTab.controls -> DuelControls(
+                    game, frame,
+                    automatic = automatic,
+                    onAutomatic = { on ->
+                        automatic = on
+                        game.manualMovement = !on
+                        // Al pasar a manual, quieto hasta que se toque el joystick.
+                        game.steer(0.0, 0.0)
+                        onControls(CombatControls(manualMovement = !on, firstSlotManual = game.firstSlotManual))
+                    },
+                    onSelectSkill = { skill ->
+                        game.player.selectManual(skill)
+                        // Con las dos habilidades, se recuerda cuál (la 1 o la 2) quedó como manual.
+                        if (game.player.autoSkill != null && game.player.manualSkill != null) {
+                            game.firstSlotManual = game.playerFirstSlotManual
+                            onControls(CombatControls(manualMovement = game.manualMovement, firstSlotManual = game.firstSlotManual))
+                        }
+                    },
+                    // Sin scroll: el joystick no compite con el desplazamiento de la barra.
+                    modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp),
+                )
+                SidebarTab.stats -> Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // El rival arriba y tu mascota abajo (con las que esperan su turno).
+                    FighterCard(game.opponent, game.hitDamage(game.opponent), isPlayer = false, referenceModel = referenceModel, frame = frame)
+                    // Una raya fina separa al rival de tu mascota (sin cajas).
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(GameUi.SurfaceEdge))
+                    FighterCard(game.player, game.hitDamage(game.player), isPlayer = true, frame = frame)
+                    val waiting = game.reservesLeft
+                    if (waiting.isNotEmpty()) {
+                        Text("Esperan: " + waiting.joinToString(", ") { it.name }, style = GameUi.noteText(13.sp))
+                    }
+                }
             }
         }
     }
 }
+
+/** Las pestañas de la barra lateral del duelo. */
+private enum class SidebarTab { controls, stats }
 
 /**
  * Lo que se lleva tu equipo además del oro: en la campaña, el aviso de quién ha aprendido la
@@ -448,6 +506,13 @@ internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, t
         rebounds = rebounds,
         // Las llamas de los estallidos en llamas: las de las Lenguas de fuego.
         flameTongues = PetSkillsCatalog.fireTongues.particleSheet?.let { imageResource(it) },
+        // Las mejoras del árbol: las Brumas y las capas de Estática y de Velocidad del rayo.
+        upgrades = mapOf(
+            "mist" to imageResource(Res.drawable.upgrade_mist),
+            "dark_mist" to imageResource(Res.drawable.upgrade_dark_mist),
+            "static" to imageResource(Res.drawable.upgrade_static),
+            "lightning" to imageResource(Res.drawable.upgrade_lightning),
+        ),
         // El señuelo, una hoja por vida: 1 madera, 2 hierro oxidado, 3 acero.
         decoys = if (decoys) {
             mapOf(1 to imageResource(Res.drawable.decoy_1), 2 to imageResource(Res.drawable.decoy_2), 3 to imageResource(Res.drawable.decoy_3))

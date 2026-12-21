@@ -261,23 +261,6 @@ private fun InfoLine(icon: GameIcon, stat: String, needs: String) {
     }
 }
 
-@Composable
-private fun TabChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(8.dp)
-    Text(
-        text,
-        style = GameUi.text(12.sp, if (selected) GameUi.Gold else GameUi.TextMuted),
-        maxLines = 1,
-        textAlign = TextAlign.Center,
-        modifier = modifier
-            .clip(shape)
-            .background(GameUi.Raised)
-            .border(2.dp, if (selected) GameUi.Gold else GameUi.SurfaceEdge, shape)
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp, horizontal = 4.dp),
-    )
-}
-
 /** Necesidad: icono + nombre + barra de color (rojo vacío -> verde lleno). */
 @Composable
 private fun NeedRow(icon: GameIcon, label: String, value: Double, modifier: Modifier = Modifier) {

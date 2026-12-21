@@ -30,7 +30,7 @@ import com.petbattle.features.combat.domain.DuelMode
 /**
  * Al entrar al combate, elige el modo ([onPick]): solo sus botones, sin explicaciones (ver
  * DuelMode). En la partida normal ([normalGame]): **entrenamiento** o **campaña**; en el modo de
- * pruebas: combate normal, entrenamiento básico o entrenamiento completo. La X de arriba sale del
+ * pruebas: **combate rápido**, **entrenamiento** o **campaña**. La X de arriba sale del
  * combate sin luchar ([onBack]). Se pinta encima del fondo de la arena.
  */
 @Composable
@@ -38,9 +38,8 @@ fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit, normalGame: B
     GameDialog(onDismiss = onBack, title = "Modo de combate", maxWidth = 380.dp) {
         val modes = if (normalGame) listOf("Entrenamiento" to DuelMode.Normal, "Campaña" to DuelMode.Campaign)
         else listOf(
-            "Combate normal" to DuelMode.Normal,
-            "Entrenamiento básico" to DuelMode.BasicsOnly,
-            "Entrenamiento completo" to DuelMode.Test,
+            "Combate rápido" to DuelMode.Quick,
+            "Entrenamiento" to DuelMode.Training,
             "Campaña" to DuelMode.Campaign,
         )
         for ((title, mode) in modes) {

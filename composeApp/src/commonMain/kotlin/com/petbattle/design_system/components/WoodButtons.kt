@@ -76,8 +76,9 @@ fun WoodButton(
         shape = RoundedCornerShape(14.dp),
         wood = if (danger) GameUi.DangerWood else GameUi.Wood,
     ) {
+        // Centrado: si el botón es más ancho o más alto que su texto (p. ej. con weight), queda en medio.
         androidx.compose.foundation.layout.Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.align(Alignment.Center).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) GameIconImage(icon, 28.dp, Modifier.padding(end = 8.dp))

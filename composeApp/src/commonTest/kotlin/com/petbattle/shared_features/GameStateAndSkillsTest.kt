@@ -49,6 +49,7 @@ import kotlin.random.Random
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
+import com.petbattle.shared_features.pet_skills.domain.UpgradeKind
 import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_skills.domain.FeatherResult
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
@@ -407,7 +408,19 @@ class GameStateAndSkillsTest {
         val normal = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.normal)
         val id = normal.active!!.id
         val burn = PetSkillsCatalog.fireBurn
-        val u = SkillUpgrade.entries
+        // Sin las de rango 3 y 4 que solo llevan algunas habilidades (se prueban más abajo).
+        val longOnly = listOf(SkillUpgrade.longBounce, SkillUpgrade.longBounce2, SkillUpgrade.longBounce3, SkillUpgrade.fork, SkillUpgrade.fork2)
+        val u = SkillUpgrade.entries - listOf(SkillUpgrade.mist, SkillUpgrade.staticCharge, SkillUpgrade.lightningSpeed, SkillUpgrade.lightningRam) - longOnly
+        // Activa 3: su rama de daño es la de rebotes y bifurcaciones (sin Daño I/II, Zona de golpe ni el Rebote de rango 3).
+        for (long in PetSkillsCatalog.combatSkills.filter { it.range == SkillRange.long }) {
+            val damage = SkillUpgrades.optionsFor(long).filter { it.kind == UpgradeKind.damage }
+            assertEquals(listOf(SkillUpgrade.longBounce, SkillUpgrade.longBounce2, SkillUpgrade.longBounce3, SkillUpgrade.fork, SkillUpgrade.fork2), damage, long.id)
+        }
+        assertEquals(listOf(SkillUpgrade.longBounce), SkillUpgrade.fork.parents)
+        assertEquals(listOf(SkillUpgrade.fork), SkillUpgrade.fork2.parents)
+        assertEquals(listOf(SkillUpgrade.longBounce2), SkillUpgrade.longBounce3.parents)
+        assertEquals(3, SkillUpgrades.bounces(listOf(SkillUpgrade.longBounce, SkillUpgrade.longBounce2, SkillUpgrade.longBounce3)))
+        assertEquals(2, SkillUpgrades.forks(listOf(SkillUpgrade.longBounce, SkillUpgrade.fork, SkillUpgrade.fork2)))
         // Básica: centro, tres de rango 1, seis de rango 2 y, de rango 3, Romper y Rebote.
         assertEquals(u - SkillUpgrade.coolingTouch - SkillUpgrade.range, SkillUpgrades.optionsFor(burn))
         // Corto alcance: además, Alcance.
@@ -427,10 +440,24 @@ class GameStateAndSkillsTest {
         for (skill in PetSkillsCatalog.combatSkills) {
             assertEquals(0, SkillUpgrades.optionsFor(skill).first().rank, skill.id)
         }
+        val viaReplicaOnly = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.effect, SkillUpgrade.replica)
         // Ramas: el rango de cada mejora es uno más que el de las anteriores de las que sale.
-        for (upgrade in u) {
+        for (upgrade in u + longOnly) {
             assertTrue(upgrade.parents.all { it.rank == upgrade.rank - 1 }, upgrade.name)
         }
+        // Las de rango 3 que salen de Réplica, solo en sus habilidades (y la Velocidad del rayo II, de la I).
+        val special = listOf(SkillUpgrade.mist, SkillUpgrade.staticCharge, SkillUpgrade.lightningSpeed, SkillUpgrade.lightningRam)
+        val withSpecial = PetSkillsCatalog.combatSkills.associate { s -> s.id to SkillUpgrades.optionsFor(s).filter { it in special } }
+        assertEquals(listOf(SkillUpgrade.mist), withSpecial[PetSkillsCatalog.waterSlow.id])
+        assertEquals(listOf(SkillUpgrade.mist), withSpecial[PetSkillsCatalog.tide.id])
+        assertEquals(listOf(SkillUpgrade.mist), withSpecial[PetSkillsCatalog.darkOrb.id])
+        assertEquals(listOf(SkillUpgrade.mist), withSpecial[PetSkillsCatalog.shadows.id])
+        assertEquals(listOf(SkillUpgrade.staticCharge), withSpecial[PetSkillsCatalog.electricBolt.id])
+        assertEquals(listOf(SkillUpgrade.lightningSpeed, SkillUpgrade.lightningRam), withSpecial[PetSkillsCatalog.megaspark.id])
+        assertEquals(7, withSpecial.values.count { it.isNotEmpty() })
+        assertTrue(SkillUpgrades.canUnlock(PetSkillsCatalog.waterSlow, viaReplicaOnly, SkillUpgrade.mist))
+        assertTrue(!SkillUpgrades.canUnlock(PetSkillsCatalog.waterSlow, listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.effect, SkillUpgrade.effect2), SkillUpgrade.mist))
+        assertTrue(!SkillUpgrades.canUnlock(PetSkillsCatalog.megaspark, viaReplicaOnly, SkillUpgrade.lightningRam))
         // Los nodos de unión: basta con una de las dos de rango 2.
         val viaReplica = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.effect, SkillUpgrade.replica)
         assertTrue(SkillUpgrades.canUnlock(burn, viaReplica, SkillUpgrade.breaking))

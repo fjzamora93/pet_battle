@@ -20,30 +20,28 @@ import kotlin.random.Random
 
 /**
  * Modos de combate que se eligen al entrar:
- * - [Normal] ("Combate normal" en el modo de pruebas; "Entrenamiento" en la partida normal): tu
- *   equipo con sus stats de ahora; rival al azar (o ajustado a tu equipo en la partida normal).
- * - [Campaign] (solo en la partida normal): un escenario de la campaña, contra su jefe.
- * - [BasicsOnly] ("Entrenamiento básico", modo de pruebas): sin manuales en ninguno de los dos
- *   (pasiva y automática: activas de niveles 1, 2 y 3); tu mascota con los stats al máximo y eliges
- *   las del rival.
- * - [Test] ("Entrenamiento completo"): tu mascota con los stats al máximo y eliges las del rival
- *   (también si lleva pasiva o no).
- * En los dos entrenamientos, el rival se dibuja con el modelo de referencia (tu mascota, con el suyo).
+ * - [Normal] ("Entrenamiento", solo en la partida normal): eliges tu equipo y el rival sale ajustado
+ *   a él (DuelSetup.normalOpponent).
+ * - [Quick] ("Combate rápido", modo de pruebas): sin elegir nada, la mascota seleccionada contra un
+ *   rival al azar de su nivel.
+ * - [Training] ("Entrenamiento", modo de pruebas): eliges las habilidades del rival (también si
+ *   lleva pasiva o no) y tu equipo; el rival es del nivel de la de más nivel de tu equipo y se dibuja
+ *   con el modelo de referencia (tu mascota, con el suyo).
+ * - [Campaign]: un escenario de la campaña, contra su jefe o sus oleadas (en el modo de pruebas, con
+ *   todo el mapa abierto y sin progreso).
+ * En el modo de pruebas tu equipo lucha siempre con la vida y los stats al máximo.
  */
 enum class DuelMode {
-    Normal, BasicsOnly, Test,
+    Normal, Quick, Training,
 
-    /** Partida normal: un escenario de la campaña, contra su jefe (ver CampaignBoss). */
+    /** Un escenario de la campaña, contra su jefe (ver CampaignBoss). */
     Campaign;
 
-    /** Tu mascota lucha con la vida y los stats al máximo. */
-    val maxStats: Boolean get() = this == BasicsOnly || this == Test
+    /** Tu mascota lucha con la vida y los stats al máximo y el rival se dibuja con el modelo de referencia. */
+    val maxStats: Boolean get() = this == Training
 
     /** Se eligen las habilidades del rival. */
-    val pickRivalSkills: Boolean get() = this == BasicsOnly || this == Test
-
-    /** Hay habilidad al tocar (las activas de niveles 4, 5 y 6). */
-    val manualSkills: Boolean get() = this != BasicsOnly
+    val pickRivalSkills: Boolean get() = this == Training
 }
 
 /**
@@ -277,6 +275,19 @@ object DuelSetup {
             stats = PetCombatStatsRules.statsFor(rival),
             health = DuelBalance.maxHealth(rival.progression.level),
         )
+    }
+
+    /**
+     * [rival] (uno de [opponent]) con el nivel [level]: su vida y sus stats, los de su especie a ese
+     * nivel con todas las necesidades al máximo; la especie y las habilidades no cambian. En el
+     * entrenamiento del modo de pruebas, el nivel de la de más nivel de tu equipo.
+     */
+    fun atLevel(rival: DuelFighter, level: Int): DuelFighter {
+        if (level == rival.level) return rival
+        val pet = PetEntity.newborn(rival.name, rival.species, now = 0L, id = "duel-rival").let {
+            withMaxNeeds(it.copy(progression = it.progression.copy(level = level)))
+        }
+        return rival.copy(level = level, stats = PetCombatStatsRules.statsFor(pet), health = DuelBalance.maxHealth(level))
     }
 
     /**

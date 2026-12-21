@@ -36,6 +36,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
 import com.petbattle.shared_features.pet_status.domain.entities.RivalSkillIds
+import com.petbattle.shared_features.pet_status.domain.entities.CombatControls
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -195,6 +196,13 @@ class PetController(
         val gameState = _gameState.value ?: return
         if (gameState.rivalSkillIds == ids) return
         set(gameState.copy(rivalSkillIds = ids), saveNow = true)
+    }
+
+    /** Guarda las preferencias de los controles del combate, para el siguiente. */
+    fun rememberCombatControls(controls: CombatControls) {
+        val gameState = _gameState.value ?: return
+        if (gameState.combatControls == controls) return
+        set(gameState.copy(combatControls = controls), saveNow = true)
     }
 
     /**

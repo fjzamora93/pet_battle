@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -366,19 +368,20 @@ private fun StatsTable(mine: DuelSideStats, theirs: DuelSideStats, seconds: Doub
 }
 
 /**
- * Barra de habilidades del jugador (abajo, en el centro): sus dos habilidades, siempre en el mismo
+ * Barra de habilidades del jugador (en el combate, abajo en la pestaña Controles de la barra
+ * lateral; en el señuelo, abajo en el centro de la arena): sus dos habilidades, siempre en el mismo
  * orden (las de sus huecos 1 y 2). La **manual** sale seleccionada (aro dorado y "Manual"; cuando
  * está lista, "¡Toca la pantalla!"); la otra, sin seleccionar ("Automática"). Cada una con un aro
  * que se llena mientras se recarga. Tocar la automática la hace manual (y la otra pasa a
  * automática); con una sola habilidad, tocarla la alterna entre manual y automática
- * ([onSelect], ver DuelFlyer.selectManual).
+ * ([onSelect], ver DuelFlyer.selectManual). [spacing]: separación entre las dos (menos en la barra lateral).
  */
 @Composable
-fun SkillBar(game: DuelGame, frame: Long, onSelect: (PetSkillEntity) -> Unit, modifier: Modifier = Modifier) {
+fun SkillBar(game: DuelGame, frame: Long, onSelect: (PetSkillEntity) -> Unit, modifier: Modifier = Modifier, spacing: Dp = 14.dp) {
     frame // se vuelve a pintar en cada fotograma
     val f = game.player
     val order = listOfNotNull(f.fighter.autoSkill, f.fighter.manualSkill).distinct()
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(spacing), verticalAlignment = Alignment.Top) {
         for (skill in order) {
             val manual = skill == f.manualSkill
             val fraction = if (manual) game.manualReadyFraction(f) else game.autoReadyFraction(f)
@@ -392,7 +395,7 @@ fun SkillBar(game: DuelGame, frame: Long, onSelect: (PetSkillEntity) -> Unit, mo
 private fun SkillButton(skill: PetSkillEntity, manual: Boolean, readyFraction: Double, onClick: () -> Unit) {
     val ready = readyFraction >= 1.0
     Column(
-        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(4.dp),
+        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(1.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
@@ -418,15 +421,16 @@ private fun SkillButton(skill: PetSkillEntity, manual: Boolean, readyFraction: D
                 }
             }
         }
-        // Sobre la arena (cualquier fondo): con contorno.
+        // Sobre la arena (cualquier fondo): con contorno. Estrecha (cabe en la barra lateral), en dos líneas si hace falta.
         OutlinedText(
             when {
                 manual && ready -> "¡Toca la pantalla!"
                 manual -> "Manual"
                 else -> "Automática"
             },
-            GameUi.title(13.sp, if (manual) GameUi.Gold else GameUi.TextLight),
-            maxLines = 1, overflow = TextOverflow.Ellipsis, outlineWidth = 4f,
+            GameUi.title(12.sp, if (manual) GameUi.Gold else GameUi.TextLight),
+            Modifier.widthIn(max = 80.dp),
+            maxLines = 2, overflow = TextOverflow.Ellipsis, outlineWidth = 4f, textAlign = TextAlign.Center,
         )
     }
 }

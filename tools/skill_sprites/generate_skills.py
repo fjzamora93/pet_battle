@@ -15,6 +15,8 @@ Genera:
   particles.py: 6 frames de 128 px por fila (192 las grandes, particles.frame_for);
 - las hojas auxiliares de luz cargada `skill_<id>_absorb.png` (una fila en bucle: se dibujan
   detrás de un proyectil de luz que ha absorbido un ataque; ver particles.ABSORB_SHEETS);
+- las hojas de las mejoras del árbol `upgrade_<id>.png` (una fila en bucle: las brumas y las capas
+  de Estática y Velocidad del rayo; ver particles.UPGRADE_SHEETS);
 - `ui_skills.png`: el icono de dos espadas cruzadas del botón de habilidades.
 Todo se dibuja a mayor tamaño y se reduce, para que los bordes salgan suaves. Solo necesita Pillow.
 """
@@ -1143,6 +1145,13 @@ def main(only=None):
     for skill_id, rows in particles.REBOUND_SHEETS.items():
         if wanted(skill_id):
             particles.sheet(rows, particles.frame_for(skill_id)).save(os.path.join(OUT, f"skill_{skill_id}_rebound.png"), optimize=True)
+    # Hojas de las mejoras del árbol (Bruma, Estática, Velocidad del rayo): `generate_skills.py upgrade`.
+    for upgrade_id, rows in particles.UPGRADE_SHEETS.items():
+        if only in (None, "upgrade"):
+            particles.sheet(rows, particles.frame_for(upgrade_id)).save(os.path.join(OUT, f"upgrade_{upgrade_id}.png"), optimize=True)
+    if only == "upgrade":
+        print(f"Generado (upgrade) en {os.path.relpath(OUT, ROOT)}")
+        return
     if only == "absorb":
         print(f"Generado (absorb) en {os.path.relpath(OUT, ROOT)}")
         return

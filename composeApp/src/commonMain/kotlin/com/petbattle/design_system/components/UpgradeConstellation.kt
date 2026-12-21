@@ -52,6 +52,7 @@ import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.UpgradeKind
+import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.presentation.label
 import kotlin.math.PI
@@ -105,6 +106,15 @@ fun upgradeName(upgrade: SkillUpgrade, skill: PetSkillEntity? = null): String = 
     SkillUpgrade.breaking -> "Romper"
     SkillUpgrade.bounce -> "Rebote"
     SkillUpgrade.range -> "Alcance"
+    SkillUpgrade.mist -> if (skill?.element == PetElement.darkness) "Bruma oscura" else "Bruma"
+    SkillUpgrade.staticCharge -> "Estática"
+    SkillUpgrade.lightningSpeed -> "Velocidad del rayo I"
+    SkillUpgrade.lightningRam -> "Velocidad del rayo II"
+    SkillUpgrade.longBounce -> "Rebote"
+    SkillUpgrade.longBounce2 -> "Rebote II"
+    SkillUpgrade.longBounce3 -> "Rebote III"
+    SkillUpgrade.fork -> "Bifurcación"
+    SkillUpgrade.fork2 -> "Bifurcación II"
 }
 
 private fun pct(value: Double) = "${(value * 100).roundToInt()} %"
@@ -166,6 +176,23 @@ fun upgradeDescription(upgrade: SkillUpgrade, skill: PetSkillEntity): String = w
     }
     SkillUpgrade.range -> "Recorre ${oneDecimal(SkillUpgrades.RANGE_BONUS)} lados más " +
         "(${oneDecimal(DuelBalance.SHORT_RANGE_FRACTION)} pasa a ${oneDecimal(DuelBalance.SHORT_RANGE_FRACTION + SkillUpgrades.RANGE_BONUS)})."
+    SkillUpgrade.mist -> "Cada acierto deja una ${if (skill.element == PetElement.darkness) "bruma oscura" else "bruma"} en ese sitio durante todo el combate. " +
+        "El enemigo que la cruza vuela un ${pct(SkillUpgrades.MIST_SLOW)} más despacio; varias brumas juntas se suman (hasta −${pct(SkillUpgrades.MIST_MAX_SLOW)})."
+    SkillUpgrade.staticCharge -> "Cada acierto deja al enemigo cargado de estática hasta que le alcanza un ataque de agua " +
+        "(Disparo de agua o Marea): entonces recibe un golpe más y queda paralizado, como con la electricidad."
+    SkillUpgrade.lightningSpeed -> "El rayo ya no te sigue: cruza la pantalla en línea recta. Si te toca, te envuelve en rayos y multiplica tu velocidad de vuelo por " +
+        "${oneDecimal(SkillUpgrades.LIGHTNING_SPEED_FACTOR)} durante ${oneDecimal(SkillUpgrades.LIGHTNING_SPEED_SECONDS)} s."
+    SkillUpgrade.lightningRam -> "Mientras dura la Velocidad del rayo, atraviesas al enemigo al chocar y lo paralizas, además de aplicarle tu pasiva."
+    SkillUpgrade.longBounce -> if (skill.special is MegasparkSkill) {
+        "El rayo rebota una vez en ti en vez de perderse, y vuelve a tirar la puntería."
+    } else {
+        "Al llegar al borde de la pantalla rebota una vez en vez de perderse, y vuelve a tirar la puntería."
+    }
+    SkillUpgrade.longBounce2 -> "Rebota una vez más (se suma a Rebote)."
+    SkillUpgrade.longBounce3 -> "Rebota otra vez más (se suma a Rebote y Rebote II)."
+    SkillUpgrade.fork -> (if (skill.special is MegasparkSkill) "Donde rebotaría, el rayo se divide en dos" else "Al chocar con el borde se divide en dos proyectiles") +
+        " con la mitad de daño y de zona de golpe. Pueden acertar los dos. No gasta rebotes."
+    SkillUpgrade.fork2 -> "Los proyectiles bifurcados pueden volver a dividirse, con un cuarto del daño y de la zona de golpe del original."
 }
 
 /** Ángulo de cada rama (radianes; 0 a la derecha, hacia abajo positivo): utilidad arriba, velocidad abajo a la izquierda, daño abajo a la derecha. */
@@ -179,7 +206,10 @@ private fun branchAngle(kind: UpgradeKind?): Double = when (kind) {
 /**
  * Posición de [upgrade] en la constelación, en fracciones del lado (0..1, el centro en 0,5): el
  * centro en medio; el rango 1 de cada rama, cerca; las dos de rango 2, más fuera y abiertas; el
- * rango 3 que las une, en medio de las dos y más fuera (Alcance, por fuera de Zona de golpe).
+ * rango 3 que las une, en medio de las dos y más fuera (Alcance, por fuera de Zona de golpe). Las de
+ * rango 3 que salen solo de Réplica (Bruma, Estática, Velocidad del rayo I), por fuera de Réplica; la
+ * de rango 4 (Velocidad del rayo II), aún más fuera, siguiendo esa línea. En la activa 3, Rebote
+ * III y Bifurcación II, cada una por fuera de la suya (Rebote II y Bifurcación).
  */
 private fun nodePosition(upgrade: SkillUpgrade): Offset {
     if (upgrade.rank == 0) return Offset(0.5f, 0.5f)
@@ -188,10 +218,18 @@ private fun nodePosition(upgrade: SkillUpgrade): Offset {
         1 -> 0.17 to base
         2 -> {
             // La primera de las dos de rango 2 de su rama a un lado, la segunda al otro.
-            val first = upgrade in setOf(SkillUpgrade.cooldown2, SkillUpgrade.damage2, SkillUpgrade.effect2)
+            val first = upgrade in setOf(SkillUpgrade.cooldown2, SkillUpgrade.damage2, SkillUpgrade.effect2, SkillUpgrade.longBounce2)
             0.31 to base + (if (first) -0.42 else 0.42)
         }
-        else -> if (upgrade == SkillUpgrade.range) 0.4 to base + 0.78 else 0.42 to base
+        3 -> when (upgrade) {
+            SkillUpgrade.range -> 0.4 to base + 0.78
+            SkillUpgrade.mist, SkillUpgrade.staticCharge, SkillUpgrade.lightningSpeed -> 0.43 to base + 0.72
+            // Activa 3: cada una, por fuera de la de rango 2 de la que sale.
+            SkillUpgrade.longBounce3 -> 0.44 to base - 0.5
+            SkillUpgrade.fork2 -> 0.44 to base + 0.5
+            else -> 0.42 to base
+        }
+        else -> 0.47 to base + 1.0
     }
     return Offset((0.5 + radius * cos(angle)).toFloat(), (0.5 + radius * sin(angle)).toFloat())
 }
@@ -223,7 +261,8 @@ private const val MAX_ZOOM = 3f
  * Se mueve arrastrando (en vertical y en horizontal) y se acerca o aleja pellizcando o con la rueda
  * del ratón; empieza entera a la vista. Detrás, un cielo nocturno fijo (NightSky) que se mueve un poco
  * al arrastrar. Arriba solo están la flecha para volver al libro ([onClose]), los puntos ([pointsText],
- * null para no enseñarlos) y Reset ([onReset]).
+ * null para no enseñarlos) con una "i" que despliega cómo funcionan ([pointsInfo], párrafos separados
+ * por saltos de línea; null sin "i") y Reset ([onReset]).
  * Tocar una estrella enseña abajo qué hace y, si se puede, el botón para desbloquearla ([onUnlock]).
  *
  * Con [free] (modo de pruebas) se lee todo y cualquiera se desbloquea, en cualquier orden. Sin él
@@ -237,6 +276,7 @@ fun UpgradeConstellation(
     free: Boolean,
     canAfford: Boolean,
     pointsText: String?,
+    pointsInfo: String? = null,
     onUnlock: (SkillUpgrade) -> Unit,
     onReset: () -> Unit,
     onClose: () -> Unit,
@@ -244,6 +284,8 @@ fun UpgradeConstellation(
 ) {
     val options = SkillUpgrades.optionsFor(skill)
     var focused by remember(skill.id) { mutableStateOf<SkillUpgrade?>(null) }
+    // Si se ve la explicación de los puntos (la "i").
+    var showPointsInfo by remember { mutableStateOf(false) }
     val pulse by rememberInfiniteTransition().animateFloat(
         0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse),
     )
@@ -401,9 +443,32 @@ fun UpgradeConstellation(
                 ) {
                     GameIconImage(GameIcon.Star, 20.dp)
                     Text(" $it", style = GameUi.text(15.sp, GameUi.Gold))
+                    if (pointsInfo != null) {
+                        Spacer(Modifier.width(6.dp))
+                        GameIconImage(
+                            GameIcon.Info, 20.dp,
+                            Modifier.clip(CircleShape).clickable { showPointsInfo = !showPointsInfo },
+                            "Cómo funcionan los puntos de habilidad",
+                        )
+                    }
                 }
             }
             if (chosen.isNotEmpty()) WoodButton("Reset", onReset)
+        }
+        // La explicación de los puntos, debajo de la fila de arriba (un toque la cierra).
+        if (showPointsInfo && pointsInfo != null) {
+            Column(
+                Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 66.dp, end = 10.dp, start = 10.dp)
+                    .widthIn(max = 420.dp)
+                    .clip(RoundedCornerShape(10.dp)).background(GameUi.Surface)
+                    .border(1.dp, GameUi.SurfaceEdge, RoundedCornerShape(10.dp))
+                    .clickable { showPointsInfo = false }
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text("Puntos de habilidad", style = GameUi.text(14.sp, GameUi.Gold))
+                for (paragraph in pointsInfo.split("\n")) Text(paragraph, style = GameUi.bodyText(13.sp))
+            }
         }
 
         // Abajo, la mejora tocada: qué hace (si ya se puede leer) y el botón para desbloquearla.
