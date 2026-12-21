@@ -56,6 +56,7 @@ import com.petbattle.resources.Res
 import com.petbattle.resources.pet_egg
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.biomes.presentation.background
+import com.petbattle.shared_features.biomes.presentation.BiomeWind
 import com.petbattle.shared_features.biomes.presentation.backgroundLayers
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_food.presentation.icon
@@ -95,9 +96,6 @@ private const val FALLBACK_TERRAIN_SOLID = 0.82f
 
 /** Cuánto encoge un pájaro por cada fracción del lienzo que se aleja hacia el fondo (perspectiva). */
 private const val PERSPECTIVE = 1.6f
-
-/** Muestras a lo ancho del lienzo del borde del suelo en cuesta (ver BiomeSceneState.layout). */
-private const val GROUND_EDGE_SAMPLES = 48
 
 /** Distancia mínima en profundidad (0..1) para que dos pájaros posados no ocupen el mismo sitio. */
 private const val DEPTH_GAP = 0.35
@@ -180,10 +178,10 @@ fun BiomeScene(
         val terrain = imageResource(it.terrain)
         // Dónde empieza el suelo continuo de la capa de terreno (se mide una vez por imagen).
         val solid = remember(terrain) { solidRowFraction(terrain) }
-        val windMap = it.wind?.let { res -> imageResource(res) }
+        val windMap = if (it.wind) imageResource(BiomeWind) else null
         val wind = remember(terrain, windMap) { windMap?.let { map -> createWindPainter(terrain, map) } }
         val filter = if (it.smooth) FilterQuality.Medium else FilterQuality.None
-        BackdropLayers(imageResource(it.sky), imageResource(it.back), terrain, solid, wind, filter, it.groundEdge, it.artPixel)
+        BackdropLayers(imageResource(it.sky), imageResource(it.background), terrain, solid, wind, filter, it.artPixel)
     }
     // El cielo reducido, para reflejarlo en los charcos de pixel art (solo si hay charcos).
     val skyGrid = layers?.takeIf { puddles.isNotEmpty() && it.filter == FilterQuality.None }?.let { remember(it.sky) { SkyGrid.of(it.sky) } }
@@ -293,11 +291,10 @@ fun BiomeScene(
             size, walkStartInset.toPx(), walkEndInset.toPx(),
             terrainSolid = layers?.terrainSolid ?: FALLBACK_TERRAIN_SOLID,
             imageWidth = ground.width, imageHeight = ground.height,
-            groundEdge = layers?.groundEdge,
         )
         // Recorte con el que se dibuja el terreno: para repintar su hierba delante de cada una.
         val wind = layers?.wind
-        val crop = layers?.let { layerCrop(it.terrain, zoom = 1f, shift = 0f) }
+        val crop = layers?.let { layerCrop(it.terrain) }
         // De atrás adelante: las que están más cerca tapan a las del fondo.
         val ordered = pets.sortedByDescending { state.actors[it.id]?.depth ?: 0.0 }
         // Los charcos van pegados al suelo: debajo de todo lo demás.
@@ -433,35 +430,17 @@ private class BiomeSceneState {
     var backY = 0f // suelo más lejano (profundidad 1) de referencia: el borde del terreno
     var canvasHeight = 1f
 
-    /**
-     * Suelo más lejano a lo ancho del lienzo cuando el terreno está en cuesta: muestras
-     * equiespaciadas de borde a borde (vacío = horizontal, a [backY]).
-     */
-    private var backEdge = FloatArray(0)
-    private var canvasWidth = 1f
-
-    /** Suelo más lejano en la x de pantalla [screenX]. */
-    private fun backYAt(screenX: Float): Float {
-        if (backEdge.isEmpty()) return backY
-        val f = (screenX / canvasWidth).coerceIn(0f, 1f) * (backEdge.size - 1)
-        val i = f.toInt().coerceAtMost(backEdge.size - 2)
-        return backEdge[i] + (backEdge[i + 1] - backEdge[i]) * (f - i)
-    }
 
     /** Centro en pantalla de la plaza de una mascota en la posición [x] (0..1) de la zona de paseo. */
     fun centerXAt(x: Double) = walkLeft + x.toFloat() * walkWidth + slotSide / 2
 
     /**
-     * Altura del suelo a la profundidad [depth] (0 = delante, 1 = al fondo) en la posición [x]:
-     * entre el suelo de delante y el borde del fondo en esa x, que sigue la cuesta del terreno.
+     * Altura del suelo a la profundidad [depth] (0 = delante, 1 = al fondo), entre el suelo de
+     * delante y el borde del terreno (plano: igual en cualquier x).
      */
-    fun groundYAt(depth: Double, x: Double) = frontY + (backYAt(centerXAt(x)) - frontY) * depth.toFloat()
+    fun groundYAt(depth: Double) = frontY + (backY - frontY) * depth.toFloat()
 
-    /**
-     * Escala por perspectiva a la profundidad [depth]: más lejos, más pequeño. Depende solo de
-     * la profundidad (con el borde de referencia), no de la cuesta: en un prado inclinado, una
-     * mascota del fondo se ve igual de lejos a un lado que al otro.
-     */
+    /** Escala por perspectiva a la profundidad [depth]: más lejos, más pequeño. */
     fun scaleAt(depth: Double) = (1f - (frontY - backY) * depth.toFloat() / canvasHeight * PERSPECTIVE).coerceAtLeast(0.6f)
 
     /** Profundidades permitidas (ver BiomeScene). */
@@ -477,27 +456,26 @@ private class BiomeSceneState {
     var ceilingPx = 0f
 
     /**
-     * Profundidad máxima (dentro de [depthRange]) a la que una mascota posada en [x] queda
-     * entera por debajo del techo: en pantallas altas el suelo del fondo sube tanto que, posada
-     * al fondo, ya pasaría bajo el HUD. Sin [x], la peor x de la zona de paseo.
+     * Profundidad máxima (dentro de [depthRange]) a la que una mascota posada queda entera por
+     * debajo del techo: en pantallas altas el suelo del fondo sube tanto que, posada al fondo, ya
+     * pasaría bajo el HUD.
      */
-    private fun maxDepthUnderCeiling(x: Double? = null): Double {
+    private fun maxDepthUnderCeiling(): Double {
         val end = depthRange.endInclusive
         if (ceilingPx <= 0f || canvasHeight <= 1f) return end
-        val xs = x?.let { listOf(it) } ?: (0..10).map { it / 10.0 }
         var d = end
         // De atrás adelante, hasta que la cabeza quede por debajo del techo.
         while (d > depthRange.start) {
-            val top = xs.minOf { groundYAt(d, it) } - slotSide * scaleAt(d)
+            val top = groundYAt(d) - slotSide * scaleAt(d)
             if (top >= ceilingPx) return d
             d -= 0.01
         }
         return depthRange.start
     }
 
-    /** Profundidad al azar dentro de [depthRange] (y bajo el techo, en la posición [x]). */
-    private fun randomDepth(x: Double? = null): Double {
-        val end = maxDepthUnderCeiling(x)
+    /** Profundidad al azar dentro de [depthRange] (y bajo el techo). */
+    private fun randomDepth(): Double {
+        val end = maxDepthUnderCeiling()
         return depthRange.start + Random.nextDouble() * (end - depthRange.start)
     }
 
@@ -508,8 +486,6 @@ private class BiomeSceneState {
      * Medidas de este frame. [terrainSolid] es la altura (fracción de una imagen de
      * [imageWidth] x [imageHeight]) donde empieza el suelo continuo; se lleva a la pantalla con
      * el mismo recorte con el que se dibuja el fondo, y es el límite del fondo: no lo pisan.
-     * Si el terreno está en cuesta, [groundEdge] (puntos x, y en fracciones de la imagen) es
-     * ese límite a lo ancho, y las mascotas del fondo se posan sobre él.
      */
     fun layout(
         size: Size,
@@ -518,7 +494,6 @@ private class BiomeSceneState {
         terrainSolid: Float,
         imageWidth: Int,
         imageHeight: Int,
-        groundEdge: List<Pair<Float, Float>>? = null,
     ) {
         val raw = min(size.width * 0.3f, size.height * 0.24f)
         slotSide = raw
@@ -526,36 +501,12 @@ private class BiomeSceneState {
         walkLeft = startInset + margin
         walkWidth = max(1f, size.width - startInset - endInset - 2 * margin - slotSide)
         canvasHeight = size.height
-        canvasWidth = size.width
         frontY = size.height * FRONT_GROUND
         val k = max(size.width / imageWidth, size.height / imageHeight)
         val cropTop = (imageHeight - size.height / k) / 2
-        val cropLeft = (imageWidth - size.width / k) / 2
         val terrainTop = (terrainSolid * imageHeight - cropTop) * k
         backY = min(frontY, terrainTop + size.height * TERRAIN_MARGIN)
-        backEdge = if (groundEdge == null || groundEdge.size < 2) {
-            FloatArray(0)
-        } else {
-            FloatArray(GROUND_EDGE_SAMPLES) { i ->
-                val imageX = (size.width * i / (GROUND_EDGE_SAMPLES - 1) / k + cropLeft) / imageWidth
-                val edgeY = interpolate(groundEdge, imageX) * imageHeight
-                min(frontY, (edgeY - cropTop) * k + size.height * TERRAIN_MARGIN)
-            }
-        }
         gap = (slotSide * 0.85f / walkWidth).toDouble()
-    }
-
-    /** y de la polilínea [points] (ordenada por x) en [x]; fuera de sus extremos, el extremo. */
-    private fun interpolate(points: List<Pair<Float, Float>>, x: Float): Float {
-        if (x <= points.first().first) return points.first().second
-        for (i in 1 until points.size) {
-            val (x1, y1) = points[i]
-            if (x <= x1) {
-                val (x0, y0) = points[i - 1]
-                return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-            }
-        }
-        return points.last().second
     }
 
     // Puntero sobre la escena: para dibujar la herramienta que se lleva en la mano.
@@ -570,10 +521,10 @@ private class BiomeSceneState {
     /** Posición (x 0..1, profundidad 0..1) del suelo bajo el punto de pantalla [pos]. */
     fun groundSpotAt(pos: Offset): Pair<Double, Double> {
         val x = ((pos.x - walkLeft - slotSide / 2) / walkWidth).toDouble().coerceIn(0.0, 1.0)
-        val back = backYAt(pos.x)
+        val back = backY
         // Por encima del borde del fondo (el cielo) cae al fondo; por debajo del suelo, delante.
         val depth = if (frontY - back < 1f) 0.0 else ((frontY - pos.y) / (frontY - back)).toDouble().coerceIn(0.0, 1.0)
-        return x to depth.coerceIn(depthRange.start, maxDepthUnderCeiling(x))
+        return x to depth.coerceIn(depthRange.start, maxDepthUnderCeiling())
     }
 
     // Aspecto del momento del día, con transición suave al cambiar de franja.
@@ -614,7 +565,7 @@ private class BiomeSceneState {
         // de la pantalla): se adelantan lo justo.
         if (ceilingPx > 0f) {
             for (a in actors.values) if (!a.moving) {
-                val max = maxDepthUnderCeiling(a.x)
+                val max = maxDepthUnderCeiling()
                 if (a.depth > max) {
                     a.depth = max
                     a.targetDepth = max
@@ -786,7 +737,7 @@ private class BiomeSceneState {
         repeat(5) { if (abs(target - a.x) < gap) target = Random.nextDouble() }
         a.target = target
         // También cambia de profundidad, al ritmo justo para llegar a la vez que en horizontal.
-        a.targetDepth = randomDepth(target)
+        a.targetDepth = randomDepth()
         val flightTime = max(abs(target - a.x) / SPEED, 0.5)
         a.depthSpeed = abs(a.targetDepth - a.depth) / flightTime
         startFlight(a)
@@ -923,7 +874,7 @@ private fun timeLeft(ms: Long): String {
 /** Un huevo en su nido: quieto, y en su última hora se balancea porque va a eclosionar. */
 private fun DrawScope.drawEgg(state: BiomeSceneState, a: Actor, pet: PetEntity, image: ImageBitmap, now: Long) {
     val side = state.slotSide * 0.55f * state.scaleAt(a.depth)
-    val groundY = state.groundYAt(a.depth, a.x)
+    val groundY = state.groundYAt(a.depth)
     a.groundY = groundY
     val slotLeft = state.walkLeft + a.x.toFloat() * state.walkWidth
     val left = slotLeft + (state.slotSide - side) / 2
@@ -953,7 +904,7 @@ private fun DrawScope.drawActor(state: BiomeSceneState, a: Actor, pet: PetEntity
         else -> TrickPose.None
     }
     val left = slotLeft + (state.slotSide - side) / 2 + pose.dx * side
-    val groundY = state.groundYAt(a.depth, a.x)
+    val groundY = state.groundYAt(a.depth)
     if (!reflection) a.groundY = groundY
     val flap = if (a.lift > 0.01) sin((state.time + a.phase) * 9).toFloat() * side * 0.03f else 0f
     var liftPx = (a.lift.toFloat() * state.slotSide * perspective * 0.35f) + flap * a.lift.toFloat()
@@ -1109,7 +1060,7 @@ private enum class Trick(val seconds: Double, val animation: BirdAnimation) {
 private fun DrawScope.drawGroundFood(state: BiomeSceneState, food: GroundFood, image: ImageBitmap, now: Long) {
     val age = (now - food.droppedAt).coerceAtLeast(0L)
     val side = state.slotSide * 0.3f * state.scaleAt(food.depth)
-    val groundY = state.groundYAt(food.depth, food.x)
+    val groundY = state.groundYAt(food.depth)
     val fall = (1f - (age / 250f).coerceAtMost(1f)).let { it * it } * side * 1.5f
     val left = state.centerXAt(food.x) - side / 2
     val top = groundY - side * 0.85f - fall
@@ -1308,7 +1259,7 @@ fun DrawScope.drawBiomeBackdrop(image: ImageBitmap, look: DayLook = DayLook.Midd
 /** Imágenes de un fondo por capas (ver BiomeLayers), de atrás adelante. */
 class BackdropLayers(
     val sky: ImageBitmap,
-    val back: ImageBitmap,
+    val background: ImageBitmap,
     val terrain: ImageBitmap,
     /** Altura (fracción de [terrain]) donde empieza el suelo continuo (ver [solidRowFraction]). */
     val terrainSolid: Float,
@@ -1316,8 +1267,6 @@ class BackdropLayers(
     val wind: WindPainter? = null,
     /** Suavizado al escalar: None para pixel art, Medium para ilustraciones. */
     val filter: FilterQuality = FilterQuality.None,
-    /** Borde del fondo del suelo si está en cuesta (ver BiomeLayers.groundEdge). */
-    val groundEdge: List<Pair<Float, Float>>? = null,
     /** Lado, en píxeles de la imagen, de un píxel del dibujo (pixel art; ver BiomeLayers.artPixel). */
     val artPixel: Int = 1,
 )
@@ -1353,26 +1302,13 @@ fun solidRowFraction(image: ImageBitmap): Float {
     return 1f
 }
 
-/** Cuánto más grande se dibuja la capa de fondo, para tener margen al desplazarse sin ver bordes. */
-private const val BACK_ZOOM = 1.02f
-
-/** Parte del margen que recorre la capa de fondo en su vaivén (parallax). */
-private const val BACK_DRIFT = 0.6f
-
 /** Segundos que tarda el cielo en recorrer su propio ancho: las nubes avanzan sin parar. */
 private const val SKY_LOOP_S = 240.0
 
-/** Segundos que tarda el vaivén lento de las capas del fondo en ir y volver. */
-private const val DRIFT_PERIOD_S = 80.0
-
-/** Altura (fracción de la imagen) que se mantiene fija al ampliar una capa: la línea del horizonte. */
-private const val HORIZON_ANCHOR = 0.70f
-
 /**
  * Dibuja un fondo por capas según [time] (segundos de escena): el cielo avanza sin parar en
- * horizontal (las nubes se mueven y la imagen se repite al llegar al borde), los elementos de
- * fondo se mecen despacio (parallax) y el terreno queda fijo delante; si tiene viento
- * ([BackdropLayers.wind]), su hierba y sus árboles se mecen.
+ * horizontal (las nubes se mueven y la imagen se repite al llegar al borde), el fondo queda quieto
+ * detrás y el terreno delante; si tiene viento ([BackdropLayers.wind]), su hierba ondea.
  * El filtro del momento del día ([look]: matriz de color y degradado del cielo) se aplica
  * **solo al cielo**: el fondo y el terreno conservan siempre sus colores.
  */
@@ -1381,13 +1317,12 @@ fun DrawScope.drawLayeredBackdrop(
     time: Double,
     look: DayLook = DayLook.Midday,
 ) {
-    val drift = sin(time * 2 * kotlin.math.PI / DRIFT_PERIOD_S).toFloat()
     drawScrollingLayer(layers.sky, look, progress = time / SKY_LOOP_S, filter = layers.filter)
     drawDayGradient(look, ground = false)
-    drawBackdropLayer(layers.back, DayLook.Midday, zoom = BACK_ZOOM, shift = drift * BACK_DRIFT, filter = layers.filter)
+    drawBackdropLayer(layers.background, DayLook.Midday, filter = layers.filter)
     val wind = layers.wind
     if (wind != null) {
-        val crop = layerCrop(layers.terrain, zoom = 1f, shift = 0f)
+        val crop = layerCrop(layers.terrain)
         drawRect(wind.brush(crop.left.toFloat(), crop.top.toFloat(), crop.width.toFloat() / size.width, time.toFloat()))
     } else {
         drawBackdropLayer(layers.terrain, DayLook.Midday, filter = layers.filter)
@@ -1432,19 +1367,15 @@ private fun DrawScope.drawScrollingLayer(
 }
 
 /**
- * Dibuja [image] cubriendo el lienzo sin suavizar los píxeles. Con [zoom] > 1 se amplía
- * (manteniendo el horizonte a la misma altura que una capa sin ampliar) y [shift], de -1 a 1,
- * la desplaza en horizontal dentro del margen que deja la ampliación. Aplica la matriz de
- * color de [look] (el degradado del cielo lo añade quien llama, una vez por fondo).
+ * Dibuja [image] cubriendo el lienzo (recortada al centro, ver [layerCrop]), con el suavizado
+ * [filter]. Aplica la matriz de color de [look] (el degradado del cielo lo añade quien llama).
  */
 private fun DrawScope.drawBackdropLayer(
     image: ImageBitmap,
     look: DayLook,
-    zoom: Float = 1f,
-    shift: Float = 0f,
     filter: FilterQuality = FilterQuality.None,
 ) {
-    val crop = layerCrop(image, zoom, shift)
+    val crop = layerCrop(image)
     drawImage(
         image,
         srcOffset = crop.topLeft,
@@ -1455,24 +1386,13 @@ private fun DrawScope.drawBackdropLayer(
     )
 }
 
-/**
- * Parte de [image] (en sus píxeles) que cubre el lienzo: centrada, ampliada [zoom] veces
- * manteniendo la línea del horizonte y desplazada [shift] (-1..1) dentro del margen.
- */
-private fun DrawScope.layerCrop(image: ImageBitmap, zoom: Float, shift: Float): IntRect {
-    val w = size.width
-    val h = size.height
-    val k0 = max(w / image.width, h / image.height)
-    val k = k0 * zoom
-    val srcW = (w / k).roundToInt().coerceAtMost(image.width)
-    val srcH = (h / k).roundToInt().coerceAtMost(image.height)
-    // Altura en pantalla del horizonte con el recorte centrado sin ampliar.
-    val baseTop = (image.height - h / k0) / 2
-    val horizonY = image.height * HORIZON_ANCHOR
-    val screenHorizon = (horizonY - baseTop) * k0
-    val top = (horizonY - screenHorizon / k).roundToInt().coerceIn(0, image.height - srcH)
-    val slack = (image.width - srcW) / 2
-    val left = (slack + shift.coerceIn(-1f, 1f) * slack).roundToInt().coerceIn(0, image.width - srcW)
+/** Parte de [image] (en sus píxeles) que cubre el lienzo, centrada (como BiomeSceneState.layout). */
+private fun DrawScope.layerCrop(image: ImageBitmap): IntRect {
+    val k = max(size.width / image.width, size.height / image.height)
+    val srcW = (size.width / k).roundToInt().coerceAtMost(image.width)
+    val srcH = (size.height / k).roundToInt().coerceAtMost(image.height)
+    val left = ((image.width - srcW) / 2).coerceIn(0, image.width - srcW)
+    val top = ((image.height - srcH) / 2).coerceIn(0, image.height - srcH)
     return IntRect(IntOffset(left, top), IntSize(srcW, srcH))
 }
 
@@ -1482,7 +1402,7 @@ private fun DrawScope.layerCrop(image: ImageBitmap, zoom: Float, shift: Float): 
  */
 private fun puddleShape(state: BiomeSceneState, puddle: GroundPuddle, now: Long): PuddleShape {
     val halfWidth = state.slotSide * PUDDLE_WIDTH / 2 * state.scaleAt(puddle.depth) * puddle.sizeAt(now)
-    val center = Offset(state.centerXAt(puddle.x), state.groundYAt(puddle.depth, puddle.x))
+    val center = Offset(state.centerXAt(puddle.x), state.groundYAt(puddle.depth))
     return PuddleShape(center, halfWidth, puddleHalfHeight(halfWidth), puddle.id.toInt())
 }
 
@@ -1509,7 +1429,7 @@ private fun DrawScope.drawPuddle(
     var origin = Offset.Zero
     val water = if (pixelArt) {
         // La cuadrícula del dibujo del terreno en pantalla, para que los píxeles casen.
-        val crop = layerCrop(layers!!.terrain, zoom = 1f, shift = 0f)
+        val crop = layerCrop(layers!!.terrain)
         val k = size.width / crop.width
         val n = layers.artPixel
         texel = n * k
@@ -1524,7 +1444,7 @@ private fun DrawScope.drawPuddle(
             if (pet.isEgg) continue
             val a = state.actors[pet.id] ?: continue
             if (a.depth < puddle.depth - 0.05 || a.rect.isEmpty) continue
-            val groundY = state.groundYAt(a.depth, a.x)
+            val groundY = state.groundYAt(a.depth)
             val flipped = Rect(a.rect.left, 2 * groundY - a.rect.bottom, a.rect.right, 2 * groundY - a.rect.top)
             if (!flipped.overlaps(shape.bounds)) continue
             drawIntoCanvas { it.saveLayer(flipped.inflate(flipped.width * 0.2f), Paint().apply { alpha = 0.5f }) }

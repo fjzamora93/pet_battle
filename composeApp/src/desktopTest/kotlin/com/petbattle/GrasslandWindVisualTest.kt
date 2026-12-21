@@ -14,8 +14,6 @@ import androidx.compose.ui.geometry.Size
 import com.petbattle.core.ui.createWindPainter
 import com.petbattle.core.ui.drawSpriteFrame
 import com.petbattle.features.biome.presentation.game.BackdropLayers
-import com.petbattle.shared_features.biomes.domain.Biome
-import com.petbattle.shared_features.biomes.presentation.backgroundLayers
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
 import com.petbattle.features.biome.presentation.game.drawLayeredBackdrop
 import com.petbattle.features.biome.presentation.game.solidRowFraction
@@ -28,24 +26,28 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Prueba visual del fondo por capas de la pradera con viento: renderiza dos instantes en
- * build/visual/grassland-*.png y comprueba que el viento mueve el primer plano (hierba y
- * árboles) y no el cielo despejado de arriba a la derecha, que solo se desplaza despacio.
+ * Prueba visual del fondo por capas de la pradera (cielo y viento comunes, fondo y suelo plano):
+ * renderiza dos instantes en build/visual/grassland-*.png y comprueba que el viento ondea la hierba
+ * del suelo y no mueve el fondo (los árboles van en el fondo, quieto).
  */
 class GrasslandWindVisualTest {
     private val res = File("src/commonMain/composeResources/drawable")
     private fun img(name: String): ImageBitmap =
         Image.makeFromEncoded(File(res, "$name.png").readBytes()).toComposeImageBitmap()
 
-    @Test
-    fun windMovesGrassAndTrees() {
+    private fun layers(): BackdropLayers {
         val terrain = img("biome_grassland_terrain")
-        val wind = createWindPainter(terrain, img("biome_grassland_wind"))
-        assertNotNull(wind, "el shader de viento compila en escritorio")
-        val solid = solidRowFraction(terrain)
-        val layers = BackdropLayers(
-            img("biome_grassland_sky"), img("biome_grassland_hills"), terrain, solid, wind, FilterQuality.Medium,
+        val wind = assertNotNull(createWindPainter(terrain, img("biome_wind")), "el shader de viento compila en escritorio")
+        return BackdropLayers(
+            img("biome_sky"), img("biome_grassland_background"), terrain, solidRowFraction(terrain), wind, FilterQuality.Medium,
         )
+    }
+
+    @Test
+    fun windMovesTheGrassButNotTheBackground() {
+        val layers = layers()
+        val terrain = layers.terrain
+        val solid = layers.terrainSolid
         val (w, h) = 1280 to 720
         val frames = listOf(0.0, 1.4).map { t ->
             ImageComposeScene(w, h).use { scene ->
@@ -81,27 +83,24 @@ class GrasslandWindVisualTest {
             }
             return sum / n
         }
-        val grass = diff(0, (h * 0.85).toInt(), w, (h * 0.95).toInt())
-        val trees = diff((w * 0.2).toInt(), (h * 0.1).toInt(), (w * 0.5).toInt(), (h * 0.4).toInt())
+        val grass = diff(0, (h * 0.9).toInt(), w, (h * 0.98).toInt())
+        // Los árboles de la izquierda (fondo, quieto): sin el cielo, que sí avanza.
+        val trees = diff((w * 0.25).toInt(), (h * 0.45).toInt(), (w * 0.45).toInt(), (h * 0.6).toInt())
         assertTrue(grass > 3, "la hierba ondea ($grass)")
-        assertTrue(trees > 3, "los árboles se mecen ($trees)")
+        assertTrue(trees < 0.5, "el fondo no se mueve ($trees)")
     }
 
     /**
-     * Pájaros posados a lo ancho de la cuesta (en el borde del fondo, a media distancia y
+     * Pájaros posados a lo ancho del suelo plano (en el borde del fondo, a media distancia y
      * delante), con la hierba de delante repintada encima como hace BiomeScene. Se guarda en
      * build/visual/grassland-birds.png; con y sin hierba encima deben verse distintos.
      */
     @Test
-    fun birdsStandOnTheSlopeAndGrassCoversThem() {
-        val terrain = img("biome_grassland_terrain")
-        val wind = assertNotNull(createWindPainter(terrain, img("biome_grassland_wind")))
-        val layers = BackdropLayers(
-            img("biome_grassland_sky"), img("biome_grassland_hills"), terrain, solidRowFraction(terrain), wind,
-            FilterQuality.Medium, Biome.grassland.backgroundLayers!!.groundEdge,
-        )
+    fun birdsStandOnTheFlatGroundAndGrassCoversThem() {
+        val layers = layers()
+        val terrain = layers.terrain
+        val wind = assertNotNull(layers.wind)
         val bird = img("pet_reference")
-        val edge = layers.groundEdge!!
         val (w, h) = 1280 to 720
         fun render(withGrass: Boolean) = ImageComposeScene(w, h).use { scene ->
             scene.setContent {
@@ -113,19 +112,11 @@ class GrasslandWindVisualTest {
                     val cropLeft = (terrain.width - size.width / k) / 2
                     val frontY = size.height * 0.965f
                     val refBack = (layers.terrainSolid * terrain.height - cropTop) * k + size.height * 0.012f
-                    fun backAt(x: Float): Float {
-                        val ix = (x / k + cropLeft) / terrain.width
-                        val i = edge.indexOfFirst { it.first >= ix }.coerceIn(1, edge.size - 1)
-                        val (x0, y0) = edge[i - 1]
-                        val (x1, y1) = edge[i]
-                        val iy = y0 + (y1 - y0) * ((ix - x0) / (x1 - x0)).coerceIn(0f, 1f)
-                        return minOf(frontY, (iy * terrain.height - cropTop) * k + size.height * 0.012f)
-                    }
                     val slot = minOf(size.width * 0.3f, size.height * 0.24f)
                     val srcPerDst = 1f / k
                     for (depth in listOf(1.0f, 0.5f, 0.0f)) for (fx in listOf(0.12f, 0.5f, 0.88f)) {
                         val cx = size.width * fx
-                        val ground = frontY + (backAt(cx) - frontY) * depth
+                        val ground = frontY + (refBack - frontY) * depth
                         val side = slot * (1f - (frontY - refBack) * depth / size.height * 1.6f).coerceAtLeast(0.6f)
                         val topLeft = Offset(cx - side / 2, ground - side)
                         drawSpriteFrame(bird, BirdSheet.FRAME_SIZE, 0, 0, topLeft, side, filterQuality = BirdSheet.FILTER)

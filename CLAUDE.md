@@ -36,6 +36,9 @@ para comandos de compilación y reglas del juego.
 - `docs/particulas/` tiene las partículas de las habilidades clasificadas por nivel, para revisarlas;
   la genera `tools/skill_sprites/exportar_particulas.py`. Tras cambiar una partícula
   (`generate_skills.py`) o la cuadrícula, hay que volver a lanzarlo.
+- `docs/biomas.md` describe el formato de los fondos de los biomas (cielo y viento comunes, fondo y
+  suelo plano de cada uno, en la misma franja) y cómo se sacan sus capas; si cambia el formato o
+  se rehace un bioma, hay que actualizarlo.
 - `docs/simulaciones/README.md` explica cómo se simulan los duelos (`SkillMatchupSimulation`,
   `tools/simulations/`) y lleva el historial de ajustes de balance con sus resultados; al hacer un
   ajuste a partir de una simulación, añádelo ahí con sus números.

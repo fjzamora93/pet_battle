@@ -44,7 +44,8 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   momento es el único bioma jugable (el cambio de bioma está oculto); el resto (bosque,
   montaña, coníferas, prado, tundra, tierras altas y costa) quedan bloqueados. Como mucho
   puedes tener **5 mascotas**. Los biomas jugables tienen
-  el fondo por capas: el cielo avanza sin parar (las nubes se mueven) y el fondo se mece. Varias mascotas conviven en un bioma y puedes
+  el fondo por capas: el cielo (el mismo en todos) avanza sin parar, el paisaje queda detrás y
+  la hierba del suelo, que es plano, ondea con el viento. Varias mascotas conviven en un bioma y puedes
   volver a cualquiera de los comprados cuando quieras.
 - **Oro**: se empieza con **30**. Cada combate da oro (**10** si ganas, **5** si pierdes); también
   los deseos cumplidos y los regalos. Un huevo nuevo cuesta **10 de oro** (el primero es gratis, y también si no te queda ninguna mascota) y

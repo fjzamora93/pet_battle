@@ -1,6 +1,6 @@
 # Arquitectura del proyecto
 
-Última actualización: 2026-12-21 (eliminada la exploración).
+Última actualización: 2026-12-21 (biomas con cielo y viento comunes, y fondo y suelo plano propios; eliminada la exploración).
 
 ## En resumen
 
@@ -253,7 +253,7 @@ No se usa un motor de juego. Las dos escenas siguen el mismo patrón:
 | Reloj (`features/watch/presentation/WatchScreen.kt`) | La misma `BiomeScene` con una sola mascota, un rango de profundidad (`depthRange`) al fondo, un techo de vuelo (`flightCeiling`) bajo el HUD, sin nombres (`showNames = false`) y a 30 fps (`maxFps`) | Sin ampliar: a la resolución de la hoja |
 | Duelo (`features/combat/presentation/game/DuelGame.kt`) | `DuelGame.update(dt)`: vuelo con rebotes, disparos rectos, efectos de elemento, ganador | `DuelRenderer.kt`. Las fichas de vida y el cartel del ganador son Compose, encima del `Canvas` |
 
-**Shader de viento.** La hierba y los árboles del bioma se mecen con un shader escrito una
+**Shader de viento.** La hierba del suelo del bioma ondea con un shader escrito una
 vez (`WIND_SHADER_SOURCE` en `core/ui/WindShader.kt`). El mismo texto vale como **SkSL**
 (escritorio, `RuntimeEffect` de Skia) y como **AGSL** (Android 13+, `RuntimeShader`). En
 Android anterior a 13 la imagen se dibuja quieta.
@@ -287,7 +287,8 @@ Lo que cambia por plataforma se resuelve de dos maneras:
   `com.petbattle.resources.Res` (`Res.drawable.*` para imágenes, `Res.readBytes(...)` para
   ficheros). Compose los empaqueta en los *assets* del APK y en el JAR de escritorio.
 - **Imágenes** (`drawable/`): *spritesheets* de pájaros y enemigos, fondos de los biomas
-  (por capas en pradera y bosque, más el mapa de pesos del viento) e iconos de la interfaz.
+  (por capas en pradera y bosque: el cielo y el mapa de viento comunes, y el fondo y el suelo de
+  cada bioma; ver `docs/biomas.md`) e iconos de la interfaz.
 - **Música** (`files/sounds/`): un tema principal y tres de batalla, en OGG Vorbis.
   - Android: `MediaPlayer`, leyendo el OGG de los *assets*.
   - Escritorio: `Clip` de `javax.sound`. Java no lee OGG por sí mismo; por eso se añade
@@ -295,7 +296,8 @@ Lo que cambia por plataforma se resuelve de dos maneras:
 - **Generación de sprites** (`tools/`, fuera de la compilación): scripts de Python con
   **Pillow**, **NumPy** y **SciPy** que montan las *spritesheets* de pájaros a partir de los
   dibujos (`tools/bird_sprites`), los enemigos (`tools/enemy_sprites/enemy_sheet.py`), las
-  capas de la pradera y los iconos. Ver `docs/sprites-de-pajaros.md`.
+  capas de los biomas (`tools/biome_layers`, solo Pillow y NumPy) y los iconos. Ver
+  `docs/sprites-de-pajaros.md` y `docs/biomas.md`.
 
 ## 10. Librerías
 

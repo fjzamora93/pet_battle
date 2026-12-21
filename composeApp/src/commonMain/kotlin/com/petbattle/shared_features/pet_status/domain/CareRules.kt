@@ -16,7 +16,7 @@ data class CareOutcome<T>(val state: GameStateEntity, val value: T, val events: 
  * Los cuidados con su premio: cada acción del jugador (comer, dormir, bañar, el señuelo y los duelos)
  * aplica su efecto en las necesidades y, si cumple lo que la mascota pedía, la premia:
  * - **Petición de necesidad cumplida** (CareRequests: pedía comer y come de su dieta, pedía dormir y
- *   se la acuesta, pedía un baño y se la ducha, pedía practicar y juega al señuelo): +[MOOD_PER_REQUEST]
+ *   se la acuesta, pedía un baño y se baña en un charco, pedía practicar y juega al señuelo): +[MOOD_PER_REQUEST]
  *   de ánimo y +BondRules.REQUEST_FULFILLED de vínculo (con su antojo, +BondRules.CRAVING_FED).
  * - **Deseo cumplido** (WishRules): +[MOOD_PER_REQUEST] de ánimo, +BondRules.WISH_FULFILLED de
  *   vínculo y +[WISH_GOLD] de oro.

@@ -4,14 +4,14 @@ import com.petbattle.resources.Res
 import com.petbattle.resources.biome_coast
 import com.petbattle.resources.biome_conifer_forest
 import com.petbattle.resources.biome_grassland
-import com.petbattle.resources.biome_grassland_hills
-import com.petbattle.resources.biome_grassland_sky
+import com.petbattle.resources.biome_grassland_background
 import com.petbattle.resources.biome_grassland_terrain
-import com.petbattle.resources.biome_grassland_wind
 import com.petbattle.resources.biome_highlands
 import com.petbattle.resources.biome_meadow
 import com.petbattle.resources.biome_mountain
+import com.petbattle.resources.biome_sky
 import com.petbattle.resources.biome_tundra
+import com.petbattle.resources.biome_wind
 import com.petbattle.resources.biome_woodland
 import com.petbattle.resources.biome_woodland_back
 import com.petbattle.resources.biome_woodland_sky
@@ -45,26 +45,21 @@ val Biome.background: DrawableResource
     }
 
 /**
- * Fondo partido en capas para el efecto parallax, de atrás adelante: [sky] (cielo y nubes),
- * [back] (elementos de fondo, como las colinas) y [terrain] (el suelo, que no se desplaza).
+ * Fondo por capas de un bioma, de atrás adelante: el cielo ([sky], común a todos los biomas, que
+ * avanza sin parar), el [background] (todo lo que no se pisa: cuestas, árboles, agua...; quieto)
+ * y el [terrain] (el suelo plano donde se posan las mascotas; con viento, si lo lleva). Todas las
+ * capas de los biomas ilustrados miden lo mismo y su suelo ocupa la misma franja (ver
+ * tools/biome_layers/biome_layers.py y docs/biomas.md).
  */
 class BiomeLayers(
-    val sky: DrawableResource,
-    val back: DrawableResource,
     val terrain: DrawableResource,
-    /**
-     * Mapa de viento del terreno (rojo = árboles, verde = hierba; ver WindPainter): si lo hay,
-     * el terreno se dibuja mecido por el viento.
-     */
-    val wind: DrawableResource? = null,
+    val background: DrawableResource,
     /** Capas ilustradas (no pixel art): se dibujan suavizadas al escalarlas. */
-    val smooth: Boolean = false,
-    /**
-     * Borde del fondo del suelo cuando no es horizontal (un prado en cuesta): puntos (x, y) de
-     * izquierda a derecha, en fracciones de la imagen del terreno. Las mascotas del fondo se
-     * posan sobre esta línea. Si es null, el borde es la primera fila opaca del terreno.
-     */
-    val groundEdge: List<Pair<Float, Float>>? = null,
+    val smooth: Boolean = true,
+    /** Si la hierba del terreno ondea con el mapa de viento común ([BiomeWind]). */
+    val wind: Boolean = true,
+    /** El cielo: el común ([BiomeSky]) salvo en los biomas aún sin rehacer. */
+    val sky: DrawableResource = BiomeSky,
     /**
      * Lado, en píxeles de la imagen, de cada píxel del dibujo en las capas de pixel art (el bosque
      * está dibujado a 4x4): lo que se pinta por código encima (los charcos) usa la misma cuadrícula.
@@ -72,31 +67,29 @@ class BiomeLayers(
     val artPixel: Int = 1,
 )
 
+/** Cielo común de todos los biomas ilustrados. */
+val BiomeSky: DrawableResource get() = Res.drawable.biome_sky
+
 /**
- * Borde superior del prado de la pradera (la cuesta sube hacia la izquierda, hasta los
- * árboles). Mismos puntos que MEADOW_EDGE en tools/grassland_layers/grassland_layers.py
- * (píxeles de la imagen de 1284x832).
+ * Mapa de viento común (ver WindPainter): como el suelo de todos los biomas ocupa la misma franja,
+ * el mismo mapa sirve para todos. Solo mueve la hierba del terreno.
  */
-private val grasslandGroundEdge = listOf(
-    0 to 495, 200 to 532, 400 to 560, 560 to 586, 700 to 602, 800 to 632,
-    950 to 655, 1100 to 672, 1284 to 690,
-).map { (x, y) -> x / 1284f to y / 832f }
+val BiomeWind: DrawableResource get() = Res.drawable.biome_wind
 
 /** Capas del fondo si el bioma las tiene; si no, se dibuja [background] entero. */
 val Biome.backgroundLayers: BiomeLayers?
     get() = when (this) {
         Biome.grassland -> BiomeLayers(
-            sky = Res.drawable.biome_grassland_sky,
-            back = Res.drawable.biome_grassland_hills,
             terrain = Res.drawable.biome_grassland_terrain,
-            wind = Res.drawable.biome_grassland_wind,
-            smooth = true,
-            groundEdge = grasslandGroundEdge,
+            background = Res.drawable.biome_grassland_background,
         )
+        // Aún en pixel art y con su propio cielo, hasta rehacerlo en el estilo de la pradera.
         Biome.woodland -> BiomeLayers(
-            sky = Res.drawable.biome_woodland_sky,
-            back = Res.drawable.biome_woodland_back,
             terrain = Res.drawable.biome_woodland_terrain,
+            background = Res.drawable.biome_woodland_back,
+            smooth = false,
+            wind = false,
+            sky = Res.drawable.biome_woodland_sky,
             artPixel = 4,
         )
         else -> null
