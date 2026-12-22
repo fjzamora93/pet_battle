@@ -21,10 +21,13 @@ import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.rarity
+import com.petbattle.shared_features.pet_species.domain.biomes
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
+import com.petbattle.shared_features.pet_skills.domain.learnedOf
+import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import kotlin.math.max
 import kotlin.random.Random
 
@@ -36,9 +39,11 @@ enum class PetNameError { empty, tooLong, taken }
  * - El jugador elige bioma, nunca especie. Una mascota nueva es siempre un polluelo del bioma
  *   actual (hay que ponerle nombre); varias mascotas pueden convivir en el mismo bioma.
  * - Economía: el oro se gana en los duelos ([duelGold]), los deseos y los regalos. Un huevo cuesta
- *   [EGG_PRICE] (el primero es gratis), desbloquear un bioma [BIOME_PRICE] (la pradera viene gratis)
- *   y cada ración de comida su precio ([foodPrice]). En el modo de pruebas **nada cuesta oro**
- *   (huevos y comida gratis, y todos los biomas abiertos).
+ *   [EGG_PRICE] (el primero es gratis), desbloquear un bioma [BIOME_PRICE] (la pradera viene gratis;
+ *   el de pago, diamantes: DiamondRules.premiumBiome) y cada ración de comida su precio ([foodPrice]). En el
+ *   modo de pruebas **nada cuesta oro** (huevos y comida gratis, y todos los biomas abiertos menos el de pago).
+ * - Un huevo comprado no eclosiona al momento: se incuba ([incubationMs]) y el polluelo crece con el
+ *   tiempo (GrowthRules). Las dos esperas se pueden acelerar con diamantes.
  * - Solo se puede ir a biomas comprados; cada uno muestra las mascotas que viven allí.
  * - El tiempo es absoluto y común: todas las mascotas viven en tiempo real (sus necesidades
  *   avanzan igual estén seleccionadas o no, y en cualquier bioma).
@@ -102,11 +107,12 @@ object GameRules {
      * energía (lo que gasta un duelo).
      */
     fun canFight(pet: PetEntity) =
-        !pet.isEgg && !pet.species.isChick && !pet.needs.isSleeping && pet.needs.energy >= PetNeedsBalance.MIN_FIGHT_ENERGY
+        !pet.isEgg && !pet.species.isChick && !pet.isTraining && !pet.needs.isSleeping && pet.needs.energy >= PetNeedsBalance.MIN_FIGHT_ENERGY
 
     /** Por qué [pet] no puede luchar ahora (null si puede). */
     fun whyCantFight(pet: PetEntity): String? = when {
         pet.isEgg || pet.species.isChick -> "Aún no sabe luchar"
+        pet.isTraining -> "Está entrenando una mejora"
         pet.needs.isSleeping -> "Está durmiendo: no puede luchar"
         pet.needs.energy < PetNeedsBalance.MIN_FIGHT_ENERGY -> "Sin energía: necesita dormir"
         else -> null
@@ -139,14 +145,23 @@ object GameRules {
     /** Oro que falta para el próximo huevo (0 si alcanza). */
     fun goldMissingForEgg(gameState: GameStateEntity) = (eggPrice(gameState) - gameState.gold).coerceAtLeast(0)
 
-    /** Se puede comprar si aún no es tuyo y alcanza el oro. */
-    fun canBuyBiome(gameState: GameStateEntity, biome: Biome) =
-        !gameState.isUnlocked(biome) && gameState.gold >= BIOME_PRICE
+    /** Diamantes que cuesta [biome] si es el de pago (DiamondRules.premiumBiome); null si se paga con oro ([BIOME_PRICE]). */
+    fun biomeDiamondPrice(biome: Biome): Int? = DiamondRules.PREMIUM_BIOME_PRICE.takeIf { DiamondRules.isPremium(biome) }
 
-    /** Compra [biome] (sin viajar a él). No hace nada si ya está comprado o no alcanza el oro. */
-    fun buyBiome(gameState: GameStateEntity, biome: Biome): GameStateEntity =
-        if (!canBuyBiome(gameState, biome)) gameState
-        else gameState.copy(gold = gameState.gold - BIOME_PRICE, unlockedBiomes = gameState.unlockedBiomes + biome)
+    /** Se puede comprar si aún no es tuyo y alcanza el oro (o los diamantes, si es el de pago). */
+    fun canBuyBiome(gameState: GameStateEntity, biome: Biome): Boolean {
+        if (gameState.isUnlocked(biome)) return false
+        val diamonds = biomeDiamondPrice(biome)
+        return if (diamonds != null) gameState.diamonds >= diamonds else gameState.gold >= BIOME_PRICE
+    }
+
+    /** Compra [biome] (sin viajar a él). No hace nada si ya está comprado o no alcanza el oro (o los diamantes). */
+    fun buyBiome(gameState: GameStateEntity, biome: Biome): GameStateEntity {
+        if (!canBuyBiome(gameState, biome)) return gameState
+        val diamonds = biomeDiamondPrice(biome)
+        val paid = if (diamonds != null) gameState.copy(diamonds = gameState.diamonds - diamonds) else gameState.copy(gold = gameState.gold - BIOME_PRICE)
+        return paid.copy(unlockedBiomes = gameState.unlockedBiomes + biome)
+    }
 
     fun awardGold(gameState: GameStateEntity, amount: Int) =
         if (amount <= 0) gameState else gameState.copy(gold = gameState.gold + amount)
@@ -182,6 +197,91 @@ object GameRules {
     fun canHatch(gameState: GameStateEntity) =
         gameState.currentBiome != null && goldMissingForEgg(gameState) == 0 && !isFull(gameState)
 
+    /** Lo que se incuba un huevo comprado antes de eclosionar. */
+    const val EGG_INCUBATION_MS = 30L * 60_000
+
+    /** El primer huevo de la partida eclosiona enseguida, para no hacer esperar al empezar. */
+    const val FIRST_EGG_INCUBATION_MS = 30_000L
+
+    /** Lo que se incubará el próximo huevo que se compre. */
+    fun incubationMs(gameState: GameStateEntity) =
+        if (!gameState.freeEggUsed && gameState.pets.isEmpty()) FIRST_EGG_INCUBATION_MS else EGG_INCUBATION_MS
+
+    /**
+     * Si se puede comprar un huevo en el bioma actual: sitio libre y, de sorpresa ([chosen] null), oro
+     * para él ([eggPrice]); de una especie elegida, que sea de este bioma y esté desbloqueada
+     * ([unlockedSpecies]) y alcancen los diamantes (DiamondRules.chosenEggPrice).
+     */
+    fun canBuyEgg(gameState: GameStateEntity, chosen: PetSpecies? = null): Boolean {
+        val biome = gameState.currentBiome ?: return false
+        if (isFull(gameState)) return false
+        if (chosen == null) return goldMissingForEgg(gameState) == 0
+        return biome in chosen.biomes && chosen in unlockedSpecies(gameState) &&
+            gameState.diamonds >= DiamondRules.chosenEggPrice(chosen)
+    }
+
+    /**
+     * Compra un huevo llamado [name] para el bioma actual: se incuba ([incubationMs]) y eclosiona en un
+     * polluelo (BreedingRules). De sorpresa ([chosen] null) se paga con oro ([eggPrice]: el primero o los
+     * de la racha, gratis) y su comida decidirá la especie; de una especie elegida se paga con diamantes
+     * (DiamondRules.chosenEggPrice) y crecerá a esa. No cambia la seleccionada (un huevo no se selecciona).
+     * Quien llama debe validar antes ([canBuyEgg] y [validateName]).
+     */
+    fun buyEgg(gameState: GameStateEntity, name: String, now: Long, chosen: PetSpecies? = null): GameStateEntity {
+        val biome = requireNotNull(gameState.currentBiome) { "no biome chosen" }
+        require(canBuyEgg(gameState, chosen)) { "can't buy this egg" }
+        val error = validateName(gameState, name)
+        require(error == null) { "invalid name: $error" }
+        val egg = PetEntity.egg(
+            name = normalizeName(name), parents = chosen, biome = biome, now = now,
+            hatchesAt = now + incubationMs(gameState), id = "egg-$now-${gameState.pets.size}",
+        )
+        val withEgg = gameState.copy(pets = gameState.pets + egg)
+        if (chosen != null) return withEgg.copy(diamonds = gameState.diamonds - DiamondRules.chosenEggPrice(chosen))
+        return withEgg.copy(
+            gold = gameState.gold - eggPrice(gameState),
+            freeEggUsed = true,
+            // Un huevo gratis de la racha (DailyRules) se gasta si no tocaba ya el gratis de siempre.
+            freeEggs = if (gameState.gameMode != GameMode.test && gameState.freeEggUsed && gameState.pets.isNotEmpty() && gameState.freeEggs > 0) gameState.freeEggs - 1 else gameState.freeEggs,
+        )
+    }
+
+    /** Diamantes que cuesta que el huevo [egg] eclosione ya. */
+    fun hatchNowCost(egg: PetEntity, now: Long) = DiamondRules.speedUpCost((egg.hatchesAt ?: now) - now)
+
+    /**
+     * Hace eclosionar ya el huevo [petId] pagando en diamantes lo que le falta ([hatchNowCost]); eclosiona en
+     * el siguiente paso de la vida (BreedingRules.step). null si no es un huevo o no alcanzan los diamantes.
+     */
+    fun hatchNow(gameState: GameStateEntity, petId: String, now: Long): GameStateEntity? {
+        val egg = gameState.byId(petId)?.takeIf { it.isEgg } ?: return null
+        val paid = DiamondRules.spend(gameState, hatchNowCost(egg, now)) ?: return null
+        return paid.replace(egg.copy(hatchesAt = now))
+    }
+
+    /**
+     * Si se puede pagar para que el huevo [eggId] sea de la especie [species] ([chooseEggSpecies]): es un
+     * huevo, la especie está desbloqueada ([unlockedSpecies]) y vive en el bioma del huevo, aún no es la
+     * suya y alcanzan los diamantes (DiamondRules.chosenEggPrice).
+     */
+    fun canChooseEggSpecies(gameState: GameStateEntity, eggId: String, species: PetSpecies): Boolean {
+        val egg = gameState.byId(eggId)?.takeIf { it.isEgg } ?: return false
+        return species in unlockedSpecies(gameState) && egg.biome in species.biomes &&
+            egg.destinedSpecies != species && gameState.diamonds >= DiamondRules.chosenEggPrice(species)
+    }
+
+    /**
+     * Hace que el huevo [eggId] que ya tienes (de la tienda o de una pareja) sea **exactamente** de la
+     * especie [species], pagando DiamondRules.chosenEggPrice en diamantes: su polluelo crecerá a ella coma
+     * lo que coma. Sigue incubándose igual. null si no se puede ([canChooseEggSpecies]).
+     */
+    fun chooseEggSpecies(gameState: GameStateEntity, eggId: String, species: PetSpecies): GameStateEntity? {
+        if (!canChooseEggSpecies(gameState, eggId, species)) return null
+        val egg = gameState.byId(eggId)!!
+        return gameState.copy(diamonds = gameState.diamonds - DiamondRules.chosenEggPrice(species))
+            .replace(egg.copy(destinedSpecies = species))
+    }
+
     /** Máximo de mascotas que se pueden tener a la vez (huevos y polluelos incluidos). */
     const val MAX_PETS = 5
 
@@ -189,9 +289,10 @@ object GameRules {
     fun isFull(gameState: GameStateEntity) = gameState.pets.size >= MAX_PETS
 
     /**
-     * Compra un huevo y añade el polluelo al bioma actual, activo. Quien llama debe validar antes. Solo en el modo de pruebas se puede
-     * elegir la especie del huevo ([species]): sale ya adulta, en su nivel 0; en la partida normal
-     * se ignora y siempre sale un polluelo.
+     * Añade **al momento** un polluelo al bioma actual, activo, pagando el huevo con oro (sin incubar:
+     * la compra normal es [buyEgg]). Lo usa el modo de pruebas para sacar una adulta al instante
+     * ([species]: sale ya adulta, en su nivel 0; en la partida normal se ignora y sale un polluelo).
+     * Quien llama debe validar antes.
      */
     fun hatch(
         gameState: GameStateEntity,
@@ -257,7 +358,7 @@ object GameRules {
 
     /**
      * La mascota [petId] se come [food] (con su antojo, si lo es: PetNeedsRules.offerFood). Si es un
-     * polluelo, cuenta la comida y, al llegar a GrowthRules.MEALS_TO_GROW, crece. Si deja de tener
+     * polluelo, cuenta la comida (decidirá su especie al crecer: GrowthRules). Si deja de tener
      * hambre, pierde el antojo. `null` si ahora no puede comer (o no existe). Los premios por cumplir
      * lo que pedía están en CareRules.feed.
      */
@@ -267,9 +368,8 @@ object GameRules {
         val (needs, result) = PetNeedsRules.offerFood(pet.needs, food, pet.diet, pet.craving)
         if (result == null) return gameState to null
         val craving = pet.craving.takeIf { needs.satiety < CareRequests.THRESHOLD }
-        // Siempre se la come: el polluelo cuenta cualquier comida para crecer.
+        // Siempre se la come: el polluelo cuenta cualquier comida (su favorita decide su especie).
         val fed = GrowthRules.recordMeal(pet.copy(needs = needs, craving = craving), food)
-        if (GrowthRules.shouldGrow(fed)) return gameState.replace(GrowthRules.grow(fed, random, unlockedSpecies(gameState))) to FeedResult.grew
         return gameState.replace(fed) to result
     }
 
@@ -405,7 +505,8 @@ object GameRules {
      * necesidad vacía le bajan el vínculo (BondRules.neglect). Si se despierta sola de una siesta que
      * se le dio cuando pedía dormir ([PetEntity.napPending]), está descansada: +BondRules.NAP_COMPLETED
      * de vínculo y se anota en [PetEntity.lastRestedAt]. El ánimo del polluelo no baja (aún no sabe usar
-     * el señuelo, que es lo que lo sube).
+     * el señuelo, que es lo que lo sube). Mientras **entrena** una mejora, el ánimo no baja: sube
+     * PetNeedsBalance.TRAINING_HAPPINESS_PER_HOUR por cada hora entrenada (entrenar la entretiene).
      */
     fun advanceAll(gameState: GameStateEntity, now: Long, hourAt: ((Long) -> Int)? = null): GameStateEntity {
         var napsDone = 0
@@ -416,7 +517,11 @@ object GameRules {
             val sleepHourAt: (Long) -> Boolean =
                 if (hourAt == null) ({ false }) else ({ SleepRules.isSleepHour(rhythm, hourAt(it)) })
             val (advanced, empty, wokeUp) = PetNeedsRules.advance(pet.needs, now, sleepHourAt, schedule = hourAt != null)
-            val needs = if (pet.species.isChick) advanced.copy(happiness = pet.needs.happiness) else advanced
+            val needs = when {
+                pet.species.isChick -> advanced.copy(happiness = pet.needs.happiness)
+                pet.training != null -> advanced.copy(happiness = trainingHappiness(pet, now))
+                else -> advanced
+            }
             var next = BondRules.neglect(pet.copy(needs = needs), empty)
             if (wokeUp && pet.napPending) {
                 next = BondRules.gain(next, BondRules.NAP_COMPLETED).copy(napPending = false, lastRestedAt = now)
@@ -431,6 +536,21 @@ object GameRules {
         return if (napsDone > 0) DailyRules.record(advanced, DailyTaskKind.nap, napsDone) else advanced
     }
 
+
+    /**
+     * El ánimo de [pet], que entrena, al llegar a [now]: el de antes más
+     * PetNeedsBalance.TRAINING_HAPPINESS_PER_HOUR por las horas entrenadas en ese rato (desde su última
+     * puesta al día y hasta que acabe el entrenamiento). Si acabó por el camino (p. ej. con la app
+     * cerrada), el rato de después baja como siempre (PetNeedsBalance.HAPPINESS_DECAY_PER_HOUR).
+     */
+    private fun trainingHappiness(pet: PetEntity, now: Long): Double {
+        val t = pet.training ?: return pet.needs.happiness
+        fun hours(from: Long, to: Long) = (to - from).coerceAtLeast(0) / 3_600_000.0 * PetNeedsBalance.TIME_SCALE
+        val trained = hours(maxOf(pet.needs.lastUpdatedAt, t.startedAt), minOf(now, t.endsAt))
+        val after = hours(maxOf(pet.needs.lastUpdatedAt, t.endsAt), now)
+        return (pet.needs.happiness + PetNeedsBalance.TRAINING_HAPPINESS_PER_HOUR * trained -
+            PetNeedsBalance.HAPPINESS_DECAY_PER_HOUR * after).coerceIn(0.0, 100.0)
+    }
 
     /** Da [amount] XP a la mascota [petId] (cualquiera, activa o en reposo), tal cual. */
     fun awardXp(gameState: GameStateEntity, petId: String, amount: Int): GameStateEntity {
@@ -575,12 +695,13 @@ object GameRules {
     // --- Modo de la partida, aprendizaje y mejoras de habilidades ---------------------------
 
     /**
-     * Elige el modo de la partida. Al pasar a la normal, cada mascota se queda solo con las
+     * Elige el modo de la partida (el de pruebas, con DiamondRules.TEST_MODE_DIAMONDS diamantes). Al pasar a la normal, cada mascota se queda solo con las
      * equipadas que conoce (las demás se desequipan: ataca con la básica). Las mejoras de cada
      * modo van aparte (ver upgradesFor): cambiar de modo no las toca.
      */
     fun setGameMode(gameState: GameStateEntity, mode: GameMode): GameStateEntity {
-        var next = gameState.copy(gameMode = mode)
+        // El modo de pruebas empieza cada sesión con sus diamantes (no se guarda nada).
+        var next = gameState.copy(gameMode = mode, diamonds = if (mode == GameMode.test) DiamondRules.TEST_MODE_DIAMONDS else gameState.diamonds)
         if (mode == GameMode.normal) {
             next = next.copy(
                 pets = next.pets.map { pet ->
@@ -609,16 +730,17 @@ object GameRules {
         awardGold(gameState, duelGold(won, wellCaredTeam(gameState, team)))
 
     /**
-     * Especies a las que puede crecer un polluelo (GrowthRules.adultFor). En la partida normal, las
-     * **comunes** (rareza 1; hay alguna en cada bioma) y las de los **jefes ya vencidos** de la
-     * campaña (CampaignCatalog.bossSpecies de cada jefe por debajo de campaignProgress); las demás
-     * están bloqueadas hasta vencer a su jefe. En el modo de pruebas, todas.
+     * Especies a las que puede crecer un polluelo (GrowthRules.adultFor) y que se pueden elegir en un
+     * huevo. En la partida normal, las **comunes** (rareza 1; hay alguna en cada bioma) y las
+     * **compradas** en la tienda (SpeciesShopRules: vencer a su jefe solo las pone a la venta); las
+     * demás están bloqueadas. En el modo de pruebas, todas menos las de pago (diamantes) sin comprar
+     * (para poder probar a comprarlas).
      */
     fun unlockedSpecies(gameState: GameStateEntity): Set<PetSpecies> {
-        if (gameState.gameMode != GameMode.normal) return PetSpecies.adults.toSet()
-        val beaten = CampaignCatalog.nodes.take(gameState.campaignProgress).filter { it.isBoss }
-            .map { CampaignCatalog.bossSpecies(it.level) }
-        return (PetSpecies.adults.filter { it.rarity == 1 } + beaten).toSet()
+        if (gameState.gameMode != GameMode.normal) {
+            return PetSpecies.adults.filter { it !in DiamondRules.premiumSpecies || it in gameState.purchasedSpecies }.toSet()
+        }
+        return (PetSpecies.adults.filter { it.rarity == 1 } + gameState.purchasedSpecies).toSet()
     }
 
     /** Si el punto [node] del recorrido de la campaña (índice desde 0) se puede jugar: los superados y el siguiente. */
@@ -664,43 +786,113 @@ object GameRules {
     }
 
     /**
-     * Desbloquea la mejora [upgrade] del árbol de la habilidad [skillId] de la mascota [petId],
-     * pagando SkillUpgrades.UPGRADE_COST punto de habilidad. En el modo de pruebas es gratis y vale
-     * cualquiera, en cualquier orden. No hace nada si no puede usar la habilidad, la mejora no es de
-     * su árbol, ya la tiene, (en la partida normal) le falta la anterior de su rama
-     * (SkillUpgrades.canUnlock) o no le alcanzan los puntos.
+     * **Asigna** un punto de habilidad a la mejora [upgrade] del árbol de la habilidad [skillId] de la
+     * mascota [petId]: al momento, pagando SkillUpgrades.UPGRADE_COST punto. En la partida normal la
+     * mejora tiene que estar **aprendida** (con una pluma y su entrenamiento: FeatherRules.give) y tener
+     * asignada alguna de las anteriores de su rama (SkillUpgrades.canUnlock). En el modo de pruebas es
+     * gratis y vale cualquiera, en cualquier orden. Se puede aunque la mascota esté entrenando otra.
      */
-    fun upgradeSkill(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): GameStateEntity {
-        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
-        val skill = PetSkillsCatalog.combatSkill(skillId) ?: return gameState
+    fun canUpgradeSkill(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): Boolean {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg && !it.species.isChick } ?: return false
+        val skill = PetSkillsCatalog.combatSkill(skillId) ?: return false
         val p = pet.progression
-        if (!SkillUpgrades.hasTree(skill) || !PetSkillsCatalog.canEquip(p, skill, gameState.gameMode)) return gameState
         val mode = gameState.gameMode
+        if (!SkillUpgrades.hasTree(skill) || !PetSkillsCatalog.canEquip(p, skill, mode)) return false
+        val normal = mode == GameMode.normal
+        if (!SkillUpgrades.canUnlock(skill, p.upgradesFor(mode)[skillId].orEmpty(), upgrade, anyOrder = !normal)) return false
+        if (normal && upgrade !in p.learnedOf(mode, skillId)) return false
+        return !normal || p.skillPoints >= SkillUpgrades.UPGRADE_COST
+    }
+
+    /** Asigna el punto ([canUpgradeSkill]); si no se puede, no cambia nada. */
+    fun upgradeSkill(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): GameStateEntity {
+        if (!canUpgradeSkill(gameState, petId, skillId, upgrade)) return gameState
+        val pet = gameState.byId(petId)!!
+        val mode = gameState.gameMode
+        val p = pet.progression
         val upgrades = p.upgradesFor(mode)
-        val chosen = upgrades[skillId].orEmpty()
-        if (!SkillUpgrades.canUnlock(skill, chosen, upgrade, anyOrder = mode == GameMode.test)) return gameState
-        val cost = if (gameState.gameMode == GameMode.normal) SkillUpgrades.UPGRADE_COST else 0
-        if (p.skillPoints < cost) return gameState
-        val progression = p.copy(skillPoints = p.skillPoints - cost).withUpgrades(mode, upgrades + (skillId to chosen + upgrade))
-        return gameState.replace(pet.copy(progression = progression))
+        val cost = if (mode == GameMode.normal) SkillUpgrades.UPGRADE_COST else 0
+        val next = p.copy(skillPoints = p.skillPoints - cost).withUpgrades(mode, upgrades + (skillId to upgrades[skillId].orEmpty() + upgrade))
+        return gameState.replace(pet.copy(progression = next))
     }
 
     /**
-     * Resetea las mejoras de la habilidad [skillId] de la mascota [petId]: las quita y, en la
-     * partida normal, le devuelve los puntos de habilidad que costaron (en la de pruebas eran
-     * gratis), para volver a asignarlos libremente.
+     * Oro que cuesta **recuperar el punto de una mejora** asignada ([refundUpgrade]); resetearlas
+     * todas ([resetSkillPoints]) cuesta lo mismo por cada una. Los puntos gastados solo se recuperan
+     * así, pagando: se piensa bien en qué gastarlos (y, si falta oro, se compra con diamantes).
      */
-    fun resetSkillUpgrades(gameState: GameStateEntity, petId: String, skillId: String): GameStateEntity {
-        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
+    const val SKILL_REFUND_GOLD = 100
+
+    /** Oro que cuesta recuperar [count] mejoras: [SKILL_REFUND_GOLD] cada una en la partida normal; gratis en la de pruebas. */
+    fun refundPrice(gameState: GameStateEntity, count: Int) =
+        if (gameState.gameMode == GameMode.normal) count * SKILL_REFUND_GOLD else 0
+
+    /** Cuántas mejoras quitaría resetear a [pet]: las asignadas de **todas** sus habilidades (del modo actual). */
+    fun resettableUpgrades(gameState: GameStateEntity, pet: PetEntity): Int =
+        pet.progression.upgradesFor(gameState.gameMode).values.sumOf { it.size }
+
+    /**
+     * Puntos de habilidad que devolvería resetear a [pet] ([resetSkillPoints]): los de las mejoras de
+     * **todas** sus habilidades. En el modo de pruebas, 0 (eran gratis).
+     */
+    fun refundableSkillPoints(gameState: GameStateEntity, pet: PetEntity): Int =
+        if (gameState.gameMode != GameMode.normal) 0 else resettableUpgrades(gameState, pet) * SkillUpgrades.UPGRADE_COST
+
+    /** Si [pet] tiene algo que resetear: alguna mejora asignada (del modo actual). */
+    fun hasSkillUpgrades(gameState: GameStateEntity, pet: PetEntity): Boolean = resettableUpgrades(gameState, pet) > 0
+
+    /** Lo que cuesta resetear a [pet]: [refundPrice] de todas sus mejoras ([resettableUpgrades]). */
+    fun skillResetPrice(gameState: GameStateEntity, pet: PetEntity) = refundPrice(gameState, resettableUpgrades(gameState, pet))
+
+    /** Si se puede resetear a [petId]: tiene algo que resetear y alcanza el oro ([skillResetPrice]). */
+    fun canResetSkillPoints(gameState: GameStateEntity, petId: String): Boolean {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return false
+        return hasSkillUpgrades(gameState, pet) && gameState.gold >= skillResetPrice(gameState, pet)
+    }
+
+    /**
+     * **Resetea los puntos de habilidad** de la mascota [petId], pagando [skillResetPrice] de oro
+     * ([SKILL_REFUND_GOLD] por mejora): quita el punto de las mejoras de **todas** sus habilidades y le
+     * devuelve los puntos ([refundableSkillPoints]), para volver a repartirlos. Al momento; las mejoras
+     * siguen aprendidas y el entrenamiento en curso sigue. No hace nada si no se puede ([canResetSkillPoints]).
+     */
+    fun resetSkillPoints(gameState: GameStateEntity, petId: String): GameStateEntity {
+        if (!canResetSkillPoints(gameState, petId)) return gameState
+        val pet = gameState.byId(petId)!!
         val p = pet.progression
+        val progression = p.copy(skillPoints = p.skillPoints + refundableSkillPoints(gameState, pet)).withUpgrades(gameState.gameMode, emptyMap())
+        return gameState.copy(gold = gameState.gold - skillResetPrice(gameState, pet)).replace(pet.copy(progression = progression))
+    }
+
+    /**
+     * Si se puede **recuperar** la mejora [upgrade] de la habilidad [skillId] de [petId] ([refundUpgrade]):
+     * la tiene aprendida, ninguna otra que tenga depende solo de ella (SkillUpgrades.canRemove; en el
+     * modo de pruebas, cualquiera) y alcanza el oro ([refundPrice] de una).
+     */
+    fun canRefundUpgrade(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): Boolean {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return false
+        val chosen = pet.progression.upgradesFor(gameState.gameMode)[skillId].orEmpty()
+        if (upgrade !in chosen) return false
+        if (gameState.gameMode == GameMode.normal && !SkillUpgrades.canRemove(chosen, upgrade)) return false
+        return gameState.gold >= refundPrice(gameState, 1)
+    }
+
+    /**
+     * **Recupera** el punto de la mejora [upgrade] de la habilidad [skillId] de [petId]: al momento, se lo
+     * quita (sigue aprendida, para volver a asignárselo cuando se quiera) y se lo devuelve, pagando [SKILL_REFUND_GOLD] de oro (en el modo de pruebas, gratis y sin punto: no
+     * costó). No hace nada si no se puede ([canRefundUpgrade]).
+     */
+    fun refundUpgrade(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): GameStateEntity {
+        if (!canRefundUpgrade(gameState, petId, skillId, upgrade)) return gameState
+        val pet = gameState.byId(petId)!!
         val mode = gameState.gameMode
+        val p = pet.progression
         val upgrades = p.upgradesFor(mode)
-        val chosen = upgrades[skillId].orEmpty()
-        val skill = PetSkillsCatalog.combatSkill(skillId)
-        if (chosen.isEmpty() || skill == null) return gameState
-        val refund = if (mode == GameMode.normal) SkillUpgrades.costOf(chosen) else 0
-        val progression = p.copy(skillPoints = p.skillPoints + refund).withUpgrades(mode, upgrades - skillId)
-        return gameState.replace(pet.copy(progression = progression))
+        val rest = upgrades[skillId].orEmpty() - upgrade
+        val points = if (mode == GameMode.normal) SkillUpgrades.UPGRADE_COST else 0
+        val progression = p.copy(skillPoints = p.skillPoints + points)
+            .withUpgrades(mode, if (rest.isEmpty()) upgrades - skillId else upgrades + (skillId to rest))
+        return gameState.copy(gold = gameState.gold - refundPrice(gameState, 1)).replace(pet.copy(progression = progression))
     }
 
 }

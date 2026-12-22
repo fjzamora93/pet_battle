@@ -12,7 +12,8 @@ import kotlin.random.Random
  * tienen la satisfacción global (PetDerivedNeeds.satisfaction) por encima de
  * [SATISFACTION_TO_BREED], tienen un [BREED_CHANCE] de poner un huevo. El huevo eclosiona a las
  * [EGG_HATCH_MS] en un polluelo destinado a la especie de sus padres (y con su rareza, que es la
- * de la especie: PetSpecies.rarity).
+ * de la especie: PetSpecies.rarity). Aquí eclosionan todos los huevos, también los comprados
+ * (GameRules.buyEgg); el polluelo empieza a crecer al nacer (GrowthRules).
  */
 object BreedingRules {
     const val SATISFACTION_TO_BREED = 90.0
@@ -36,7 +37,8 @@ object BreedingRules {
     private fun hatchDueEggs(gameState: GameStateEntity, now: Long, events: MutableList<LifeEvent>): GameStateEntity {
         var state = gameState
         for (egg in gameState.pets.filter { it.isEgg && it.hatchesAt!! <= now }) {
-            state = state.replace(egg.copy(hatchesAt = null, needs = PetNeedsEntity.initial(now)))
+            // Al eclosionar empieza a crecer (GrowthRules).
+            state = state.replace(egg.copy(hatchesAt = null, needs = PetNeedsEntity.initial(now), growsAt = now + GrowthRules.GROWTH_MS))
             // Si nace en el bioma que se está viendo y no hay ninguna seleccionada, se selecciona.
             if (state.activeId == null && state.currentBiome == egg.biome) state = state.copy(activeId = egg.id)
             events += LifeEvent.Hatched(egg.name)

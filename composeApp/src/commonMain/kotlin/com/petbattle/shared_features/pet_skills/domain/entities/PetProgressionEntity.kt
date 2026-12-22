@@ -26,18 +26,27 @@ data class PetProgressionEntity(
      */
     val learnedSkillIds: List<String> = emptyList(),
     /**
-     * Puntos de habilidad: 1 por cada nivel que sube (PetProgression.SKILL_POINTS_PER_LEVEL) y 1 por
-     * cada pluma de colección que recibe (FeatherRules.give); compran mejoras en la partida normal.
+     * Puntos de habilidad: 1 por cada nivel que sube (PetProgression.SKILL_POINTS_PER_LEVEL). Se
+     * asignan a las mejoras ya aprendidas ([learnedUpgrades]) en la partida normal.
      */
     val skillPoints: Int = 0,
     /**
-     * Partida normal: mejoras compradas de cada habilidad (por id): nodos de su árbol de
-     * constelación (ver SkillUpgrades). Las mejoras del sistema anterior (`skillUpgrades`,
-     * `unlockedUpgrades`) ya no se leen.
+     * Partida normal: mejoras **asignadas** de cada habilidad (por id), las que tienen su punto de
+     * habilidad y funcionan en combate: nodos de su árbol de constelación (ver SkillUpgrades). Las
+     * mejoras del sistema anterior (`skillUpgrades`, `unlockedUpgrades`) ya no se leen.
      */
     val upgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
     /** Modo de pruebas: sus mejoras, gratis y aparte de las de la partida normal (no se mezclan). */
     val testUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
+    /**
+     * Partida normal: mejoras **aprendidas** de cada habilidad (por id): las desbloqueadas con una
+     * pluma y ya entrenadas (FeatherRules.give, TrainingRules). Solo a estas se les puede asignar un
+     * punto ([upgrades]); quitar el punto no las olvida. Las asignadas también cuentan como aprendidas
+     * (las de partidas anteriores a este sistema).
+     */
+    val learnedUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
+    /** Modo de pruebas: sus mejoras aprendidas con plumas, aparte (ahí se asignan aunque no se hayan aprendido). */
+    val testLearnedUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
     val level: Int = 0,
     /** Experiencia acumulada hacia el siguiente nivel (se reinicia al subir de nivel). */
     val xp: Int = 0,

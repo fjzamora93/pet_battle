@@ -5,7 +5,11 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.domain.rarity
+import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
+import com.petbattle.shared_features.pet_status.domain.TrainingRules
+import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
+import com.petbattle.shared_features.pet_status.domain.entities.SkillTraining
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
@@ -39,28 +43,53 @@ data class GroundGift(
 
 /** Lo que pasa al dar una pluma a una mascota (ver [FeatherRules.give]). */
 sealed interface FeatherResult {
-    /** La mascota ha ganado un punto de habilidad (ahora tiene [points]); se ha gastado la pluma. */
-    data class PointGained(val points: Int) : FeatherResult
+    /**
+     * Se ha gastado la pluma y la mascota ha empezado a entrenar [upgrade] de la habilidad [skillId]:
+     * la aprenderá en [endsAt] (TrainingRules; con diamantes, antes).
+     */
+    data class TrainingStarted(val skillId: String, val upgrade: SkillUpgrade, val endsAt: Long) : FeatherResult
 
-    /** La mascota no tiene el elemento de la pluma (o es huevo o polluelo): no se gasta. */
+    /** La mascota no puede recibirla ([FeatherRules.refusal]): no se gasta. */
     data object Incompatible : FeatherResult
 
     /** No hay esa pluma en la bolsa. */
     data object Missing : FeatherResult
 }
 
+/** Por qué una mascota no puede recibir una pluma (ver [FeatherRules.refusal]). */
+enum class FeatherRefusal {
+    /** Es un huevo o un polluelo. */
+    notAdult,
+
+    /** Su elemento **primario** no es el de la pluma (el secundario no cuenta). */
+    wrongElement,
+
+    /** Ya está entrenando una mejora (una a la vez). */
+    training,
+
+    /** No conoce la habilidad de ese elemento y del nivel de la pluma, o ya no le quedan mejoras por aprender. */
+    noSkill,
+}
+
 /**
- * Plumas de colección: cada una da **un punto de habilidad** a la mascota que la recibe, para gastarlo
- * libremente en el árbol de mejoras de cualquiera de sus habilidades (SkillUpgrades).
+ * Plumas de colección: cada una **enseña una mejora** de habilidad a la mascota que la recibe (el
+ * primer paso de las mejoras; el segundo, asignarle un punto de habilidad: SkillUpgrades).
  * Ver docs/reglas-de-combate.md y docs/reglas-de-cuidado.md.
  * - Una especie de rareza N da plumas de rareza entre 1 y N, al azar ([drop]).
+ * - **Regla:** una pluma mejora las habilidades del **elemento primario** del ave que la soltó
+ *   ([elementOf]) y del **nivel igual a su rareza** ([skillsFor]): una pluma de 3 estrellas de un
+ *   ave de fuego, la activa 3 de fuego. En los niveles 1 y 2 hay dos (la pasiva y la activa de ese
+ *   nivel). El nivel 6 no tiene plumas (no hay rareza 6).
  * - Se acumulan en la bolsa de la partida ([GameStateEntity.feathers]).
- * - Las regala una mascota con vínculo y bien cuidada (GiftRules): caen al suelo de su bioma
- *   ([GroundGift]) y se quedan ahí hasta que se recogen (GiftRules.pickUp); entonces van a la bolsa.
+ * - Las regala una mascota con vínculo y bien cuidada (GiftRules; en el modo de pruebas, una cada
+ *   minuto): caen al suelo de su bioma ([GroundGift]) y se quedan ahí hasta que se recogen
+ *   (GiftRules.pickUp); entonces van a la bolsa.
  * - Cada pluma conseguida se apunta además en el **álbum** ([GameStateEntity.featherAlbum]), que no
  *   baja al gastarlas.
- * - Una pluma se da a **una** mascota adulta que tenga el elemento de la pluma (el primario de su
- *   especie) entre los suyos ([canReceive]): gana 1 punto de habilidad y se gasta la pluma.
+ * - Se da a **una** mascota adulta cuyo **elemento primario** sea ese (el secundario no cuenta) y que
+ *   conozca la habilidad. El
+ *   jugador **elige la mejora** que aprende, en orden (SkillUpgrades.learnable: el centro o una que
+ *   salga de otra ya aprendida), y la mascota la entrena hasta aprenderla (TrainingRules).
  */
 object FeatherRules {
     /** Elemento de la pluma: el primario de su especie. */
@@ -70,9 +99,44 @@ object FeatherRules {
     fun drop(species: PetSpecies, random: Random): FeatherEntity =
         FeatherEntity(species, random.nextInt(SpeciesRarity.MIN, species.rarity.coerceAtLeast(SpeciesRarity.MIN) + 1))
 
-    /** Si [pet] puede recibir [feather]: adulta y con el elemento de la pluma entre sus tipos. */
-    fun canReceive(pet: PetEntity, feather: FeatherEntity): Boolean =
-        !pet.isEgg && !pet.species.isChick && elementOf(feather) in PetSkillsCatalog.typesOf(pet.progression)
+    /**
+     * Las habilidades de [pet] a las que [feather] puede enseñar una mejora: si el elemento primario de
+     * [pet] es el del ave de la pluma, las de ese elemento y de nivel igual a su rareza que conoce (en el
+     * modo de pruebas, todas) y que aún tienen mejoras por aprender.
+     */
+    fun skillsFor(gameState: GameStateEntity, pet: PetEntity, feather: FeatherEntity): List<PetSkillEntity> {
+        val p = pet.progression
+        return PetSkillsCatalog.combatSkills.filter { skill ->
+            skill.element == elementOf(feather) && skill.range?.level == feather.rarity &&
+                SkillUpgrades.learnableWithFeathers(skill) &&
+                skill.element == p.element && PetSkillsCatalog.canEquip(p, skill, gameState.gameMode) &&
+                learnable(gameState, pet, skill).isNotEmpty()
+        }
+    }
+
+    /**
+     * Las mejoras de [skill] que [pet] puede aprender ya (SkillUpgrades.learnable sobre las que sabe en
+     * el modo de la partida).
+     */
+    fun learnable(gameState: GameStateEntity, pet: PetEntity, skill: PetSkillEntity): List<SkillUpgrade> =
+        SkillUpgrades.learnable(skill, pet.progression.learnedOf(gameState.gameMode, skill.id))
+
+    /** Si [feather] sirve para [skill]: del mismo elemento (el primario de su ave) y de rareza igual a su nivel. */
+    fun fits(feather: FeatherEntity, skill: PetSkillEntity): Boolean =
+        elementOf(feather) == skill.element && feather.rarity == skill.range?.level && SkillUpgrades.learnableWithFeathers(skill)
+
+    /** Las plumas de la bolsa que sirven para [skill] ([fits]); la primera es la que gasta aprender desde el árbol. */
+    fun feathersFor(gameState: GameStateEntity, skill: PetSkillEntity): List<FeatherStack> =
+        gameState.feathers.filter { fits(it.feather, skill) }
+
+    /** Por qué [pet] no puede recibir [feather] ahora, o null si puede. */
+    fun refusal(gameState: GameStateEntity, pet: PetEntity, feather: FeatherEntity): FeatherRefusal? = when {
+        pet.isEgg || pet.species.isChick -> FeatherRefusal.notAdult
+        elementOf(feather) != pet.progression.element -> FeatherRefusal.wrongElement
+        pet.isTraining -> FeatherRefusal.training
+        skillsFor(gameState, pet, feather).isEmpty() -> FeatherRefusal.noSkill
+        else -> null
+    }
 
     /**
      * Deja en el suelo del bioma de [giver] la pluma [feather] que regala, en un sitio al azar de la
@@ -131,18 +195,37 @@ object FeatherRules {
         )
 
     /**
-     * Da una pluma [feather] de la bolsa a la mascota [petId]: gana un punto de habilidad y se gasta
-     * la pluma. Si no puede recibirla, no cambia nada.
+     * Da una pluma [feather] de la bolsa a la mascota [petId] para que aprenda la mejora [upgrade] de su
+     * habilidad [skillId] (una de [skillsFor] y una de las que ya puede aprender, [learnable]) en [now]:
+     * se gasta la pluma y la mascota empieza a entrenarla (TrainingRules.durationOf). Si no puede, no
+     * cambia nada.
      */
-    fun give(gameState: GameStateEntity, feather: FeatherEntity, petId: String): Pair<GameStateEntity, FeatherResult> {
+    fun give(
+        gameState: GameStateEntity,
+        feather: FeatherEntity,
+        petId: String,
+        skillId: String,
+        upgrade: SkillUpgrade,
+        now: Long,
+    ): Pair<GameStateEntity, FeatherResult> {
         if (countOf(gameState, feather) <= 0) return gameState to FeatherResult.Missing
         val pet = gameState.byId(petId)
-        if (pet == null || !canReceive(pet, feather)) return gameState to FeatherResult.Incompatible
-        val p = pet.progression.let { it.copy(skillPoints = it.skillPoints + POINTS_PER_FEATHER) }
-        val state = remove(gameState, feather).replace(pet.copy(progression = p))
-        return state to FeatherResult.PointGained(p.skillPoints)
+        if (pet == null || refusal(gameState, pet, feather) != null) return gameState to FeatherResult.Incompatible
+        val skill = skillsFor(gameState, pet, feather).firstOrNull { it.id == skillId } ?: return gameState to FeatherResult.Incompatible
+        if (upgrade !in learnable(gameState, pet, skill)) return gameState to FeatherResult.Incompatible
+        val mode = gameState.gameMode ?: GameMode.test
+        val training = SkillTraining(skill.id, upgrade, mode, startedAt = now, endsAt = now + TrainingRules.durationOf(upgrade))
+        val state = remove(gameState, feather).replace(pet.copy(training = training))
+        return state to FeatherResult.TrainingStarted(skill.id, upgrade, training.endsAt)
     }
 
-    /** Puntos de habilidad que da cada pluma. */
-    const val POINTS_PER_FEATHER = 1
+    /**
+     * Desde el árbol de mejoras: aprende [upgrade] de la habilidad [skillId] de [petId] gastando la
+     * primera pluma de la bolsa que sirva ([feathersFor]). Como [give].
+     */
+    fun learn(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade, now: Long): Pair<GameStateEntity, FeatherResult> {
+        val skill = PetSkillsCatalog.combatSkill(skillId) ?: return gameState to FeatherResult.Incompatible
+        val feather = feathersFor(gameState, skill).firstOrNull()?.feather ?: return gameState to FeatherResult.Missing
+        return give(gameState, feather, petId, skillId, upgrade, now)
+    }
 }

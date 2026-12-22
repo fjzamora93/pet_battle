@@ -18,6 +18,10 @@ import kotlin.random.Random
  *   (el resto), que se guarda y la come cualquier especie (FoodBalance.RARE_TREAT_SATIETY).
  * - **Cómo se recoge:** cae al suelo de su bioma ([GroundGift]) y se queda allí hasta que se toca
  *   ([pickUp]). Mientras no se recoja, esa mascota no trae otro.
+ *
+ * **Modo de pruebas** ([testStep]): cada adulta suelta una **pluma** de su especie cada
+ * [TEST_FEATHER_INTERVAL_MS], sin condiciones, aunque tenga otras en el suelo (no se guarda nada, así
+ * que no se acumulan de una vez para otra).
  */
 object GiftRules {
     /** Cada cuánto se tira el dado del regalo de cada mascota (8 h). */
@@ -37,7 +41,11 @@ object GiftRules {
         else -> 0.6
     }
 
+    /** Modo de pruebas: cada cuánto suelta una pluma cada adulta (1 min). */
+    const val TEST_FEATHER_INTERVAL_MS = 60_000L
+
     fun step(gameState: GameStateEntity, now: Long, random: Random): GameStateEntity {
+        if (gameState.gameMode == GameMode.test) return testStep(gameState, now, random)
         if (gameState.gameMode != GameMode.normal) return gameState
         var state = gameState
         for (pet in gameState.pets.filter { !it.isEgg && !it.species.isChick }) {
@@ -56,6 +64,18 @@ object GiftRules {
                     else -> it.copy(rareTreat = true)
                 }
             }
+        }
+        return state
+    }
+
+    /** Modo de pruebas: cada adulta suelta una pluma de su especie cada [TEST_FEATHER_INTERVAL_MS] (la primera vez solo pone el reloj). */
+    fun testStep(gameState: GameStateEntity, now: Long, random: Random): GameStateEntity {
+        var state = gameState
+        for (pet in gameState.pets.filter { !it.isEgg && !it.species.isChick }) {
+            if (pet.lastGiftRollAt != 0L && now - pet.lastGiftRollAt < TEST_FEATHER_INTERVAL_MS) continue
+            state = state.replace(pet.copy(lastGiftRollAt = now))
+            if (pet.lastGiftRollAt == 0L) continue
+            state = FeatherRules.dropGift(state, state.byId(pet.id)!!, now, random) { it.copy(feather = FeatherRules.drop(pet.species, random)) }
         }
         return state
     }

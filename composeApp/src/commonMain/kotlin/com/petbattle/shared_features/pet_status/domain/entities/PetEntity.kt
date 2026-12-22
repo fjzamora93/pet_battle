@@ -7,6 +7,8 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.biomes
 import com.petbattle.shared_features.pet_species.domain.diet
 import com.petbattle.shared_features.pet_species.domain.rarity
+import com.petbattle.shared_features.pet_species.domain.isChick
+import com.petbattle.shared_features.pet_status.domain.GrowthRules
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -14,7 +16,7 @@ import kotlinx.serialization.Serializable
  * Una mascota criada: quién es ([id], [name], [species]), dónde vive ([biome]), cómo está
  * ([needs]) y cómo ha progresado ([progression]). Necesidades y progresión son
  * entidades separadas con sus propias reglas. Mientras es polluelo, [meals] cuenta lo que
- * ha comido para decidir en qué especie se convierte.
+ * ha comido para decidir en qué especie se convierte (crece con el tiempo: [growsAt]).
  */
 @Serializable
 data class PetEntity(
@@ -35,6 +37,13 @@ data class PetEntity(
     val destinedSpecies: PetSpecies? = null,
     /** Si no es `null`, aún es un huevo: eclosiona en este instante (ms epoch). */
     val hatchesAt: Long? = null,
+    /**
+     * Polluelo: instante (ms epoch) en que crece a su especie adulta (GrowthRules). `null` hasta que
+     * se fija, al nacer (o al cargar una partida de antes de que el crecimiento fuera por tiempo).
+     */
+    val growsAt: Long? = null,
+    /** La mejora de habilidad que está entrenando (TrainingRules); null si no entrena ninguna. */
+    val training: SkillTraining? = null,
     /** Último día (fecha local, ver DayCycle.dayAt) en que intentó criar con su pareja. */
     val lastBreedingDay: Long = -1,
     /** Última vez (ms epoch) que se tiró el dado de su regalo (GiftRules); 0 = aún nunca. */
@@ -72,6 +81,9 @@ data class PetEntity(
     /** Todavía es un huevo: no se puede seleccionar ni cuidar, y no vive el tiempo. */
     val isEgg: Boolean get() = hatchesAt != null
 
+    /** Está entrenando una mejora de habilidad: no puede combatir hasta que termine (TrainingRules). */
+    val isTraining: Boolean get() = training != null
+
     /**
      * Biomas donde vive la mascota, según su especie. Se calcula (no se guarda) para que
      * cambiar el mapeo especie -> biomas actualice también las partidas guardadas.
@@ -96,15 +108,19 @@ data class PetEntity(
             needs = PetNeedsEntity.initial(now),
             progression = PetProgressionEntity.forSpecies(species),
             biome = biome,
+            // Un polluelo empieza a crecer al nacer (GrowthRules).
+            growsAt = if (species.isChick) now + GrowthRules.GROWTH_MS else null,
         )
 
         /**
-         * Un huevo puesto por una pareja de [parents] en [biome]: eclosiona en [hatchesAt] en un
-         * polluelo que crecerá a [parents]. [id] debe ser único en la partida.
+         * Un huevo en [biome] (puesto por una pareja de [parents] o comprado): eclosiona en [hatchesAt] en
+         * un polluelo que crecerá a [parents] (null: a la especie que decida su comida). [id] debe ser
+         * único en la partida.
          */
-        fun egg(name: String, parents: PetSpecies, biome: Biome, now: Long, hatchesAt: Long, id: String) =
+        fun egg(name: String, parents: PetSpecies?, biome: Biome, now: Long, hatchesAt: Long, id: String) =
             newborn(name, PetSpecies.chick, now, id = id, biome = biome)
-                .copy(destinedSpecies = parents, hatchesAt = hatchesAt)
+                // Empieza a crecer al eclosionar (BreedingRules), no al ponerse.
+                .copy(destinedSpecies = parents, hatchesAt = hatchesAt, growsAt = null)
 
         /** Un polluelo recién nacido en [biome]; [id] debe ser único en la partida. */
         fun hatch(name: String, biome: Biome, now: Long, id: String) =

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameIcon
@@ -21,33 +22,40 @@ import com.petbattle.design_system.GameUi
 import com.petbattle.design_system.components.GameIconImage
 
 /**
- * Monedas de oro (arriba a la izquierda): la moneda solapa una barra oscura con la cantidad y
- * un "+" que abre la tienda ([onShop]).
+ * Contador de una moneda (arriba a la izquierda: el oro y los diamantes): el icono ([icon]) solapa una
+ * barra oscura con la cantidad ([amount], en [color]) y un "+" que abre su sección de la tienda
+ * ([onShop]), como los contadores de los juegos de estrategia.
  */
 @Composable
-fun CoinCounter(gold: Int, onShop: () -> Unit, modifier: Modifier = Modifier) {
+fun CurrencyCounter(
+    icon: GameIcon,
+    amount: Int,
+    color: Color,
+    contentDescription: String,
+    onShop: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val shape = RoundedCornerShape(50)
-    Box(modifier.width(170.dp)) {
+    Box(modifier.width(138.dp).clickable(onClick = onShop)) {
         Box(
             Modifier
-                .padding(start = 24.dp, top = 8.dp, end = 18.dp)
-                .width(128.dp)
+                .padding(start = 22.dp, top = 8.dp, end = 16.dp)
+                .width(100.dp)
                 .clip(shape)
                 .background(GameUi.Inset)
                 .border(3.dp, GameUi.Outline, shape)
-                .padding(start = 26.dp, end = 22.dp, top = 2.dp, bottom = 2.dp),
+                .padding(start = 22.dp, end = 18.dp, top = 2.dp, bottom = 2.dp),
         ) {
-            Text("$gold", style = GameUi.text(22.sp, GameUi.Gold), modifier = Modifier.align(Alignment.Center))
+            Text("$amount", style = GameUi.text(20.sp, color), modifier = Modifier.align(Alignment.Center), maxLines = 1)
         }
-        GameIconImage(GameIcon.Coin, 52.dp, contentDescription = "Oro")
+        GameIconImage(icon, 46.dp, contentDescription = contentDescription)
         GameIconImage(
-            GameIcon.Plus, 36.dp,
+            GameIcon.Plus, 32.dp,
             Modifier
                 .align(Alignment.TopEnd)
-                .offset(y = 4.dp)
+                .offset(y = 6.dp)
                 .clip(RoundedCornerShape(50))
-                .clickable(onClick = onShop)
-                .size(36.dp),
+                .size(32.dp),
             contentDescription = "Tienda",
         )
     }

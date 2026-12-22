@@ -13,7 +13,4 @@ enum class FeedResult {
 
     /** No es de su dieta: se la come a disgusto y no le sacia. */
     disliked,
-
-    /** Era un polluelo, se la comió y con esa comida ha crecido a su especie adulta. */
-    grew,
 }

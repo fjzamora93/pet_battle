@@ -1,5 +1,6 @@
 package com.petbattle.shared_features.pet_status.domain
 
+import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
@@ -9,29 +10,83 @@ import com.petbattle.shared_features.pet_species.domain.rarity
 import com.petbattle.shared_features.pet_species.domain.biomes
 import com.petbattle.shared_features.pet_species.domain.diet
 import com.petbattle.shared_features.pet_species.domain.isChick
+import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlin.random.Random
 
 /**
- * Cómo crece un polluelo. Al comer [MEALS_TO_GROW] veces se convierte en una especie adulta
- * de su bioma cuya dieta incluya su comida favorita (la que más veces ha comido):
+ * Cómo crece un polluelo. Crece **con el tiempo**, no con la comida: a las [GROWTH_MS] de nacer
+ * (PetEntity.growsAt) se convierte en una especie adulta; con diamantes se puede acelerar
+ * ([finishNow]). Lo que come sí decide **en qué especie** crece: una de su bioma cuya dieta incluya su
+ * comida favorita (la que más veces ha comido):
  * - si hay empate entre varias comidas o varias especies encajan, se sortea entre ellas;
- * - si ninguna especie de ese bioma come eso, se sortea entre todas las del bioma.
+ * - si ninguna especie de ese bioma come eso (o aún no ha comido nada), se sortea entre todas las del bioma.
  * El sorteo pesa la rareza de cada especie (SpeciesRarity.growthWeight): las comunes salen mucho
  * más que las raras. Solo entran las especies **desbloqueadas** (GameRules.unlockedSpecies: en la
- * partida normal, las comunes y las de los jefes de la campaña ya vencidos).
+ * partida normal, las comunes, las de los jefes de la campaña ya vencidos y las compradas con diamantes).
+ * Los polluelos con la especie ya decidida (de una pareja o de un huevo elegido) crecen a esa.
  */
 object GrowthRules {
-    const val MEALS_TO_GROW = 10
+    /** Lo que tarda un polluelo en crecer desde que nace. */
+    const val GROWTH_MS = 60L * 60_000
+
+    /**
+     * Comidas con las que crecía antes de que el crecimiento fuera por tiempo: solo para poner al día
+     * a los polluelos de partidas antiguas (les queda la parte de [GROWTH_MS] que les faltaba comer).
+     */
+    private const val LEGACY_MEALS_TO_GROW = 10
 
     fun mealsEaten(pet: PetEntity) = pet.meals.values.sum()
 
-    /** Apunta que el polluelo ha comido [food]. Los adultos no cuentan comidas. */
+    /** Apunta que el polluelo ha comido [food] (decide su especie). Los adultos no cuentan comidas. */
     fun recordMeal(pet: PetEntity, food: Food): PetEntity =
         if (!pet.species.isChick) pet
         else pet.copy(meals = pet.meals + (food to (pet.meals[food] ?: 0) + 1))
 
-    fun shouldGrow(pet: PetEntity) = pet.species.isChick && mealsEaten(pet) >= MEALS_TO_GROW
+    /** Lo que le falta a [pet] para crecer en [now] (0 si no es un polluelo o ya le toca). */
+    fun remainingMs(pet: PetEntity, now: Long): Long {
+        if (!pet.species.isChick || pet.isEgg) return 0
+        return ((pet.growsAt ?: (now + GROWTH_MS)) - now).coerceAtLeast(0)
+    }
+
+    /** Cuánto ha crecido [pet] en [now], de 0 a 1. */
+    fun progress(pet: PetEntity, now: Long): Float =
+        (1f - remainingMs(pet, now).toFloat() / GROWTH_MS).coerceIn(0f, 1f)
+
+    /** Diamantes que cuesta que [pet] crezca ya (DiamondRules.speedUpCost). */
+    fun speedUpCost(pet: PetEntity, now: Long) = DiamondRules.speedUpCost(remainingMs(pet, now))
+
+    /**
+     * Un paso del crecimiento en [now]: a los polluelos sin hora de crecer se les pone (al nacer:
+     * [GROWTH_MS]; los de partidas antiguas, lo que les faltaba por comer) y los que ya les toca,
+     * crecen. Devuelve la partida y los avisos (LifeEvent.Grew).
+     */
+    fun step(gameState: GameStateEntity, now: Long, random: Random): Pair<GameStateEntity, List<LifeEvent>> {
+        var state = gameState
+        val events = mutableListOf<LifeEvent>()
+        for (pet in gameState.pets.filter { it.species.isChick && !it.isEgg }) {
+            val growsAt = pet.growsAt
+            if (growsAt == null) {
+                val eaten = mealsEaten(pet).coerceAtMost(LEGACY_MEALS_TO_GROW)
+                state = state.replace(pet.copy(growsAt = now + GROWTH_MS * (LEGACY_MEALS_TO_GROW - eaten) / LEGACY_MEALS_TO_GROW))
+            } else if (growsAt <= now) {
+                val adult = grow(pet, random, GameRules.unlockedSpecies(state))
+                state = state.replace(adult)
+                events += LifeEvent.Grew(adult.id, adult.name, adult.species)
+            }
+        }
+        return state to events
+    }
+
+    /**
+     * Hace crecer ya al polluelo [petId] pagando su aceleración en diamantes ([speedUpCost]); crece en el
+     * siguiente [step]. null si no es un polluelo o no alcanzan los diamantes.
+     */
+    fun finishNow(gameState: GameStateEntity, petId: String, now: Long): GameStateEntity? {
+        val pet = gameState.byId(petId)?.takeIf { it.species.isChick && !it.isEgg } ?: return null
+        val paid = DiamondRules.spend(gameState, speedUpCost(pet, now)) ?: return null
+        return paid.replace(pet.copy(growsAt = now))
+    }
 
     /**
      * Especie adulta en la que se convierte un polluelo de [biome] que ha comido [meals], entre las
@@ -60,12 +115,15 @@ object GrowthRules {
     }
 
     /**
-     * El polluelo crece: nueva especie (la destinada si nació de una pareja; si no, la que decide
-     * su comida, entre las de [unlocked]) y sus rasgos de nivel 0. Conserva nombre, estado y bioma.
+     * El polluelo crece: nueva especie (la destinada si nació de una pareja o de un huevo elegido; si
+     * no, la que decide su comida, entre las de [unlocked]) y sus rasgos de nivel 0. Conserva nombre,
+     * estado y bioma.
      */
     fun grow(pet: PetEntity, random: Random, unlocked: Set<PetSpecies> = PetSpecies.adults.toSet()): PetEntity {
-        // Los hijos de una pareja crecen a la especie de sus padres, coman lo que coman (ya la tienes).
         val adult = pet.destinedSpecies ?: adultFor(pet.biome, pet.meals, random, unlocked)
-        return pet.copy(species = adult, progression = PetProgressionEntity.forSpecies(adult), meals = emptyMap(), destinedSpecies = null)
+        return pet.copy(
+            species = adult, progression = PetProgressionEntity.forSpecies(adult),
+            meals = emptyMap(), destinedSpecies = null, growsAt = null,
+        )
     }
 }

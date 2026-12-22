@@ -77,5 +77,6 @@ fun ChestReward.description(): String = listOfNotNull(
     (if (energyBars == 1) "1 barra de energía" else "$energyBars barras de energía").takeIf { energyBars > 0 },
     (if (rareTreats == 1) "1 manjar" else "$rareTreats manjares").takeIf { rareTreats > 0 },
     (if (freeEggs == 1) "1 huevo gratis" else "$freeEggs huevos gratis").takeIf { freeEggs > 0 },
+    "$diamonds diamantes".takeIf { diamonds > 0 },
 ).joinToString(", ")
 

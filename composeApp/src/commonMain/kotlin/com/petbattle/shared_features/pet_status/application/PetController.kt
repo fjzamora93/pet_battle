@@ -1,5 +1,6 @@
 package com.petbattle.shared_features.pet_status.application
 
+import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
 import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_skills.domain.FeatherResult
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
@@ -38,6 +39,10 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
 import com.petbattle.shared_features.pet_status.domain.entities.RivalSkillIds
 import com.petbattle.shared_features.pet_status.domain.entities.CombatControls
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
+import com.petbattle.shared_features.diamonds.domain.DiamondOffer
+import com.petbattle.shared_features.diamonds.domain.DiamondRules
+import com.petbattle.shared_features.pet_status.domain.GrowthRules
+import com.petbattle.shared_features.pet_status.domain.TrainingRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -119,7 +124,7 @@ class PetController(
     fun feedPet(petId: String, food: Food): FeedResult? {
         val gameState = _gameState.value ?: return null
         val outcome = CareRules.feed(advanceAll(gameState, clock.nowMillis()), petId, food, random)
-        if (outcome.value != null) apply(outcome, saveNow = outcome.value == FeedResult.grew || outcome.events.isNotEmpty())
+        if (outcome.value != null) apply(outcome, saveNow = outcome.events.isNotEmpty())
         return outcome.value
     }
 
@@ -157,9 +162,69 @@ class PetController(
     }
 
     /**
-     * Compra un huevo y cría un polluelo llamado [name] en el bioma actual; devuelve por qué se
-     * rechazó el nombre. Quien llama debe comprobar antes que alcanza el oro (GameRules.canHatch).
-     * [species] solo cuenta en el modo de pruebas (ver GameRules.hatch).
+     * Compra un huevo llamado [name] para el bioma actual, que se incuba (GameRules.buyEgg): de sorpresa
+     * ([chosen] null, con oro) o de una especie elegida (con diamantes). Devuelve por qué se rechazó el nombre.
+     * Quien llama debe comprobar antes que se puede (GameRules.canBuyEgg).
+     */
+    fun buyEgg(name: String, chosen: PetSpecies? = null): PetNameError? {
+        val gameState = _gameState.value ?: return null
+        if (!GameRules.canBuyEgg(gameState, chosen)) return null
+        GameRules.validateName(gameState, name)?.let { return it }
+        val now = clock.nowMillis()
+        set(GameRules.buyEgg(advanceAll(gameState, now), name, now, chosen), saveNow = true)
+        return null
+    }
+
+    /** Hace eclosionar ya el huevo [petId] con diamantes (GameRules.hatchNow); false si no alcanza. */
+    fun hatchNow(petId: String): Boolean = speedUp { state, now -> GameRules.hatchNow(state, petId, now) }
+
+    /** Hace crecer ya al polluelo [petId] con diamantes (GrowthRules.finishNow); false si no alcanza. */
+    fun growNow(petId: String): Boolean = speedUp { state, now -> GrowthRules.finishNow(state, petId, now) }
+
+    /** Termina ya el entrenamiento de [petId] con diamantes (TrainingRules.finishNow); false si no alcanza. */
+    fun finishTrainingNow(petId: String): Boolean = speedUp { state, now -> TrainingRules.finishNow(state, petId, now) }
+
+    /** Aplica una aceleración pagada con diamantes y pone la partida al día al momento (para que termine ya). */
+    private fun speedUp(action: (GameStateEntity, Long) -> GameStateEntity?): Boolean {
+        val gameState = _gameState.value ?: return false
+        val now = clock.nowMillis()
+        val next = action(advanceAll(gameState, now), now) ?: return false
+        set(next, saveNow = true)
+        tick()
+        return true
+    }
+
+    /** Compra [amount] diamantes (pago simulado: DiamondRules.purchase); se guarda al momento. */
+    fun purchaseDiamonds(amount: Int) {
+        val gameState = _gameState.value ?: return
+        set(DiamondRules.purchase(gameState, amount), saveNow = true)
+    }
+
+    /** Compra con diamantes la oferta [offer] de la tienda (oro o barras de energía); false si no alcanza. */
+    fun buyDiamondOffer(offer: DiamondOffer): Boolean {
+        val gameState = _gameState.value ?: return false
+        set(DiamondRules.buyOffer(gameState, offer) ?: return false, saveNow = true)
+        return true
+    }
+
+    /** Paga diamantes para que el huevo [eggId] sea de la especie [species] (GameRules.chooseEggSpecies); false si no se puede. */
+    fun chooseEggSpecies(eggId: String, species: PetSpecies): Boolean {
+        val gameState = _gameState.value ?: return false
+        set(GameRules.chooseEggSpecies(gameState, eggId, species) ?: return false, saveNow = true)
+        return true
+    }
+
+    /** Compra en la tienda la especie [species] (con oro o diamantes: SpeciesShopRules.buy); false si no se puede. */
+    fun buySpecies(species: PetSpecies): Boolean {
+        val gameState = _gameState.value ?: return false
+        set(SpeciesShopRules.buy(gameState, species) ?: return false, saveNow = true)
+        return true
+    }
+
+    /**
+     * Cría **al momento** un polluelo llamado [name] en el bioma actual, sin incubar (GameRules.hatch):
+     * en el modo de pruebas, con [species], sale ya adulta. La compra normal es [buyEgg]. Devuelve por
+     * qué se rechazó el nombre. Quien llama debe comprobar antes que alcanza el oro (GameRules.canHatch).
      */
     fun hatch(name: String, species: PetSpecies? = null): PetNameError? {
         val gameState = _gameState.value ?: return null
@@ -232,10 +297,23 @@ class PetController(
         set(GameRules.setGameMode(gameState, mode), saveNow = true)
     }
 
-    /** Da una pluma de la bolsa a la mascota [petId] (ver FeatherRules.give); se guarda al momento. */
-    fun giveFeather(feather: FeatherEntity, petId: String): FeatherResult {
+    /**
+     * Da una pluma de la bolsa a la mascota [petId] para que aprenda la mejora [upgrade] de su habilidad
+     * [skillId]: empieza a entrenarla (ver FeatherRules.give); se guarda al momento.
+     */
+    fun giveFeather(feather: FeatherEntity, petId: String, skillId: String, upgrade: SkillUpgrade): FeatherResult {
         val gameState = _gameState.value ?: return FeatherResult.Missing
-        val (next, result) = FeatherRules.give(gameState, feather, petId)
+        val now = clock.nowMillis()
+        val (next, result) = FeatherRules.give(advanceAll(gameState, now), feather, petId, skillId, upgrade, now)
+        set(next, saveNow = true)
+        return result
+    }
+
+    /** Desde el árbol: aprende [upgrade] gastando una pluma de la bolsa que sirva (FeatherRules.learn); se guarda al momento. */
+    fun learnUpgrade(petId: String, skillId: String, upgrade: SkillUpgrade): FeatherResult {
+        val gameState = _gameState.value ?: return FeatherResult.Missing
+        val now = clock.nowMillis()
+        val (next, result) = FeatherRules.learn(advanceAll(gameState, now), petId, skillId, upgrade, now)
         set(next, saveNow = true)
         return result
     }
@@ -278,16 +356,22 @@ class PetController(
         set(FeatherRules.add(gameState, feather))
     }
 
-    /** Compra una mejora de habilidad (ver GameRules.upgradeSkill); se guarda al momento. */
+    /** Asigna un punto de habilidad a una mejora aprendida (ver GameRules.upgradeSkill); se guarda al momento. */
     fun upgradeSkill(petId: String, skillId: String, upgrade: SkillUpgrade) {
         val gameState = _gameState.value ?: return
         set(GameRules.upgradeSkill(gameState, petId, skillId, upgrade), saveNow = true)
     }
 
-    /** Quita las mejoras de una habilidad y devuelve sus puntos (ver GameRules.resetSkillUpgrades); se guarda al momento. */
-    fun resetSkillUpgrades(petId: String, skillId: String) {
+    /** Recupera, pagando oro, el punto de una mejora asignada (ver GameRules.refundUpgrade); se guarda al momento. */
+    fun refundUpgrade(petId: String, skillId: String, upgrade: SkillUpgrade) {
         val gameState = _gameState.value ?: return
-        set(GameRules.resetSkillUpgrades(gameState, petId, skillId), saveNow = true)
+        set(GameRules.refundUpgrade(gameState, petId, skillId, upgrade), saveNow = true)
+    }
+
+    /** Resetea, pagando oro, todos los puntos de habilidad de [petId] (ver GameRules.resetSkillPoints); se guarda al momento. */
+    fun resetSkillPoints(petId: String) {
+        val gameState = _gameState.value ?: return
+        set(GameRules.resetSkillPoints(gameState, petId), saveNow = true)
     }
 
     /** Oro ganado (p. ej. enemigos derrotados). */
@@ -460,7 +544,8 @@ class PetController(
 
     /**
      * Los ticks, una vez por segundo, ponen al día a todas las mascotas hasta "ahora",
-     * eclosionan los huevos a los que les toca y hacen que las parejas intenten criar.
+     * eclosionan los huevos a los que les toca, hacen crecer a los polluelos, terminan los
+     * entrenamientos y hacen que las parejas intenten criar.
      */
     fun tick() {
         val gameState = _gameState.value ?: return
@@ -472,13 +557,17 @@ class PetController(
     }
 
     /**
-     * Eclosiones y crías del día (ver BreedingRules), antojos de las que tienen hambre (CravingRules),
+     * Eclosiones y crías del día (ver BreedingRules), crecimiento de los polluelos (GrowthRules),
+     * entrenamientos terminados (TrainingRules), antojos de las que tienen hambre (CravingRules),
      * deseos (WishRules) y regalos (GiftRules).
      */
     private fun live(gameState: GameStateEntity, now: Long): Pair<GameStateEntity, List<LifeEvent>> {
         val today = dayAt(now)
-        val (bred, lifeEvents) = BreedingRules.step(gameState, now, today, random)
-        val craving = CravingRules.step(bred, random)
+        val (bred, breedEvents) = BreedingRules.step(gameState, now, today, random)
+        val (grown, growEvents) = GrowthRules.step(bred, now, random)
+        val (trained, trainEvents) = TrainingRules.step(grown, now)
+        val lifeEvents = breedEvents + growEvents + trainEvents
+        val craving = CravingRules.step(trained, random)
         val (wished, wishEvents) = WishRules.step(craving, now, today, random)
         val daily = DailyRules.step(wished, today, random)
         return GiftRules.step(daily, now, random) to lifeEvents + wishEvents

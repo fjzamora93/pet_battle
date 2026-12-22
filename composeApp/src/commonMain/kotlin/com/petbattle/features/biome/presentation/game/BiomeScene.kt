@@ -53,6 +53,7 @@ import com.petbattle.core.ui.createWindPainter
 import com.petbattle.core.ui.drawSpriteFrame
 import com.petbattle.core.ui.hiddenPointer
 import com.petbattle.design_system.GameIcon
+import com.petbattle.design_system.components.drawTrainingSparkles
 import com.petbattle.resources.Res
 import com.petbattle.resources.pet_egg
 import com.petbattle.shared_features.biomes.domain.Biome
@@ -105,7 +106,8 @@ private const val DEPTH_GAP = 0.35
  * El bioma con todas sus mascotas a la vez. Cada una descansa un rato y luego vuela
  * (batiendo las alas) hasta otro punto al azar del suelo. En vuelo pueden cruzarse, pero
  * al posarse no pueden quedar una encima de otra: si el sitio está ocupado, sigue de largo
- * o se da la vuelta. Tocar una mascota la selecciona ([onPetTapped]). La mascota activa
+ * o se da la vuelta. Tocar una mascota la selecciona ([onPetTapped]); tocar un huevo, [onEggTapped]. La que
+ * entrena una mejora lleva alrededor las partículas de aprender (drawTrainingSparkles). La mascota activa
  * ([activeId]) se dibuja delante y con su nombre resaltado. Según el momento del día
  * ([dayPhase], hora local): por la mañana la imagen tal cual; por la tarde un filtro de
  * atardecer sutil; de noche la pantalla se oscurece y todas descansan (pose de dormir, sin
@@ -145,6 +147,8 @@ fun BiomeScene(
     pets: List<PetEntity>,
     activeId: String?,
     onPetTapped: (String) -> Unit,
+    /** Se ha tocado un huevo (id): para ver lo que le falta y hacerlo eclosionar ya. */
+    onEggTapped: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     dayPhase: DayPhase = DayPhase.morning,
     walkStartInset: Dp = 0.dp,
@@ -208,6 +212,7 @@ fun BiomeScene(
     val currentActive by rememberUpdatedState(activeId)
     val currentPhase by rememberUpdatedState(dayPhase)
     val onTap by rememberUpdatedState(onPetTapped)
+    val onEggTap by rememberUpdatedState(onEggTapped)
     val currentTool by rememberUpdatedState(handTool)
     val currentFood by rememberUpdatedState(groundFood)
     val currentWants by rememberUpdatedState(wantsFood)
@@ -287,8 +292,11 @@ fun BiomeScene(
                         }
                         null -> {
                             val id = state.petAt(pos, currentActive) ?: return@detectTapGestures
-                            // Los huevos no se pueden seleccionar ni mimar.
-                            if (currentPets.firstOrNull { it.id == id }?.isEgg == true) return@detectTapGestures
+                            // Los huevos no se pueden seleccionar ni mimar: tocarlos enseña lo que les falta.
+                            if (currentPets.firstOrNull { it.id == id }?.isEgg == true) {
+                                onEggTap(id)
+                                return@detectTapGestures
+                            }
                             state.onTapped(id, currentPets)
                             onTap(id)
                         }
@@ -340,6 +348,11 @@ fun BiomeScene(
             val actor = state.actors[pet.id] ?: continue
             drawBathSplash(state, actor)
             drawHearts(actor)
+            // La que entrena una mejora, envuelta en las partículas de aprender.
+            if (pet.isTraining) {
+                val r = actor.rect
+                drawTrainingSparkles(r.center, r.width * 0.55f, state.time, seed = pet.id.hashCode() and 7)
+            }
             drawZzz(textMeasurer, state, actor)
             val label = if (pet.isEgg) "Huevo · ${timeLeft(pet.hatchesAt!! - now)}" else pet.name
             if (showNames) drawName(textMeasurer, actor, label, active = pet.id == activeId, heart = !pet.isEgg && wellCared(pet))

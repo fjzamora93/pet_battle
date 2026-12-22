@@ -545,6 +545,58 @@ def pet_egg(c):
         detail(c, stroke([(x0, y), (x1, y - 3)], 1.8), WOOD_DARK)
 
 
+DIAMOND = (120, 214, 250)
+DIAMOND_DARK = (40, 120, 196)
+DIAMOND_LIGHT = (214, 246, 255)
+
+
+def diamond(c):
+    # Diamante: la moneda de pago (las urracas los recogen y los traen). Talla brillante vista de
+    # frente: la corona (arriba, trapecio) y el pabellón (abajo, en punta), con sus facetas.
+    paint(c, poly((28, 16), (72, 16), (92, 38), (50, 92), (8, 38)), DIAMOND_DARK)
+    # Corona: tabla clara en el centro y facetas laterales.
+    detail(c, poly((30, 19), (70, 19), (88, 37), (12, 37)), DIAMOND)
+    detail(c, poly((38, 19), (62, 19), (68, 37), (32, 37)), DIAMOND_LIGHT)
+    # Pabellón: facetas alternas claras y oscuras hacia la punta.
+    detail(c, poly((12, 39), (32, 39), (50, 88)), (88, 180, 232))
+    detail(c, poly((32, 39), (68, 39), (50, 88)), DIAMOND)
+    detail(c, poly((68, 39), (88, 39), (50, 88)), (70, 150, 214))
+    for a, b in (((30, 19), (32, 37)), ((70, 19), (68, 37)), ((10, 38), (90, 38)), ((32, 39), (50, 88)), ((68, 39), (50, 88))):
+        detail(c, stroke([a, b], 1.6), DIAMOND_DARK, alpha=0.7)
+    # Brillo: un destello de cuatro puntas arriba a la izquierda.
+    detail(c, star(30, 24, 11, 2.6, n=4), WHITE)
+    detail(c, ellipse(58, 50, 3, 9), WHITE, alpha=0.5)
+
+
+def shop(c):
+    # Tienda: un puesto de mercado con toldo a rayas sobre un mostrador de madera.
+    paint(c, rrect(16, 50, 84, 90, 6), WOOD)
+    detail(c, stroke([(20, 70), (80, 70)], 2), WOOD_DARK)
+    paint(c, rrect(28, 56, 48, 70, 3), CREAM, line=2.2)
+    paint(c, ellipse(66, 62, 9, 9), GOLD, line=2.2)
+    # Toldo de rayas rojas y blancas, con el borde ondulado.
+    awning = union(poly((10, 22), (90, 22), (94, 46), (6, 46)), *[ellipse(14 + 18 * i, 46, 9, 7) for i in range(5)])
+    paint(c, awning, RED)
+    for i in range(5):
+        if i % 2 == 1:
+            stripe = poly((10 + 16 * i, 22), (26 + 16 * i, 22), (28 + 17 * i, 46), (10 + 17 * i, 46))
+            detail(c, ImageChops.multiply(stripe, awning), WHITE)
+    paint(c, rrect(8, 14, 92, 24, 5), RED)
+
+
+def hourglass(c):
+    # Reloj de arena: el tiempo de espera (huevos, crecimiento y entrenamientos).
+    paint(c, rrect(20, 8, 80, 18, 4), WOOD)
+    paint(c, rrect(20, 82, 80, 92, 4), WOOD)
+    glass = union(poly((28, 18), (72, 18), (54, 50), (72, 82), (28, 82), (46, 50)))
+    paint(c, glass, SKY, gradient=-0.2)
+    detail(c, poly((36, 30), (64, 30), (52, 46), (48, 46)), GOLD)
+    detail(c, poly((34, 80), (66, 80), (58, 68), (42, 68)), GOLD)
+    detail(c, stroke([(50, 46), (50, 70)], 1.6), GOLD)
+    detail(c, stroke([(24, 18), (24, 82)], 3), WOOD_DARK)
+    detail(c, stroke([(76, 18), (76, 82)], 3), WOOD_DARK)
+
+
 ICONS = {
     "coin": coin, "egg": egg, "biome": biome, "menu": menu, "level": level,
     "feed": feed, "sleep": sleep, "wake": wake, "clean": clean, "defend": defend,
@@ -559,6 +611,7 @@ ICONS = {
     "food_seeds": food_seeds, "food_nuts": food_nuts, "food_fruit": food_fruit,
     "food_insects": food_insects, "food_worms": food_worms, "food_nectar": food_nectar,
     "food_carrion": food_carrion, "food_fish": food_fish, "pet_egg": pet_egg, "star": star_icon, "constellation": constellation, "lock": lock,
+    "diamond": diamond, "shop": shop, "hourglass": hourglass,
     **{f"tier_{t}": tier_shield(t) for t in TIER_COLORS},
 }
 

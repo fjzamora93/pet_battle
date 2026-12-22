@@ -5,6 +5,8 @@ import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_food.domain.FoodBalance
 import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.diet
 import com.petbattle.shared_features.pet_status.domain.BondRules
@@ -232,7 +234,7 @@ class CareRulesTest {
         val feather = FeatherEntity(PetSpecies.kestrel, 1)
         val state = FeatherRules.add(FeatherRules.add(game(PetSpecies.kestrel), feather), feather)
         assertEquals(2, FeatherRules.collectedOf(state, feather))
-        val given = FeatherRules.give(state, feather, "Kai").first
+        val given = FeatherRules.give(state, feather, "Kai", PetSkillsCatalog.fireBurn.id, SkillUpgrade.areaOfEffect, now).first
         assertEquals(1, FeatherRules.countOf(given, feather))
         assertEquals(2, FeatherRules.collectedOf(given, feather))
     }

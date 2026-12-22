@@ -1,10 +1,16 @@
 package com.petbattle.design_system.components
 
+import com.petbattle.shared_features.pet_status.domain.GameRules
+import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.clickable
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
+import com.petbattle.shared_features.pet_skills.domain.learnedOf
+import com.petbattle.shared_features.pet_species.presentation.label
+import com.petbattle.shared_features.pet_skills.domain.FeatherRules
+import com.petbattle.shared_features.pet_skills.domain.FeatherStack
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import androidx.compose.foundation.Image
@@ -67,6 +73,7 @@ import com.petbattle.shared_features.pet_skills.presentation.explanation
 import com.petbattle.shared_features.pet_skills.presentation.icon
 import com.petbattle.shared_features.pet_skills.presentation.label
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
+import com.petbattle.shared_features.pet_status.domain.TrainingRules
 import org.jetbrains.compose.resources.painterResource
 
 /** Ancho a partir del cual la cuadrícula y el panel de detalle van uno al lado del otro. */
@@ -92,18 +99,54 @@ fun SkillsDialog(
     gameMode: GameMode? = GameMode.test,
     /** Comprar una mejora de una habilidad: (id de la habilidad, mejora elegida). */
     onUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
-    /** Resetea las mejoras de una habilidad (por id) y devuelve sus puntos. */
-    onResetUpgrades: (String) -> Unit = {},
+    /** Resetea, pagando oro, las mejoras de todas sus habilidades y devuelve sus puntos (GameRules.resetSkillPoints). */
+    onResetSkillPoints: () -> Unit = {},
     /** Vacía un hueco (PetSkillsCatalog.PASSIVE_SLOT, AUTO_SLOT o MANUAL_SLOT). */
     onUnequip: (Int) -> Unit = {},
     /** Si el hueco de la habilidad 2 ya se puede usar (GameRules.isManualSlotUnlocked); si no, sale con candado. */
     manualUnlocked: Boolean = true,
+    /** Diamantes que hay (para terminar ya un entrenamiento). */
+    diamonds: Int = 0,
+    /** Termina ya, con diamantes, la mejora que está entrenando. */
+    onFinishTraining: () -> Unit = {},
+    /** Recupera, pagando oro, el punto de una mejora aprendida: (id de la habilidad, mejora). */
+    onRefundUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
+    /** Lo que da y cuesta el reset: puntos que devuelve, precio en oro, oro que hay y si hay algo que resetear. */
+    reset: SkillResetInfo = SkillResetInfo(),
+    /** Las plumas de la bolsa (para aprender mejoras desde el árbol). */
+    feathers: List<FeatherStack> = emptyList(),
+    /** Aprende una mejora gastando una pluma de la bolsa que sirva: (id de la habilidad, mejora). */
+    onLearnUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
 ) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
-        SkillsBook(pet, onEquip, onDismiss, initialSelected, info, gameMode, onUpgrade, onResetUpgrades, onUnequip, manualUnlocked)
+        SkillsBook(pet, onEquip, onDismiss, initialSelected, info, gameMode, onUpgrade, onResetSkillPoints, onUnequip, manualUnlocked, diamonds, onFinishTraining, reset, onRefundUpgrade, feathers, onLearnUpgrade)
+    }
+}
+
+/**
+ * Lo que enseña el Reset del árbol de mejoras: si hay algo que resetear ([available]), los [points]
+ * que devuelve, su [price] en oro y el [gold] que hay (GameRules.resetSkillPoints).
+ */
+data class SkillResetInfo(
+    val available: Boolean = false,
+    val points: Int = 0,
+    val price: Int = 0,
+    val gold: Int = 0,
+    /** Oro que cuesta recuperar una sola mejora (GameRules.refundUpgrade). */
+    val perUpgrade: Int = 0,
+) {
+    companion object {
+        /** El reset de [pet] en la partida [gameState]. */
+        fun of(gameState: GameStateEntity, pet: PetEntity) = SkillResetInfo(
+            available = GameRules.hasSkillUpgrades(gameState, pet),
+            points = GameRules.refundableSkillPoints(gameState, pet),
+            price = GameRules.skillResetPrice(gameState, pet),
+            gold = gameState.gold,
+            perUpgrade = GameRules.refundPrice(gameState, 1),
+        )
     }
 }
 
@@ -123,6 +166,10 @@ fun SkillsDialog(
  * libre y, con los dos ocupados, en el seleccionado (de entrada, la habilidad 1). Qué se puede equipar depende del modo de
  * la partida ([gameMode]): en el de pruebas, todas; en la normal, solo las que conoce (las demás se
  * ven oscurecidas, aunque se puede consultar su descripción).
+ *
+ * Mientras la mascota **entrena** una mejora (TrainingRules), arriba sale lo que entrena, con las
+ * partículas de aprender, lo que falta y el botón para terminarla ya con diamantes ([onFinishTraining]);
+ * lo mismo dentro del árbol de mejoras.
  */
 @Composable
 fun SkillsBook(
@@ -133,11 +180,20 @@ fun SkillsBook(
     info: ((PetSkillEntity) -> SkillInfo)? = null,
     gameMode: GameMode? = GameMode.test,
     onUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
-    onResetUpgrades: (String) -> Unit = {},
+    onResetSkillPoints: () -> Unit = {},
     onUnequip: (Int) -> Unit = {},
     manualUnlocked: Boolean = true,
+    diamonds: Int = 0,
+    onFinishTraining: () -> Unit = {},
+    reset: SkillResetInfo = SkillResetInfo(),
+    onRefundUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
+    feathers: List<FeatherStack> = emptyList(),
+    onLearnUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
 ) {
     val p = pet.progression
+    val now = rememberNowMillis()
+    val training = pet.training
+    val trainingSkill = training?.let { PetSkillsCatalog.combatSkill(it.skillId) }
     // Al abrir, la automática (o la básica que lanza): el detalle no empieza vacío.
     var selected by remember {
         mutableStateOf(initialSelected ?: PetSkillsCatalog.combatSkill(p.autoSkillId) ?: PetSkillsCatalog.basicAttackFor(p))
@@ -175,18 +231,37 @@ fun SkillsBook(
         if (tree != null) {
             val free = gameMode != GameMode.normal
             val points = p.skillPoints
+            // Las plumas de la bolsa que sirven para esta habilidad (su elemento y su nivel).
+            val fitting = feathers.filter { FeatherRules.fits(it.feather, tree) }
             PlatformBackHandler { treeFor = null }
             UpgradeConstellation(
                 skill = tree,
                 chosen = p.upgradesFor(gameMode)[tree.id].orEmpty(),
+                learned = p.learnedOf(gameMode, tree.id),
                 free = free,
                 canAfford = free || points >= SkillUpgrades.UPGRADE_COST,
                 pointsText = skillPointsText(points),
                 // En la partida normal, cómo se ganan y se gastan; en el de pruebas las mejoras son gratis.
                 pointsInfo = if (free) SKILL_POINTS_INFO_TEST else SKILL_POINTS_INFO,
                 onUnlock = { onUpgrade(tree.id, it) },
-                onReset = { onResetUpgrades(tree.id) },
+                onReset = onResetSkillPoints,
                 onClose = { treeFor = null },
+                training = training?.takeIf { it.skillId == tree.id }?.upgrade,
+                trainingRemainingMs = TrainingRules.remainingMs(pet, now),
+                trainingProgress = TrainingRules.progress(pet, now),
+                busy = training?.takeIf { it.skillId != tree.id }?.let { "${upgradeName(it.upgrade, trainingSkill)} de ${trainingSkill?.name ?: "otra habilidad"}" },
+                speedUpCost = TrainingRules.speedUpCost(pet, now),
+                diamonds = diamonds,
+                onSpeedUp = onFinishTraining,
+                canReset = reset.available,
+                resetPoints = reset.points,
+                resetPrice = reset.price,
+                gold = reset.gold,
+                refundPrice = reset.perUpgrade,
+                onRefund = { onRefundUpgrade(tree.id, it) },
+                learnFeather = fitting.firstOrNull()?.feather?.let { "pluma de ${it.species.label.lowercase()} (${it.rarity} ★)" },
+                learnFeathers = fitting.sumOf { it.count },
+                onLearn = { onLearnUpgrade(tree.id, it) },
             )
             return@BoxWithConstraints
         }
@@ -237,6 +312,19 @@ fun SkillsBook(
                 WoodIconButton(GameIcon.Close, "Volver", onDismiss, size = 40.dp)
             }
         }
+        val banner = @Composable {
+            if (training != null) {
+                TrainingBanner(
+                    title = "Entrenando ${upgradeName(training.upgrade, trainingSkill)}" + (trainingSkill?.let { " · ${it.name}" } ?: ""),
+                    remainingMs = TrainingRules.remainingMs(pet, now),
+                    progress = TrainingRules.progress(pet, now),
+                    cost = TrainingRules.speedUpCost(pet, now),
+                    diamonds = diamonds,
+                    onSpeedUp = onFinishTraining,
+                    onOpen = trainingSkill?.let { s -> { treeFor = s } },
+                )
+            }
+        }
         val detail = @Composable {
             DetailPanel(pet, selected, showInfo, { skill -> tryEquip(skill) }, Modifier.fillMaxWidth(), info, gameMode, onOpenTree = { treeFor = it })
         }
@@ -245,6 +333,7 @@ fun SkillsBook(
                 Column(Modifier.verticalScroll(rememberScrollState())) { grid() }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     header()
+                    banner()
                     detail()
                 }
             }
@@ -254,10 +343,45 @@ fun SkillsBook(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 header()
+                banner()
                 grid()
                 detail()
             }
         }
+    }
+}
+
+/**
+ * La mejora que se está entrenando, en el libro: las partículas de aprender, [title], la barra con lo
+ * que falta y el botón para terminarla ya con diamantes; tocarla ([onOpen]) abre su árbol.
+ */
+@Composable
+private fun TrainingBanner(
+    title: String,
+    remainingMs: Long,
+    progress: Float,
+    cost: Int,
+    diamonds: Int,
+    onSpeedUp: () -> Unit,
+    onOpen: (() -> Unit)?,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(Color(0xFF1B1446)).border(2.dp, GameUi.Gold.copy(alpha = 0.7f), shape)
+            .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+            GameIconImage(GameIcon.Constellation, 34.dp)
+            TrainingAura(true, Modifier.size(52.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = GameUi.text(14.sp, GameUi.Gold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            GameBar(progress, GameUi.Green, Modifier.fillMaxWidth(), height = 10.dp)
+            Text("Falta ${formatDuration(remainingMs)} · no puede combatir mientras entrena", style = GameUi.noteText(12.sp))
+        }
+        DiamondButton("Ya", cost, diamonds, onSpeedUp)
     }
 }
 
@@ -479,15 +603,17 @@ private fun DetailPanel(
 private fun skillPointsText(points: Int) = if (points == 1) "1 punto de habilidad" else "$points puntos de habilidad"
 
 /** La "i" de los puntos de habilidad en el árbol de mejoras (partida normal). */
-private const val SKILL_POINTS_INFO =
-    "Cada mascota gana 1 punto de habilidad al subir de nivel y otro por cada pluma de su elemento que le des.\n" +
-        "Cada mejora cuesta 1 punto. Los puntos son de la mascota: sirven para el árbol de cualquiera de sus habilidades.\n" +
-        "Las mejoras se desbloquean desde el centro hacia fuera, siguiendo las ramas. Reset quita las mejoras de esta habilidad y devuelve sus puntos."
+private val SKILL_POINTS_INFO =
+    "Cada mejora se consigue en dos pasos. Primero se aprende con una pluma de colección: una pluma mejora la habilidad del elemento primario del ave que la soltó, del nivel de sus estrellas (una de 3 estrellas de un ave de fuego, la activa 3 de fuego), y solo la recibe una mascota con ese mismo elemento primario (el secundario no cuenta). Las habilidades de nivel 6 no tienen plumas.\n" +
+        "Tú eliges qué mejora aprender (lee cualquier estrella para decidir), pero en orden: el centro o una que salga de otra ya aprendida. Una a una, y cada mascota las suyas.\n" +
+        "Aprenderla lleva un tiempo de entrenamiento, más cuanto más lejos del centro (5 min, 30 min, 2 h, 6 h y 12 h); mientras, la mascota no combate, no juega con el señuelo ni aprende otra. Con diamantes se termina al momento.\n" +
+        "Después se le asigna 1 punto de habilidad, al momento. Los puntos se ganan subiendo de nivel y sirven para el árbol de cualquiera de sus habilidades; se asignan desde el centro hacia fuera, siguiendo las ramas.\n" +
+        "Quitar un punto también es al momento, pero cuesta ${GameRules.SKILL_REFUND_GOLD} de oro por mejora: uno a uno (tocando una asignada) o todos a la vez con Reset. La mejora sigue aprendida."
 
 /** La "i" de los puntos de habilidad en el modo de pruebas: ahí las mejoras no cuestan. */
 private const val SKILL_POINTS_INFO_TEST =
-    "En la partida normal, cada mascota gana 1 punto de habilidad al subir de nivel y otro por cada pluma de su elemento, y cada mejora cuesta 1.\n" +
-        "En el modo de pruebas las mejoras son gratis y se desbloquean en cualquier orden."
+    "En la partida normal, cada mejora se aprende antes con una pluma (y su tiempo de entrenamiento) y luego se le asigna 1 punto de habilidad, que se gana subiendo de nivel.\n" +
+        "En el modo de pruebas los puntos se asignan gratis, sin aprenderlas y en cualquier orden. Las aves sueltan una pluma cada minuto, y las plumas siguen enseñando con su tiempo, para probarlo: con diamantes se termina al momento (empiezas con 1000)."
 
 /** La explicación de la "i": cómo funcionan los huecos y qué hace cada columna. */
 @Composable

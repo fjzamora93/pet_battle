@@ -26,7 +26,8 @@ object WishRules {
 
     /** Los deseos que puede tener [pet] ahora. */
     fun available(pet: PetEntity, gameState: GameStateEntity): List<WishKind> = listOfNotNull(
-        WishKind.fight.takeIf { !pet.species.isChick },
+        // Entrenando una mejora no puede combatir: no desea pelear (TrainingRules).
+        WishKind.fight.takeIf { !pet.species.isChick && !pet.isTraining },
         WishKind.companion.takeIf { PetDerivedNeeds.socialization(pet, gameState) <= PetNeedsBalance.MIN_STAT },
         WishKind.treat.takeIf { CravingRules.options(pet).isNotEmpty() },
     )

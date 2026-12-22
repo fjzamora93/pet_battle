@@ -18,6 +18,12 @@ object PetNeedsBalance {
     // SLEEP_DECAY_MULTIPLIER, y la energía se recupera.
     const val SATIETY_DECAY_PER_HOUR = 8.0
     const val HAPPINESS_DECAY_PER_HOUR = 6.0
+
+    /**
+     * Ánimo que **gana** por hora mientras entrena una mejora (TrainingRules): entrenar la entretiene,
+     * así que en ese rato el ánimo no baja, sube (GameRules.advanceAll).
+     */
+    const val TRAINING_HAPPINESS_PER_HOUR = 10.0
     const val HYGIENE_DECAY_PER_HOUR = 5.0
 
     /**

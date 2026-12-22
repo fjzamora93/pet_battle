@@ -40,7 +40,7 @@ sealed interface CareRequest {
  * - La urgencia cambia el color: por debajo de [THRESHOLD], [HIGH] y [CRITICAL].
  * - Despierta en su **horario de sueño** pide dormir siempre, en rojo (SleepRules).
  * - **Dormida no pide.** Los huevos tampoco. El polluelo no pide practicar (no sabe usar el
- *   señuelo; su ánimo no baja).
+ *   señuelo; su ánimo no baja), ni la que entrena una mejora (mientras, no juega al señuelo).
  * - Cumplirla tiene premio (CareRules).
  */
 object CareRequests {
@@ -63,7 +63,7 @@ object CareRequests {
             // Despierta en su horario de sueño, pide dormir siempre y con urgencia (cuenta como vacía).
             CareRequest.Need(NeedRequest.sleep, if (n.inSleepHours) 0.0 else n.energy),
             CareRequest.Need(NeedRequest.bath, n.hygiene),
-            if (pet.species.isChick) null else CareRequest.Need(NeedRequest.practice, n.happiness),
+            if (pet.species.isChick || pet.isTraining) null else CareRequest.Need(NeedRequest.practice, n.happiness),
         )
         return all.filter { it.value < THRESHOLD }.sortedBy { it.value }
     }

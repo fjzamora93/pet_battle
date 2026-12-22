@@ -73,6 +73,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.max
 import kotlin.math.min
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.LaunchedEffect
+import com.petbattle.shared_features.pet_status.domain.TrainingRules
 
 /** Color de cada rama de la constelación (el centro, dorado). */
 fun upgradeColor(kind: UpgradeKind?): Color = when (kind) {
@@ -255,24 +258,36 @@ private const val MAX_ZOOM = 3f
  * El **árbol de mejoras** de [skill] como una constelación, a **pantalla completa**: en el centro,
  * Área de efecto (en el anillo, Choque en recarga); de él salen las tres ramas (utilidad, velocidad
  * y daño), con sus mejoras de rango 1, 2 y 3 (solo las que tiene esa habilidad:
- * SkillUpgrades.optionsFor). Las compradas brillan en el color de su rama; las que ya se pueden
- * comprar laten; las demás están apagadas.
+ * SkillUpgrades.optionsFor). Las asignadas ([chosen]) brillan en el color de su rama; las aprendidas
+ * ([learned]) que ya se pueden asignar laten; las demás están apagadas.
  *
  * Se mueve arrastrando (en vertical y en horizontal) y se acerca o aleja pellizcando o con la rueda
  * del ratón; empieza entera a la vista. Detrás, un cielo nocturno fijo (NightSky) que se mueve un poco
  * al arrastrar. Arriba solo están la flecha para volver al libro ([onClose]), los puntos ([pointsText],
  * null para no enseñarlos) con una "i" que despliega cómo funcionan ([pointsInfo], párrafos separados
- * por saltos de línea; null sin "i") y Reset ([onReset]).
- * Tocar una estrella enseña abajo qué hace y, si se puede, el botón para desbloquearla ([onUnlock]).
+ * por saltos de línea; null sin "i") y **Reset** ([onReset]): sale si la mascota tiene alguna mejora
+ * ([canReset], de cualquier habilidad) y, tras confirmar, quita las de **todas** sus habilidades y le
+ * devuelve sus [resetPoints] puntos pagando [resetPrice] de oro (de [gold]; GameRules.resetSkillPoints).
+ * Tocar una estrella enseña abajo qué hace y, si se puede, el botón para **asignarle un punto**
+ * ([onUnlock], al momento); **doble toque** en una estrella se lo asigna directamente. Antes hay que
+ * **aprenderla** con una pluma del elemento y del nivel de la habilidad: el jugador elige cuál, en
+ * orden (SkillUpgrades.learnable: el centro o una que salga de otra aprendida), con el botón
+ * **Aprender** ([onLearn], que gasta una pluma de la bolsa: [learnFeather]) o desde la bolsa; la
+ * mascota la entrena durante un tiempo (TrainingRules). La que se
+ * está entrenando ([training]) late envuelta en las partículas de aprender, con su barra y lo que
+ * falta, y el botón para terminarla ya con diamantes ([onSpeedUp], [speedUpCost] de [diamonds]); al
+ * terminar, estalla en destellos.
  *
- * Con [free] (modo de pruebas) se lee todo y cualquiera se desbloquea, en cualquier orden. Sin él
- * (partida normal), las que no se han desbloqueado no se leen: llevan un **?** en vez de su icono y
- * su nombre, y se compran por ramas con [canAfford] (si alcanzan los puntos).
+ * Todas se leen siempre (qué hacen), para decidir cuál aprender. Con [free] (modo de pruebas) a
+ * cualquiera se le asigna un punto, en cualquier orden y sin aprenderla. Sin él (partida normal), las
+ * sin aprender salen apagadas, y las aprendidas se asignan por ramas con [canAfford] (si hay puntos).
  */
 @Composable
 fun UpgradeConstellation(
     skill: PetSkillEntity,
     chosen: List<SkillUpgrade>,
+    /** Las aprendidas (con pluma y entrenamiento; incluye las asignadas). */
+    learned: List<SkillUpgrade>,
     free: Boolean,
     canAfford: Boolean,
     pointsText: String?,
@@ -281,16 +296,101 @@ fun UpgradeConstellation(
     onReset: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** La mejora de esta habilidad que se está entrenando (null: ninguna). */
+    training: SkillUpgrade? = null,
+    /** Lo que le falta y lo que lleva (0..1) del entrenamiento en curso (de esta u otra habilidad). */
+    trainingRemainingMs: Long = 0,
+    trainingProgress: Float = 0f,
+    /** Qué está aprendiendo si es de otra habilidad ("Daño I de Bola de fuego"); null si no entrena otra. */
+    busy: String? = null,
+    speedUpCost: Int = 0,
+    diamonds: Int = 0,
+    onSpeedUp: () -> Unit = {},
+    /** Si la mascota tiene algo que resetear (puntos asignados en cualquier habilidad). */
+    canReset: Boolean = chosen.isNotEmpty(),
+    /** Puntos que devuelve el reset, lo que cuesta en oro y el oro que hay. */
+    resetPoints: Int = 0,
+    resetPrice: Int = 0,
+    gold: Int = 0,
+    /** Oro que cuesta recuperar el punto de **una** mejora asignada (0: gratis, en el modo de pruebas). */
+    refundPrice: Int = 0,
+    /** Recupera el punto de una mejora asignada (GameRules.refundUpgrade); null: no se ofrece. */
+    onRefund: ((SkillUpgrade) -> Unit)? = null,
+    /** La pluma de la bolsa que gastaría aprender una mejora de esta habilidad ("pluma de petirrojo"); null si no hay. */
+    learnFeather: String? = null,
+    /** Cuántas plumas de la bolsa sirven para esta habilidad. */
+    learnFeathers: Int = 0,
+    /** Aprende la mejora gastando [learnFeather] (FeatherRules.learn); null: no se ofrece. */
+    onLearn: ((SkillUpgrade) -> Unit)? = null,
 ) {
+    // Mejora cuyo punto se está preguntando si recuperar (ConfirmDialog).
+    var confirmingRefund by remember { mutableStateOf<SkillUpgrade?>(null) }
+    confirmingRefund?.let { r ->
+        val missing = (refundPrice - gold).coerceAtLeast(0)
+        ConfirmDialog(
+            title = "Recuperar mejora",
+            message = buildString {
+                append("Quita el punto de ${upgradeName(r, skill)} (sigue aprendida) y se lo devuelve para asignarlo a otra. Es al momento.")
+                if (refundPrice > 0) {
+                    append(" Cuesta $refundPrice de oro (tienes $gold).")
+                    if (missing > 0) append("\nTe faltan $missing de oro: puedes conseguirlo con diamantes en la tienda.")
+                } else {
+                    append(" En el modo de pruebas es gratis.")
+                }
+            },
+            confirmLabel = if (refundPrice > 0) "Recuperar · $refundPrice de oro" else "Recuperar",
+            onConfirm = if (missing == 0) ({ confirmingRefund = null; onRefund?.invoke(r) }) else null,
+            onDismiss = { confirmingRefund = null },
+        )
+    }
+    // Si se está preguntando si resetear (ConfirmDialog).
+    var confirmingReset by remember { mutableStateOf(false) }
+    if (confirmingReset) {
+        val missing = (resetPrice - gold).coerceAtLeast(0)
+        ConfirmDialog(
+            title = "Resetear mejoras",
+            message = buildString {
+                append("Quita los puntos de las mejoras de todas sus habilidades")
+                append(if (resetPoints > 0) " y le devuelve sus $resetPoints puntos de habilidad para repartirlos de nuevo." else ".")
+                append(" Las mejoras siguen aprendidas.")
+                append("\n\nLos puntos gastados solo se recuperan pagando: uno a uno (tocando cada mejora) o todos a la vez.")
+                if (resetPrice > 0) {
+                    append(" Cuesta $resetPrice de oro (tienes $gold).")
+                    if (missing > 0) append("\nTe faltan $missing de oro: puedes conseguirlo con diamantes en la tienda.")
+                } else {
+                    append(" En el modo de pruebas es gratis.")
+                }
+            },
+            confirmLabel = if (resetPrice > 0) "Resetear · $resetPrice de oro" else "Resetear",
+            onConfirm = if (missing == 0) ({ confirmingReset = false; onReset() }) else null,
+            onDismiss = { confirmingReset = false },
+            danger = true,
+        )
+    }
     val options = SkillUpgrades.optionsFor(skill)
+    // Al terminar un entrenamiento (la mejora pasa a aprendida), estalla en destellos en su estrella.
+    var lastTraining by remember(skill.id) { mutableStateOf(training) }
+    var burstAt by remember(skill.id) { mutableStateOf<SkillUpgrade?>(null) }
+    var burstKey by remember(skill.id) { mutableStateOf(0) }
+    LaunchedEffect(training) {
+        val done = lastTraining
+        if (done != null && training == null && done in learned) {
+            burstAt = done
+            burstKey++
+        }
+        lastTraining = training
+    }
+    fun isLearned(u: SkillUpgrade) = free || u in learned || u in chosen
+    fun canStart(u: SkillUpgrade) = canAfford && isLearned(u) && SkillUpgrades.canUnlock(skill, chosen, u, anyOrder = free)
+    // Las que ya se pueden aprender con una pluma (en orden, siguiendo las ramas).
+    val learnable = if (free) emptyList() else SkillUpgrades.learnable(skill, (learned + chosen).distinct())
     var focused by remember(skill.id) { mutableStateOf<SkillUpgrade?>(null) }
     // Si se ve la explicación de los puntos (la "i").
     var showPointsInfo by remember { mutableStateOf(false) }
     val pulse by rememberInfiniteTransition().animateFloat(
         0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse),
     )
-    fun readable(u: SkillUpgrade) = free || u in chosen
-    fun canUnlock(u: SkillUpgrade) = SkillUpgrades.canUnlock(skill, chosen, u, anyOrder = free)
+    fun canUnlock(u: SkillUpgrade) = isLearned(u) && SkillUpgrades.canUnlock(skill, chosen, u, anyOrder = free)
     BoxWithConstraints(
         modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1030), Color(0xFF1B1446)))),
     ) {
@@ -369,7 +469,7 @@ fun UpgradeConstellation(
                             pathEffect = if (lit) null else PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
                         )
                     }
-                    // Halo de las compradas.
+                    // Halo de las asignadas.
                     for (u in chosen) {
                         if (u !in options) continue
                         val c = nodePosition(u).let { Offset(it.x * size.width, it.y * size.height) }
@@ -382,7 +482,8 @@ fun UpgradeConstellation(
                 for (u in options) {
                     val pos = nodePosition(u)
                     val owned = u in chosen
-                    val open = canUnlock(u)
+                    val inTraining = u == training
+                    val open = canUnlock(u) && !inTraining
                     val color = upgradeColor(u.kind)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -390,34 +491,58 @@ fun UpgradeConstellation(
                             .offset(ConstellationSide * pos.x - NodeSize * 0.9f, ConstellationSide * pos.y - NodeSize / 2)
                             .width(NodeSize * 1.8f),
                     ) {
+                        Box(contentAlignment = Alignment.Center) {
                         Box(
                             Modifier
                                 .size(NodeSize)
                                 .clip(CircleShape)
-                                .background(if (owned) color.copy(alpha = 0.85f) else Color(0xFF151A3A))
+                                .background(
+                                    when {
+                                        owned -> color.copy(alpha = 0.85f)
+                                        inTraining -> color.copy(alpha = 0.25f + 0.35f * pulse)
+                                        else -> Color(0xFF151A3A)
+                                    },
+                                )
                                 .border(
                                     width = if (u == focused) 4.dp else 2.dp,
                                     color = when {
                                         owned -> Color.White
+                                        inTraining -> GameUi.Gold
                                         open -> color.copy(alpha = pulse)
                                         else -> Color.White.copy(alpha = 0.25f)
                                     },
                                     shape = CircleShape,
                                 )
-                                .clickable { focused = u },
+                                // Un toque la enseña abajo; doble toque le asigna un punto.
+                                .pointerInput(u, chosen, learned, canAfford) {
+                                    detectTapGestures(
+                                        onTap = { focused = u },
+                                        onDoubleTap = {
+                                            focused = u
+                                            if (canStart(u)) onUnlock(u)
+                                        },
+                                    )
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (readable(u)) {
-                                GameIconImage(upgradeIcon(u, skill), NodeSize * 0.55f, Modifier.alpha(if (owned || open) 1f else 0.55f))
-                            } else {
-                                // Sin desbloquear (partida normal): no se sabe qué es.
-                                Text("?", style = GameUi.title(26.sp, if (open) GameUi.TextLight else GameUi.TextMuted))
+                            GameIconImage(upgradeIcon(u, skill), NodeSize * 0.55f, Modifier.alpha(if (owned || open || inTraining) 1f else if (isLearned(u) || u in learnable) 0.75f else 0.4f))
+                        }
+                        // La que se entrena: las partículas de aprender y lo que lleva, en un arco dorado.
+                        if (inTraining) {
+                            TrainingAura(true, Modifier.requiredSize(NodeSize * 1.9f))
+                            Canvas(Modifier.requiredSize(NodeSize + 10.dp)) {
+                                drawArc(
+                                    GameUi.Gold, -90f, 360f * trainingProgress, useCenter = false,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                                )
                             }
                         }
-                        if (readable(u)) {
+                        if (u == burstAt) TrainingAura(false, Modifier.requiredSize(NodeSize * 2.4f), burst = burstKey)
+                        }
+                        run {
                             Text(
-                                upgradeName(u, skill),
-                                style = GameUi.text(12.sp, if (owned) color else if (open) GameUi.TextLight else GameUi.TextMuted),
+                                if (inTraining) formatDuration(trainingRemainingMs) else upgradeName(u, skill),
+                                style = GameUi.text(12.sp, if (owned) color else if (open || u in learnable) GameUi.TextLight else GameUi.TextMuted),
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
                             )
@@ -453,7 +578,7 @@ fun UpgradeConstellation(
                     }
                 }
             }
-            if (chosen.isNotEmpty()) WoodButton("Reset", onReset)
+            if (canReset) WoodButton("Reset", { confirmingReset = true }, icon = GameIcon.Coin.takeIf { resetPrice > 0 })
         }
         // La explicación de los puntos, debajo de la fila de arriba (un toque la cierra).
         if (showPointsInfo && pointsInfo != null) {
@@ -471,10 +596,20 @@ fun UpgradeConstellation(
             }
         }
 
-        // Abajo, la mejora tocada: qué hace (si ya se puede leer) y el botón para desbloquearla.
+        // Sin ninguna tocada, la pista de cómo se usa.
+        if (focused?.takeIf { it in options } == null) {
+            Text(
+                "Toca una estrella para ver qué hace; doble toque para asignarle un punto.",
+                style = GameUi.noteText(13.sp),
+                modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(10.dp)
+                    .clip(RoundedCornerShape(10.dp)).background(Color(0xAA0B1030)).padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+        // Abajo, la mejora tocada: qué hace (si ya se puede leer) y el botón para asignarle un punto.
         focused?.takeIf { it in options }?.let { u ->
             val owned = u in chosen
-            val open = canUnlock(u)
+            val inTraining = u == training
+            val open = canUnlock(u) && !inTraining
             Column(
                 Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(10.dp).widthIn(max = 560.dp).fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp)).background(GameUi.Surface)
@@ -482,26 +617,77 @@ fun UpgradeConstellation(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (readable(u)) {
-                        GameIconImage(upgradeIcon(u, skill), 22.dp)
-                        Text(" ${upgradeName(u, skill)}", style = GameUi.text(16.sp, upgradeColor(u.kind)), modifier = Modifier.weight(1f))
-                        Text("${upgradeKindLabel(u.kind)} · rango ${u.rank}", style = GameUi.text(13.sp, GameUi.TextMuted))
-                    } else {
-                        Text("?", style = GameUi.text(16.sp, upgradeColor(u.kind)), modifier = Modifier.weight(1f))
-                        Text("Rango ${u.rank}", style = GameUi.text(13.sp, GameUi.TextMuted))
-                    }
+                    GameIconImage(upgradeIcon(u, skill), 22.dp)
+                    Text(" ${upgradeName(u, skill)}", style = GameUi.text(16.sp, upgradeColor(u.kind)), modifier = Modifier.weight(1f))
+                    Text("${upgradeKindLabel(u.kind)} · rango ${u.rank}", style = GameUi.text(13.sp, GameUi.TextMuted))
                 }
-                if (readable(u)) Text(upgradeDescription(u, skill), style = GameUi.bodyText(15.sp))
+                Text(upgradeDescription(u, skill), style = GameUi.bodyText(15.sp))
+                val time = formatDuration(TrainingRules.durationOf(u))
+                val level = skill.range?.level ?: 0
                 when {
-                    owned -> Text("Desbloqueada.", style = GameUi.text(14.sp, GameUi.Success))
+                    owned -> {
+                        Text("Asignada: tiene su punto.", style = GameUi.text(14.sp, GameUi.Success))
+                        // Recuperar su punto, pagando oro: solo las de fuera (las que no sostienen a otra).
+                        if (onRefund != null) {
+                            if (free || SkillUpgrades.canRemove(chosen, u)) {
+                                WoodButton(
+                                    if (refundPrice > 0) "Recuperar punto · $refundPrice" else "Recuperar punto",
+                                    { confirmingRefund = u }, icon = GameIcon.Coin.takeIf { refundPrice > 0 },
+                                )
+                            } else {
+                                Text("Para recuperar su punto, antes recupera las que salen de ella.", style = GameUi.noteText(13.sp))
+                            }
+                        }
+                    }
+                    inTraining -> {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            GameIconImage(GameIcon.Hourglass, 22.dp)
+                            GameBar(trainingProgress, GameUi.Green, Modifier.weight(1f), height = 12.dp)
+                            Text(formatDuration(trainingRemainingMs), style = GameUi.text(14.sp, GameUi.Gold))
+                        }
+                        Text("Aprendiéndola: mientras tanto no puede combatir. Después podrás asignarle un punto.", style = GameUi.noteText(13.sp))
+                        DiamondButton("Terminar ya", speedUpCost, diamonds, onSpeedUp)
+                    }
                     open -> WoodButton(
-                        if (free) "Desbloquear" else "Desbloquear (${SkillUpgrades.UPGRADE_COST} punto)",
+                        if (free) "Asignar punto" else "Asignar · ${SkillUpgrades.UPGRADE_COST} punto",
                         if (canAfford) ({ onUnlock(u) }) else null,
+                        icon = GameIcon.Star,
                     )
-                    else -> Text("Antes hay que desbloquear la anterior de su rama.", style = GameUi.bodyText(14.sp, GameUi.Danger))
+                    isLearned(u) -> Text(
+                        "Aprendida. Para asignarle un punto, antes asigna la anterior de su rama.",
+                        style = GameUi.bodyText(14.sp, GameUi.Danger),
+                    )
+                    level > SkillUpgrades.FEATHER_MAX_LEVEL -> Text(
+                        "Sin aprender. Las mejoras de las habilidades de nivel $level no se aprenden con plumas: llegarán de otra forma.",
+                        style = GameUi.bodyText(14.sp),
+                    )
+                    u in learnable -> {
+                        val feather = "una pluma de $level ★ de ${skill.element?.label?.lowercase() ?: "su elemento"}"
+                        when {
+                            training != null || busy != null -> Text(
+                                "Sin aprender. Cuando termine de aprender ${busy ?: "la que entrena"}, podrá aprender esta con $feather ($time).",
+                                style = GameUi.bodyText(14.sp),
+                            )
+                            learnFeather != null && onLearn != null -> {
+                                WoodButton("Aprender · $time", { onLearn(u) }, icon = GameIcon.Plumage)
+                                Text(
+                                    "Gasta una $learnFeather (tienes $learnFeathers que sirven). Mientras la aprende no combate; con diamantes se termina al momento.",
+                                    style = GameUi.noteText(13.sp),
+                                )
+                            }
+                            else -> Text(
+                                "Sin aprender. Hace falta $feather: la sueltan las aves cuyo elemento primario es ese, como regalo.",
+                                style = GameUi.bodyText(14.sp),
+                            )
+                        }
+                    }
+                    else -> Text(
+                        "Sin aprender. Las mejoras se aprenden en orden: antes, una de las anteriores de su rama.",
+                        style = GameUi.bodyText(14.sp),
+                    )
                 }
-                if (open && !canAfford) {
-                    Text("No te quedan puntos: se ganan subiendo de nivel y dándole plumas.", style = GameUi.bodyText(14.sp, GameUi.Danger))
+                if (open && !canAfford && !inTraining) {
+                    Text("No te quedan puntos: se ganan subiendo de nivel.", style = GameUi.bodyText(14.sp, GameUi.Danger))
                 }
             }
         }

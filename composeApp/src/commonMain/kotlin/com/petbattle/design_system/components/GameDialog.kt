@@ -85,14 +85,15 @@ fun GameDialog(
 
 /**
  * Pregunta de sí o no ([title] y [message]) con GameDialog: "Cancelar" y [confirmLabel]; con
- * [danger], el botón de confirmar es de madera roja (acciones que no se pueden deshacer).
+ * [danger], el botón de confirmar es de madera roja (acciones que no se pueden deshacer). Con
+ * [onConfirm] null, el botón de confirmar sale apagado (p. ej. si no alcanza el oro).
  */
 @Composable
 fun ConfirmDialog(
     title: String,
     message: String,
     confirmLabel: String,
-    onConfirm: () -> Unit,
+    onConfirm: (() -> Unit)?,
     onDismiss: () -> Unit,
     danger: Boolean = false,
 ) {

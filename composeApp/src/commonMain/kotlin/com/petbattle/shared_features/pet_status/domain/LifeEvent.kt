@@ -1,6 +1,8 @@
 package com.petbattle.shared_features.pet_status.domain
 
 import com.petbattle.shared_features.pet_status.domain.entities.DailyTaskKind
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
+import com.petbattle.shared_features.pet_species.domain.PetSpecies
 
 import com.petbattle.shared_features.pet_status.domain.entities.WishKind
 
@@ -11,6 +13,12 @@ sealed interface LifeEvent {
 
     /** Un huevo ha eclosionado. */
     data class Hatched(val name: String) : LifeEvent
+
+    /** El polluelo [name] ([petId]) ha crecido a la especie adulta [species] (GrowthRules). */
+    data class Grew(val petId: String, val name: String, val species: PetSpecies) : LifeEvent
+
+    /** [name] ([petId]) ha terminado de entrenar la mejora [upgrade] de la habilidad [skillId] (TrainingRules). */
+    data class TrainingDone(val petId: String, val name: String, val skillId: String, val upgrade: SkillUpgrade) : LifeEvent
 
     /**
      * Se ha cumplido la petición de necesidad [need] de [name] ([petId]); [craved]: comió su antojo.

@@ -66,6 +66,9 @@ import com.petbattle.resources.ui_combat_damage
 import com.petbattle.resources.ui_combat_speed
 import com.petbattle.resources.ui_combat_range
 import com.petbattle.resources.ui_wake
+import com.petbattle.resources.ui_diamond
+import com.petbattle.resources.ui_shop
+import com.petbattle.resources.ui_hourglass
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
@@ -104,6 +107,9 @@ object GameUi {
     val Gold = Color(0xFFFFC93C)
     val Green = Color(0xFF5DBB46)
     val Purple = Color(0xFF9B62DA)
+
+    /** Azul de los diamantes (la moneda premium), para cantidades y precios sobre superficies oscuras. */
+    val Diamond = Color(0xFF7FDBFF)
 
     /** Texto claro principal sobre superficies oscuras (contraste ~15:1 sobre [Surface]). */
     val TextLight = Color(0xFFFFF6E6)
@@ -184,4 +190,9 @@ enum class GameIcon(val res: DrawableResource) {
     Tier1(Res.drawable.ui_tier_1), Tier2(Res.drawable.ui_tier_2), Tier3(Res.drawable.ui_tier_3),
     Tier4(Res.drawable.ui_tier_4), Tier5(Res.drawable.ui_tier_5),
     Decoy(Res.drawable.ui_decoy),
+    /** Los diamantes, la moneda premium (DiamondRules). */
+    Diamond(Res.drawable.ui_diamond),
+    Shop(Res.drawable.ui_shop),
+    /** Las esperas: incubación, crecimiento y entrenamientos. */
+    Hourglass(Res.drawable.ui_hourglass),
 }

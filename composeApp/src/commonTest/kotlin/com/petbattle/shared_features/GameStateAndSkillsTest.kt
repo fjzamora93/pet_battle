@@ -1,5 +1,11 @@
 package com.petbattle.shared_features
 
+import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
+import com.petbattle.shared_features.pet_status.domain.SpeciesShopStatus
+import com.petbattle.shared_features.diamonds.domain.DiamondRules
+
+import com.petbattle.shared_features.pet_status.domain.TrainingRules
+
 import com.petbattle.shared_features.pet_skills.domain.secondaryElements
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.features.combat.domain.DuelSetup
@@ -33,6 +39,10 @@ import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.entities.ShotSpecial
 import com.petbattle.shared_features.pet_skills.domain.entities.ConeSpecial
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
+import com.petbattle.shared_features.pet_skills.domain.FeatherRefusal
+import com.petbattle.shared_features.pet_skills.domain.learnedFor
+import com.petbattle.shared_features.pet_skills.domain.learnedOf
+import com.petbattle.shared_features.pet_skills.domain.withLearned
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.entities.BurnEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
@@ -71,6 +81,19 @@ class GameStateAndSkillsTest {
     /** Una partida nueva (en la pradera, el único bioma jugable de momento) con oro de sobra. */
     private val inGrassland = GameStateEntity.newGame.copy(gold = 1_000)
     private fun hatch(r: GameStateEntity, n: String) = GameRules.hatch(r, n, now)
+
+    /**
+     * Le da la mejora ya aprendida (como si se la hubiera enseñado una pluma) y le asigna el punto
+     * (GameRules.upgradeSkill). Si no se puede asignar, devuelve [state] tal cual.
+     */
+    private fun upgradeNow(state: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): GameStateEntity {
+        val pet = state.byId(petId) ?: return state
+        val p = pet.progression
+        val learned = p.learnedFor(state.gameMode)
+        val taught = state.replace(pet.copy(progression = p.withLearned(state.gameMode, learned + (skillId to (learned[skillId].orEmpty() + upgrade).distinct()))))
+        val assigned = GameRules.upgradeSkill(taught, petId, skillId, upgrade)
+        return if (assigned == taught) state else assigned
+    }
 
     /** Añade directamente un adulto de [s] (en el primer bioma de su especie) y lo activa. */
     private fun withAdult(r: GameStateEntity, s: PetSpecies, n: String): GameStateEntity {
@@ -468,10 +491,10 @@ class GameStateAndSkillsTest {
         assertTrue(!SkillUpgrades.canUnlock(short, viaDamage2, SkillUpgrade.range))
         assertTrue(SkillUpgrades.canUnlock(short, viaDamage2 + SkillUpgrade.hitbox, SkillUpgrade.range))
         // Sin puntos, no.
-        assertEquals(normal, GameRules.upgradeSkill(normal, id, burn.id, SkillUpgrade.areaOfEffect))
+        assertEquals(normal, upgradeNow(normal, id, burn.id, SkillUpgrade.areaOfEffect))
         val rich = normal.replace(normal.byId(id)!!.let { it.copy(progression = it.progression.copy(skillPoints = 10)) })
         // Sin la anterior de su rama, no.
-        assertEquals(rich, GameRules.upgradeSkill(rich, id, burn.id, SkillUpgrade.cooldown))
+        assertEquals(rich, upgradeNow(rich, id, burn.id, SkillUpgrade.cooldown))
         // Una que no es de esa habilidad, tampoco (el aura no tiene proyectil veloz).
         val ringPath = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.cooldown)
         assertTrue(!SkillUpgrades.canUnlock(PetSkillsCatalog.torch, ringPath, SkillUpgrade.projectileSpeed))
@@ -480,22 +503,22 @@ class GameStateAndSkillsTest {
         assertTrue(SkillUpgrades.canUnlock(burn, emptyList(), SkillUpgrade.bounce, anyOrder = true))
         assertTrue(!SkillUpgrades.canUnlock(burn, listOf(SkillUpgrade.bounce), SkillUpgrade.bounce, anyOrder = true))
         // Por orden de rama, cada una una vez, por 1 punto.
-        var state = GameRules.upgradeSkill(rich, id, burn.id, SkillUpgrade.areaOfEffect)
-        state = GameRules.upgradeSkill(state, id, burn.id, SkillUpgrade.effect)
-        assertEquals(state, GameRules.upgradeSkill(state, id, burn.id, SkillUpgrade.effect), "ya la tiene")
-        assertEquals(state, GameRules.upgradeSkill(state, id, burn.id, SkillUpgrade.damage2), "le falta Daño I")
-        state = GameRules.upgradeSkill(state, id, burn.id, SkillUpgrade.replica)
+        var state = upgradeNow(rich, id, burn.id, SkillUpgrade.areaOfEffect)
+        state = upgradeNow(state, id, burn.id, SkillUpgrade.effect)
+        assertEquals(state, upgradeNow(state, id, burn.id, SkillUpgrade.effect), "ya la tiene")
+        assertEquals(state, upgradeNow(state, id, burn.id, SkillUpgrade.damage2), "le falta Daño I")
+        state = upgradeNow(state, id, burn.id, SkillUpgrade.replica)
         val p = state.byId(id)!!.progression
         assertEquals(listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.effect, SkillUpgrade.replica), p.upgrades[burn.id])
         assertEquals(10 - 3, p.skillPoints)
         // En el modo de pruebas, gratis y en cualquier orden.
         val test = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.test)
         val tongues = PetSkillsCatalog.fireTongues.id
-        val free = GameRules.upgradeSkill(test, test.active!!.id, tongues, SkillUpgrade.areaOfEffect)
+        val free = upgradeNow(test, test.active!!.id, tongues, SkillUpgrade.areaOfEffect)
         assertEquals(listOf(SkillUpgrade.areaOfEffect), free.active!!.progression.testUpgrades[tongues])
         assertTrue(free.active!!.progression.upgrades.isEmpty(), "las de pruebas van aparte")
         // Recarga II sin Recarga I: vale.
-        val skipped = GameRules.upgradeSkill(free, free.active!!.id, tongues, SkillUpgrade.cooldown2)
+        val skipped = upgradeNow(free, free.active!!.id, tongues, SkillUpgrade.cooldown2)
         assertEquals(listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.cooldown2), skipped.active!!.progression.testUpgrades[tongues])
     }
 
@@ -520,22 +543,89 @@ class GameStateAndSkillsTest {
         }
     }
 
-    @Test fun aFeatherGivesOneSkillPointToAPetOfItsElement() {
+    @Test fun aFeatherTeachesTheUpgradeTheUserPicksInTheSkillOfItsBirdsPrimaryElementAndItsLevel() {
         val normal = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.normal)
         val id = normal.active!!.id
-        val before = normal.byId(id)!!.progression.skillPoints
-        val feather = FeatherEntity(PetSpecies.robin, 3) // fuego
+        val burn = PetSkillsCatalog.fireBurn // la básica de fuego: nivel 1, la conoce siempre
+        val points = normal.byId(id)!!.progression.skillPoints
+        val feather = FeatherEntity(PetSpecies.robin, 1) // de un ave de fuego (su elemento primario)
+        assertEquals(PetElement.fire, FeatherRules.elementOf(feather))
+        assertTrue(FeatherRules.fits(feather, burn))
+        assertFalse(FeatherRules.fits(FeatherEntity(PetSpecies.robin, 2), burn), "otra rareza, otro nivel")
         val state = FeatherRules.add(FeatherRules.add(normal, feather), feather)
         assertEquals(listOf(FeatherStack(feather, 2)), state.feathers, "se acumulan")
-        val (given, result) = FeatherRules.give(state, feather, id)
-        assertEquals(FeatherResult.PointGained(before + 1), result)
-        assertEquals(before + 1, given.byId(id)!!.progression.skillPoints)
+        assertEquals(listOf(burn), FeatherRules.skillsFor(state, state.byId(id)!!, feather), "solo las de su nivel que conoce")
+        // Al principio solo se puede aprender el centro; lo que no sale de una aprendida, no.
+        assertEquals(listOf(SkillUpgrade.areaOfEffect), FeatherRules.learnable(state, state.byId(id)!!, burn))
+        assertEquals(FeatherResult.Incompatible, FeatherRules.give(state, feather, id, burn.id, SkillUpgrade.damage, now).second)
+        val (given, result) = FeatherRules.give(state, feather, id, burn.id, SkillUpgrade.areaOfEffect, now)
+        assertEquals(FeatherResult.TrainingStarted(burn.id, SkillUpgrade.areaOfEffect, now + TrainingRules.durationOf(0)), result)
+        assertEquals(points, given.byId(id)!!.progression.skillPoints, "ya no da puntos")
         assertEquals(1, FeatherRules.countOf(given, feather), "se gasta una")
-        // Una mascota de otro elemento no puede recibirla.
+        // Mientras entrena no puede aprender otra.
+        assertEquals(FeatherRefusal.training, FeatherRules.refusal(given, given.byId(id)!!, feather))
+        // Al terminar, la sabe (sin punto asignado) y ya elige entre las tres ramas.
+        val learned = TrainingRules.step(given, now + TrainingRules.durationOf(0)).first
+        val pet = learned.byId(id)!!
+        assertEquals(listOf(SkillUpgrade.areaOfEffect), pet.progression.learnedOf(GameMode.normal, burn.id))
+        assertTrue(pet.progression.upgrades[burn.id].isNullOrEmpty())
+        assertEquals(setOf(SkillUpgrade.cooldown, SkillUpgrade.damage, SkillUpgrade.effect), FeatherRules.learnable(learned, pet, burn).toSet())
+        // Desde el árbol: gasta una pluma de la bolsa que sirva.
+        val (again, second) = FeatherRules.learn(learned, id, burn.id, SkillUpgrade.effect, now)
+        assertEquals(SkillUpgrade.effect, (second as FeatherResult.TrainingStarted).upgrade)
+        assertEquals(0, FeatherRules.countOf(again, feather))
+        assertEquals(FeatherResult.Missing, FeatherRules.learn(again, id, burn.id, SkillUpgrade.cooldown, now).second)
+        // Una pluma de rareza 2 no vale: no conoce la habilidad de fuego de nivel 2.
+        assertEquals(FeatherRefusal.noSkill, FeatherRules.refusal(learned, pet, FeatherEntity(PetSpecies.robin, 2)))
+        // Una mascota sin ese elemento no puede recibirla.
         val withWater = withAdult(given, PetSpecies.coot, "Agua")
-        assertEquals(FeatherResult.Incompatible, FeatherRules.give(withWater, feather, withWater.active!!.id).second)
+        assertEquals(FeatherRefusal.wrongElement, FeatherRules.refusal(withWater, withWater.active!!, feather))
+        // Solo cuenta el elemento primario: el cernícalo (fuego, con aire de secundario) no recibe plumas de aire.
+        assertTrue(PetElement.air in PetSkillsCatalog.typesOf(pet.progression))
+        val airFeather = FeatherEntity(PetSpecies.entries.first { it.element == PetElement.air && it.rarity >= 1 }, 1)
+        assertEquals(FeatherRefusal.wrongElement, FeatherRules.refusal(learned, pet, airFeather))
         // Sin plumas en la bolsa, nada.
-        assertEquals(FeatherResult.Missing, FeatherRules.give(normal, feather, id).second)
+        assertEquals(FeatherResult.Missing, FeatherRules.give(normal, feather, id, burn.id, SkillUpgrade.areaOfEffect, now).second)
+    }
+
+    @Test fun inTestModeEveryBirdDropsAFeatherEveryMinute() {
+        val test = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.test)
+        val started = GiftRules.step(test, now, Random(1))
+        assertTrue(started.groundGifts.isEmpty(), "la primera vez solo pone el reloj")
+        assertTrue(GiftRules.step(started, now + 59_000, Random(1)).groundGifts.isEmpty())
+        val one = GiftRules.step(started, now + GiftRules.TEST_FEATHER_INTERVAL_MS, Random(1))
+        assertEquals(PetSpecies.kestrel, one.groundGifts.single().feather!!.species)
+        // Aunque no se recoja, al minuto siguiente suelta otra.
+        assertEquals(2, GiftRules.step(one, now + 2 * GiftRules.TEST_FEATHER_INTERVAL_MS, Random(1)).groundGifts.size)
+    }
+
+    @Test fun assigningAPointIsInstantButOnlyForLearnedUpgrades() {
+        val normal = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.normal)
+        val id = normal.active!!.id
+        val burn = PetSkillsCatalog.fireBurn
+        val rich = normal.replace(normal.byId(id)!!.let { it.copy(progression = it.progression.copy(skillPoints = 3)) })
+        // Sin aprender, no se asigna.
+        assertEquals(rich, GameRules.upgradeSkill(rich, id, burn.id, SkillUpgrade.areaOfEffect))
+        val feather = FeatherEntity(PetSpecies.robin, 1)
+        val taught = TrainingRules.step(
+            FeatherRules.give(FeatherRules.add(rich, feather), feather, id, burn.id, SkillUpgrade.areaOfEffect, now).first,
+            now + 24 * 3_600_000L,
+        ).first
+        val assigned = GameRules.upgradeSkill(taught, id, burn.id, SkillUpgrade.areaOfEffect).byId(id)!!
+        assertEquals(listOf(SkillUpgrade.areaOfEffect), assigned.progression.upgrades[burn.id])
+        assertEquals(2, assigned.progression.skillPoints)
+        assertNull(assigned.training, "asignar no lleva tiempo")
+        // Quitar el punto: al momento, con oro; sigue aprendida.
+        val refunded = GameRules.refundUpgrade(taught.replace(assigned), id, burn.id, SkillUpgrade.areaOfEffect).byId(id)!!
+        assertEquals(3, refunded.progression.skillPoints)
+        assertEquals(listOf(SkillUpgrade.areaOfEffect), refunded.progression.learnedOf(GameMode.normal, burn.id))
+    }
+
+    @Test fun levelSixSkillsCannotBeTaughtWithFeathers() {
+        val special = PetSkillsCatalog.combatSkills.first { it.range == SkillRange.special }
+        assertFalse(SkillUpgrades.learnableWithFeathers(special))
+        assertTrue(SkillUpgrades.learnable(special, emptyList()).isEmpty())
+        assertTrue(PetSkillsCatalog.combatSkills.filter { it.range != null && it.range!!.level <= 5 }.all(SkillUpgrades::learnableWithFeathers))
     }
 
     @Test fun featherRarityIsAtMostThatOfItsSpecies() {
@@ -593,9 +683,9 @@ class GameStateAndSkillsTest {
         // Mal cuidada, nunca.
         val hungry = state.replace(state.active!!.let { it.copy(needs = it.needs.copy(satiety = 10.0)) })
         assertTrue(GiftRules.step(hungry, t + GiftRules.ROLL_INTERVAL_MS, Random(0)).groundGifts.isEmpty())
-        // En el modo de pruebas no hay regalos.
+        // En el modo de pruebas no hay regalos de la partida normal: solo plumas cada minuto (otro test).
         val test = normal.copy(gameMode = GameMode.test)
-        assertEquals(test, GiftRules.step(test, now, Random(1)))
+        assertTrue(GiftRules.step(test, now, Random(1)).groundGifts.isEmpty())
     }
 
     @Test fun decoyWavesRaiseHealthThenCount() {
@@ -619,29 +709,50 @@ class GameStateAndSkillsTest {
         assertEquals(7, GameRules.finishDecoy(GameRules.finishDecoy(withPet, id, 7), id, 3).byId(id)!!.decoyRecord, "el récord no baja")
     }
 
-    @Test fun resettingASkillRemovesItsUpgradesAndRefundsThePoints() {
+    @Test fun resettingSkillPointsCostsGoldAndRefundsTheUpgradesOfEverySkill() {
         val normal = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.normal)
         val id = normal.active!!.id
         val burn = PetSkillsCatalog.fireBurn
-        var state = normal.replace(normal.byId(id)!!.let { it.copy(progression = it.progression.copy(skillPoints = 4)) })
-        state = GameRules.upgradeSkill(state, id, burn.id, SkillUpgrade.areaOfEffect)
-        state = GameRules.upgradeSkill(state, id, burn.id, SkillUpgrade.cooldown)
-        assertEquals(2, state.byId(id)!!.progression.skillPoints)
-        // Reset: sin mejoras y con sus 2 puntos de vuelta, para volver a asignarlos.
-        state = GameRules.resetSkillUpgrades(state, id, burn.id)
-        assertNull(state.byId(id)!!.progression.upgrades[burn.id])
-        assertEquals(4, state.byId(id)!!.progression.skillPoints)
-        state = GameRules.upgradeSkill(state, id, burn.id, SkillUpgrade.areaOfEffect)
-        assertEquals(listOf(SkillUpgrade.areaOfEffect), state.byId(id)!!.progression.upgrades[burn.id])
-        // Sin mejoras, no hace nada.
-        assertEquals(normal, GameRules.resetSkillUpgrades(normal, id, burn.id))
-        // En el modo de pruebas eran gratis: no devuelve nada.
+        // Otra habilidad que conoce (de fuego, con árbol), para ver que el reset las toca todas.
+        val basic = PetSkillsCatalog.fireTongues
+        var state = normal.replace(normal.byId(id)!!.let { it.copy(progression = it.progression.copy(skillPoints = 4, learnedSkillIds = listOf(basic.id))) })
+        state = upgradeNow(state, id, burn.id, SkillUpgrade.areaOfEffect)
+        state = upgradeNow(state, id, burn.id, SkillUpgrade.cooldown)
+        state = upgradeNow(state, id, basic.id, SkillUpgrade.areaOfEffect)
+        assertEquals(1, state.byId(id)!!.progression.skillPoints)
+        assertEquals(3, GameRules.refundableSkillPoints(state, state.byId(id)!!))
+        // Cuesta 100 de oro por mejora: 3 mejoras, 300. Sin oro suficiente no se puede.
+        assertEquals(3 * GameRules.SKILL_REFUND_GOLD, GameRules.skillResetPrice(state, state.byId(id)!!))
+        val poor = state.copy(gold = 3 * GameRules.SKILL_REFUND_GOLD - 1)
+        assertFalse(GameRules.canResetSkillPoints(poor, id))
+        assertEquals(poor, GameRules.resetSkillPoints(poor, id))
+        // Con oro: quita las mejoras de todas sus habilidades, devuelve los 3 puntos y cobra el oro.
+        val rich = state.copy(gold = 3 * GameRules.SKILL_REFUND_GOLD + 7)
+        val reset = GameRules.resetSkillPoints(rich, id)
+        assertTrue(reset.byId(id)!!.progression.upgrades.isEmpty())
+        assertEquals(4, reset.byId(id)!!.progression.skillPoints)
+        assertEquals(7, reset.gold)
+        // Sin mejoras, no hay nada que resetear.
+        assertFalse(GameRules.canResetSkillPoints(reset, id))
+        // Una a una: solo las de fuera (el centro sostiene al Enfriamiento), por 100 de oro cada una.
+        val one = state.copy(gold = GameRules.SKILL_REFUND_GOLD)
+        assertFalse(GameRules.canRefundUpgrade(one, id, burn.id, SkillUpgrade.areaOfEffect), "el centro sostiene a otra")
+        val refunded = GameRules.refundUpgrade(one, id, burn.id, SkillUpgrade.cooldown)
+        assertEquals(listOf(SkillUpgrade.areaOfEffect), refunded.byId(id)!!.progression.upgrades[burn.id])
+        assertEquals(2, refunded.byId(id)!!.progression.skillPoints)
+        assertEquals(0, refunded.gold)
+        assertFalse(GameRules.canRefundUpgrade(refunded, id, burn.id, SkillUpgrade.areaOfEffect), "sin oro no")
+        // Ya sin nada que dependa de él, el centro también se recupera.
+        val center = GameRules.refundUpgrade(refunded.copy(gold = 100), id, burn.id, SkillUpgrade.areaOfEffect)
+        assertNull(center.byId(id)!!.progression.upgrades[burn.id])
+        assertEquals(3, center.byId(id)!!.progression.skillPoints)
+        // En el modo de pruebas es gratis y no devuelve puntos (las mejoras no costaron).
         val test = GameRules.setGameMode(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), GameMode.test)
         val tid = test.active!!.id
-        val upgraded = GameRules.upgradeSkill(test, tid, burn.id, SkillUpgrade.areaOfEffect)
-        val reset = GameRules.resetSkillUpgrades(upgraded, tid, burn.id)
-        assertNull(reset.byId(tid)!!.progression.testUpgrades[burn.id])
-        assertEquals(test.byId(tid)!!.progression.skillPoints, reset.byId(tid)!!.progression.skillPoints)
+        val upgraded = upgradeNow(test, tid, burn.id, SkillUpgrade.areaOfEffect)
+        val testReset = GameRules.resetSkillPoints(upgraded.copy(gold = 0), tid)
+        assertTrue(testReset.byId(tid)!!.progression.testUpgrades.isEmpty())
+        assertEquals(test.byId(tid)!!.progression.skillPoints, testReset.byId(tid)!!.progression.skillPoints)
         // Cambiar de modo no mezcla las mejoras: las gratis no cuentan en la partida normal, y
         // volver al modo de pruebas las conserva.
         val backToNormal = GameRules.setGameMode(upgraded, GameMode.normal)
@@ -697,22 +808,42 @@ class GameStateAndSkillsTest {
         assertTrue(GameRules.isManualSlotUnlocked(GameRules.setGameMode(r, GameMode.test)))
     }
 
-    @Test fun speciesAreLockedUntilTheirBossIsBeaten() {
+    @Test fun speciesAreLockedUntilTheirBossIsBeatenAndTheyAreBought() {
         val normal = GameRules.setGameMode(inGrassland, GameMode.normal)
         // Al empezar, solo las comunes (hay alguna en cada bioma).
         val start = GameRules.unlockedSpecies(normal)
         assertEquals(PetSpecies.adults.filter { it.rarity == 1 }.toSet(), start)
         for (biome in Biome.entries) assertTrue(start.any { biome in it.biomes }, "$biome sin ninguna común")
-        // Vencido un jefe de una especie no común, se desbloquea su especie.
+        // Vencido un jefe de una especie no común, su especie se pone a la venta (pero sigue bloqueada);
+        // comprada, se desbloquea.
         val bossNode = CampaignCatalog.nodes.first { it.isBoss && CampaignCatalog.bossSpecies(it.level).rarity > 1 }
         val boss = CampaignCatalog.bossSpecies(bossNode.level)
         assertFalse(boss in start)
-        assertTrue(boss in GameRules.unlockedSpecies(normal.copy(campaignProgress = bossNode.index + 1)))
+        assertEquals(SpeciesShopStatus.hidden, SpeciesShopRules.statusOf(normal, boss))
+        val beaten = normal.copy(campaignProgress = bossNode.index + 1, gold = 1_000, diamonds = 1_000)
+        assertFalse(boss in GameRules.unlockedSpecies(beaten))
+        assertEquals(SpeciesShopStatus.forSale, SpeciesShopRules.statusOf(beaten, boss))
+        assertNull(SpeciesShopRules.buy(normal.copy(gold = 1_000, diamonds = 1_000), boss), "sin vencer a su jefe no se vende")
+        val bought = SpeciesShopRules.buy(beaten, boss)!!
+        assertTrue(boss in GameRules.unlockedSpecies(bought))
+        assertEquals(SpeciesShopStatus.owned, SpeciesShopRules.statusOf(bought, boss))
+        val price = SpeciesShopRules.price(boss)
+        assertEquals(beaten.gold - price.gold, bought.gold)
+        assertEquals(beaten.diamonds - price.diamonds, bought.diamonds)
+        // Todas las de la tienda tienen un jefe en la campaña (si no, nunca se podrían comprar).
+        val allBosses = CampaignCatalog.levels.indices.map { CampaignCatalog.bossSpecies(it) }.toSet()
+        assertEquals(emptyList(), SpeciesShopRules.shopSpecies.filter { it !in allBosses })
         // Un polluelo solo crece a las desbloqueadas.
         val grown = (0 until 500).map { GrowthRules.adultFor(Biome.grassland, mapOf(Food.insects to 10), Random(it), start) }.toSet()
         assertTrue(grown.isNotEmpty() && grown.all { it in start }, "$grown")
-        // En el modo de pruebas, todas.
-        assertEquals(PetSpecies.adults.toSet(), GameRules.unlockedSpecies(GameRules.setGameMode(inGrassland, GameMode.test)))
+        // En el modo de pruebas, todas menos las de pago sin comprar.
+        val test = GameRules.setGameMode(inGrassland, GameMode.test)
+        assertEquals(PetSpecies.adults.toSet() - DiamondRules.premiumSpecies.keys, GameRules.unlockedSpecies(test))
+        // Comprada con diamantes, también (en el modo de pruebas, sin jefe: todo está a la venta).
+        val owl = SpeciesShopRules.buy(test, PetSpecies.littleOwl)!!
+        assertTrue(PetSpecies.littleOwl in GameRules.unlockedSpecies(owl))
+        assertEquals(test.diamonds - DiamondRules.premiumSpecies.getValue(PetSpecies.littleOwl), owl.diamonds)
+        assertTrue(PetSpecies.littleOwl in GameRules.unlockedSpecies(normal.copy(purchasedSpecies = listOf(PetSpecies.littleOwl))))
     }
 
     @Test fun autoAndManualCanBeSwapped() {
@@ -1137,9 +1268,14 @@ class GameStateAndSkillsTest {
         assertFalse(GameRules.canBuyBiome(r, Biome.woodland))
         assertEquals(r, GameRules.buyBiome(r, Biome.woodland))
         assertEquals(r, GameRules.enterBiome(r, Biome.woodland), "sin comprar no se visita")
-        // Con oro, cualquiera se compra y se visita.
+        // Con oro, cualquiera se compra y se visita, menos el de pago, que va con diamantes.
         r = GameRules.awardGold(r, 100)
-        for (biome in Biome.entries - Biome.grassland) assertTrue(GameRules.canBuyBiome(r, biome))
+        for (biome in Biome.entries - Biome.grassland - DiamondRules.premiumBiome) assertTrue(GameRules.canBuyBiome(r, biome))
+        assertFalse(GameRules.canBuyBiome(r, DiamondRules.premiumBiome))
+        val premium = GameRules.buyBiome(r.copy(diamonds = DiamondRules.PREMIUM_BIOME_PRICE), DiamondRules.premiumBiome)
+        assertEquals(0, premium.diamonds)
+        assertEquals(r.gold, premium.gold)
+        assertTrue(premium.isUnlocked(DiamondRules.premiumBiome))
         val bought = GameRules.buyBiome(r, Biome.woodland)
         assertEquals(r.gold - GameRules.BIOME_PRICE, bought.gold)
         assertEquals(Biome.woodland, GameRules.enterBiome(bought, Biome.woodland).currentBiome)
@@ -1154,9 +1290,10 @@ class GameStateAndSkillsTest {
     }
 
     @Test fun inTestModeNothingCostsGoldAndEveryBiomeIsOpen() {
-        // En el modo de pruebas no se guarda nada: todos los biomas abiertos, sin comprarlos.
+        // En el modo de pruebas no se guarda nada: todos los biomas abiertos, sin comprarlos (menos el de
+        // pago, para poder probar a comprarlo con diamantes).
         val test = GameStateEntity.newGame.copy(gameMode = GameMode.test)
-        assertTrue(Biome.entries.all(test::isUnlocked))
+        assertEquals(Biome.entries - DiamondRules.premiumBiome, Biome.entries.filter(test::isUnlocked))
         assertFalse(GameRules.canBuyBiome(test, Biome.coast))
         // Nada cuesta oro: tampoco los huevos (ya usado el gratis y con mascotas).
         val withPets = test.copy(freeEggUsed = true, gold = 0, pets = listOf(PetEntity.hatch("Kai", Biome.grassland, now = 0L, id = "kai")))
@@ -1207,15 +1344,20 @@ class GameStateAndSkillsTest {
         assertEquals(Biome.grassland, r.currentBiome)
     }
 
-    @Test fun chickEatsAnythingAndGrowsIntoABiomeSpeciesThatEatsItsFavourite() {
+    @Test fun chickEatsAnythingAndGrowsWithTimeIntoABiomeSpeciesThatEatsItsFavourite() {
         val chick = hatch(inGrassland, "Kai")
-        val (half, res) = feed(chick, Food.worms, GrowthRules.MEALS_TO_GROW - 1)
+        val (half, res) = feed(chick, Food.worms, 9)
         assertEquals(FeedResult.eaten, res)
         assertTrue(half.active!!.species.isChick)
-        assertEquals(GrowthRules.MEALS_TO_GROW - 1, half.active!!.meals[Food.worms])
-        val (grown, last) = feed(half, Food.worms, 1)
-        assertEquals(FeedResult.grew, last)
+        assertEquals(9, half.active!!.meals[Food.worms])
+        // Comer ya no la hace crecer: crece con el tiempo. Al nacer se le pone la hora de crecer.
+        val (timed, none) = GrowthRules.step(half, now, Random(1))
+        assertTrue(none.isEmpty())
+        assertEquals(now + GrowthRules.GROWTH_MS, timed.active!!.growsAt)
+        assertTrue(GrowthRules.step(timed, now + GrowthRules.GROWTH_MS - 1, Random(1)).first.active!!.species.isChick)
+        val (grown, events) = GrowthRules.step(timed, now + GrowthRules.GROWTH_MS, Random(1))
         val adult = grown.active!!
+        assertEquals(listOf<LifeEvent>(LifeEvent.Grew(adult.id, "Kai", adult.species)), events)
         assertFalse(adult.species.isChick)
         // Una especie de su bioma (el del polluelo) que come su comida favorita.
         assertTrue(half.active!!.biome in adult.biomes, adult.species.name)
@@ -1380,10 +1522,12 @@ class GameStateAndSkillsTest {
         assertTrue(chick.species.isChick)
         // Coma lo que coma (néctar, que un cuervo ni come), crece a cuervo como sus padres.
         var r = GameRules.switchTo(hatched, eggId)
-        repeat(GrowthRules.MEALS_TO_GROW) {
+        repeat(10) {
             r = GameRules.updateActiveNeeds(r) { it.copy(satiety = 0.0) }
             r = GameRules.feedActive(r, Food.nectar, Random(7)).first
         }
+        r = GrowthRules.step(r, hatchTime, Random(7)).first
+        r = GrowthRules.step(r, hatchTime + GrowthRules.GROWTH_MS, Random(7)).first
         assertEquals(PetSpecies.crow, r.byId(eggId)!!.species)
         assertNull(r.byId(eggId)!!.destinedSpecies)
     }

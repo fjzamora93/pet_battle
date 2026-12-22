@@ -1,5 +1,6 @@
 package com.petbattle.features.combat.presentation
 
+import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
 import com.petbattle.core.audio.SoundEffect
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
@@ -283,10 +284,10 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
             controller.afterDuel(game.fought.toList(), winnerId.takeIf { won }, won)
             // En el modo de pruebas, la campaña no cuenta: ni progreso ni habilidades (como un entrenamiento).
             if (chosen == DuelMode.Campaign && node != null && normalGame) {
-                val unlockedBefore = controller.gameState.value?.let(GameRules::unlockedSpecies).orEmpty()
+                val forSaleBefore = controller.gameState.value?.let(SpeciesShopRules::bossesBeaten).orEmpty()
                 val learning = controller.rewardCampaign(node.index, won, game.fought, winnerId, team)
-                // Vencer a un jefe desbloquea su especie (GameRules.unlockedSpecies), si aún no lo estaba.
-                val newSpecies = controller.gameState.value?.let(GameRules::unlockedSpecies).orEmpty() - unlockedBefore
+                // Vencer a un jefe pone su especie a la venta en la tienda (SpeciesShopRules), si aún no lo estaba.
+                val newSpecies = controller.gameState.value?.let(SpeciesShopRules::bossesBeaten).orEmpty() - forSaleBefore
                 // Los jefes de nivel 1 enseñan dos (su pasiva 1 o su básica): "Brasas ni Bola de fuego".
                 val taught = CampaignCatalog.teaches(node.level).joinToString(" ni ") { it.name }
                 val learned = when {
@@ -295,7 +296,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
                     else -> "¡Ups! Parece que ninguno de tus pájaros podía aprender $taught"
                 }
                 val unlockedText = newSpecies.takeIf { it.isNotEmpty() }
-                    ?.let { "¡Nueva especie desbloqueada: ${it.joinToString { sp -> sp.label }}! Ya puede salir de un huevo." }
+                    ?.let { "¡${it.joinToString { sp -> sp.label }} ya está a la venta en la tienda (Especies)! Cómprala para que salga en tus biomas." }
                 val message = listOfNotNull(learned, unlockedText).joinToString("\n").ifEmpty { null }
                 DuelRewards(message, award.skillPoints, award.xp, GameRules.duelGold(won, wellCared), wellCared)
             } else {

@@ -14,6 +14,8 @@ data class ChestReward(
     val energyBars: Int = 0,
     val rareTreats: Int = 0,
     val freeEggs: Int = 0,
+    /** Diamantes (la moneda premium: DiamondRules), poco pero se va acumulando. */
+    val diamonds: Int = 0,
     /** Racha con la que se ganó (para decir si traía premio de racha). */
     val streak: Int = 0,
 )
@@ -23,8 +25,8 @@ data class ChestReward(
  * - Cada día (fecha local) salen [TASKS_PER_DAY] tareas pequeñas al azar de DailyTaskKind; con solo
  *   polluelos, solo las que se pueden hacer sin luchar.
  * - Al completar las tres, la racha sube 1 y se gana un **cofre** (se guarda hasta abrirlo): [CHEST_GOLD]
- *   de oro y un extra al azar ([extraFor]: barras de energía, un manjar u oro); si la racha llega a 3, 7,
- *   14 (y después cada 7), además su premio de racha ([streakPrize]).
+ *   de oro, [CHEST_DIAMONDS] diamantes y un extra al azar ([extraFor]: barras de energía, un manjar u oro); si
+ *   la racha llega a 3, 7, 14 (y después cada 7), además su premio de racha ([streakPrize]).
  * - **Perder un día deja la racha a la mitad**, no a 0 (cada día perdido la vuelve a partir).
  * - Las **barras de energía** se guardan y, al usarlas con una mascota, le llenan la energía al momento
  *   (CareRules.useEnergyBar).
@@ -32,6 +34,9 @@ data class ChestReward(
 object DailyRules {
     const val TASKS_PER_DAY = 3
     const val CHEST_GOLD = 15
+
+    /** Diamantes de cada cofre: un poco simbólico, que se va acumulando. */
+    const val CHEST_DIAMONDS = 2
 
     /** Extra del cofre: barras de energía (50 %), un manjar (25 %) u oro (25 %). */
     const val EXTRA_ENERGY_BARS = 2
@@ -91,6 +96,7 @@ object DailyRules {
             energyBars = extra.energyBars + prize.energyBars,
             rareTreats = extra.rareTreats + prize.rareTreats,
             freeEggs = prize.freeEggs,
+            diamonds = CHEST_DIAMONDS + prize.diamonds,
             streak = streak,
         )
         val next = state.copy(
@@ -99,6 +105,7 @@ object DailyRules {
             energyBars = state.energyBars + reward.energyBars,
             rareTreats = state.rareTreats + reward.rareTreats,
             freeEggs = state.freeEggs + reward.freeEggs,
+            diamonds = state.diamonds + reward.diamonds,
         )
         return next to reward
     }
@@ -115,13 +122,14 @@ object DailyRules {
 
     /**
      * Premio de racha al completar el día [streak] de la racha: 3 → 3 barras de energía; 7 → un huevo
-     * gratis; 14 → 3 manjares y 30 de oro; después, cada 7 días (21, 28…), un huevo gratis.
+     * gratis y 5 diamantes; 14 → 3 manjares, 30 de oro y 10 diamantes; después, cada 7 días (21, 28…), un
+     * huevo gratis y 5 diamantes.
      */
     fun streakPrize(streak: Int): ChestReward = when {
         streak == 3 -> ChestReward(gold = 0, energyBars = 3)
-        streak == 7 -> ChestReward(gold = 0, freeEggs = 1)
-        streak == 14 -> ChestReward(gold = 30, rareTreats = 3)
-        streak > 14 && streak % STREAK_REPEAT == 0 -> ChestReward(gold = 0, freeEggs = 1)
+        streak == 7 -> ChestReward(gold = 0, freeEggs = 1, diamonds = 5)
+        streak == 14 -> ChestReward(gold = 30, rareTreats = 3, diamonds = 10)
+        streak > 14 && streak % STREAK_REPEAT == 0 -> ChestReward(gold = 0, freeEggs = 1, diamonds = 5)
         else -> ChestReward(gold = 0)
     }
 

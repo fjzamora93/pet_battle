@@ -54,62 +54,109 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.PetNameError
+import com.petbattle.shared_features.diamonds.domain.DiamondRules
 
 /**
- * El huevo nuevo en [biome]: arriba, las especies de ese bioma de la más común a la más rara
- * ([BiomeSpeciesRow]); debajo, el nombre y el botón **Crear mascota**, a todo el ancho. Si se deja
- * el nombre vacío, se guarda con el nombre común de la especie ([defaultName], que sale de pista
- * en el campo). [submit] intenta criarlo y devuelve el motivo del fallo, o `null` si tiene éxito.
+ * Comprar un **huevo** para [biome] y ponerle nombre. Arriba, la fila de lo que puede salir: primero
+ * la **Sorpresa** (elegida de entrada) y después las especies del bioma de la más común a la más rara
+ * ([BiomeSpeciesRow]; las aún bloqueadas, [unlocked], como una silueta negra con [lockedHint]).
+ * - **Sorpresa**: se paga con oro ([price]; 0 = gratis) y lo que coma el polluelo decidirá su especie.
+ * - **Una especie** (tocándola, si está desbloqueada): se paga con **diamantes** (DiamondRules.chosenEggPrice)
+ *   y crecerá seguro a esa. Al estilo de las tiendas de los juegos de cartas: el huevo normal con la
+ *   moneda del juego y el elegido con la premium, en la misma ventana.
+ * Debajo, el nombre (vacío: el común de la especie, [defaultName]) y el botón de incubar; el huevo
+ * tarda [incubationMs] en eclosionar. [submit] lo compra (con la especie elegida, o null) y devuelve
+ * el motivo del fallo, o `null` si tiene éxito. [initialChoice]: especie elegida al abrir.
  *
- * Con [pickSpecies] (modo de pruebas) las especies se eligen: el polluelo (el primero, por
- * defecto) o cualquier adulta del bioma, que sale ya crecida ([submit] recibe `null` para el
- * polluelo). Sin él (partida normal) la fila solo informa de lo que puede salir: tocar una enseña
- * sus comidas favoritas y todos sus biomas, y las aún bloqueadas ([unlocked]: hasta vencer a su
- * jefe) salen como una silueta negra.
+ * Con [testTools] (modo de pruebas) hay además un interruptor **Adulta al instante**: con él, se elige
+ * cualquier especie (o el polluelo) y sale ya, sin incubar ni pagar ([submit] con instant = true).
  */
 @Composable
 fun PetNameDialog(
     biome: Biome,
     price: Int,
-    submit: (name: String, species: PetSpecies?) -> PetNameError?,
+    submit: (name: String, species: PetSpecies?, instant: Boolean) -> PetNameError?,
     onDismiss: () -> Unit,
-    pickSpecies: Boolean = false,
+    testTools: Boolean = false,
     defaultName: (PetSpecies) -> String = { it.label },
     unlocked: Set<PetSpecies> = PetSpecies.adults.toSet(),
+    gold: Int = Int.MAX_VALUE,
+    diamonds: Int = 0,
+    incubationMs: Long = 0,
+    initialChoice: PetSpecies? = null,
+    lockedHint: (PetSpecies) -> String = { "Bloqueada: vence a su jefe en la campaña y cómprala en la tienda." },
 ) {
     var name by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<PetNameError?>(null) }
-    var species by remember { mutableStateOf(PetSpecies.chick) }
-    // Especie tocada en la partida normal (solo para ver su información).
+    // Especie elegida para el huevo (null: sorpresa).
+    var chosen by remember { mutableStateOf(initialChoice?.takeIf { it in unlocked }) }
+    // Especie bloqueada tocada (solo para ver por qué no se puede elegir).
     var inspected by remember { mutableStateOf<PetSpecies?>(null) }
+    // Modo de pruebas: sacar una adulta (o el polluelo) al momento.
+    var instant by remember { mutableStateOf(false) }
+    var instantSpecies by remember { mutableStateOf(PetSpecies.chick) }
+    val shownSpecies = if (instant) instantSpecies else chosen ?: PetSpecies.chick
     // Sin nombre escrito, se guarda con el nombre común de la especie (el que enseña la pista).
-    val fallback = defaultName(species)
+    val fallback = defaultName(shownSpecies)
     fun trySubmit() {
-        val e = submit(name.ifBlank { fallback }, species.takeIf { pickSpecies && it != PetSpecies.chick })
+        val species = if (instant) instantSpecies.takeIf { it != PetSpecies.chick } else chosen
+        val e = submit(name.ifBlank { fallback }, species, instant)
         if (e == null) onDismiss() else error = e
     }
     GameDialog(
         onDismiss = onDismiss,
-        title = if (species == PetSpecies.chick) "Nuevo polluelo en ${biome.label.lowercase()}"
-        else "${species.label} en ${biome.label.lowercase()}",
+        title = when {
+            instant -> "${shownSpecies.label} en ${biome.label.lowercase()}"
+            chosen != null -> "Huevo de ${chosen!!.label.lowercase()}"
+            else -> "Huevo sorpresa en ${biome.label.lowercase()}"
+        },
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            BiomeSpeciesRow(
-                biome = biome,
-                // En el modo de pruebas, todas desbloqueadas y el polluelo delante.
-                unlocked = if (pickSpecies) PetSpecies.adults.toSet() else unlocked,
-                withChick = pickSpecies,
-                selected = if (pickSpecies) species else inspected,
-                onTap = { tapped ->
-                    if (pickSpecies) species = tapped
-                    else inspected = tapped.takeIf { it != inspected }
-                },
-            )
-            val shown = if (pickSpecies) species.takeIf { it != PetSpecies.chick } else inspected
-            when {
-                shown == null -> if (!pickSpecies) BirdFrame(PetSpecies.chick, 72.dp)
-                shown in unlocked || pickSpecies -> SpeciesInfo(shown)
-                else -> Text("Bloqueada: vence a su jefe en la campaña.", style = GameUi.bodyText(14.sp, GameUi.TextMuted))
+            if (testTools) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Adulta al instante (pruebas)", style = GameUi.bodyText(14.sp), modifier = Modifier.weight(1f))
+                    GameSwitch(instant, { instant = it })
+                }
+            }
+            if (instant) {
+                BiomeSpeciesRow(
+                    biome = biome, unlocked = PetSpecies.adults.toSet(), withChick = true,
+                    selected = instantSpecies, onTap = { instantSpecies = it }, grid = true,
+                )
+                instantSpecies.takeIf { it != PetSpecies.chick }?.let { SpeciesInfo(it) }
+            } else {
+                BiomeSpeciesRow(
+                    biome = biome, unlocked = unlocked, withChick = false, withSurprise = true,
+                    selected = chosen ?: inspected?.takeIf { it !in unlocked },
+                    surpriseSelected = chosen == null && inspected == null,
+                    onTap = { tapped ->
+                        if (tapped in unlocked) {
+                            chosen = tapped.takeIf { it != chosen }
+                            inspected = null
+                        } else {
+                            inspected = tapped.takeIf { it != inspected }
+                        }
+                    },
+                    onSurprise = {
+                        chosen = null
+                        inspected = null
+                    },
+                )
+                val locked = inspected
+                when {
+                    locked != null -> Text(lockedHint(locked), style = GameUi.bodyText(14.sp, GameUi.TextMuted), textAlign = TextAlign.Center)
+                    chosen != null -> {
+                        SpeciesInfo(chosen!!)
+                        Text("Crecerá seguro a ${chosen!!.label.lowercase()}.", style = GameUi.noteText(13.sp))
+                    }
+                    else -> {
+                        BirdFrame(PetSpecies.chick, 64.dp)
+                        Text(
+                            "Lo que le des de comer decidirá en qué pájaro se convierte. Toca una especie para elegirla con diamantes.",
+                            style = GameUi.noteText(13.sp), textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
             GameTextField(
                 value = name,
@@ -125,30 +172,54 @@ fun PetNameDialog(
                 keyboardActions = KeyboardActions(onDone = { trySubmit() }),
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (price > 0) Text("El huevo cuesta $price de oro.", style = GameUi.text(14.sp, GameUi.Gold))
-            WoodButton("Crear mascota", ::trySubmit, Modifier.fillMaxWidth(), icon = GameIcon.Egg)
+            val pick = chosen
+            when {
+                instant -> WoodButton("Crear mascota", ::trySubmit, Modifier.fillMaxWidth(), icon = GameIcon.Egg)
+                pick != null -> {
+                    Text("Se incuba ${formatDuration(incubationMs)} y eclosiona.", style = GameUi.noteText(13.sp))
+                    DiamondButton("Incubar huevo", DiamondRules.chosenEggPrice(pick), diamonds, ::trySubmit, Modifier.fillMaxWidth())
+                }
+                else -> {
+                    Text(
+                        "Se incuba ${formatDuration(incubationMs)} y eclosiona." + if (price > 0) " Cuesta $price de oro." else " ¡Este es gratis!",
+                        style = GameUi.noteText(13.sp, if (price > 0) GameUi.Gold else GameUi.Success),
+                    )
+                    WoodButton(
+                        if (price > 0) "Incubar huevo · $price de oro" else "Incubar huevo (gratis)",
+                        if (gold >= price) ::trySubmit else null,
+                        Modifier.fillMaxWidth(), icon = GameIcon.Egg,
+                    )
+                    if (gold < price) Text("Te faltan ${price - gold} de oro", style = GameUi.noteText(12.sp, GameUi.Danger))
+                }
+            }
         }
     }
 }
 
 /**
- * Las especies que viven en [biome], de la más común a la más rara: en la partida normal, en una
- * fila con desplazamiento horizontal; con [withChick] (modo de pruebas, el polluelo delante), en una
- * cuadrícula con desplazamiento vertical, más cómoda para elegir. Las que no están en [unlocked]
- * salen como una silueta negra genérica, sin nombre. [selected] lleva el borde dorado; tocar una
- * llama a [onTap].
+ * Las especies que viven en [biome], de la más común a la más rara: en una fila con desplazamiento
+ * horizontal o, con [grid] (modo de pruebas, más cómoda para elegir), en una cuadrícula. Con
+ * [withSurprise], delante va la **Sorpresa** ([surpriseSelected], [onSurprise]); con [withChick], el
+ * polluelo. Las que no están en [unlocked] salen como una silueta negra genérica, sin nombre.
+ * [selected] lleva el borde dorado; tocar una llama a [onTap]. Con [showPrices], las que se pueden
+ * elegir llevan su precio en diamantes (también lo usa la ventana del huevo, para elegir su especie).
  */
 @Composable
-private fun BiomeSpeciesRow(
+fun BiomeSpeciesRow(
     biome: Biome,
     unlocked: Set<PetSpecies>,
     withChick: Boolean,
     selected: PetSpecies?,
     onTap: (PetSpecies) -> Unit,
+    grid: Boolean = false,
+    withSurprise: Boolean = false,
+    surpriseSelected: Boolean = false,
+    onSurprise: () -> Unit = {},
+    showPrices: Boolean = withSurprise,
 ) {
     val inBiome = PetSpecies.adults.filter { biome in it.biomes }.sortedWith(compareBy({ it.rarity }, { it.label }))
     val options = (if (withChick) listOf(PetSpecies.chick) else emptyList()) + inBiome
-    if (withChick) {
+    if (grid) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(70.dp),
             modifier = Modifier.fillMaxWidth().height(240.dp),
@@ -159,14 +230,41 @@ private fun BiomeSpeciesRow(
         }
     } else {
         LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(options.size) { index -> SpeciesTile(options[index], unlocked, selected, onTap) }
+            if (withSurprise) item { SurpriseTile(surpriseSelected, onSurprise) }
+            items(options.size) { index -> SpeciesTile(options[index], unlocked, selected, onTap, showPrice = showPrices) }
         }
     }
 }
 
-/** Una especie de la lista del huevo: su dibujo (o la silueta, si está bloqueada), su nombre y su rareza. */
+/** La casilla del huevo **sorpresa**: el huevo con un "?", y se paga con oro. */
 @Composable
-private fun SpeciesTile(option: PetSpecies, unlocked: Set<PetSpecies>, selected: PetSpecies?, onTap: (PetSpecies) -> Unit) {
+private fun SurpriseTile(selected: Boolean, onTap: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(68.dp)
+            .clip(shape)
+            .background(GameUi.Inset)
+            .border(2.dp, if (selected) GameUi.Gold else Color.Transparent, shape)
+            .clickable(onClick = onTap)
+            .padding(2.dp),
+    ) {
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            GameIconImage(GameIcon.Egg, 44.dp)
+            OutlinedText("?", GameUi.title(20.sp), outlineWidth = 4f)
+        }
+        Text("Sorpresa", style = GameUi.bodyText(11.sp, if (selected) GameUi.Gold else GameUi.TextLight), maxLines = 1)
+        GameIconImage(GameIcon.Coin, 12.dp)
+    }
+}
+
+/**
+ * Una especie de la lista del huevo: su dibujo (o la silueta, si está bloqueada), su nombre y su rareza;
+ * con [showPrice], las que se pueden elegir llevan además su precio en diamantes.
+ */
+@Composable
+private fun SpeciesTile(option: PetSpecies, unlocked: Set<PetSpecies>, selected: PetSpecies?, onTap: (PetSpecies) -> Unit, showPrice: Boolean = false) {
     val open = option == PetSpecies.chick || option in unlocked
     val shape = RoundedCornerShape(8.dp)
     Column(
@@ -179,7 +277,7 @@ private fun SpeciesTile(option: PetSpecies, unlocked: Set<PetSpecies>, selected:
             .clickable { onTap(option) }
             .padding(2.dp),
     ) {
-        if (open) BirdFrame(option, 48.dp) else Silhouette(48.dp)
+        if (open) BirdFrame(option, 48.dp) else BirdSilhouette(48.dp)
         Text(
             if (open) option.label else "???",
             style = GameUi.bodyText(11.sp, if (option == selected) GameUi.Gold else GameUi.TextLight),
@@ -188,23 +286,9 @@ private fun SpeciesTile(option: PetSpecies, unlocked: Set<PetSpecies>, selected:
             textAlign = TextAlign.Center,
         )
         RarityStars(option.rarity, 9.dp)
-    }
-}
-
-/** Silueta negra genérica de una especie aún bloqueada (la misma para todas). */
-@Composable
-private fun Silhouette(size: Dp) {
-    Box(
-        Modifier
-            .size(size)
-            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-            .drawWithContent {
-                drawContent()
-                // Todo lo dibujado, en negro.
-                drawRect(Color.Black, blendMode = BlendMode.SrcIn)
-            },
-    ) {
-        BirdFrame(PetSpecies.sparrow, size)
+        if (showPrice && open && option != PetSpecies.chick) {
+            DiamondAmount(DiamondRules.chosenEggPrice(option), iconSize = 12.dp, fontSize = 11)
+        }
     }
 }
 

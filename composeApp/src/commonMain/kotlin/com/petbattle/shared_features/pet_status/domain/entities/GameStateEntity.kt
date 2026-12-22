@@ -1,6 +1,8 @@
 package com.petbattle.shared_features.pet_status.domain.entities
 
+import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.biomes.domain.Biome
+import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_skills.domain.FeatherStack
 import com.petbattle.shared_features.pet_skills.domain.GroundGift
 import com.petbattle.shared_features.pet_food.domain.FoodBalance
@@ -10,7 +12,9 @@ import kotlinx.serialization.Serializable
 /**
  * Modo de la partida, que se elige al empezar:
  * - [test] ("Modo de pruebas"): todas las habilidades disponibles para todas las mascotas, los
- *   entrenamientos del combate y las mejoras gratis, y todos los biomas abiertos. **No se guarda nada**: se juega sobre una
+ *   entrenamientos del combate y las mejoras gratis (aunque tardan su tiempo, como en la normal), y
+ *   todos los biomas abiertos salvo el de pago (DiamondRules.premiumBiome, para poder probar a comprarlo).
+ *   Empieza cada sesión con DiamondRules.TEST_MODE_DIAMONDS diamantes. **No se guarda nada**: se juega sobre una
  *   copia en memoria de la partida y al cerrar el juego se pierde (PetController.persistent).
  * - [normal] ("Partida normal"): cada mascota solo puede usar las de sus elementos que haya aprendido
  *   (empieza con la básica de su elemento primario). En el combate elige entre el **entrenamiento**
@@ -75,6 +79,10 @@ data class GameStateEntity(
     val energyBars: Int = 0,
     /** Huevos gratis ganados con la racha (además del primero). */
     val freeEggs: Int = 0,
+    /** Diamantes, la moneda premium (ver DiamondRules): acelera esperas y compra lo más difícil de conseguir. */
+    val diamonds: Int = 0,
+    /** Especies de pago desbloqueadas con diamantes (DiamondRules.premiumSpecies). */
+    val purchasedSpecies: List<PetSpecies> = emptyList(),
 ) {
     val active: PetEntity? get() = pets.firstOrNull { it.id == activeId }
 
@@ -82,8 +90,11 @@ data class GameStateEntity(
 
     fun petsIn(biome: Biome) = pets.filter { it.biome == biome }
 
-    /** Comprado; en el modo de pruebas, todos (no se guarda nada, así que da igual lo que se haga en ellos). */
-    fun isUnlocked(biome: Biome) = gameMode == GameMode.test || biome in unlockedBiomes
+    /**
+     * Comprado; en el modo de pruebas, todos (no se guarda nada, así que da igual lo que se haga en ellos)
+     * menos el de pago, que hay que comprar con diamantes para poder probar esa compra.
+     */
+    fun isUnlocked(biome: Biome) = biome in unlockedBiomes || (gameMode == GameMode.test && !DiamondRules.isPremium(biome))
 
     /** Mascotas del bioma que se está visitando. */
     val biomePets: List<PetEntity> get() = currentBiome?.let(::petsIn).orEmpty()

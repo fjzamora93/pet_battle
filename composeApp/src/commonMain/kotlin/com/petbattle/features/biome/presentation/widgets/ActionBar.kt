@@ -50,6 +50,8 @@ fun ActionBar(
     modifier: Modifier = Modifier,
     /** Abre el minijuego del señuelo (null: no se muestra el botón). */
     onDecoy: (() -> Unit)? = null,
+    /** Si el señuelo se puede usar ahora: mientras entrena una mejora, sale apagado con el reloj de arena. */
+    decoyEnabled: Boolean = true,
     /** Barras de energía guardadas (rutina diaria); con alguna sale su botón, con la cantidad. */
     energyBars: Int = 0,
     /** Usa una barra de energía con [pet]. */
@@ -80,7 +82,12 @@ fun ActionBar(
                         }
                     }
                     // El señuelo: práctica de puntería con las habilidades equipadas.
-                    onDecoy?.let { WoodIconButton(GameIcon.Decoy, "Señuelo", it, size = size) }
+                    onDecoy?.let {
+                        WoodIconButton(
+                            GameIcon.Decoy, if (decoyEnabled) "Señuelo" else "Señuelo (entrenando una mejora)",
+                            it.takeIf { decoyEnabled }, size = size, badge = GameIcon.Hourglass.takeIf { !decoyEnabled },
+                        )
+                    }
                 }
             }
             WoodIconButton(GameIcon.Combat, "Combatir", onFight, size = CombatButtonSize)

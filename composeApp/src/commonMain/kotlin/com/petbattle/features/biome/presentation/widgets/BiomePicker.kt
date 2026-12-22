@@ -40,9 +40,9 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import org.jetbrains.compose.resources.imageResource
 
 /**
- * Cuadrícula de biomas (pestaña "Biomas" del menú de juego). Los comprados muestran cuántas
- * mascotas viven allí y elegirlos viaja a ellos; los que no, el candado y su precio, y elegirlos
- * intenta comprarlos. Todos se pueden jugar.
+ * Cuadrícula de biomas (pestaña "Biomas" de la tienda). Los comprados muestran cuántas
+ * mascotas viven allí y elegirlos viaja a ellos; los que no, el candado y su precio (en oro, o en
+ * diamantes el de pago: GameRules.biomeDiamondPrice), y elegirlos intenta comprarlos. Todos se pueden jugar.
  */
 @Composable
 fun BiomeGrid(gameState: GameStateEntity, onPicked: (Biome) -> Unit, modifier: Modifier = Modifier) {
@@ -59,7 +59,8 @@ fun BiomeGrid(gameState: GameStateEntity, onPicked: (Biome) -> Unit, modifier: M
                 petCount = gameState.petsIn(biome).size,
                 selected = gameState.currentBiome == biome,
                 unlocked = gameState.isUnlocked(biome),
-                affordable = gameState.gold >= GameRules.BIOME_PRICE,
+                diamondPrice = GameRules.biomeDiamondPrice(biome),
+                affordable = GameRules.canBuyBiome(gameState, biome),
                 onClick = { onPicked(biome) },
             )
         }
@@ -72,6 +73,7 @@ private fun BiomeTile(
     petCount: Int,
     selected: Boolean,
     unlocked: Boolean,
+    diamondPrice: Int?,
     affordable: Boolean,
     onClick: () -> Unit,
 ) {
@@ -106,12 +108,13 @@ private fun BiomeTile(
                 )
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GameIconImage(GameIcon.Coin, 16.dp)
+                    GameIconImage(if (diamondPrice != null) GameIcon.Diamond else GameIcon.Coin, 16.dp)
                     Text(
-                        " Comprar por ${GameRules.BIOME_PRICE}",
-                        style = GameUi.text(13.sp, if (affordable) GameUi.Gold else GameUi.TextMuted),
+                        " Comprar por ${diamondPrice ?: GameRules.BIOME_PRICE}",
+                        style = GameUi.text(13.sp, if (!affordable) GameUi.TextMuted else if (diamondPrice != null) GameUi.Diamond else GameUi.Gold),
                     )
                 }
+                if (diamondPrice != null) Text("Bioma exclusivo", style = GameUi.noteText(12.sp, GameUi.Diamond))
             }
         }
     }

@@ -35,6 +35,7 @@ import com.petbattle.core.ui.PlatformBackHandler
 import com.petbattle.core.ui.isRoundScreen
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
+import com.petbattle.design_system.components.SkillResetInfo
 import com.petbattle.design_system.components.OutlinedText
 import com.petbattle.design_system.components.FeedbackBubble
 import com.petbattle.design_system.components.FoodPickerSheet
@@ -293,7 +294,13 @@ fun WatchScreen(
                 manualUnlocked = GameRules.isManualSlotUnlocked(current),
                 gameMode = current.gameMode,
                 onUpgrade = { skillId, upgrade -> controller.upgradeSkill(skillsPet.id, skillId, upgrade) },
-                onResetUpgrades = { skillId -> controller.resetSkillUpgrades(skillsPet.id, skillId) },
+                diamonds = current.diamonds,
+                onFinishTraining = { controller.finishTrainingNow(skillsPet.id) },
+                onResetSkillPoints = { controller.resetSkillPoints(skillsPet.id) },
+                onRefundUpgrade = { skillId, upgrade -> controller.refundUpgrade(skillsPet.id, skillId, upgrade) },
+                feathers = current.feathers,
+                onLearnUpgrade = { skillId, upgrade -> controller.learnUpgrade(skillsPet.id, skillId, upgrade) },
+                reset = SkillResetInfo.of(current, skillsPet),
                 onDismiss = { showingSkills = false },
                 // Con los números reales de la mascota (sus stats de combate y sus mejoras de ahora).
                 info = { skill ->
@@ -308,11 +315,15 @@ fun WatchScreen(
             PetNameDialog(
                 biome = biome,
                 price = GameRules.eggPrice(current),
-                submit = { name, species -> controller.hatch(name, species) },
+                // En el reloj, el huevo también se incuba (eligiendo especie, con diamantes).
+                submit = { name, species, instant -> if (instant) controller.hatch(name, species) else controller.buyEgg(name, species) },
                 onDismiss = { naming = false },
-                pickSpecies = current.gameMode == GameMode.test,
+                testTools = current.gameMode == GameMode.test,
                 defaultName = { GameRules.defaultName(current, it.label) },
                 unlocked = GameRules.unlockedSpecies(current),
+                gold = current.gold,
+                diamonds = current.diamonds,
+                incubationMs = GameRules.incubationMs(current),
             )
         }
     }

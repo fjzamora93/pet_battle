@@ -41,21 +41,38 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
 ## Cómo se juega
 
 - **Biomas**: hay cinco: **pradera**, **bosque**, **costa**, **humedal** y **altiplano**. Empiezas en la
-  pradera, que viene gratis; los demás cuestan 20 de oro. Nunca eliges la especie: el polluelo
-  crece a una del bioma donde vive. Como mucho puedes tener **5 mascotas**. Cada bioma tiene el
+  pradera, que viene gratis; el bosque, la costa y el humedal cuestan 20 de oro, y el altiplano,
+  150 **diamantes**. El polluelo crece a una especie del bioma donde vive (salvo que pagues con
+  diamantes un huevo de una especie elegida). Como mucho puedes tener **5 mascotas**. Cada bioma tiene el
   fondo por capas: el cielo (el mismo en todos) avanza sin parar, el paisaje queda detrás con sus
   árboles meciéndose y su agua rizándose, y la hierba del suelo, que es plano, ondea con el viento. Varias mascotas conviven en un bioma y puedes
   volver a cualquiera de los comprados cuando quieras.
 - **Oro**: se empieza con **30**. Cada combate da oro (**10** si ganas, **5** si pierdes); también
-  los deseos cumplidos y los regalos. Un huevo nuevo cuesta **10 de oro** (el primero es gratis, y también si no te queda ninguna mascota) y
+  los deseos cumplidos y los regalos. Un huevo sorpresa cuesta **10 de oro** (el primero es gratis, y también si no te queda ninguna mascota) y
   la comida, de **1 a 4** (las caras sacian más por ración: 20, 35, 50 y 60; mantener una mascota
   cuesta de 8 a 11 de oro al día; gratis en el reloj y en el modo de pruebas).
 - **Rutina diaria**: el botón de la estrella muestra 3 tareas del día; hacerlas todas da un cofre
   (oro y un extra: barras de energía, un manjar o más oro) y alarga la **racha**, con premios a los
   3, 7 y 14 días (y un huevo gratis cada 7 días después). Perder un día deja la racha a la mitad.
-  Las **barras de energía** llenan la energía de la mascota al momento.
+  Las **barras de energía** llenan la energía de la mascota al momento. El cofre trae también un
+  par de diamantes.
+- **Tienda** (botón del puesto de mercado, o los contadores de oro y diamantes): pestañas de huevos,
+  biomas, especies, recursos y diamantes.
+- **Diamantes**: la moneda de pago, que traen las urracas (de momento, **pago simulado**: los
+  diamantes comprados se dan al momento, sin cobrar). Todo el sistema, en `docs/diamantes-y-pagos.md`. Sirve para terminar ya las esperas, comprar oro y barras de energía, el bioma del
+  altiplano, tres especies exclusivas (martín pescador, mochuelo y vencejo) y huevos de una especie
+  elegida (las especies exclusivas solo se consiguen así). El modo de pruebas empieza cada vez con 1000.
+- **Esperas**: los huevos se incuban 30 min (el primero, 30 s); el polluelo crece a la hora; las
+  mejoras de habilidad que enseña una pluma se aprenden en 5 min a 12 h (la mascota no combate mientras). Tocar el huevo,
+  el polluelo seleccionado o el reloj de arena de la insignia de nivel deja acabarlas con diamantes.
+  Mientras entrena, la mascota no combate ni juega al señuelo, pero su ánimo sube. Después se le
+  asigna a la mejora un punto de habilidad (de los niveles), al momento; quitarlo cuesta 100 de oro
+  por mejora (uno a uno o todos con Reset).
+- **Especies**: las comunes se tienen desde el principio; las demás, al vencer a su jefe, se ponen a
+  la venta en la tienda (hasta entonces, en silueta) y hay que comprarlas, con oro o, tres de pago,
+  con diamantes. Con diamantes también se puede fijar la especie de un huevo que ya tienes.
 - **Polluelos**: toda mascota nace como polluelo (hay que ponerle nombre). Come de todo y,
-  tras 10 comidas, crece en una especie adulta de su bioma que coma su comida favorita (la
+  pasada una hora, crece en una especie adulta de su bioma que coma su comida favorita (la
   que más veces le has dado). Si hay empate, o ninguna especie del bioma come eso, se elige
   al azar entre las del bioma.
 - **Cría**: dos adultos de la misma especie en el mismo bioma, con la satisfacción global

@@ -42,5 +42,9 @@ para comandos de compilación y reglas del juego.
 - `docs/simulaciones/README.md` explica cómo se simulan los duelos (`SkillMatchupSimulation`,
   `tools/simulations/`) y lleva el historial de ajustes de balance con sus resultados; al hacer un
   ajuste a partir de una simulación, añádelo ahí con sus números.
+- `docs/diamantes-y-pagos.md` es el sistema de **pagos**: los diamantes (la moneda de pago), cómo se
+  consiguen, en qué se gastan y a qué precio, la tienda, el pago simulado y lo pendiente. Si se cambia
+  un precio, una forma de conseguirlos o de gastarlos, hay que actualizarlo (y, si toca a los cuidados
+  o al combate, también el documento de reglas que corresponda).
 - `docs/reglas-pendientes.md` recoge lo planeado pero aún no implementado. Al implementar
   algo de ahí, pásalo al documento de reglas que corresponda y quítalo de pendientes.

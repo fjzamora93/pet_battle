@@ -33,13 +33,21 @@ import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
+import com.petbattle.shared_features.pet_skills.domain.FeatherRefusal
 import com.petbattle.shared_features.pet_skills.domain.FeatherResult
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
+import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
+import com.petbattle.shared_features.pet_status.domain.TrainingRules
+import com.petbattle.design_system.components.formatDuration
+import com.petbattle.design_system.components.upgradeColor
+import com.petbattle.design_system.components.upgradeDescription
+import com.petbattle.design_system.components.upgradeName
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.presentation.label
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
-import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.domain.rarity
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
@@ -49,15 +57,18 @@ import kotlin.random.Random
 
 /**
  * La bolsa de plumas de colección (ver FeatherRules): las plumas acumuladas por especie y rareza.
- * Se toca una y se elige la mascota que la recibe (las que no tienen su elemento salen apagadas);
- * al dársela se cuenta el punto de habilidad que gana. En el modo de pruebas hay botones para conseguir
+ * Se toca una, se elige la mascota que la recibe (las que no pueden salen apagadas, con el motivo), la
+ * habilidad (la del elemento primario del ave de la pluma y del nivel de su rareza) y la mejora que
+ * aprende, de entre las que ya se pueden (en orden, siguiendo las ramas; cada una con lo que hace y lo
+ * que tarda). Al dársela, la mascota empieza a entrenarla (con diamantes se acaba antes). En el modo de pruebas hay botones para conseguir
  * plumas de cada rareza (en la partida normal solo llegan como regalo).
  * Arriba, un botón cambia al **álbum** ([FeatherAlbum]): todas las plumas que se han conseguido.
  */
 @Composable
 fun FeatherBagDialog(
     gameState: GameStateEntity,
-    onGive: (FeatherEntity, String) -> FeatherResult,
+    /** Da la pluma a la mascota (id) para que aprenda la mejora de su habilidad (id). */
+    onGive: (FeatherEntity, String, String, SkillUpgrade) -> FeatherResult,
     onAddForTesting: (FeatherEntity) -> Unit,
     onDismiss: () -> Unit,
     /** Modo de pruebas: que la mascota seleccionada deje una pluma de regalo en el suelo. */
@@ -65,6 +76,8 @@ fun FeatherBagDialog(
 ) {
     var selected by remember { mutableStateOf<FeatherEntity?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
+    // Mascota elegida para la pluma: falta elegir la habilidad.
+    var petFor by remember { mutableStateOf<String?>(null) }
     var album by remember { mutableStateOf(false) }
     // Si se acaban las plumas elegidas, se deselecciona.
     val chosen = selected?.takeIf { FeatherRules.countOf(gameState, it) > 0 }
@@ -75,7 +88,10 @@ fun FeatherBagDialog(
             return@GameDialog
         }
         Text(
-            "Cada pluma da 1 punto de habilidad a una mascota de su elemento, para gastarlo en el árbol de mejoras de cualquier habilidad.",
+            "Cada pluma mejora la habilidad del elemento primario del ave que la soltó, del mismo nivel que sus estrellas, " +
+                "y solo la recibe una mascota con ese mismo elemento primario. " +
+                "Tú eliges la mejora, en orden: el centro del árbol o una que salga de otra ya aprendida. " +
+                "La mascota tarda un rato en aprenderla (mientras, no combate); después le asignas un punto de habilidad en su árbol.",
             style = GameUi.bodyText(14.sp),
         )
         if (gameState.gameMode == GameMode.test) {
@@ -97,15 +113,20 @@ fun FeatherBagDialog(
         for (stack in gameState.feathers) {
             FeatherRow(stack.feather, stack.count, picked = stack.feather == chosen) {
                 selected = stack.feather
+                petFor = null
                 result = null
             }
         }
         if (chosen != null) {
             Text("¿A quién se la das?", style = GameUi.text(15.sp, GameUi.Gold), modifier = Modifier.padding(top = 6.dp))
             for (pet in gameState.pets.filter { !it.isEgg }) {
-                val reason = refusal(pet, chosen)
-                PetChoice(pet, reason) {
-                    result = describe(onGive(chosen, pet.id), pet)
+                val reason = FeatherRules.refusal(gameState, pet, chosen)?.let { describe(it, chosen) }
+                PetChoice(pet, reason, picked = pet.id == petFor) { petFor = pet.id }
+                if (pet.id == petFor && reason == null) {
+                    SkillChoices(gameState, pet, chosen) { skill, upgrade ->
+                        result = describe(onGive(chosen, pet.id, skill.id, upgrade), pet)
+                        petFor = null
+                    }
                 }
             }
         }
@@ -168,7 +189,7 @@ private fun FeatherRow(feather: FeatherEntity, count: Int, picked: Boolean, onCl
             Text("× $count", style = GameUi.text(14.sp, GameUi.Gold))
         }
         Text(
-            "${FeatherRules.elementOf(feather).label}: +1 punto de habilidad para una mascota de este elemento",
+            "${FeatherRules.elementOf(feather).label}: mejora la habilidad de nivel ${feather.rarity} de este elemento",
             style = GameUi.noteText(13.sp),
         )
     }
@@ -176,14 +197,14 @@ private fun FeatherRow(feather: FeatherEntity, count: Int, picked: Boolean, onCl
 
 /** Una mascota a la que dar la pluma; apagada, con el motivo, si no puede recibirla. */
 @Composable
-private fun PetChoice(pet: PetEntity, reason: String?, onClick: () -> Unit) {
+private fun PetChoice(pet: PetEntity, reason: String?, picked: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(GameUi.Raised)
-            .border(2.dp, if (reason == null) GameUi.Gold else GameUi.SurfaceEdge, shape)
+            .border(if (picked) 3.dp else 2.dp, if (reason == null) GameUi.Gold else GameUi.SurfaceEdge, shape)
             .then(if (reason == null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -211,17 +232,54 @@ private fun TestFeathers(onAdd: (FeatherEntity) -> Unit) {
     }
 }
 
-/** Por qué [pet] no puede recibir [feather], o null si puede. */
-private fun refusal(pet: PetEntity, feather: FeatherEntity): String? = when {
-    pet.species.isChick -> "es un polluelo"
-    !FeatherRules.canReceive(pet, feather) -> "no es de ${FeatherRules.elementOf(feather).label.lowercase()}"
-    else -> null
+/**
+ * Las habilidades de [pet] a las que [feather] puede enseñar (FeatherRules.skillsFor) y, de cada una,
+ * las mejoras que ya puede aprender (en orden), con lo que hacen y lo que tardan; al tocar una se da
+ * la pluma. El árbol entero, con todas las descripciones, está en el libro de habilidades.
+ */
+@Composable
+private fun SkillChoices(
+    gameState: GameStateEntity,
+    pet: PetEntity,
+    feather: FeatherEntity,
+    onPick: (PetSkillEntity, SkillUpgrade) -> Unit,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (skill in FeatherRules.skillsFor(gameState, pet, feather)) {
+            Text("${skill.name}: ¿qué mejora aprende?", style = GameUi.text(14.sp, GameUi.Gold))
+            for (upgrade in FeatherRules.learnable(gameState, pet, skill)) {
+                Column(
+                    Modifier.fillMaxWidth().clip(shape).background(GameUi.Raised)
+                        .border(2.dp, upgradeColor(upgrade.kind), shape).clickable { onPick(skill, upgrade) }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        "${upgradeName(upgrade, skill)} · ${formatDuration(TrainingRules.durationOf(upgrade))}",
+                        style = GameUi.text(14.sp, upgradeColor(upgrade.kind)),
+                    )
+                    Text(upgradeDescription(upgrade, skill), style = GameUi.noteText(13.sp))
+                }
+            }
+        }
+    }
+}
+
+/** Por qué no se le puede dar [feather], en palabras. */
+private fun describe(refusal: FeatherRefusal, feather: FeatherEntity): String = when (refusal) {
+    FeatherRefusal.notAdult -> "es un polluelo"
+    FeatherRefusal.wrongElement -> "su elemento primario no es ${FeatherRules.elementOf(feather).label.lowercase()}"
+    FeatherRefusal.training -> "ya está entrenando"
+    FeatherRefusal.noSkill -> "no conoce la habilidad de nivel ${feather.rarity} o ya la sabe entera"
 }
 
 /** El aviso tras dar la pluma a [pet]. */
 private fun describe(result: FeatherResult, pet: PetEntity): String = when (result) {
-    is FeatherResult.PointGained ->
-        "¡${pet.name} gana un punto de habilidad (tiene ${result.points})! Gástalo en el árbol de mejoras de su libro de habilidades."
+    is FeatherResult.TrainingStarted -> {
+        val skill = PetSkillsCatalog.combatSkill(result.skillId)
+        "¡${pet.name} empieza a entrenar ${upgradeName(result.upgrade, skill)}${skill?.let { " (${it.name})" } ?: ""}! " +
+            "Cuando la aprenda, asígnale un punto en su árbol de mejoras."
+    }
     FeatherResult.Incompatible -> "${pet.name} no puede recibir esta pluma."
     FeatherResult.Missing -> "Ya no te quedan plumas de esas."
 }

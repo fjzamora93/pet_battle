@@ -13,6 +13,8 @@ import com.petbattle.shared_features.pet_status.presentation.label
 import com.petbattle.shared_features.pet_status.domain.NeedRequest
 import com.petbattle.shared_features.pet_status.domain.entities.WishKind
 import com.petbattle.shared_features.pet_skills.domain.GroundGift
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.design_system.components.upgradeName
 
 // Avisos breves que comparten el bioma y el modo cuidado.
 
@@ -20,6 +22,12 @@ import com.petbattle.shared_features.pet_skills.domain.GroundGift
 fun lifeEventMessage(event: LifeEvent): String = when (event) {
     is LifeEvent.EggLaid -> "¡${event.parents.first} y ${event.parents.second} han puesto un huevo!"
     is LifeEvent.Hatched -> "¡Ha nacido ${event.name}!"
+    is LifeEvent.Grew -> "¡${event.name} ha crecido! Ahora es: ${event.species.label}"
+    is LifeEvent.TrainingDone -> {
+        val skill = PetSkillsCatalog.combatSkill(event.skillId)
+        "¡${event.name} ha aprendido ${upgradeName(event.upgrade, skill)}" +
+            (skill?.let { " (${it.name})" } ?: "") + "! Asígnale un punto en su árbol de mejoras. Ya puede volver a combatir"
+    }
     is LifeEvent.NeedFulfilled -> when (event.need) {
         NeedRequest.hunger -> if (event.craved) "¡Era el antojo de ${event.name}! Está encantada" else "¡${event.name} ya no tiene hambre!"
         NeedRequest.sleep -> "${event.name} se va a dormir feliz"
@@ -60,10 +68,6 @@ fun feedAndDescribe(controller: PetController, eater: PetEntity, food: Food): St
         FeedResult.craved -> "¡${food.label} era justo su antojo! ${eater.name} se lo come con ganas"
         FeedResult.overate -> "${eater.name} come aunque no tiene hambre"
         FeedResult.disliked -> "${eater.name} se come ${food.label.lowercase()} a disgusto"
-        FeedResult.grew -> {
-            val adult = controller.gameState.value?.byId(eater.id)?.species
-            "¡${eater.name} ha crecido! Ahora es: ${adult?.label ?: "?"}"
-        }
         null -> null
     }
 
