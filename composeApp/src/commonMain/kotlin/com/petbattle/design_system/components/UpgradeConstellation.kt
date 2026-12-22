@@ -1,5 +1,7 @@
 package com.petbattle.design_system.components
 
+import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -272,7 +274,7 @@ private const val MAX_ZOOM = 3f
  * ([onUnlock], al momento); **doble toque** en una estrella se lo asigna directamente. Antes hay que
  * **aprenderla** con una pluma del elemento y del nivel de la habilidad: el jugador elige cuál, en
  * orden (SkillUpgrades.learnable: el centro o una que salga de otra aprendida), con el botón
- * **Aprender** ([onLearn], que gasta una pluma de la bolsa: [learnFeather]) o desde la bolsa; la
+ * **Aprender** ([onLearn], que gasta una pluma [learnFeather] de la bolsa; al lado, la pluma con las que hay); la
  * mascota la entrena durante un tiempo (TrainingRules). La que se
  * está entrenando ([training]) late envuelta en las partículas de aprender, con su barra y lo que
  * falta, y el botón para terminarla ya con diamantes ([onSpeedUp], [speedUpCost] de [diamonds]); al
@@ -316,9 +318,9 @@ fun UpgradeConstellation(
     refundPrice: Int = 0,
     /** Recupera el punto de una mejora asignada (GameRules.refundUpgrade); null: no se ofrece. */
     onRefund: ((SkillUpgrade) -> Unit)? = null,
-    /** La pluma de la bolsa que gastaría aprender una mejora de esta habilidad ("pluma de petirrojo"); null si no hay. */
-    learnFeather: String? = null,
-    /** Cuántas plumas de la bolsa sirven para esta habilidad. */
+    /** La pluma que gasta aprender una mejora de esta habilidad (FeatherRules.featherFor); null: no se aprenden con plumas. */
+    learnFeather: FeatherEntity? = null,
+    /** Cuántas de [learnFeather] hay en la bolsa. */
     learnFeathers: Int = 0,
     /** Aprende la mejora gastando [learnFeather] (FeatherRules.learn); null: no se ofrece. */
     onLearn: ((SkillUpgrade) -> Unit)? = null,
@@ -599,7 +601,7 @@ fun UpgradeConstellation(
         // Sin ninguna tocada, la pista de cómo se usa.
         if (focused?.takeIf { it in options } == null) {
             Text(
-                "Toca una estrella para ver qué hace; doble toque para asignarle un punto.",
+                "Toca: ver · Doble toque: asignar",
                 style = GameUi.noteText(13.sp),
                 modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(10.dp)
                     .clip(RoundedCornerShape(10.dp)).background(Color(0xAA0B1030)).padding(horizontal = 10.dp, vertical = 6.dp),
@@ -645,7 +647,7 @@ fun UpgradeConstellation(
                             GameBar(trainingProgress, GameUi.Green, Modifier.weight(1f), height = 12.dp)
                             Text(formatDuration(trainingRemainingMs), style = GameUi.text(14.sp, GameUi.Gold))
                         }
-                        Text("Aprendiéndola: mientras tanto no puede combatir. Después podrás asignarle un punto.", style = GameUi.noteText(13.sp))
+                        Text("Aprendiéndola (mientras, no combate).", style = GameUi.noteText(13.sp))
                         DiamondButton("Terminar ya", speedUpCost, diamonds, onSpeedUp)
                     }
                     open -> WoodButton(
@@ -654,35 +656,30 @@ fun UpgradeConstellation(
                         icon = GameIcon.Star,
                     )
                     isLearned(u) -> Text(
-                        "Aprendida. Para asignarle un punto, antes asigna la anterior de su rama.",
+                        "Aprendida. Antes asigna la anterior de su rama.",
                         style = GameUi.bodyText(14.sp, GameUi.Danger),
                     )
                     level > SkillUpgrades.FEATHER_MAX_LEVEL -> Text(
-                        "Sin aprender. Las mejoras de las habilidades de nivel $level no se aprenden con plumas: llegarán de otra forma.",
+                        "Las de nivel $level no se aprenden con plumas.",
                         style = GameUi.bodyText(14.sp),
                     )
                     u in learnable -> {
-                        val feather = "una pluma de $level ★ de ${skill.element?.label?.lowercase() ?: "su elemento"}"
-                        when {
-                            training != null || busy != null -> Text(
-                                "Sin aprender. Cuando termine de aprender ${busy ?: "la que entrena"}, podrá aprender esta con $feather ($time).",
-                                style = GameUi.bodyText(14.sp),
-                            )
-                            learnFeather != null && onLearn != null -> {
-                                WoodButton("Aprender · $time", { onLearn(u) }, icon = GameIcon.Plumage)
-                                Text(
-                                    "Gasta una $learnFeather (tienes $learnFeathers que sirven). Mientras la aprende no combate; con diamantes se termina al momento.",
-                                    style = GameUi.noteText(13.sp),
+                        // La pluma que gasta, con las que hay, al lado del botón: se ve qué se consume.
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            learnFeather?.let { FeatherSlot(it, learnFeathers, size = 44.dp) }
+                            when {
+                                training != null || busy != null -> Text(
+                                    "Primero tiene que acabar ${busy ?: "la que entrena"}.",
+                                    style = GameUi.bodyText(14.sp),
                                 )
+                                learnFeathers > 0 && onLearn != null ->
+                                    WoodButton("Aprender · $time", { onLearn(u) }, icon = GameIcon.Hourglass)
+                                else -> Text("Te falta esta pluma.", style = GameUi.bodyText(14.sp, GameUi.Danger))
                             }
-                            else -> Text(
-                                "Sin aprender. Hace falta $feather: la sueltan las aves cuyo elemento primario es ese, como regalo.",
-                                style = GameUi.bodyText(14.sp),
-                            )
                         }
                     }
                     else -> Text(
-                        "Sin aprender. Las mejoras se aprenden en orden: antes, una de las anteriores de su rama.",
+                        "Antes hay que aprender una anterior de su rama.",
                         style = GameUi.bodyText(14.sp),
                     )
                 }

@@ -63,16 +63,29 @@ import com.petbattle.shared_features.pet_status.domain.PetNeedsBalance
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlin.math.roundToInt
 
-private enum class StatsTab { needs, combat, info }
+/** Las tres pestañas del panel de la mascota, con su nombre y su icono (las del cajón del bioma van en vertical). */
+enum class PetPanelTab(val label: String, val icon: GameIcon) {
+    needs("Necesidades", GameIcon.Feed),
+    combat("Combate", GameIcon.Combat),
+    info("Info", GameIcon.Info),
+}
 
 /**
- * Panel de la mascota seleccionada: arriba, tres pestañas (**Necesidades**, **Combate** y la **i**,
- * que explica las dos), y debajo lo de la pestaña, con dos stats por fila:
+ * Panel de la mascota seleccionada: arriba, tres pestañas (**Necesidades**, **Combate** e **Info**), y
+ * debajo lo de la pestaña, con dos stats por fila:
  * - Necesidades: el vínculo (corazones), la satisfacción global, si está bien cuidada (o qué le
  *   falta), sus cuatro necesidades (hambre, energía, ánimo y aseo) y las ambientales (social y clima).
+ *   Su **i** (arriba a la derecha) cambia los stats por la explicación de cómo funcionan las
+ *   necesidades y los stats de combate; otro toque vuelve.
  * - Combate: daño, velocidad y confianza, cada uno "actual / total", y el rango (fijo por especie).
- * Abajo, el botón de liberarla (solo si hay [onRelease]). Hace scroll si no cabe. [socialization] y
- * [combat] se calculan fuera (dependen del bioma).
+ * - Info: su ficha (PetSheet): nivel y experiencia (o lo que le falta para crecer o a la mejora que
+ *   entrena, con [onSpeedUp]), especie, rareza, elementos, biomas, sueño y comida.
+ * Liberarla (solo si hay [onRelease]) va abajo del todo de Info. Debajo de los stats de Combate va
+ * [combatExtras] (en el bioma: los huecos de habilidades y los botones de combatir y de las plumas).
+ * Hace scroll si no cabe. [socialization] y [combat] se calculan fuera (dependen del bioma).
+ *
+ * Con [tab] la pestaña la decide quien llama (el cajón del bioma, con sus pestañas verticales a la
+ * izquierda) y no se pinta la fila de pestañas de arriba.
  *
  * [embedded] (el cajón de la derecha del bioma): siempre desplegado, sin cabecera, ocupando todo lo
  * que le den, con [bottomSpace] de más al final del scroll para poder leer lo que tapen los botones
@@ -91,44 +104,67 @@ fun StatsPanel(
     arrowButtonSize: Dp? = null,
     embedded: Boolean = false,
     bottomSpace: Dp = 0.dp,
+    /** Modo de pruebas: sube (+1) o baja (−1) su nivel a mano desde Info; null en la partida normal. */
+    onChangeLevel: ((Int) -> Unit)? = null,
+    /** Abre la ventana de terminar ya el crecimiento o el entrenamiento (reloj de arena de Info). */
+    onSpeedUp: (() -> Unit)? = null,
+    /** Pestaña elegida desde fuera (null: la fila de pestañas de arriba, con su propio estado). */
+    tab: PetPanelTab? = null,
+    /** Lo que va debajo de los stats de Combate. */
+    combatExtras: (@Composable () -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(embedded) }
-    var tab by remember { mutableStateOf(StatsTab.needs) }
+    var ownTab by remember { mutableStateOf(PetPanelTab.needs) }
+    val shown = tab ?: ownTab
+    // La explicación de la i de Necesidades, en lugar de los stats.
+    var explaining by remember { mutableStateOf(false) }
     val body = @Composable {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TabChip("Necesidades", tab == StatsTab.needs, { tab = StatsTab.needs }, Modifier.weight(1f))
-            TabChip("Combate", tab == StatsTab.combat, { tab = StatsTab.combat }, Modifier.weight(1f))
-            GameIconImage(
-                GameIcon.Info, 26.dp,
-                Modifier.clip(RoundedCornerShape(50)).clickable { tab = StatsTab.info }
-                    .alpha(if (tab == StatsTab.info) 1f else 0.7f),
-                "Cómo funcionan",
-            )
+        if (tab == null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (t in PetPanelTab.entries) TabChip(t.label, ownTab == t, { ownTab = t }, Modifier.weight(if (t == PetPanelTab.info) 0.7f else 1f))
+            }
+            Spacer(Modifier.height(4.dp))
+        } else {
+            // Con las pestañas fuera, el nombre de la elegida, de título.
+            Text(shown.label, style = GameUi.text(15.sp, GameUi.Gold), modifier = Modifier.padding(bottom = 2.dp))
         }
-        Spacer(Modifier.height(4.dp))
-        when (tab) {
-            StatsTab.needs -> {
-                if (!pet.isEgg) BondLine(pet.bond)
-                StatLine(
-                    GameIcon.Egg, "Satisfacción global", "${satisfaction.format(0)} %",
-                    (satisfaction / PetNeedsBalance.MAX_STAT).toFloat(), "Satisfacción global ${satisfaction.format(0)}%",
-                )
-                // Bien cuidada (todas por encima de 70): corazón; si no, lo que le falta.
-                val missing = PetCare.missing(pet.needs)
-                Text(
-                    if (missing.isEmpty()) "♥ Bien cuidada" else "Le falta: " + missing.joinToString(", ") { it.label.lowercase() },
-                    style = GameUi.noteText(12.sp, if (missing.isEmpty()) Color(0xFFFF7FA0) else GameUi.TextMuted),
-                )
-                val needs = CareNeed.entries.map { Triple(it.icon, it.label, pet.needs.valueOf(it)) } +
-                    Triple(GameIcon.Social, "Social", socialization) +
-                    Triple(GameIcon.Climate, "Clima", PetDerivedNeeds.climate(pet))
-                for (pair in needs.chunked(2)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((icon, label, value) in pair) NeedRow(icon, label, value, Modifier.weight(1f))
+        when (shown) {
+            PetPanelTab.needs -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { if (!pet.isEgg && !explaining) BondLine(pet.bond) }
+                    GameIconImage(
+                        GameIcon.Info, 26.dp,
+                        Modifier.clip(RoundedCornerShape(50)).clickable { explaining = !explaining }
+                            .alpha(if (explaining) 1f else 0.7f),
+                        "Cómo funcionan",
+                    )
+                }
+                if (explaining) {
+                    NeedsInfo()
+                    Spacer(Modifier.height(6.dp))
+                    CombatInfo()
+                } else {
+                    StatLine(
+                        GameIcon.Egg, "Satisfacción global", "${satisfaction.format(0)} %",
+                        (satisfaction / PetNeedsBalance.MAX_STAT).toFloat(), "Satisfacción global ${satisfaction.format(0)}%",
+                    )
+                    // Bien cuidada (todas por encima de 70): corazón; si no, lo que le falta.
+                    val missing = PetCare.missing(pet.needs)
+                    Text(
+                        if (missing.isEmpty()) "♥ Bien cuidada" else "Le falta: " + missing.joinToString(", ") { it.label.lowercase() },
+                        style = GameUi.noteText(12.sp, if (missing.isEmpty()) Color(0xFFFF7FA0) else GameUi.TextMuted),
+                    )
+                    val needs = CareNeed.entries.map { Triple(it.icon, it.label, pet.needs.valueOf(it)) } +
+                        Triple(GameIcon.Social, "Social", socialization) +
+                        Triple(GameIcon.Climate, "Clima", PetDerivedNeeds.climate(pet))
+                    for (pair in needs.chunked(2)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for ((icon, label, value) in pair) NeedRow(icon, label, value, Modifier.weight(1f))
+                        }
                     }
                 }
             }
-            StatsTab.combat -> {
+            PetPanelTab.combat -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CombatRow(GameIcon.Damage, "Daño", combat.damage, combat.maxDamage, decimals = 1, modifier = Modifier.weight(1f))
                     CombatRow(GameIcon.Speed, "Velocidad", combat.attacksPerSecond, combat.maxAttacksPerSecond, decimals = 2, unit = "/s", modifier = Modifier.weight(1f))
@@ -139,23 +175,24 @@ fun StatsPanel(
                     StatLine(GameIcon.Range, "Rango", combat.range.format(0), (combat.range / combat.maxRange).toFloat(), "Rango ${combat.range.format(0)}", Modifier.weight(1f))
                 }
                 if (combat.exhausted) Text("¡Agotada! Necesita dormir", style = GameUi.text(13.sp, GameUi.Danger))
+                combatExtras?.let {
+                    Spacer(Modifier.height(6.dp))
+                    it()
+                }
             }
-            StatsTab.info -> {
-                NeedsInfo()
-                Spacer(Modifier.height(6.dp))
-                CombatInfo()
-            }
+            PetPanelTab.info -> PetSheet(pet, onChangeLevel, onSpeedUp)
         }
     }
+    // Liberar, solo al fondo de Info.
     val release = @Composable {
-        if (onRelease != null) {
+        if (onRelease != null && shown == PetPanelTab.info) {
             Spacer(Modifier.height(8.dp))
             WoodButton("Liberar", onRelease, Modifier.fillMaxWidth(), icon = GameIcon.Release)
         }
         Spacer(Modifier.height(bottomSpace))
     }
     if (embedded) {
-        // Una sola superficie oscura que lo llena todo (sin marcos anidados); Liberar, abajo del todo.
+        // Una sola superficie oscura que lo llena todo (sin marcos anidados); Liberar, abajo del todo de Info.
         InsetPanel(modifier.fillMaxSize(), padding = PaddingValues(6.dp), verticalArrangement = Arrangement.Top) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 Column(

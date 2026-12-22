@@ -55,12 +55,16 @@ data class GameStateEntity(
      * pasiva, la automática y la manual; null si no llevaba). Se recuerdan de un combate a otro.
      */
     val rivalSkillIds: RivalSkillIds? = null,
-    /** La bolsa de plumas de colección, acumuladas por especie y rareza (ver FeatherRules). */
-    val feathers: List<FeatherStack> = emptyList(),
-    /** Regalos que están en el suelo de los biomas hasta que se recogen (ver GiftRules). Clave JSON antigua. */
-    @SerialName("groundFeathers") val groundGifts: List<GroundGift> = emptyList(),
-    /** Plumas conseguidas en total, por especie y rareza (el álbum; no baja al gastarlas). */
-    val featherAlbum: List<FeatherStack> = emptyList(),
+    /**
+     * La bolsa de plumas, acumuladas por elemento y rareza (ver FeatherRules). Clave nueva: las plumas
+     * de antes eran por especie y no se cargan.
+     */
+    @SerialName("featherBag") val feathers: List<FeatherStack> = emptyList(),
+    /**
+     * Regalos que están en el suelo de los biomas hasta que se recogen (ver GiftRules). Clave nueva:
+     * los de antes llevaban plumas por especie y no se cargan.
+     */
+    @SerialName("groundGiftsV2") val groundGifts: List<GroundGift> = emptyList(),
     /** Manjares guardados (regalos): se dejan en el suelo desde el menú de comida. */
     val rareTreats: Int = 0,
     /** Los controles del combate de la última vez (movimiento y qué habilidad es la manual; se recuerdan). */

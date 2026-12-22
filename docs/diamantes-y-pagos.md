@@ -6,7 +6,7 @@ Este documento recoge el sistema de **pagos** del juego: los **diamantes** (la m
 afecta a los cuidados o al combate, también en [reglas-de-cuidado.md](reglas-de-cuidado.md) o
 [reglas-de-combate.md](reglas-de-combate.md)).
 
-Última actualización: 2026-12-22 (los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
+Última actualización: 2026-12-22 (las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
 compran con oro o diamantes; elegir la especie de un huevo que ya tienes; recuperar mejoras a 100 de
 oro cada una. Antes, el mismo día, primera versión: la moneda pasa de ámbar a **diamantes**, con la
 urraca como mascota de la tienda; el reset de los puntos de habilidad cuesta oro; las especies de pago
@@ -32,8 +32,7 @@ Fuentes en el código:
 - **Qué son**: un objeto brillante, un **diamante** de talla brillante azul (`ui_diamond`, generado
   por `tools/ui_icons/generate_ui.py`; color de texto `GameUi.Diamond`).
 - **Ambientación**: los diamantes los **recogen las urracas** y te los traen. Por eso la urraca sale
-  junto a los diamantes en los **banners**: hoy, el de la pestaña Diamantes de la tienda (la urraca
-  con un montón de diamantes, "Las urracas te traen diamantes").
+  junto a los diamantes: hoy, al pie de la pestaña Diamantes de la tienda, debajo de los paquetes.
 - **"¿Sabías que…?"**: que a las urracas les atraen los objetos brillantes es un **mito**. En un
   experimento de la Universidad de Exeter (Shephard, Lea y Hempel de Ibarra, 2014, *Animal
   Cognition*) las urracas no se acercaban más a los objetos brillantes, sino que los evitaban
@@ -82,7 +81,7 @@ simulado"). En la partida normal se guardan con la partida; en la de pruebas, no
 | **Terminar ya una espera** | Según lo que falte (sección 5) | Huevo, polluelo, mejora que se aprende |
 | **Oro** | 50 por 10 · 150 por 25 · 500 por 70 | Tienda, Recursos |
 | **Barras de energía** | 1 por 5 · 5 por 20 | Tienda, Recursos |
-| **Bioma de pago**: el altiplano | 150 | Tienda, Biomas ("Bioma exclusivo") |
+| **Bioma de pago**: el altiplano | 150 | Panel de Biomas |
 | **Especies de pago**: martín pescador, mochuelo, vencejo (★★★) | 120 cada una | Tienda, Especies |
 | **Huevo a elegir** (la especie, en vez de sorpresa) | ★ 10 · ★★ 20 · ★★★ 40 · ★★★★ 80 · ★★★★★ 150 | Tienda, Huevos, o el diálogo del huevo |
 | **Especie de un huevo que ya tienes** | El mismo que el huevo a elegir | Tocando el huevo (ventana de su espera) |
@@ -102,9 +101,12 @@ simulado"). En la partida normal se guardan con la partida; en la de pruebas, no
   debajo, la fila de especies de su bioma; elegir una **desbloqueada** y pagar su precio hace que sea
   exactamente de esa especie. No cambia lo que le falta de incubar.
 
-**Confirmación**: los botones verdes que gastan diamantes (`DiamondButton`) piden un **segundo toque**
-("¿Seguro?", 3 s) a partir de **10** (`DIAMOND_CONFIRM_FROM`); si no alcanza, salen apagados y dicen
-cuántos faltan. Si falta para un bioma, la tienda salta a la pestaña Diamantes.
+**Confirmación**: **todo gasto de diamantes** pide confirmación antes, en una ventana
+(`DiamondConfirmDialog`): "¿Gastar N diamantes?", lo que se compra y cuántos quedarán, con
+**Cancelar** y **Gastar**. La abren los botones verdes que gastan diamantes (`DiamondButton`), sea cual
+sea el precio, y la compra de un **bioma de pago** (el altiplano) desde el panel de biomas. Si no
+alcanza, los botones salen apagados y dicen cuántos faltan; si falta para un bioma, la tienda salta a
+la pestaña Diamantes.
 
 ## 5. Acelerar esperas
 
@@ -128,8 +130,8 @@ Esperas del juego (los tiempos, en [reglas-de-cuidado.md](reglas-de-cuidado.md) 
   También en el modo de pruebas (que empieza con 1000 diamantes y donde las aves sueltan una pluma
   cada minuto).
 
-Dónde: tocar un huevo, tocar al polluelo ya seleccionado o el **reloj de arena** de la insignia de
-nivel abren la espera (`SpeedUpDialog`); las mejoras, además, desde la tarjeta "Entrenando…" del libro
+Dónde: tocar un huevo o el **reloj de arena** de la pestaña Info del cajón del bioma (tocar una
+mascota abre su Info) abren la espera (`SpeedUpDialog`); las mejoras, además, desde la tarjeta "Entrenando…" del libro
 (botón **Ya**) y desde la estrella que se entrena en el árbol (**Terminar ya**).
 
 ## 6. Sumideros de oro que empujan a los diamantes
@@ -149,11 +151,16 @@ nivel abren la espera (`SpeedUpDialog`); las mejoras, además, desde la tarjeta 
 
 ## 7. La tienda
 
-Una sola ventana con pestañas (`ShopDrawer`, botón del **puesto de mercado** arriba a la izquierda),
-como las tiendas de los juegos de estrategia, con el oro y los diamantes que se tienen arriba:
-**Huevos**, **Biomas**, **Especies**, **Recursos** y **Diamantes**. El botón de biomas abre la de
-Biomas; el contador de oro, la de Recursos; el de diamantes, la de Diamantes. La pestaña Diamantes
-empieza con el **banner de la urraca** y el "¿Sabías que…?". En el reloj no hay tienda (sí se puede
+Un panel lateral a todo el alto (`ShopDrawer`, botón del **puesto de mercado** arriba a la izquierda)
+con cuatro pestañas en una sola fila, junto al oro y los diamantes que se tienen y la X, en este
+orden: **Huevos**, **Especies**, **Diamantes** y **Oro** (oro y barras de energía). El botón de la
+tienda abre la última vista (de entrada, Huevos). El contador de oro abre directamente la pestaña Oro
+(se toca el contador, sin "+"); el de diamantes, que sí lleva **"+"** (es dinero real), la de
+Diamantes; en la tienda, el "+" del saldo de diamantes salta a esa pestaña. La pestaña Diamantes
+empieza por los **paquetes** y la cantidad libre; debajo, la urraca con el "¿Sabías que…?" plegado
+(se despliega tocándolo) y la nota del pago simulado. Las especies aún sin desbloquear salen en
+silueta con un candado y una sola pista arriba ("Vence a su jefe para ponerla a la venta"). Los
+**biomas** van en su propio panel (botón de biomas), con el mismo encabezado. En el reloj no hay tienda (sí se puede
 terminar ya una mejora desde el libro, y elegir la especie del huevo).
 
 ## 8. Métricas para ajustar (los valores de ahora son de partida)

@@ -2,6 +2,7 @@ package com.petbattle.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.DialogProperties
 
 /** Gesto/botón de atrás del sistema (Android); no hace nada en escritorio. */
 @Composable
@@ -13,3 +14,10 @@ expect fun Modifier.hiddenPointer(hidden: Boolean): Modifier
 /** Si la pantalla es redonda (esfera de reloj): hay que dejar libres sus esquinas. */
 @Composable
 expect fun isRoundScreen(): Boolean
+
+/**
+ * Propiedades de los diálogos del juego: sin el ancho de la plataforma y **sin sus márgenes** (en
+ * Android, la ventana del diálogo llega hasta los bordes y el diálogo deja libres él mismo las barras
+ * del sistema), para que pueda usar todo el alto. Con [dismissible], se cierra con atrás o tocando fuera.
+ */
+expect fun gameDialogProperties(dismissible: Boolean = true, dismissOnClickOutside: Boolean = dismissible): DialogProperties

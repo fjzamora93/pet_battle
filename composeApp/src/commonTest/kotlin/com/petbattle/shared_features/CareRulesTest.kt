@@ -30,6 +30,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetWish
 import com.petbattle.shared_features.pet_status.domain.entities.WishKind
+import com.petbattle.shared_features.pet_skills.domain.PetElement
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -230,13 +231,13 @@ class CareRulesTest {
         assertEquals(80.0, GameRules.advanceAll(state, now + 5 * hour).kai.needs.happiness, 1e-9)
     }
 
-    @Test fun theAlbumCountsEveryFeatherEvenAfterGivingItAway() {
-        val feather = FeatherEntity(PetSpecies.kestrel, 1)
+    @Test fun feathersAreConsumablesStackedByElementAndRarity() {
+        val feather = FeatherEntity(PetElement.fire, 1)
         val state = FeatherRules.add(FeatherRules.add(game(PetSpecies.kestrel), feather), feather)
-        assertEquals(2, FeatherRules.collectedOf(state, feather))
+        assertEquals(2, FeatherRules.countOf(state, feather))
         val given = FeatherRules.give(state, feather, "Kai", PetSkillsCatalog.fireBurn.id, SkillUpgrade.areaOfEffect, now).first
-        assertEquals(1, FeatherRules.countOf(given, feather))
-        assertEquals(2, FeatherRules.collectedOf(given, feather))
+        assertEquals(1, FeatherRules.countOf(given, feather), "se gasta al aprender")
+        assertEquals(40, FeatherRules.all.size, "8 elementos × 5 rarezas")
     }
 
     @Test fun fromEverythingFullTheBondCannotDropForTwelveHours() {

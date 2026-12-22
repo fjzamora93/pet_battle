@@ -297,17 +297,6 @@ class PetController(
         set(GameRules.setGameMode(gameState, mode), saveNow = true)
     }
 
-    /**
-     * Da una pluma de la bolsa a la mascota [petId] para que aprenda la mejora [upgrade] de su habilidad
-     * [skillId]: empieza a entrenarla (ver FeatherRules.give); se guarda al momento.
-     */
-    fun giveFeather(feather: FeatherEntity, petId: String, skillId: String, upgrade: SkillUpgrade): FeatherResult {
-        val gameState = _gameState.value ?: return FeatherResult.Missing
-        val now = clock.nowMillis()
-        val (next, result) = FeatherRules.give(advanceAll(gameState, now), feather, petId, skillId, upgrade, now)
-        set(next, saveNow = true)
-        return result
-    }
 
     /** Desde el árbol: aprende [upgrade] gastando una pluma de la bolsa que sirva (FeatherRules.learn); se guarda al momento. */
     fun learnUpgrade(petId: String, skillId: String, upgrade: SkillUpgrade): FeatherResult {

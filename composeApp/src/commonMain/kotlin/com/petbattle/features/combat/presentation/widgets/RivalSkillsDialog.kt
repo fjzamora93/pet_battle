@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.petbattle.core.ui.gameDialogProperties
 import com.petbattle.design_system.GameUi
 import com.petbattle.design_system.components.SkillGrid
 import com.petbattle.design_system.components.WoodButton
@@ -91,9 +92,9 @@ fun RivalSkillsDialog(
 
     Dialog(
         onDismissRequest = onBack,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
+        properties = gameDialogProperties(dismissOnClickOutside = false),
     ) {
-        BoxWithConstraints(Modifier.padding(12.dp)) {
+        BoxWithConstraints(Modifier.safeDrawingPadding().padding(4.dp)) {
             // Ocho casillas más el icono de la fila, la separación de las dos tablas y la columna de
             // la derecha (unos 170 dp).
             val tile = ((maxWidth - 95.dp - 190.dp) / 8).coerceIn(28.dp, 48.dp)

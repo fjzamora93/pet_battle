@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,19 +22,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
-import kotlinx.coroutines.delay
-
-/** Gastos de diamantes a partir de los que el botón pide un segundo toque para confirmar. */
-const val DIAMOND_CONFIRM_FROM = 10
 
 /** Madera verde de los botones que gastan diamantes (como los de las gemas de los juegos de estrategia). */
 private val DiamondWood = Brush.verticalGradient(listOf(Color(0xFF7FD45A), Color(0xFF3E9A2E)))
 
 /**
  * Botón que **gasta diamantes**: [label] (puede ir vacía) y, a la derecha, el precio ([cost]) con el icono del diamante.
- * Si no alcanza ([available] menos que [cost]) se ve apagado y debajo dice cuánto falta. A partir de
- * [DIAMOND_CONFIRM_FROM] pide un **segundo toque** para confirmar (el botón pasa a decir "¿Seguro?"
- * durante unos segundos), para no gastar por error; los gastos pequeños van con un solo toque.
+ * Si no alcanza ([available] menos que [cost]) se ve apagado y debajo dice cuánto falta. Antes de
+ * gastar **siempre pide confirmación** en una ventana (ConfirmDialog: "¿Gastar N diamantes?", con
+ * [what], lo que se compra, y los que quedarán), para no gastar por error.
  */
 @Composable
 fun DiamondButton(
@@ -44,27 +39,22 @@ fun DiamondButton(
     available: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Lo que se compra, para la ventana de confirmación (por defecto, [label]). */
+    what: String = label,
 ) {
     val affordable = available >= cost
     var confirming by remember { mutableStateOf(false) }
-    // La confirmación caduca sola si no se vuelve a tocar.
-    LaunchedEffect(confirming) {
-        if (confirming) {
-            delay(3_000)
+    if (confirming) {
+        DiamondConfirmDialog(cost, available, what, onConfirm = {
             confirming = false
-        }
+            onClick()
+        }, onDismiss = { confirming = false })
     }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         WoodPanel(
             Modifier
                 .alpha(if (affordable) 1f else 0.5f)
-                .clickable(enabled = affordable) {
-                    if (cost >= DIAMOND_CONFIRM_FROM && !confirming) confirming = true
-                    else {
-                        confirming = false
-                        onClick()
-                    }
-                },
+                .clickable(enabled = affordable) { confirming = true },
             shape = RoundedCornerShape(14.dp),
             wood = DiamondWood,
         ) {
@@ -74,7 +64,7 @@ fun DiamondButton(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 // Con la etiqueta vacía el botón es solo el precio (tarjetas estrechas de la tienda).
-                val text = if (confirming) "¿Seguro?" else label
+                val text = label
                 if (text.isNotEmpty()) {
                     OutlinedText(
                         text, GameUi.title(16.sp), Modifier.weight(1f, fill = false),
@@ -90,6 +80,22 @@ fun DiamondButton(
             Text("Te faltan ${cost - available} diamantes", style = GameUi.noteText(12.sp, GameUi.Danger), modifier = Modifier.padding(top = 2.dp))
         }
     }
+}
+
+/**
+ * La pregunta antes de gastar diamantes: "¿Gastar [cost] diamantes?", lo que se compra ([what]) y
+ * cuántos quedarán de los [available] que hay. La usan DiamondButton y las compras con diamantes que no
+ * van por un botón verde (los biomas de pago).
+ */
+@Composable
+fun DiamondConfirmDialog(cost: Int, available: Int, what: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    ConfirmDialog(
+        title = "¿Gastar $cost ${if (cost == 1) "diamante" else "diamantes"}?",
+        message = listOf(what, "Te quedarán ${available - cost}.").filter { it.isNotBlank() }.joinToString("\n"),
+        confirmLabel = "Gastar",
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    )
 }
 
 /** Una cantidad de diamantes con su icono (precios y saldos sobre superficies oscuras). */

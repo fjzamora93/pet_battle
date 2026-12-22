@@ -114,6 +114,11 @@ import com.petbattle.resources.skill_air_cyclone
 import com.petbattle.resources.skill_electric_storm
 import com.petbattle.resources.skill_icon_air_gale
 import com.petbattle.resources.skill_icon_air_blizzard
+import com.petbattle.resources.skill_icon_air_gust
+import com.petbattle.resources.skill_icon_electric_bolt
+import com.petbattle.resources.skill_icon_blood_leech
+import com.petbattle.resources.skill_icon_darkness_shade
+import com.petbattle.resources.skill_icon_light_glare
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import org.jetbrains.compose.resources.DrawableResource
@@ -150,12 +155,14 @@ val PetSkillEntity.icon: DrawableResource?
         // Bola de fuego y Disparo de agua (las básicas del fuego y del agua) llevan el suyo.
         "fire_burn" -> Res.drawable.skill_icon_fire_burn
         "water_slow" -> Res.drawable.skill_icon_water_slow
-        // Las demás básicas (activas de nivel 1) y las pasivas de nivel 1 llevan el icono de su elemento.
-        "air_gust" -> Res.drawable.ui_element_air
-        "electric_bolt" -> Res.drawable.ui_element_electric
-        "blood_leech" -> Res.drawable.ui_element_blood
-        "darkness_shade" -> Res.drawable.ui_type_darkness
-        "light_glare" -> Res.drawable.ui_type_light
+        // Las demás básicas (activas de nivel 1) también llevan su icono de disparo, distinto del de su
+        // elemento (ese es el de la pasiva de nivel 1).
+        "air_gust" -> Res.drawable.skill_icon_air_gust
+        "electric_bolt" -> Res.drawable.skill_icon_electric_bolt
+        "blood_leech" -> Res.drawable.skill_icon_blood_leech
+        "darkness_shade" -> Res.drawable.skill_icon_darkness_shade
+        "light_glare" -> Res.drawable.skill_icon_light_glare
+        // Las pasivas de nivel 1 llevan el icono de su elemento.
         "fire_embers" -> Res.drawable.ui_element_fire
         "water_drench" -> Res.drawable.ui_element_water
         "air_tailwind" -> Res.drawable.ui_element_air

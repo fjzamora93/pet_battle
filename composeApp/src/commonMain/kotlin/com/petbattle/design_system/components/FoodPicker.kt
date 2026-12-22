@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.petbattle.core.ui.gameDialogProperties
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
 import com.petbattle.shared_features.pet_food.domain.Food
@@ -58,16 +59,16 @@ fun FoodPickerSheet(
     rareTreats: Int = 0,
 ) {
     // Sin el ancho máximo por defecto de los diálogos, que recortaría la primera fila.
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        BoxWithConstraints(contentAlignment = Alignment.Center) {
+    Dialog(onDismissRequest = onDismiss, properties = gameDialogProperties()) {
+        BoxWithConstraints(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
             val narrow = maxWidth < NarrowScreen
             val perRow = if (narrow) FOODS_PER_ROW_NARROW else FOODS_PER_ROW
             // Panel (16 dp de margen interior + 6 dp de borde) y un respiro a cada lado.
-            val available = maxWidth - (16.dp + 6.dp + 12.dp) * 2 - TileGap * (perRow - 1)
+            val available = maxWidth - (10.dp + 6.dp + 8.dp) * 2 - TileGap * (perRow - 1)
             val side = minOf(TileSide, available / perRow)
             WoodPanel {
                 Column(
-                    Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
+                    Modifier.padding(10.dp).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

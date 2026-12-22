@@ -110,11 +110,10 @@ private fun BiomeTile(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     GameIconImage(if (diamondPrice != null) GameIcon.Diamond else GameIcon.Coin, 16.dp)
                     Text(
-                        " Comprar por ${diamondPrice ?: GameRules.BIOME_PRICE}",
+                        " ${diamondPrice ?: GameRules.BIOME_PRICE}",
                         style = GameUi.text(13.sp, if (!affordable) GameUi.TextMuted else if (diamondPrice != null) GameUi.Diamond else GameUi.Gold),
                     )
                 }
-                if (diamondPrice != null) Text("Bioma exclusivo", style = GameUi.noteText(12.sp, GameUi.Diamond))
             }
         }
     }

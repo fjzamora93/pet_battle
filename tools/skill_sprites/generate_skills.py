@@ -292,27 +292,99 @@ def tornado(pen, t, icon):
 
 
 def blizzard(pen, t, icon):
-    """Ventisca: ráfagas cortas con copos de nieve."""
-    for i, y in enumerate([-0.45, 0.0, 0.45]):
-        x0 = -0.85 + 0.15 * i
-        pts = [(x0 + 1.3 * u, y + 0.08 * math.sin(u * 6 + i)) for u in [k / 10 for k in range(11)]]
-        pen.line(pts, WIND[1], 0.14)
-        pen.line(pts[3:], WIND[3], 0.05, edge=False)
-    for x, y in [(0.62, -0.7), (0.75, 0.2), (-0.55, 0.72), (0.2, 0.75)]:
-        pen.poly(star(x, y, 0.13, 0.05, 6), (235, 248, 255))
+    """Ventisca (corto alcance): un bumerán de viento (en V, con el codo a la izquierda) con rayas de
+    viento en sus aspas, dos marcas de giro alrededor y unos copos."""
+    def quad(p0, p1, p2, n=14):
+        return [((1 - u) ** 2 * p0[0] + 2 * (1 - u) * u * p1[0] + u * u * p2[0],
+                 (1 - u) ** 2 * p0[1] + 2 * (1 - u) * u * p1[1] + u * u * p2[1]) for u in [k / n for k in range(n + 1)]]
+    arms = quad((0.62, -0.62), (-0.55, -0.05), (0.62, 0.62))
+    pen.line(arms, WIND[0], 0.34)
+    pen.line(arms, WIND[1], 0.22, edge=False)
+    pen.line(arms[2:-2], WIND[2], 0.07, edge=False)
+    # Rayas de viento cruzando las aspas.
+    for i in (3, 10):
+        x, y = arms[i]
+        pen.line([(x - 0.08, y - 0.1), (x + 0.1, y + 0.06)], WIND[3], 0.045, edge=False)
+    # Gira: dos marcas curvas alrededor del bumerán.
+    for start in (0.15, 1.15):
+        arc = [(0.05 + 0.85 * math.cos(math.pi * (start + 0.45 * k / 10)), 0.85 * math.sin(math.pi * (start + 0.45 * k / 10))) for k in range(11)]
+        pen.line(arc, WIND[2], 0.06)
+    for x, y in [(-0.72, 0.62), (-0.7, -0.6)]:
+        pen.poly(star(x, y, 0.12, 0.045, 6), (235, 248, 255))
 
 
 def gale(pen, t, icon):
-    """Vendaval: corrientes largas que cruzan de lado a lado, con una hoja."""
-    for i, y in enumerate([-0.55, -0.1, 0.35]):
-        pts = [(-0.95 + 1.9 * u, y + 0.12 * math.sin(u * 5 + i * 1.3)) for u in [k / 14 for k in range(15)]]
-        pen.line(pts, WIND[0 if i == 1 else 1], 0.15)
-        pen.line(pts[2:], WIND[3], 0.05, edge=False)
-    pen.ellipse(0.45, 0.68, 0.16, 0.08, LEAF[2])
+    """Vendaval (largo alcance): el remolino que crece quieto (tres remolinos cada vez más grandes,
+    de abajo a la izquierda arriba a la derecha) hasta salir disparado."""
+    for x, y, r in [(-0.66, 0.6, 0.15), (-0.3, 0.25, 0.24)]:
+        pen.ellipse(x, y, r, r, WIND[1])
+        spiral(pen, x, y, r * 0.85, 1.3, t * 2 * math.pi, WIND[3], 0.05, edge=False)
+    cx, cy, r = 0.3, -0.28, 0.52
+    pen.ellipse(cx, cy, r, r, WIND[1])
+    spiral(pen, cx, cy, r * 0.88, 1.8, t * 2 * math.pi, WIND[3], 0.08, edge=False)
+    spiral(pen, cx, cy, r * 0.5, 1.2, t * 2 * math.pi + 1.5, WIND[0], 0.05, edge=False)
+    # Hacia dónde sale: dos rayitas delante del grande.
+    for k in (-1, 1):
+        pen.line([(cx + 0.55 + 0.1 * k, cy - 0.45 + 0.1 * k), (cx + 0.7 + 0.1 * k, cy - 0.6 + 0.1 * k)], WIND[2], 0.06)
+
+
+def gust_shot(pen, t, icon):
+    """Ráfaga (la básica del aire): un disparo de viento, una bola con su remolino y estelas detrás."""
+    for i, y in enumerate([-0.28, 0.0, 0.28]):
+        x0 = -0.92 + 0.12 * abs(i - 1)
+        pts = [(x0 + 0.75 * u, y + 0.05 * math.sin(u * 7 + i)) for u in [k / 8 for k in range(9)]]
+        pen.line(pts, WIND[1 if i != 1 else 2], 0.1)
+    pen.ellipse(0.25, 0, 0.45, 0.45, WIND[1])
+    pen.ellipse(0.27, -0.03, 0.33, 0.33, WIND[2], edge=False)
+    spiral(pen, 0.27, -0.03, 0.3, 1.6, t * 2 * math.pi, WIND[0], 0.06, edge=False)
+
+
+def bolt_shot(pen, t, icon):
+    """Rayo (la básica de la electricidad): un rayo en zigzag disparado hacia la derecha, con la punta
+    brillante y chispas de estela."""
+    pts = [(-0.85, 0.35), (-0.35, -0.05), (-0.2, 0.22), (0.25, -0.2), (0.38, 0.05), (0.82, -0.38)]
+    pen.line(pts, ELECTRIC[1], 0.24)
+    pen.line(pts, ELECTRIC[3], 0.08, edge=False)
+    pen.poly(star(0.8, -0.38, 0.3, 0.1, 4, 0.3), ELECTRIC[2])
+    pen.ellipse(0.8, -0.38, 0.07, 0.07, ELECTRIC[3], edge=False)
+    for x, y in [(-0.55, 0.65), (-0.2, 0.55), (-0.75, -0.2)]:
+        pen.poly(star(x, y, 0.1, 0.035, 4), ELECTRIC[2], edge=False)
+
+
+def glare_shot(pen, t, icon):
+    """Resplandor (la básica de la luz): una bola de luz disparada, con rayos de estela y destellos."""
+    pen.poly([(-0.02, -0.36), (-0.95, 0.0), (-0.02, 0.36)], LIGHT[1])
+    pen.poly([(-0.02, -0.2), (-0.7, 0.0), (-0.02, 0.2)], LIGHT[2], edge=False)
+    pen.ellipse(0.25, 0, 0.42, 0.42, LIGHT[1])
+    pen.ellipse(0.27, -0.02, 0.3, 0.3, LIGHT[2], edge=False)
+    pen.ellipse(0.3, -0.06, 0.15, 0.15, LIGHT[3], edge=False)
+    pen.poly(star(0.6, -0.6, 0.2, 0.05, 4), LIGHT[3])
+    pen.poly(star(-0.45, 0.6, 0.14, 0.04, 4), LIGHT[2])
+
+
+def shade_shot(pen, t, icon):
+    """Sombra (la básica de la oscuridad): un orbe oscuro disparado, con jirones de sombra detrás."""
+    for i, (y, amp) in enumerate([(-0.25, 0.1), (0.05, 0.14), (0.3, 0.1)]):
+        pts = [(-0.95 + 0.95 * u, y + amp * math.sin(u * 8 + i * 1.7)) for u in [k / 12 for k in range(13)]]
+        pen.line(pts, DARK[1 if i != 1 else 2], 0.12 - 0.02 * abs(i - 1))
+    pen.ellipse(0.25, 0, 0.44, 0.44, DARK[0])
+    pen.ellipse(0.25, 0, 0.3, 0.3, DARK[1], edge=False)
+    # Los ojos violetas de la sombra.
+    pen.ellipse(0.16, -0.05, 0.06, 0.08, DARK[3], edge=False)
+    pen.ellipse(0.36, -0.05, 0.06, 0.08, DARK[3], edge=False)
+
+
+def leech_shot(pen, t, icon):
+    """Sangría (la básica de la sangre): una gota de sangre disparada (con la punta hacia atrás) y
+    gotitas de estela."""
+    pen.poly(teardrop(0.28, 0, 0.42, 0.95, math.pi), BLOOD[1])
+    pen.ellipse(0.38, -0.14, 0.12, 0.08, BLOOD[3], edge=False)
+    for i, (x, y, r) in enumerate([(-0.78, -0.3, 0.07), (-0.62, 0.32, 0.09), (-0.88, 0.1, 0.05)]):
+        blood_drop(pen, x, y, r, BLOOD[2])
 
 
 def electric_element(pen, t, icon):
-    """Icono del elemento electricidad (y de su básica, Rayo): un rayo dentro de un círculo."""
+    """Icono del elemento electricidad (y de su pasiva 1, Descarga): un rayo dentro de un círculo."""
     pen.ellipse(0, 0, 0.82, 0.82, (70, 60, 120))
     pen.ellipse(0, 0, 0.7, 0.7, (95, 85, 160), edge=False)
     pts = [(0.12, -0.72), (-0.38, 0.08), (-0.02, 0.08), (-0.2, 0.72), (0.4, -0.12), (0.05, -0.12), (0.3, -0.72)]
@@ -598,7 +670,7 @@ def blood_drop(pen, cx, cy, r, color, edge=True):
 
 
 def blood_element(pen, t, icon):
-    """Icono del elemento sangre (y de su básica, Sangría): una gota grande con brillo."""
+    """Icono del elemento sangre (y de su pasiva 1, Espinas): una gota grande con brillo."""
     blood_drop(pen, 0, 0.18, 0.62, BLOOD[1])
     pen.ellipse(-0.2, 0.18, 0.1, 0.16, BLOOD[3], edge=False)
 
@@ -1023,6 +1095,13 @@ SKILLS = [
     ("earth_meteor_shower", meteor_shower),
     ("air_chain_lightning", chain_lightning),
     ("air_blizzard", blizzard),
+    # Las básicas de aire, electricidad, luz, oscuridad y sangre: su icono propio de disparo (antes,
+    # el de su elemento, el mismo que su pasiva 1).
+    ("air_gust", gust_shot),
+    ("electric_bolt", bolt_shot),
+    ("light_glare", glare_shot),
+    ("darkness_shade", shade_shot),
+    ("blood_leech", leech_shot),
     ("air_gale", gale),
     ("air_cyclone", cyclone_area),
     ("electric_storm", storm_area),
@@ -1158,7 +1237,7 @@ def main(only=None):
     for element, rows in particles.ELEMENT_SHEETS.items():
         if wanted(element):
             particles.sheet(rows, particles.frame_for(element)).save(os.path.join(OUT, f"skill_{element}.png"), optimize=True)
-    # Iconos de elemento dibujados aquí (los usan también sus básicas: Rayo y Sangría).
+    # Iconos de elemento dibujados aquí (los usan también sus pasivas 1: Descarga y Espinas).
     for element, fn in (("electric", electric_element), ("blood", blood_element)):
         if wanted(element):
             render(fn, ICON, 0.1, True, 0.035).save(os.path.join(OUT, f"ui_element_{element}.png"), optimize=True)

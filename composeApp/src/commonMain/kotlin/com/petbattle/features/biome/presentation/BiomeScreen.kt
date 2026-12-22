@@ -49,7 +49,6 @@ import com.petbattle.design_system.components.ConfirmDialog
 import com.petbattle.design_system.components.FeedbackBubble
 import com.petbattle.design_system.components.FoodPickerSheet
 import com.petbattle.design_system.components.GameIconImage
-import com.petbattle.design_system.components.LevelBadge
 import com.petbattle.design_system.components.OptionsButton
 import com.petbattle.design_system.components.PetNameDialog
 import com.petbattle.design_system.components.SkillsDialog
@@ -65,6 +64,10 @@ import com.petbattle.features.biome.presentation.game.rememberGroundPuddles
 import com.petbattle.features.biome.presentation.widgets.GroundGiftSize
 import com.petbattle.features.biome.presentation.widgets.GroundGiftView
 import com.petbattle.features.biome.presentation.widgets.FeatherBagDialog
+import com.petbattle.features.biome.presentation.widgets.FeatherPickupDialog
+import com.petbattle.design_system.components.DiamondConfirmDialog
+import com.petbattle.shared_features.biomes.domain.Biome
+import com.petbattle.shared_features.pet_skills.domain.GroundGift
 import com.petbattle.features.biome.presentation.widgets.ShopTab
 import com.petbattle.features.biome.presentation.widgets.ShopDrawer
 import com.petbattle.design_system.components.SpeedUpDialog
@@ -80,7 +83,9 @@ import com.petbattle.features.biome.presentation.widgets.ActionBar
 import com.petbattle.features.biome.presentation.widgets.ActionBarWidth
 import com.petbattle.features.biome.presentation.widgets.PetDrawer
 import com.petbattle.features.biome.presentation.widgets.PetDrawerWidth
-import com.petbattle.features.biome.presentation.widgets.PetDrawerButtonSize
+import com.petbattle.design_system.components.PetPanelTab
+import com.petbattle.design_system.components.EquippedSkillsRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import com.petbattle.features.biome.presentation.game.SceneCamera
 import androidx.compose.animation.core.animateDpAsState
@@ -116,25 +121,27 @@ private val TopBarHeight = 56.dp
  * tiempo, y lo que comen decide su especie (salvo los huevos elegidos con diamantes).
  *
  * Distribución del HUD sobre la escena del bioma:
- * - arriba a la izquierda, el engranaje de opciones, la **tienda** (ShopDrawer: huevos, biomas,
- *   especies, recursos y diamantes), los biomas (la tienda en su sección de biomas, para viajar), la
- *   rutina diaria y los contadores de **oro** y **diamantes** (su "+" abre su sección de la tienda);
- * - debajo, junto a la columna de acciones, el nivel de la mascota seleccionada (con el reloj de arena
- *   si crece o entrena);
- * - a la derecha, un cajón (PetDrawer) de todo el alto, abierto de entrada, que se abre y cierra en
- *   horizontal con la flecha de su lateral, con los estados y stats de la mascota seleccionada (con
- *   scroll); abajo a la derecha, siempre a la vista (encima del cajón), la bolsa de plumas
- *   coleccionables y el libro de habilidades (SkillsDialog).
+ * - arriba a la izquierda, el engranaje de opciones, la **tienda** (ShopDrawer: diamantes, oro,
+ *   huevos y especies), los **biomas** (el mismo panel, aparte: viajar o comprar), la rutina diaria y
+ *   los contadores de **oro** (se toca entero) y **diamantes** (con "+"), que abren su pestaña;
+ * - sobre cada mascota, en la escena, el escudo de su rareza con su nivel y su nombre (más grandes en
+ *   la seleccionada);
+ * - a la derecha, un cajón (PetDrawer) de todo el alto, abierto de entrada, con la mascota
+ *   seleccionada en tres pestañas (StatsPanel: necesidades, combate e info, con su nivel, su ficha y
+ *   Liberar; con scroll), que se eligen en la columna de pestañas verticales de su izquierda (arriba,
+ *   la flecha que lo abre y cierra). En Combate, además, los tres huecos de habilidades (tocar uno abre
+ *   el libro, SkillsDialog) y los botones de combatir y de la bolsa de plumas. Tocar una mascota abre
+ *   su Info; tocar el suelo lleva allí a la seleccionada (BiomeScene).
  *   Las mascotas pasean también por detrás de él: la cámara de la escena (SceneCamera) se desplaza
  *   para dejar a la seleccionada lo más centrada posible en lo que se ve;
  * - abajo a la izquierda, la columna de acciones: los cuidados juntos en una tarjeta, con el
  *   minijuego del señuelo (comida y agua se llevan en la mano y se usan sobre la escena:
  *   manteniendo pulsado con el agua se ducha a la mascota y la comida se deja en el suelo
- *   tocándolo) y, debajo, más grande, combatir. No sube más allá de la barra de arriba.
+ *   tocándolo). No sube más allá de la barra de arriba.
  *
  * Las **esperas** (un huevo que se incuba, un polluelo que crece, una mejora que se entrena) se abren en
- * una ventana (SpeedUpDialog) con lo que falta y el botón de terminar ya con diamantes: tocando el huevo,
- * tocando el polluelo ya seleccionado, o con el reloj de arena junto a su nivel.
+ * una ventana (SpeedUpDialog) con lo que falta y el botón de terminar ya con diamantes: tocando el huevo
+ * o con el reloj de arena junto a su nivel (pestaña Info del cajón; tocar una mascota abre su Info).
  *
  * El único lugar donde se encuentran el controlador y la escena.
  */
@@ -148,11 +155,21 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     var speedUpFor by remember { mutableStateOf<String?>(null) }
     var choosingFood by remember { mutableStateOf(false) }
     var confirmRelease by remember { mutableStateOf<PetEntity?>(null) }
+    // Bioma de pago que se va a comprar con diamantes (tras confirmar).
+    var confirmBiome by remember { mutableStateOf<Biome?>(null) }
+    // La pluma recién recogida del suelo, en grande.
+    var pickedFeather by remember { mutableStateOf<GroundGift?>(null) }
     var showingSkills by remember { mutableStateOf(false) }
     var showingShop by remember { mutableStateOf(false) }
     var showingFeathers by remember { mutableStateOf(false) }
+    // Mascota y habilidad cuyo árbol se abre desde la bolsa de plumas (para gastar una).
+    var featherTree by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showingDaily by remember { mutableStateOf(false) }
     var drawerOpen by remember { mutableStateOf(true) }
+    // La pestaña del cajón de la derecha (sus pestañas verticales).
+    var panelTab by remember { mutableStateOf(PetPanelTab.needs) }
+    // La habilidad con la que se abre el libro (desde un hueco del cajón; null: la de siempre).
+    var bookSkill by remember { mutableStateOf<String?>(null) }
     // Cuánto se ve del cajón (animado): la cámara de la escena se desplaza como mucho eso.
     val drawerShown by animateDpAsState(if (drawerOpen) PetDrawerWidth else 0.dp)
     val camera = remember { SceneCamera() }
@@ -234,10 +251,11 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             biome = biome,
             pets = current.biomePets,
             activeId = current.activeId,
-            // Tocar una mascota la selecciona; tocar el polluelo ya seleccionado enseña lo que le falta para crecer.
+            // Tocar una mascota la selecciona y abre su Info en el cajón.
             onPetTapped = { id ->
                 if (id != current.activeId) controller.switchTo(id)
-                else if (current.byId(id)?.species?.isChick == true) speedUpFor = id
+                panelTab = PetPanelTab.info
+                drawerOpen = true
             },
             // Tocar un huevo enseña lo que le falta para eclosionar (y se puede acelerar).
             onEggTapped = { id -> speedUpFor = id },
@@ -295,7 +313,10 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                         .offset { IntOffset(-camera.offsetPx.roundToInt(), 0) },
                 ) {
                     handTool = null
-                    controller.pickUpGift(ground.id)?.let { picked -> feedback = giftMessage(picked) }
+                    controller.pickUpGift(ground.id)?.let { picked ->
+                        // Una pluma se enseña en grande; las monedas y el manjar, con el aviso.
+                        if (picked.feather != null) pickedFeather = picked else feedback = giftMessage(picked)
+                    }
                 }
             }
         }
@@ -306,9 +327,9 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     handTool = null
                     onOptions()
                 })
-                // La tienda: todo lo que se compra (abre en la última sección vista).
-                WoodIconButton(GameIcon.Shop, "Tienda", { openShop(shopTab) }, Modifier.padding(start = 6.dp), size = TopButtonSize)
-                // Los biomas: la tienda en su sección de biomas, para viajar a otro o comprarlo.
+                // La tienda: todo lo que se compra (abre en la última pestaña vista; de entrada, los huevos).
+                WoodIconButton(GameIcon.Shop, "Tienda", { openShop(shopTab.takeIf { it.inShop } ?: ShopTab.eggs) }, Modifier.padding(start = 6.dp), size = TopButtonSize)
+                // Los biomas, aparte de la tienda: viajar a otro o comprarlo.
                 WoodIconButton(GameIcon.Biome, "Biomas", { openShop(ShopTab.biomes) }, Modifier.padding(start = 6.dp), size = TopButtonSize)
                 // La rutina diaria (partida normal): tareas, racha y cofres; con un cofre por abrir, lleva una moneda.
                 if (current.gameMode == GameMode.normal) {
@@ -317,21 +338,9 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                         showingDaily = true
                     }, Modifier.padding(start = 6.dp), size = TopButtonSize, badge = GameIcon.Coin.takeIf { current.chests.isNotEmpty() })
                 }
+                // El oro se toca entero (sin "+"); los diamantes, con su "+": se compran con dinero.
                 CurrencyCounter(GameIcon.Coin, current.gold, GameUi.Gold, "Oro", { openShop(ShopTab.resources) }, Modifier.padding(start = 6.dp))
-                CurrencyCounter(GameIcon.Diamond, current.diamonds, GameUi.Diamond, "Diamantes", { openShop(ShopTab.diamonds) })
-            }
-            // El nivel de la mascota seleccionada, debajo de la barra y junto a la columna de acciones (en la
-            // barra, con los dos contadores, lo tapaba el cajón).
-            if (pet != null) {
-                LevelBadge(
-                    pet, Modifier.align(Alignment.TopStart).padding(start = ActionBarWidth + 4.dp, top = TopBarHeight + 4.dp),
-                    // Modo de pruebas: el nivel se sube y baja a mano, en su ficha (los polluelos no tienen).
-                    onChangeLevel = if (current.gameMode == GameMode.test && !pet.species.isChick) {
-                        { delta -> controller.changeLevelForTesting(pet.id, delta) }
-                    } else null,
-                    // Mientras crece o entrena: el reloj de arena abre la ventana para terminar ya.
-                    onSpeedUp = { speedUpFor = pet.id },
-                )
+                CurrencyCounter(GameIcon.Diamond, current.diamonds, GameUi.Diamond, "Diamantes", { openShop(ShopTab.diamonds) }, plus = true)
             }
             if (pet != null) {
                 ActionBar(
@@ -358,17 +367,6 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     onClean = {
                         controller.wake()
                         handTool = if (handTool == HandTool.Water) null else HandTool.Water
-                    },
-                    onFight = {
-                        handTool = null
-                        // Hace falta alguna mascota que pueda luchar (GameRules.canFight: adulta, despierta y
-                        // con energía); la seleccionada no tiene por qué luchar.
-                        val adults = current.pets.filter { !it.isEgg && !it.species.isChick }
-                        when {
-                            adults.isEmpty() -> feedback = "Aún no tienes ninguna mascota que sepa luchar"
-                            adults.none(GameRules::canFight) -> feedback = "Tus mascotas que saben luchar están durmiendo, sin energía o entrenando"
-                            else -> onFight()
-                        }
                     },
                     modifier = Modifier.align(Alignment.BottomStart).padding(top = TopBarHeight),
                     energyBars = current.energyBars,
@@ -402,12 +400,30 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             }
         }
 
-        // El cajón de la derecha, de todo el alto y pegado al borde (fuera de los márgenes seguros):
-        // los estados y stats de la mascota seleccionada.
+        // Combatir: hace falta alguna mascota que pueda luchar (GameRules.canFight: adulta, despierta y
+        // con energía); la seleccionada no tiene por qué luchar.
+        fun tryFight() {
+            handTool = null
+            val adults = current.pets.filter { !it.isEgg && !it.species.isChick }
+            when {
+                adults.isEmpty() -> feedback = "Aún no tienes ninguna mascota que sepa luchar"
+                adults.none(GameRules::canFight) -> feedback = "Tus mascotas que saben luchar están durmiendo, sin energía o entrenando"
+                else -> onFight()
+            }
+        }
+
+        // El cajón de la derecha, de todo el alto y pegado al borde (fuera de los márgenes seguros), con
+        // sus pestañas verticales a la izquierda: la mascota seleccionada.
         PetDrawer(
             open = drawerOpen,
             revealed = drawerShown,
             onToggle = { drawerOpen = !drawerOpen },
+            tabs = if (pet != null) PetPanelTab.entries else emptyList(),
+            tab = panelTab,
+            onTab = {
+                panelTab = it
+                drawerOpen = true
+            },
             modifier = Modifier.align(Alignment.TopEnd),
         ) {
             if (pet != null) {
@@ -418,26 +434,34 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     combat = PetCombatStatsRules.statsFor(pet),
                     onRelease = { confirmRelease = pet },
                     embedded = true,
-                    // Lo que tapan los botones de abajo: se puede seguir bajando hasta verlo.
-                    bottomSpace = PetDrawerButtonSize + 8.dp,
+                    tab = panelTab,
+                    // Modo de pruebas: el nivel se sube y baja a mano, en Info (los polluelos no tienen).
+                    onChangeLevel = if (current.gameMode == GameMode.test && !pet.species.isChick) {
+                        { delta -> controller.changeLevelForTesting(pet.id, delta) }
+                    } else null,
+                    // Mientras crece o entrena: el reloj de arena de Info abre la ventana para terminar ya.
+                    onSpeedUp = { speedUpFor = pet.id },
+                    // Bajo los stats de combate: sus tres huecos de habilidades (tocar uno abre el libro) y,
+                    // en una fila, combatir y la bolsa de plumas.
+                    combatExtras = {
+                        // Los huevos y los polluelos no tienen habilidades.
+                        if (!pet.isEgg && !pet.species.isChick) {
+                            EquippedSkillsRow(pet, GameRules.isManualSlotUnlocked(current), onOpen = { skill ->
+                                handTool = null
+                                bookSkill = skill?.id
+                                showingSkills = true
+                            })
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                            WoodButton("Combatir", ::tryFight, icon = GameIcon.Combat)
+                            WoodIconButton(GameIcon.Plumage, "Bolsa de plumas", {
+                                handTool = null
+                                showingFeathers = true
+                            }, size = 52.dp)
+                        }
+                    },
                 )
-            }
-        }
-        // Plumas y libro, siempre a la vista abajo a la derecha (encima del cajón, abierto o cerrado).
-        Row(
-            Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            WoodIconButton(GameIcon.Plumage, "Bolsa de plumas", {
-                handTool = null
-                showingFeathers = true
-            }, size = PetDrawerButtonSize)
-            // Los huevos no tienen habilidades.
-            if (pet != null && !pet.isEgg) {
-                WoodIconButton(GameIcon.Skills, "Habilidades", {
-                    handTool = null
-                    showingSkills = true
-                }, size = PetDrawerButtonSize)
             }
         }
 
@@ -456,6 +480,9 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 if (current.isUnlocked(picked)) {
                     controller.enterBiome(picked)
                     showingShop = false
+                } else if (diamondPrice != null && current.diamonds >= diamondPrice) {
+                    // Con diamantes, siempre se confirma antes de gastarlos.
+                    confirmBiome = picked
                 } else if (controller.buyBiome(picked)) {
                     showingShop = false
                     feedback = "¡Bienvenida a ${picked.label.lowercase()}!"
@@ -491,7 +518,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
         if (showingFeathers) {
             FeatherBagDialog(
                 gameState = current,
-                onGive = controller::giveFeather,
+                // Abre el árbol de esa habilidad de esa mascota, encima de la bolsa.
+                onOpenTree = { petId, skillId -> featherTree = petId to skillId },
                 onAddForTesting = controller::addFeatherForTesting,
                 onDropForTesting = current.activeId?.let { id -> { controller.dropFeatherForTesting(id) } },
                 onDismiss = { showingFeathers = false },
@@ -508,10 +536,14 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 rareTreats = current.rareTreats,
             )
         }
-        val skillsPet = pet?.takeIf { !it.isEgg }
-        if (showingSkills && skillsPet != null) {
+        // Desde la bolsa de plumas, el árbol de la mascota elegida (no tiene por qué ser la seleccionada).
+        val treeTarget = featherTree
+        val skillsPet = treeTarget?.let { current.byId(it.first) } ?: pet?.takeIf { !it.isEgg && showingSkills }
+        if (skillsPet != null && (showingSkills || treeTarget != null)) {
             SkillsDialog(
                 pet = skillsPet,
+                initialSelected = (treeTarget?.second ?: bookSkill)?.let { PetSkillsCatalog.combatSkill(it) },
+                initialTree = treeTarget != null,
                 onEquip = { skillId, slot -> controller.equipSkill(skillsPet.id, skillId, slot) },
                 onUnequip = { slot -> controller.unequipSlot(skillsPet.id, slot) },
                 manualUnlocked = GameRules.isManualSlotUnlocked(current),
@@ -524,7 +556,11 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 feathers = current.feathers,
                 onLearnUpgrade = { skillId, upgrade -> controller.learnUpgrade(skillsPet.id, skillId, upgrade) },
                 reset = SkillResetInfo.of(current, skillsPet),
-                onDismiss = { showingSkills = false },
+                onDismiss = {
+                    showingSkills = false
+                    featherTree = null
+                    bookSkill = null
+                },
                 // Con los números reales de la mascota (sus stats de combate y sus mejoras de ahora).
                 info = { skill ->
                     duelSkillInfo(
@@ -582,6 +618,26 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
         }
         // El aviso, por encima de todo (también de la tienda).
         feedback?.let { FeedbackBubble(it, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 20.dp)) }
+        confirmBiome?.let { target ->
+            DiamondConfirmDialog(
+                cost = GameRules.biomeDiamondPrice(target) ?: 0,
+                available = current.diamonds,
+                what = "Comprar ${target.label.lowercase()} y viajar allí.",
+                onConfirm = {
+                    confirmBiome = null
+                    if (controller.buyBiome(target)) {
+                        showingShop = false
+                        feedback = "¡Bienvenida a ${target.label.lowercase()}!"
+                    } else {
+                        feedback = "Te faltan diamantes"
+                    }
+                },
+                onDismiss = { confirmBiome = null },
+            )
+        }
+        pickedFeather?.let { gift ->
+            gift.feather?.let { FeatherPickupDialog(it, gift.giver, onDismiss = { pickedFeather = null }) }
+        }
         confirmRelease?.let { target ->
             ConfirmDialog(
                 title = "¿Liberar a ${target.name}?",
@@ -601,11 +657,11 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
 /** Por qué no se puede elegir [species] en un huevo y cómo desbloquearla (SpeciesShopRules). */
 private fun lockedSpeciesHint(gameState: GameStateEntity, species: com.petbattle.shared_features.pet_species.domain.PetSpecies): String {
     if (SpeciesShopRules.statusOf(gameState, species) == SpeciesShopStatus.hidden) {
-        return "Bloqueada: vence a su jefe en la campaña para ponerla a la venta en la tienda."
+        return "Vence a su jefe para ponerla a la venta."
     }
     val price = SpeciesShopRules.price(species)
     val cost = if (price.inDiamonds) "${price.diamonds} diamantes" else "${price.gold} de oro"
-    return "A la venta en la tienda (Especies) por $cost: cómprala para que salga en tus biomas."
+    return "En la tienda por $cost."
 }
 
 /**
@@ -644,7 +700,7 @@ private fun WaitDialog(
         pet.species.isChick -> SpeedUpDialog(
             title = "${pet.name} está creciendo",
             description = pet.destinedSpecies?.let { "Crecerá a ${it.label.lowercase()}." }
-                ?: "Su comida favorita decidirá en qué pájaro se convierte. Puedes seguir dándole de comer mientras crece.",
+                ?: "Lo que más coma decidirá la especie.",
             remainingMs = GrowthRules.remainingMs(pet, now),
             progress = GrowthRules.progress(pet, now),
             cost = GrowthRules.speedUpCost(pet, now),
@@ -701,16 +757,16 @@ private fun EmptyBiomeCard(eggPrice: Int, onBuyEgg: () -> Unit, modifier: Modifi
             Spacer(Modifier.height(8.dp))
             InsetPanel {
                 Text(
-                    "Cría un polluelo: lo que le des de comer decidirá en qué pájaro se convierte.",
+                    "Lo que coma decidirá su especie.",
                     style = GameUi.bodyText(15.sp),
                     textAlign = TextAlign.Center,
                 )
             }
             Spacer(Modifier.height(14.dp))
             WoodButton(
-                if (eggPrice == 0) "Nueva mascota (gratis)" else "Nueva mascota · $eggPrice de oro",
+                if (eggPrice == 0) "Huevo gratis" else "Huevo · $eggPrice",
                 onBuyEgg,
-                icon = GameIcon.Egg,
+                icon = if (eggPrice == 0) GameIcon.Egg else GameIcon.Coin,
             )
         }
     }
@@ -737,10 +793,5 @@ private fun EggSpeciesChooser(egg: PetEntity, unlocked: Set<PetSpecies>, diamond
             onChoose(picked)
             choice = null
         })
-    } else {
-        Text(
-            "Paga diamantes para que sea exactamente de una especie que ya tengas desbloqueada en este bioma.",
-            style = GameUi.noteText(13.sp), textAlign = TextAlign.Center,
-        )
     }
 }

@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.petbattle.core.ui.gameDialogProperties
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
 import com.petbattle.core.ui.PlatformBackHandler
@@ -117,12 +117,14 @@ fun SkillsDialog(
     feathers: List<FeatherStack> = emptyList(),
     /** Aprende una mejora gastando una pluma de la bolsa que sirva: (id de la habilidad, mejora). */
     onLearnUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
+    /** Abre directamente el árbol de mejoras de [initialSelected] (desde la bolsa de plumas). */
+    initialTree: Boolean = false,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
+        properties = gameDialogProperties(dismissOnClickOutside = false),
     ) {
-        SkillsBook(pet, onEquip, onDismiss, initialSelected, info, gameMode, onUpgrade, onResetSkillPoints, onUnequip, manualUnlocked, diamonds, onFinishTraining, reset, onRefundUpgrade, feathers, onLearnUpgrade)
+        SkillsBook(pet, onEquip, onDismiss, initialSelected, info, gameMode, onUpgrade, onResetSkillPoints, onUnequip, manualUnlocked, diamonds, onFinishTraining, reset, onRefundUpgrade, feathers, onLearnUpgrade, initialTree)
     }
 }
 
@@ -189,6 +191,7 @@ fun SkillsBook(
     onRefundUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
     feathers: List<FeatherStack> = emptyList(),
     onLearnUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
+    initialTree: Boolean = false,
 ) {
     val p = pet.progression
     val now = rememberNowMillis()
@@ -200,7 +203,7 @@ fun SkillsBook(
     }
     var showInfo by remember { mutableStateOf(false) }
     // Habilidad cuyo árbol de mejoras ocupa toda la pantalla (null: el libro).
-    var treeFor by remember { mutableStateOf<PetSkillEntity?>(null) }
+    var treeFor by remember { mutableStateOf(initialSelected?.takeIf { initialTree }) }
     // Hueco de activas seleccionado: donde va el doble toque con los dos ocupados (de entrada, la habilidad 1).
     var selectedSlot by remember { mutableStateOf(PetSkillsCatalog.AUTO_SLOT) }
 
@@ -231,9 +234,12 @@ fun SkillsBook(
         if (tree != null) {
             val free = gameMode != GameMode.normal
             val points = p.skillPoints
-            // Las plumas de la bolsa que sirven para esta habilidad (su elemento y su nivel).
-            val fitting = feathers.filter { FeatherRules.fits(it.feather, tree) }
-            PlatformBackHandler { treeFor = null }
+            // La pluma que gasta aprender en esta habilidad (su elemento y su nivel) y cuántas hay.
+            val needed = FeatherRules.featherFor(tree)
+            // Abierto directamente en el árbol (desde la bolsa de plumas): volver cierra el libro y se
+            // vuelve a la bolsa; si no, se vuelve al libro.
+            val closeTree = { if (initialTree) onDismiss() else treeFor = null }
+            PlatformBackHandler { closeTree() }
             UpgradeConstellation(
                 skill = tree,
                 chosen = p.upgradesFor(gameMode)[tree.id].orEmpty(),
@@ -245,7 +251,7 @@ fun SkillsBook(
                 pointsInfo = if (free) SKILL_POINTS_INFO_TEST else SKILL_POINTS_INFO,
                 onUnlock = { onUpgrade(tree.id, it) },
                 onReset = onResetSkillPoints,
-                onClose = { treeFor = null },
+                onClose = closeTree,
                 training = training?.takeIf { it.skillId == tree.id }?.upgrade,
                 trainingRemainingMs = TrainingRules.remainingMs(pet, now),
                 trainingProgress = TrainingRules.progress(pet, now),
@@ -259,8 +265,8 @@ fun SkillsBook(
                 gold = reset.gold,
                 refundPrice = reset.perUpgrade,
                 onRefund = { onRefundUpgrade(tree.id, it) },
-                learnFeather = fitting.firstOrNull()?.feather?.let { "pluma de ${it.species.label.lowercase()} (${it.rarity} ★)" },
-                learnFeathers = fitting.sumOf { it.count },
+                learnFeather = needed,
+                learnFeathers = feathers.firstOrNull { it.feather == needed }?.count ?: 0,
                 onLearn = { onLearnUpgrade(tree.id, it) },
             )
             return@BoxWithConstraints
@@ -381,7 +387,7 @@ private fun TrainingBanner(
             GameBar(progress, GameUi.Green, Modifier.fillMaxWidth(), height = 10.dp)
             Text("Falta ${formatDuration(remainingMs)} · no puede combatir mientras entrena", style = GameUi.noteText(12.sp))
         }
-        DiamondButton("Ya", cost, diamonds, onSpeedUp)
+        DiamondButton("Ya", cost, diamonds, onSpeedUp, what = "Terminar ya el entrenamiento.")
     }
 }
 
@@ -461,6 +467,43 @@ private fun EquippedSlots(
     }
 }
 
+/**
+ * Los tres huecos de habilidades de [pet] en pequeño (Pasiva, Habilidad 1 y Habilidad 2), para el panel
+ * de la mascota del bioma: el icono de la equipada, un hueco gris si está vacío o un **candado** si
+ * aún está bloqueado ([manualUnlocked]: la habilidad 2, hasta aprender el primer cono). Tocar
+ * cualquiera abre el libro ([onOpen], con la habilidad del hueco o null).
+ */
+@Composable
+fun EquippedSkillsRow(pet: PetEntity, manualUnlocked: Boolean, onOpen: (PetSkillEntity?) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        for (slot in 0 until PetSkillsCatalog.MAX_EQUIPPED) {
+            val locked = slot == PetSkillsCatalog.MANUAL_SLOT && !manualUnlocked
+            val skill = equippedIn(pet.progression, slot).takeIf { !locked }
+            val tileShape = RoundedCornerShape(8.dp)
+            Column(
+                Modifier.clip(tileShape).clickable { onOpen(skill) }.padding(2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(slotLabel(slot), style = GameUi.text(11.sp, if (skill != null) GameUi.Gold else GameUi.TextMuted), maxLines = 1)
+                Box(
+                    Modifier
+                        .padding(top = 2.dp)
+                        .size(46.dp)
+                        .clip(tileShape)
+                        .background(if (skill != null) GameUi.Inset else EmptySlot)
+                        .border(2.dp, if (skill != null) GameUi.Gold else EmptySlotEdge, tileShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when {
+                        locked -> GameIconImage(GameIcon.Lock, 24.dp, contentDescription = "Bloqueada hasta aprender el primer cono")
+                        skill != null -> skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(42.dp)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Un número clave de una habilidad: "Daño" y "5", "Enfriamiento" y "2 s"… */
 data class SkillStat(val label: String, val value: String)
 
@@ -497,9 +540,9 @@ private fun slotLabel(slot: Int) = when (slot) {
 
 /**
  * Panel de detalle: cómo funcionan los huecos ([showInfo]) o la habilidad tocada: icono y nombre en
- * una fila, el botón del árbol de mejoras con los puntos de habilidad, sus números clave, su
- * descripción y, abajo, **Equipar** (en el hueco que toque, como el doble toque: SkillsBook.targetFor;
- * apagado si ya está equipada) y **Mejorar habilidad** (abre el árbol de mejoras).
+ * una fila; debajo, **Equipar** (en el hueco que toque, como el doble toque: SkillsBook.targetFor;
+ * apagado si ya está equipada) y **Mejorar** (abre el árbol de mejoras, con los puntos libres); luego
+ * sus números clave y su descripción.
  */
 @Composable
 private fun DetailPanel(
@@ -530,12 +573,24 @@ private fun DetailPanel(
             selected.icon?.let { Image(painterResource(it), null, Modifier.size(40.dp)) }
             Text(selected.name, style = GameUi.text(17.sp), modifier = Modifier.padding(start = 8.dp).weight(1f))
         }
-        // Debajo, a la derecha, los puntos de habilidad libres (abre el árbol de mejoras; en las que puede usar).
-        // En su propia fila: el texto es largo y, al lado del nombre, lo aplastaba.
-        if (canEquip && SkillUpgrades.hasTree(selected)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                WoodButton(skillPointsText(p.skillPoints), { onOpenTree(selected) }, icon = GameIcon.Constellation)
+        // Las acciones, justo bajo el nombre (a la vista sin bajar): Equipar (apagado si ya lo está) y
+        // Mejorar, que abre el árbol y lleva los puntos libres; un solo camino al árbol.
+        if (canEquip) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WoodButton(if (inSlot == null) "Equipar" else "Equipada", if (inSlot == null) ({ onEquip(selected) }) else null, Modifier.weight(1f).fillMaxHeight())
+                WoodButton(
+                    if (p.skillPoints > 0) "Mejorar (${p.skillPoints})" else "Mejorar",
+                    if (SkillUpgrades.hasTree(selected)) ({ onOpenTree(selected) }) else null,
+                    Modifier.weight(1f).fillMaxHeight(),
+                    icon = GameIcon.Constellation,
+                )
             }
+        } else {
+            Text(
+                if (PetSkillsCatalog.isOfItsTypes(p, selected)) "Se aprende en la campaña."
+                else "No es de sus elementos.",
+                style = GameUi.bodyText(14.sp, GameUi.Danger),
+            )
         }
         val details = info?.invoke(selected)
         details?.let { SkillStatsGrid(it.stats) }
@@ -576,25 +631,6 @@ private fun DetailPanel(
                     )
                 }
             }
-        }
-        if (canEquip) {
-            // Equipar (apagado si ya lo está) y, si tiene árbol, Mejorar habilidad.
-            // Los dos del mismo ancho y alto (el de mejorar lleva icono y sería más alto).
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WoodButton("Equipar", if (inSlot == null) ({ onEquip(selected) }) else null, Modifier.weight(1f).fillMaxHeight())
-                WoodButton(
-                    "Mejorar habilidad",
-                    if (SkillUpgrades.hasTree(selected)) ({ onOpenTree(selected) }) else null,
-                    Modifier.weight(1f).fillMaxHeight(),
-                    icon = GameIcon.Constellation,
-                )
-            }
-        } else {
-            Text(
-                if (PetSkillsCatalog.isOfItsTypes(p, selected)) "Aún no la conoce: se aprende en la campaña."
-                else "No es de sus elementos.",
-                style = GameUi.bodyText(14.sp, GameUi.Danger),
-            )
         }
     }
 }

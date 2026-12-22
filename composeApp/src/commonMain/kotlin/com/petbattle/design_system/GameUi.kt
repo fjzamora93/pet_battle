@@ -59,6 +59,14 @@ import com.petbattle.resources.ui_element_blood
 import com.petbattle.resources.ui_element_earth
 import com.petbattle.resources.ui_element_fire
 import com.petbattle.resources.ui_element_water
+import com.petbattle.resources.ui_feather_fire
+import com.petbattle.resources.ui_feather_air
+import com.petbattle.resources.ui_feather_water
+import com.petbattle.resources.ui_feather_earth
+import com.petbattle.resources.ui_feather_electric
+import com.petbattle.resources.ui_feather_light
+import com.petbattle.resources.ui_feather_darkness
+import com.petbattle.resources.ui_feather_blood
 import com.petbattle.resources.ui_type_darkness
 import com.petbattle.resources.ui_type_elemental
 import com.petbattle.resources.ui_type_light
@@ -195,4 +203,9 @@ enum class GameIcon(val res: DrawableResource) {
     Shop(Res.drawable.ui_shop),
     /** Las esperas: incubación, crecimiento y entrenamientos. */
     Hourglass(Res.drawable.ui_hourglass),
+    /** Las plumas, una por elemento (la rareza la marca el marco: FeatherSlot). */
+    FeatherFire(Res.drawable.ui_feather_fire), FeatherAir(Res.drawable.ui_feather_air),
+    FeatherElectric(Res.drawable.ui_feather_electric), FeatherWater(Res.drawable.ui_feather_water),
+    FeatherEarth(Res.drawable.ui_feather_earth), FeatherLight(Res.drawable.ui_feather_light),
+    FeatherDarkness(Res.drawable.ui_feather_darkness), FeatherBlood(Res.drawable.ui_feather_blood),
 }

@@ -548,10 +548,11 @@ class GameStateAndSkillsTest {
         val id = normal.active!!.id
         val burn = PetSkillsCatalog.fireBurn // la básica de fuego: nivel 1, la conoce siempre
         val points = normal.byId(id)!!.progression.skillPoints
-        val feather = FeatherEntity(PetSpecies.robin, 1) // de un ave de fuego (su elemento primario)
-        assertEquals(PetElement.fire, FeatherRules.elementOf(feather))
+        val feather = FeatherEntity(PetElement.fire, 1)
+        assertEquals(PetElement.fire, FeatherRules.drop(PetSpecies.robin, Random(1)).element, "un ave suelta plumas de su elemento primario")
+        assertEquals(feather, FeatherRules.featherFor(burn))
         assertTrue(FeatherRules.fits(feather, burn))
-        assertFalse(FeatherRules.fits(FeatherEntity(PetSpecies.robin, 2), burn), "otra rareza, otro nivel")
+        assertFalse(FeatherRules.fits(FeatherEntity(PetElement.fire, 2), burn), "otra rareza, otro nivel")
         val state = FeatherRules.add(FeatherRules.add(normal, feather), feather)
         assertEquals(listOf(FeatherStack(feather, 2)), state.feathers, "se acumulan")
         assertEquals(listOf(burn), FeatherRules.skillsFor(state, state.byId(id)!!, feather), "solo las de su nivel que conoce")
@@ -576,13 +577,13 @@ class GameStateAndSkillsTest {
         assertEquals(0, FeatherRules.countOf(again, feather))
         assertEquals(FeatherResult.Missing, FeatherRules.learn(again, id, burn.id, SkillUpgrade.cooldown, now).second)
         // Una pluma de rareza 2 no vale: no conoce la habilidad de fuego de nivel 2.
-        assertEquals(FeatherRefusal.noSkill, FeatherRules.refusal(learned, pet, FeatherEntity(PetSpecies.robin, 2)))
+        assertEquals(FeatherRefusal.noSkill, FeatherRules.refusal(learned, pet, FeatherEntity(PetElement.fire, 2)))
         // Una mascota sin ese elemento no puede recibirla.
         val withWater = withAdult(given, PetSpecies.coot, "Agua")
         assertEquals(FeatherRefusal.wrongElement, FeatherRules.refusal(withWater, withWater.active!!, feather))
         // Solo cuenta el elemento primario: el cernícalo (fuego, con aire de secundario) no recibe plumas de aire.
         assertTrue(PetElement.air in PetSkillsCatalog.typesOf(pet.progression))
-        val airFeather = FeatherEntity(PetSpecies.entries.first { it.element == PetElement.air && it.rarity >= 1 }, 1)
+        val airFeather = FeatherEntity(PetElement.air, 1)
         assertEquals(FeatherRefusal.wrongElement, FeatherRules.refusal(learned, pet, airFeather))
         // Sin plumas en la bolsa, nada.
         assertEquals(FeatherResult.Missing, FeatherRules.give(normal, feather, id, burn.id, SkillUpgrade.areaOfEffect, now).second)
@@ -594,7 +595,7 @@ class GameStateAndSkillsTest {
         assertTrue(started.groundGifts.isEmpty(), "la primera vez solo pone el reloj")
         assertTrue(GiftRules.step(started, now + 59_000, Random(1)).groundGifts.isEmpty())
         val one = GiftRules.step(started, now + GiftRules.TEST_FEATHER_INTERVAL_MS, Random(1))
-        assertEquals(PetSpecies.kestrel, one.groundGifts.single().feather!!.species)
+        assertEquals(PetElement.fire, one.groundGifts.single().feather!!.element)
         // Aunque no se recoja, al minuto siguiente suelta otra.
         assertEquals(2, GiftRules.step(one, now + 2 * GiftRules.TEST_FEATHER_INTERVAL_MS, Random(1)).groundGifts.size)
     }
@@ -606,7 +607,7 @@ class GameStateAndSkillsTest {
         val rich = normal.replace(normal.byId(id)!!.let { it.copy(progression = it.progression.copy(skillPoints = 3)) })
         // Sin aprender, no se asigna.
         assertEquals(rich, GameRules.upgradeSkill(rich, id, burn.id, SkillUpgrade.areaOfEffect))
-        val feather = FeatherEntity(PetSpecies.robin, 1)
+        val feather = FeatherEntity(PetElement.fire, 1)
         val taught = TrainingRules.step(
             FeatherRules.give(FeatherRules.add(rich, feather), feather, id, burn.id, SkillUpgrade.areaOfEffect, now).first,
             now + 24 * 3_600_000L,
@@ -666,9 +667,8 @@ class GameStateAndSkillsTest {
                 assertNull(GiftRules.pickUp(next, gift.id).second)
                 when {
                     gift.feather != null -> {
-                        assertEquals(PetSpecies.kestrel, gift.feather!!.species)
+                        assertEquals(PetSpecies.kestrel.element, gift.feather!!.element)
                         assertEquals(FeatherRules.countOf(state, gift.feather!!) + 1, FeatherRules.countOf(next, gift.feather!!))
-                        assertEquals(FeatherRules.collectedOf(state, gift.feather!!) + 1, FeatherRules.collectedOf(next, gift.feather!!))
                         feathers++
                     }
                     gift.coins > 0 -> assertEquals(state.gold + gift.coins, next.gold)

@@ -597,6 +597,138 @@ def hourglass(c):
     detail(c, stroke([(76, 18), (76, 82)], 3), WOOD_DARK)
 
 
+# --- Plumas (una por elemento; la rareza la pone el marco de la interfaz) -------------
+
+def _bezier(t, p0=(22, 92), p1=(36, 42), p2=(80, 9)):
+    a = (1 - t) ** 2
+    b = 2 * (1 - t) * t
+    c = t ** 2
+    return (a * p0[0] + b * p1[0] + c * p2[0], a * p0[1] + b * p1[1] + c * p2[1])
+
+
+def _normal(t):
+    x0, y0 = _bezier(max(0.0, t - 0.01))
+    x1, y1 = _bezier(min(1.0, t + 0.01))
+    dx, dy = x1 - x0, y1 - y0
+    n = math.hypot(dx, dy) or 1
+    return (-dy / n, dx / n)
+
+
+def feather_vane(t0=0.2, notches=((0.46, 1), (0.64, -1))):
+    """Máscara de la pluma: dos medias hojas alrededor del raquis, con dos muescas."""
+    steps = 60
+    left, right = [], []
+    for i in range(steps + 1):
+        t = t0 + (1 - t0) * i / steps
+        k = (t - t0) / (1 - t0)
+        # Ancho: crece rápido, se mantiene y se cierra en punta redondeada.
+        w = 19 * math.sin(math.pi * min(1.0, k ** 0.7)) ** 0.8
+        x, y = _bezier(t)
+        nx, ny = _normal(t)
+        left.append((x + nx * w * 1.05, y + ny * w * 1.05))
+        right.append((x - nx * w * 0.85, y - ny * w * 0.85))
+    m = poly(*(left + right[::-1]))
+    for t, side in notches:
+        x, y = _bezier(t)
+        nx, ny = _normal(t)
+        tx, ty = _bezier(t + 0.06)
+        # Cuña desde el borde hacia el raquis, inclinada hacia la punta.
+        edge = (x + side * nx * 22, y + side * ny * 22)
+        inner = (x + side * nx * 6, y + side * ny * 6)
+        m = minus(m, poly(edge, inner, (tx + side * nx * 24, ty + side * ny * 24)))
+    return m
+
+
+def feather(base, tip, motif=None, shaft=CREAM):
+    def draw(c):
+        vane = feather_vane()
+        paint(c, vane, base, gradient=0.18)
+        # La punta, de otro tono, degradada hacia el raquis.
+        glow = ellipse(*_bezier(0.97), 30, 30).filter(ImageFilter.GaussianBlur(U * 10))
+        tipmask = ImageChops.multiply(vane, glow.point(lambda v: min(255, int(v * 1.6))))
+        detail(c, tipmask, tip)
+        # Barbas: líneas finas que salen del raquis hacia los bordes.
+        dark = shade(base, 0.62)
+        for i in range(9):
+            t = 0.3 + i * 0.075
+            x, y = _bezier(t)
+            nx, ny = _normal(t)
+            tx, ty = _bezier(min(1, t + 0.08))
+            for side, w in ((1, 15), (-1, 12)):
+                ex = tx + side * nx * w
+                ey = ty + side * ny * w
+                detail(c, ImageChops.multiply(stroke([(x, y), (ex, ey)], 1.1), vane), dark, alpha=0.55)
+        if motif:
+            motif(c, vane)
+        # Raquis y cañón.
+        pts = [_bezier(i / 40 * 0.96) for i in range(41)]
+        paint(c, stroke(pts[:10], 4.2), shaft, line=2.0, highlight=False)
+        detail(c, stroke(pts[8:], 2.2), shade(shaft, 0.86))
+    return draw
+
+
+def _clip(c, m, vane, color, alpha=1.0):
+    detail(c, ImageChops.multiply(m, vane), color, alpha)
+
+
+def _motif_fire(c, vane):
+    for x, y, r in ((44, 58, 2.6), (58, 40, 2.0), (50, 70, 1.8), (66, 32, 1.6)):
+        _clip(c, ellipse(x, y, r, r), vane, (255, 236, 150))
+
+
+def _motif_air(c, vane):
+    _clip(c, arc_stroke(52, 50, 9, 200, 520, 2.6), vane, WHITE, 0.9)
+    _clip(c, arc_stroke(52, 50, 4, 200, 470, 2.2), vane, WHITE, 0.9)
+
+
+def _motif_water(c, vane):
+    for x, y, s in ((46, 60, 1.0), (60, 40, 0.75)):
+        drop = union(ellipse(x, y + 3 * s, 4.2 * s, 4.2 * s), poly((x - 3.4 * s, y + 1.5 * s), (x, y - 6 * s), (x + 3.4 * s, y + 1.5 * s)))
+        _clip(c, drop, vane, (225, 245, 255))
+
+
+def _motif_earth(c, vane):
+    for x, y, r in ((44, 62, 3.4), (56, 46, 2.6), (64, 30, 2.0), (40, 50, 2.0)):
+        _clip(c, ellipse(x, y, r, r * 0.8), vane, (96, 62, 36), 0.9)
+
+
+def _motif_electric(c, vane):
+    bolt = poly((60, 28), (46, 52), (54, 52), (44, 72), (62, 46), (53, 46), (62, 28))
+    detail(c, ImageChops.multiply(bolt.filter(ImageFilter.MaxFilter(9)), vane), OUTLINE)
+    _clip(c, bolt, vane, WHITE)
+
+
+def _motif_light(c, vane):
+    _clip(c, star(52, 48, 10, 3, n=4, rot=-90), vane, WHITE)
+    _clip(c, star(64, 30, 5, 1.6, n=4, rot=-90), vane, WHITE)
+    _clip(c, star(42, 66, 4, 1.4, n=4, rot=-90), vane, WHITE)
+
+
+def _motif_darkness(c, vane):
+    moon = minus(ellipse(50, 52, 8, 8), ellipse(54, 48, 7, 7))
+    _clip(c, moon, vane, (226, 214, 255))
+    for x, y in ((62, 34), (42, 66), (66, 22)):
+        _clip(c, star(x, y, 3, 1.1), vane, (226, 214, 255))
+
+
+def _motif_blood(c, vane):
+    for x, y, s in ((48, 58, 1.0), (61, 38, 0.7)):
+        drop = union(ellipse(x, y + 3 * s, 4.2 * s, 4.2 * s), poly((x - 3.4 * s, y + 1.5 * s), (x, y - 6 * s), (x + 3.4 * s, y + 1.5 * s)))
+        _clip(c, drop, vane, (255, 150, 150))
+
+
+FEATHERS = {
+    "fire": feather((226, 70, 46), (255, 206, 70), _motif_fire),
+    "air": feather((140, 214, 196), (236, 252, 248), _motif_air),
+    "water": feather((58, 132, 226), (150, 214, 250), _motif_water),
+    "earth": feather((176, 124, 72), (132, 196, 92), _motif_earth),
+    "electric": feather((246, 196, 40), (255, 246, 170), _motif_electric),
+    "light": feather((250, 226, 150), (255, 255, 240), _motif_light),
+    "darkness": feather((92, 62, 160), (36, 26, 72), _motif_darkness, shaft=(200, 190, 230)),
+    "blood": feather((168, 22, 44), (236, 70, 80), _motif_blood),
+}
+
+
 ICONS = {
     "coin": coin, "egg": egg, "biome": biome, "menu": menu, "level": level,
     "feed": feed, "sleep": sleep, "wake": wake, "clean": clean, "defend": defend,
@@ -613,6 +745,7 @@ ICONS = {
     "food_carrion": food_carrion, "food_fish": food_fish, "pet_egg": pet_egg, "star": star_icon, "constellation": constellation, "lock": lock,
     "diamond": diamond, "shop": shop, "hourglass": hourglass,
     **{f"tier_{t}": tier_shield(t) for t in TIER_COLORS},
+    **{f"feather_{e}": fn for e, fn in FEATHERS.items()},
 }
 
 

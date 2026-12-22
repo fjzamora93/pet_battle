@@ -145,14 +145,11 @@ fun PetNameDialog(
                 val locked = inspected
                 when {
                     locked != null -> Text(lockedHint(locked), style = GameUi.bodyText(14.sp, GameUi.TextMuted), textAlign = TextAlign.Center)
-                    chosen != null -> {
-                        SpeciesInfo(chosen!!)
-                        Text("Crecerá seguro a ${chosen!!.label.lowercase()}.", style = GameUi.noteText(13.sp))
-                    }
+                    chosen != null -> SpeciesInfo(chosen!!)
                     else -> {
                         BirdFrame(PetSpecies.chick, 64.dp)
                         Text(
-                            "Lo que le des de comer decidirá en qué pájaro se convierte. Toca una especie para elegirla con diamantes.",
+                            "Lo que coma decidirá la especie. O toca una para elegirla.",
                             style = GameUi.noteText(13.sp), textAlign = TextAlign.Center,
                         )
                     }
@@ -167,7 +164,7 @@ fun PetNameDialog(
                 label = "Nombre",
                 placeholder = fallback,
                 isError = error != null,
-                supporting = error?.message ?: "${name.length}/${GameRules.MAX_NAME_LENGTH}",
+                supporting = error?.message,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { trySubmit() }),
                 modifier = Modifier.fillMaxWidth(),
@@ -175,19 +172,14 @@ fun PetNameDialog(
             val pick = chosen
             when {
                 instant -> WoodButton("Crear mascota", ::trySubmit, Modifier.fillMaxWidth(), icon = GameIcon.Egg)
-                pick != null -> {
-                    Text("Se incuba ${formatDuration(incubationMs)} y eclosiona.", style = GameUi.noteText(13.sp))
-                    DiamondButton("Incubar huevo", DiamondRules.chosenEggPrice(pick), diamonds, ::trySubmit, Modifier.fillMaxWidth())
-                }
+                // El botón dice cuánto tarda: sin frases aparte.
+                pick != null ->
+                    DiamondButton("Incubar · ${formatDuration(incubationMs)}", DiamondRules.chosenEggPrice(pick), diamonds, ::trySubmit, Modifier.fillMaxWidth(), what = "Un huevo de ${pick.label.lowercase()}.")
                 else -> {
-                    Text(
-                        "Se incuba ${formatDuration(incubationMs)} y eclosiona." + if (price > 0) " Cuesta $price de oro." else " ¡Este es gratis!",
-                        style = GameUi.noteText(13.sp, if (price > 0) GameUi.Gold else GameUi.Success),
-                    )
                     WoodButton(
-                        if (price > 0) "Incubar huevo · $price de oro" else "Incubar huevo (gratis)",
+                        if (price > 0) "Incubar · ${formatDuration(incubationMs)} · $price" else "Incubar gratis · ${formatDuration(incubationMs)}",
                         if (gold >= price) ::trySubmit else null,
-                        Modifier.fillMaxWidth(), icon = GameIcon.Egg,
+                        Modifier.fillMaxWidth(), icon = if (price > 0) GameIcon.Coin else GameIcon.Egg,
                     )
                     if (gold < price) Text("Te faltan ${price - gold} de oro", style = GameUi.noteText(12.sp, GameUi.Danger))
                 }

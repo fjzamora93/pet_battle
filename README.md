@@ -63,8 +63,8 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   altiplano, tres especies exclusivas (martín pescador, mochuelo y vencejo) y huevos de una especie
   elegida (las especies exclusivas solo se consiguen así). El modo de pruebas empieza cada vez con 1000.
 - **Esperas**: los huevos se incuban 30 min (el primero, 30 s); el polluelo crece a la hora; las
-  mejoras de habilidad que enseña una pluma se aprenden en 5 min a 12 h (la mascota no combate mientras). Tocar el huevo,
-  el polluelo seleccionado o el reloj de arena de la insignia de nivel deja acabarlas con diamantes.
+  mejoras de habilidad que enseña una pluma se aprenden en 5 min a 12 h (la mascota no combate mientras). Tocar el huevo
+  o el reloj de arena de la pestaña Info del cajón deja acabarlas con diamantes.
   Mientras entrena, la mascota no combate ni juega al señuelo, pero su ánimo sube. Después se le
   asigna a la mejora un punto de habilidad (de los niveles), al momento; quitarlo cuesta 100 de oro
   por mejora (uno a uno o todos con Reset).
@@ -85,8 +85,8 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   tiene **deseos**; cumplirlos sube su ánimo y su **vínculo** (corazones), que baja si se la
   descuida. Con vínculo y bien cuidada deja **regalos** en el suelo (plumas, monedas o un manjar).
   Para bañarla, con el agua en la mano se toca el suelo: aparece un **charco** y va sola a bañarse.
-- **Habilidades**: el libro del bioma (solo, abajo a la derecha) abre las habilidades de combate de la
-  mascota seleccionada.
+- **Habilidades**: los tres huecos de la pestaña Combate del cajón del bioma abren el libro con las
+  habilidades de combate de la mascota seleccionada.
 - **Reloj**: una sola pantalla, el bioma con una sola mascota visible (se cambia con un
   desplegable), a 30 fps; con alimentar, limpiar, dormir y habilidades. No hay combate.
 - **Progresión**: la mascota que gana un duelo se lleva 1 XP por golpe de su equipo, según lo

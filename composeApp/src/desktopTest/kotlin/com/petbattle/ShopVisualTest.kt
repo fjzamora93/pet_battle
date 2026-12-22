@@ -9,10 +9,30 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.petbattle.core.persistence.InMemoryKeyValueStore
 import com.petbattle.design_system.components.PetNameDialog
+import com.petbattle.design_system.components.DiamondConfirmDialog
+import com.petbattle.design_system.components.InsetPanel
+import com.petbattle.design_system.components.PetSheet
+import com.petbattle.design_system.components.StatsPanel
+import com.petbattle.design_system.components.PetPanelTab
+import com.petbattle.design_system.components.EquippedSkillsRow
+import com.petbattle.design_system.components.WoodButton
+import com.petbattle.design_system.components.WoodIconButton
+import com.petbattle.design_system.GameIcon
+import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp
+import com.petbattle.features.biome.presentation.widgets.FeatherPickupDialog
 import com.petbattle.design_system.components.SkillsBook
 import com.petbattle.design_system.components.UpgradeConstellation
 import com.petbattle.features.biome.presentation.BiomeScreen
+import com.petbattle.features.biome.presentation.widgets.FeatherBagDialog
 import com.petbattle.features.biome.presentation.widgets.ShopDrawer
+import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
+import com.petbattle.shared_features.pet_skills.domain.FeatherRules
+import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.features.biome.presentation.widgets.ShopTab
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.biomes.domain.Biome
@@ -123,5 +143,62 @@ class ShopVisualTest {
             )
         }
         assert(DiamondRules.premiumSpecies.isNotEmpty())
+    }
+
+    @Test
+    fun rendersTheFeatherBag() {
+        var state = game()
+        // Un petirrojo (fuego) libre, además del cernícalo que entrena; y unas cuantas plumas.
+        val robin = PetEntity.newborn("Rojo", PetSpecies.robin, now, id = "rojo", biome = Biome.grassland)
+        state = state.copy(pets = state.pets + robin)
+        val bag = listOf(
+            FeatherEntity(PetElement.fire, 1) to 3, FeatherEntity(PetElement.fire, 3) to 1, FeatherEntity(PetElement.air, 2) to 2,
+            FeatherEntity(PetElement.water, 1) to 5, FeatherEntity(PetElement.light, 4) to 1, FeatherEntity(PetElement.darkness, 5) to 1,
+            FeatherEntity(PetElement.blood, 2) to 2, FeatherEntity(PetElement.electric, 1) to 1, FeatherEntity(PetElement.earth, 3) to 4,
+        )
+        for ((feather, n) in bag) repeat(n) { state = FeatherRules.add(state, feather) }
+        snapshot("feathers") { FeatherBagDialog(state, onOpenTree = { _, _ -> }, onAddForTesting = {}, onDismiss = {}) }
+        snapshot("feathers-phone", 800, 1600) { FeatherBagDialog(state, onOpenTree = { _, _ -> }, onAddForTesting = {}, onDismiss = {}) }
+    }
+
+    /**
+     * La ficha de la pestaña Info del cajón (nivel y experiencia, especie, rareza...), la pluma recién
+     * recogida en grande y la confirmación de un gasto de diamantes.
+     */
+    @Test
+    fun rendersThePetInfoThePickedFeatherAndTheDiamondConfirmation() {
+        val state = game()
+        val kestrel = state.pets.first()
+        val robin = PetEntity.newborn("Rojo", PetSpecies.robin, now, id = "rojo", biome = Biome.grassland)
+        snapshot("pet-info", 600, 900) {
+            InsetPanel(Modifier.fillMaxSize()) {
+                PetSheet(kestrel, onSpeedUp = {})
+                PetSheet(robin)
+            }
+        }
+        snapshot("feather-picked") { FeatherPickupDialog(FeatherEntity(PetElement.water, 4), "Rojo", onDismiss = {}) }
+        snapshot("diamond-confirm") { DiamondConfirmDialog(30, 135, "Comprar altiplano y viajar allí.", onConfirm = {}, onDismiss = {}) }
+    }
+
+    /** La pestaña Combate del cajón: stats, los tres huecos (la habilidad 2 bloqueada) y combatir y plumas. */
+    @Test
+    fun rendersTheCombatTabOfTheDrawer() {
+        val kestrel = game().pets.first()
+        snapshot("drawer-combat", 560, 1000) {
+            Box(Modifier.width(272.dp).fillMaxSize()) {
+                StatsPanel(
+                    pet = kestrel, socialization = 80.0, satisfaction = 75.0,
+                    combat = PetCombatStatsRules.statsFor(kestrel), onRelease = {}, embedded = true,
+                    tab = PetPanelTab.combat,
+                    combatExtras = {
+                        EquippedSkillsRow(kestrel, manualUnlocked = false, onOpen = {})
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            WoodButton("Combatir", {}, icon = GameIcon.Combat)
+                            WoodIconButton(GameIcon.Plumage, "Bolsa de plumas", {}, size = 52.dp)
+                        }
+                    },
+                )
+            }
+        }
     }
 }

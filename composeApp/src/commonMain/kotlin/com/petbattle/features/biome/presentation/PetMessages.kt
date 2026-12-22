@@ -5,6 +5,7 @@ import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_food.presentation.label
 import com.petbattle.shared_features.pet_species.presentation.label
+import com.petbattle.shared_features.pet_skills.presentation.label
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.domain.FeedResult
 import com.petbattle.shared_features.pet_status.domain.LifeEvent
@@ -48,13 +49,13 @@ private fun hearts(n: Int) = if (n == 1) "corazón" else "corazones"
 
 /** Aviso al recoger un regalo del suelo. */
 fun giftMessage(gift: GroundGift): String = when {
-    gift.feather != null -> "¡${gift.giver} te ha regalado una ${featherLabel(gift.feather)}! Ya está en la bolsa de plumas"
+    gift.feather != null -> "¡${gift.giver} te ha regalado una ${featherLabel(gift.feather)}!"
     gift.coins > 0 -> "¡${gift.giver} te ha regalado ${gift.coins} monedas de oro!"
     else -> "¡${gift.giver} te ha regalado un manjar! Lo tienes en el menú de comida"
 }
 
-/** Nombre de una pluma con su rareza: "pluma de abejaruco (rareza 3)". */
-fun featherLabel(feather: FeatherEntity): String = "pluma de ${feather.species.label.lowercase()} (rareza ${feather.rarity})"
+/** Nombre de una pluma con su rareza: "pluma de fuego ★3". */
+fun featherLabel(feather: FeatherEntity): String = "pluma de ${feather.element.label.lowercase()} ★${feather.rarity}"
 
 /** Por qué no se ha podido dejar [food] en el suelo: no alcanza el oro ([price], hay [gold]) o no quedan manjares. */
 fun foodRefusedMessage(food: Food, price: Int, gold: Int): String =

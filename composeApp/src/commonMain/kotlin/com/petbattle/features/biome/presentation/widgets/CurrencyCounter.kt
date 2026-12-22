@@ -23,8 +23,9 @@ import com.petbattle.design_system.components.GameIconImage
 
 /**
  * Contador de una moneda (arriba a la izquierda: el oro y los diamantes): el icono ([icon]) solapa una
- * barra oscura con la cantidad ([amount], en [color]) y un "+" que abre su sección de la tienda
- * ([onShop]), como los contadores de los juegos de estrategia.
+ * barra oscura con la cantidad ([amount], en [color]). Todo el contador se toca para ir a su pestaña de
+ * la tienda ([onShop]). Con [plus] (los diamantes, lo que se compra con dinero) lleva además un "+",
+ * como en los juegos de estrategia; el oro no (se consigue jugando, y con diamantes).
  */
 @Composable
 fun CurrencyCounter(
@@ -34,29 +35,32 @@ fun CurrencyCounter(
     contentDescription: String,
     onShop: () -> Unit,
     modifier: Modifier = Modifier,
+    plus: Boolean = false,
 ) {
     val shape = RoundedCornerShape(50)
-    Box(modifier.width(138.dp).clickable(onClick = onShop)) {
+    Box(modifier.width(if (plus) 128.dp else 112.dp).clickable(onClick = onShop)) {
         Box(
             Modifier
-                .padding(start = 22.dp, top = 8.dp, end = 16.dp)
-                .width(100.dp)
+                .padding(start = 20.dp, top = 7.dp, end = if (plus) 16.dp else 0.dp)
+                .width(92.dp)
                 .clip(shape)
                 .background(GameUi.Inset)
                 .border(3.dp, GameUi.Outline, shape)
-                .padding(start = 22.dp, end = 18.dp, top = 2.dp, bottom = 2.dp),
+                .padding(start = 20.dp, end = if (plus) 16.dp else 8.dp, top = 2.dp, bottom = 2.dp),
         ) {
-            Text("$amount", style = GameUi.text(20.sp, color), modifier = Modifier.align(Alignment.Center), maxLines = 1)
+            Text("$amount", style = GameUi.text(19.sp, color), modifier = Modifier.align(Alignment.Center), maxLines = 1)
         }
-        GameIconImage(icon, 46.dp, contentDescription = contentDescription)
-        GameIconImage(
-            GameIcon.Plus, 32.dp,
-            Modifier
-                .align(Alignment.TopEnd)
-                .offset(y = 6.dp)
-                .clip(RoundedCornerShape(50))
-                .size(32.dp),
-            contentDescription = "Tienda",
-        )
+        GameIconImage(icon, 42.dp, contentDescription = contentDescription)
+        if (plus) {
+            GameIconImage(
+                GameIcon.Plus, 30.dp,
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(y = 6.dp)
+                    .clip(RoundedCornerShape(50))
+                    .size(30.dp),
+                contentDescription = "Comprar",
+            )
+        }
     }
 }

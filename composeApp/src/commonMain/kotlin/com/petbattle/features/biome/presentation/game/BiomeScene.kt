@@ -54,6 +54,9 @@ import com.petbattle.core.ui.drawSpriteFrame
 import com.petbattle.core.ui.hiddenPointer
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.components.drawTrainingSparkles
+import com.petbattle.design_system.components.tierShield
+import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
+import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.resources.Res
 import com.petbattle.resources.pet_egg
 import com.petbattle.shared_features.biomes.domain.Biome
@@ -122,6 +125,10 @@ private const val DEPTH_GAP = 0.35
  * veces por segundo se actualiza y se redibuja (el reloj va a 30 para ahorrar batería). Cada una se dibuja con la
  * hoja de su especie ([sheet], con la disposición de [BirdSheet]): de frente posadas y de perfil
  * al volar.
+ *
+ * Sin nada en la mano, tocar una mascota la selecciona ([onPetTapped]) y tocar el **suelo** (sin
+ * tocar a ninguna; el cielo y el fondo no cuentan) lleva allí volando a la seleccionada, que se posa
+ * y se queda un rato (solo el movimiento: dormida, comiendo o bañándose no va).
  *
  * Con una herramienta en la mano ([handTool]) el cursor se convierte en ella y los toques
  * cambian: con agua, tocar el suelo pide un **charco** allí ([onPuddleDropped]); con comida, tocar
@@ -204,6 +211,8 @@ fun BiomeScene(
     val waterImage = imageResource(GameIcon.Wash.res)
     // Iconos de los bocadillos: las comidas (antojos) y los de cada petición o deseo.
     val bubbleImages = (BubbleIcons + Food.entries.map { it.icon }).distinct().associateWith { imageResource(it.res) }
+    // Los escudos de cada rareza, para el nivel de encima de cada mascota.
+    val shieldImages = (SpeciesRarity.MIN..SpeciesRarity.MAX).associateWith { imageResource(tierShield(it).res) }
     val state = remember(biome) { BiomeSceneState() }
     state.depthRange = depthRange
     state.showNames = showNames
@@ -291,7 +300,12 @@ fun BiomeScene(
                             onDropped(tool.food, x, depth)
                         }
                         null -> {
-                            val id = state.petAt(pos, currentActive) ?: return@detectTapGestures
+                            // Tocar el suelo (sin tocar a ninguna) lleva allí a la seleccionada.
+                            val id = state.petAt(pos, currentActive) ?: run {
+                                val active = currentActive?.let { a -> currentPets.firstOrNull { it.id == a } }
+                                if (active != null) state.goToGround(active, pos)
+                                return@detectTapGestures
+                            }
                             // Los huevos no se pueden seleccionar ni mimar: tocarlos enseña lo que les falta.
                             if (currentPets.firstOrNull { it.id == id }?.isEgg == true) {
                                 onEggTap(id)
@@ -355,7 +369,10 @@ fun BiomeScene(
             }
             drawZzz(textMeasurer, state, actor)
             val label = if (pet.isEgg) "Huevo · ${timeLeft(pet.hatchesAt!! - now)}" else pet.name
-            if (showNames) drawName(textMeasurer, actor, label, active = pet.id == activeId, heart = !pet.isEgg && wellCared(pet))
+            // El escudo de su rareza con el nivel dentro (el polluelo, sin número; el huevo, sin escudo).
+            val shield = if (pet.isEgg) null else shieldImages.getValue(pet.tier.coerceIn(SpeciesRarity.MIN, SpeciesRarity.MAX))
+            val level = if (pet.isEgg || pet.species.isChick) null else pet.progression.level
+            if (showNames) drawName(textMeasurer, actor, label, active = pet.id == activeId, heart = !pet.isEgg && wellCared(pet), shield = shield, level = level)
             requestOf(pet)?.let { request ->
                 bubbleImages[request.icon]?.let { drawBubble(state, actor, request, it, nameRoom = showNames) }
             }
@@ -411,6 +428,9 @@ private class Actor(var x: Double, var depth: Double, val phase: Double) {
     /** Truco que está haciendo (con 3 corazones o más) y cuánto lleva, <0 = ninguno. */
     var trick = Trick.Flip
     var trickT = -1.0
+
+    /** Va al punto del suelo que ha tocado el jugador (al posarse, se queda más rato). */
+    var sent = false
 
     /** Comida del suelo a la que va (o que está comiendo) y dónde está. */
     var foodId: Long? = null
@@ -739,6 +759,30 @@ private class BiomeSceneState {
         return eaten
     }
 
+    /**
+     * Lleva a [pet] (la seleccionada) volando hasta el punto del **suelo** tocado ([pos]) y se posa allí
+     * un rato. Solo si se ha tocado el terreno (no el cielo ni el fondo, por encima de [backY]) y está
+     * despierta y sin comer ni bañarse (un huevo no se mueve). Devuelve si va.
+     */
+    fun goToGround(pet: PetEntity, pos: Offset): Boolean {
+        if (pet.isEgg || isResting(pet) || pos.y < backY) return false
+        val a = actors[pet.id] ?: return false
+        if (a.eatT >= 0 || a.bathT >= 0) return false
+        val (x, depth) = groundSpotAt(pos)
+        a.foodId = null
+        a.puddleId = null
+        a.reactT = -1.0
+        a.trickT = -1.0
+        a.sent = true
+        a.target = x
+        a.targetDepth = depth
+        val flightTime = max(abs(a.target - a.x) / SPEED, 0.5)
+        a.depthSpeed = abs(a.targetDepth - a.depth) / flightTime
+        startFlight(a)
+        if (a.target != a.x) a.facingRight = a.target > a.x
+        return true
+    }
+
     /** Vuela hasta el centro del charco [puddle] para bañarse. */
     private fun goToPuddle(a: Actor, puddle: GroundPuddle) {
         a.puddleId = puddle.id
@@ -830,7 +874,9 @@ private class BiomeSceneState {
             }
         }
         land(a)
-        a.restFor = 3.0 + Random.nextDouble() * 5
+        // Si la llevó el jugador, se queda más rato donde la dejó.
+        a.restFor = if (a.sent) 10.0 + Random.nextDouble() * 5 else 3.0 + Random.nextDouble() * 5
+        a.sent = false
     }
 
     /** Nadie posado cerca de ([x], [depth]): ni en horizontal ni en profundidad. */
@@ -1206,20 +1252,53 @@ private fun DrawScope.drawZzz(textMeasurer: TextMeasurer, state: BiomeSceneState
     }
 }
 
-/** Nombre sobre cada mascota; el de la activa, resaltado y con una flecha. */
-/** Lo que ocupa el nombre (y la flecha de la activa) por encima del frame de la mascota. */
-private val NAME_ROOM = 34.dp
+/** Lo que ocupa el nombre (con el escudo de la seleccionada, el más grande) por encima del frame de la mascota. */
+private val NAME_ROOM = 36.dp
 
-private fun DrawScope.drawName(textMeasurer: TextMeasurer, a: Actor, name: String, active: Boolean, heart: Boolean = false) {
+/**
+ * Encima de cada mascota: el escudo de su rareza ([shield]) con su nivel dentro ([level]; null, sin
+ * número) y, a su lado, el nombre. Los de la seleccionada ([active]) se ven algo más grandes (y el
+ * nombre en dorado). Bien cuidada ([heart]): un corazón brillante tras el nombre.
+ */
+private fun DrawScope.drawName(
+    textMeasurer: TextMeasurer, a: Actor, name: String, active: Boolean, heart: Boolean = false,
+    shield: ImageBitmap? = null, level: Int? = null,
+) {
     val style = TextStyle(
         color = if (active) Color(0xFFFFE066) else Color.White,
-        fontSize = 13.sp,
+        fontSize = if (active) 16.sp else 13.sp,
         fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
     )
     val layout = textMeasurer.measure(name, style)
-    val x = a.rect.center.x - layout.size.width / 2
+    val shieldSize = (if (active) 30.dp else 23.dp).toPx()
+    val gap = if (shield != null) 3.dp.toPx() else 0f
+    val shieldWidth = if (shield != null) shieldSize else 0f
+    val rowHeight = max(layout.size.height.toFloat(), if (shield != null) shieldSize else 0f)
+    val left = a.rect.center.x - (shieldWidth + gap + layout.size.width) / 2
     // El polluelo es pequeño: la etiqueta va pegada a su cabeza, no en lo alto del frame.
-    val y = a.rect.top + a.rect.height * 0.15f - layout.size.height - 6.dp.toPx()
+    val top = a.rect.top + a.rect.height * 0.15f - rowHeight - 6.dp.toPx()
+    if (shield != null) {
+        val size = IntSize(shieldSize.roundToInt(), shieldSize.roundToInt())
+        drawImage(
+            shield, srcSize = IntSize(shield.width, shield.height),
+            dstOffset = IntOffset(left.roundToInt(), (top + (rowHeight - shieldSize) / 2).roundToInt()), dstSize = size,
+            filterQuality = FilterQuality.Medium,
+        )
+        if (level != null) {
+            val numberStyle = TextStyle(color = Color.White, fontSize = if (active) 13.sp else 10.sp, fontWeight = FontWeight.ExtraBold)
+            val number = textMeasurer.measure("$level", numberStyle)
+            val nx = left + (shieldSize - number.size.width) / 2
+            val ny = top + (rowHeight - number.size.height) / 2 - shieldSize * 0.05f
+            // Contorno oscuro alrededor del número, para que se lea sobre cualquier escudo.
+            val o = 1.2.dp.toPx()
+            for ((dx, dy) in listOf(-o to 0f, o to 0f, 0f to -o, 0f to o, -o to -o, o to o, -o to o, o to -o)) {
+                drawText(textMeasurer, "$level", Offset(nx + dx, ny + dy), numberStyle.copy(color = Color(0xFF2A1A10)))
+            }
+            drawText(textMeasurer, "$level", Offset(nx, ny), numberStyle)
+        }
+    }
+    val x = left + shieldWidth + gap
+    val y = top + (rowHeight - layout.size.height) / 2
     drawText(textMeasurer, name, Offset(x + 1.5f, y + 1.5f), style.copy(color = Color(0xAA000000)))
     drawText(textMeasurer, name, Offset(x, y), style)
     // Bien cuidada: un corazón brillante junto al nombre.
@@ -1230,12 +1309,6 @@ private fun DrawScope.drawName(textMeasurer: TextMeasurer, a: Actor, name: Strin
         drawHeart(Offset(hx + 1f, hy + 1.5f), s, Color(0xAA000000))
         drawHeart(Offset(hx, hy), s, Color(0xFFFF4F79))
         drawHeart(Offset(hx + s * 0.22f, hy + s * 0.18f), s * 0.3f, Color(0xCCFFFFFF))
-    }
-    if (active) {
-        val s = 6.dp.toPx()
-        val cx = a.rect.center.x
-        val ty = y - s - 3.dp.toPx()
-        drawPath(Path().apply { moveTo(cx - s, ty); lineTo(cx + s, ty); lineTo(cx, ty + s); close() }, Color(0xFFFFE066))
     }
 }
 

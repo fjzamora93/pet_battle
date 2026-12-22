@@ -27,6 +27,7 @@ import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
+import com.petbattle.shared_features.pet_skills.domain.PetElement
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -169,7 +170,7 @@ class DiamondsAndTimersTest {
 
     /** Da a "fuego" una pluma de fuego de 1 estrella para que aprenda [upgrade] de su básica. */
     private fun learnWithFeather(state: GameStateEntity, upgrade: SkillUpgrade = SkillUpgrade.areaOfEffect): GameStateEntity {
-        val feather = FeatherEntity(PetSpecies.robin, 1)
+        val feather = FeatherEntity(PetElement.fire, 1)
         return FeatherRules.give(FeatherRules.add(state, feather), feather, "fuego", PetSkillsCatalog.fireBurn.id, upgrade, now).first
     }
 
@@ -185,7 +186,7 @@ class DiamondsAndTimersTest {
         assertFalse(GameRules.canFight(pet))
         assertEquals("Está entrenando una mejora", GameRules.whyCantFight(pet))
         // Una a la vez.
-        assertEquals(FeatherRefusal.training, FeatherRules.refusal(training, pet, FeatherEntity(PetSpecies.robin, 1)))
+        assertEquals(FeatherRefusal.training, FeatherRules.refusal(training, pet, FeatherEntity(PetElement.fire, 1)))
         // Al terminar, la sabe (sin punto asignado) y vuelve a poder combatir.
         val (done, events) = TrainingRules.step(training, now + TrainingRules.durationOf(0))
         val trained = done.byId("fuego")!!

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.petbattle.design_system.GameIcon
+import com.petbattle.design_system.components.featherIcon
 import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_food.presentation.icon
@@ -32,8 +33,8 @@ import com.petbattle.shared_features.pet_skills.domain.GroundGift
 val GroundGiftSize = 56.dp
 
 /**
- * Un regalo en el suelo del bioma (ver GiftRules): una pluma, monedas o un manjar, con un brillo
- * dorado que late y un leve balanceo, para que se vea. Se recoge tocándolo ([onPick]); no desaparece solo.
+ * Un regalo en el suelo del bioma (ver GiftRules): una pluma (solo su sprite), o monedas o un manjar
+ * con un brillo dorado que late; todos con un leve balanceo, para que se vean. Se recoge tocándolo ([onPick]); no desaparece solo.
  */
 @Composable
 fun GroundGiftView(ground: GroundGift, modifier: Modifier = Modifier, onPick: () -> Unit) {
@@ -52,19 +53,18 @@ fun GroundGiftView(ground: GroundGift, modifier: Modifier = Modifier, onPick: ()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onPick),
         contentAlignment = Alignment.Center,
     ) {
-        // Más brillo cuanto más rara la pluma.
-        val strength = 0.6f + 0.1f * (ground.feather?.rarity ?: 3)
-        Box(
-            Modifier
-                .size(GroundGiftSize)
-                .alpha(glow * strength)
-                .background(Brush.radialGradient(listOf(Color(0xFFFFE27A), Color.Transparent)), CircleShape),
-        )
-        val icon = when {
-            ground.feather != null -> GameIcon.Plumage
-            ground.coins > 0 -> GameIcon.Coin
-            else -> Food.rareTreat.icon
+        val feather = ground.feather
+        if (feather != null) {
+            // En el suelo la pluma es solo su sprite: sin marco ni brillo de rareza (eso se ve en la bolsa).
+            GameIconImage(feather.element.featherIcon, 40.dp, Modifier.rotate(sway), "Pluma")
+        } else {
+            Box(
+                Modifier
+                    .size(GroundGiftSize)
+                    .alpha(glow * 0.9f)
+                    .background(Brush.radialGradient(listOf(Color(0xFFFFE27A), Color.Transparent)), CircleShape),
+            )
+            GameIconImage(if (ground.coins > 0) GameIcon.Coin else Food.rareTreat.icon, 34.dp, Modifier.rotate(sway), "Regalo")
         }
-        GameIconImage(icon, 34.dp, Modifier.rotate(sway), "Regalo")
     }
 }

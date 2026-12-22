@@ -2,6 +2,7 @@ package com.petbattle.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import java.awt.Point
@@ -24,3 +25,9 @@ actual fun Modifier.hiddenPointer(hidden: Boolean): Modifier = if (hidden) point
 
 @Composable
 actual fun isRoundScreen(): Boolean = false
+
+actual fun gameDialogProperties(dismissible: Boolean, dismissOnClickOutside: Boolean): DialogProperties = DialogProperties(
+    dismissOnBackPress = dismissible,
+    dismissOnClickOutside = dismissOnClickOutside,
+    usePlatformDefaultWidth = false,
+)

@@ -21,7 +21,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.safeDrawingPadding
+import com.petbattle.core.ui.gameDialogProperties
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
 
@@ -43,22 +44,19 @@ fun GameDialog(
 ) {
     Dialog(
         onDismissRequest = { onDismiss?.invoke() },
-        properties = DialogProperties(
-            dismissOnBackPress = onDismiss != null,
-            dismissOnClickOutside = onDismiss != null,
-            usePlatformDefaultWidth = false,
-        ),
+        properties = gameDialogProperties(dismissible = onDismiss != null),
     ) {
-        WoodPanel(Modifier.padding(8.dp).widthIn(max = maxWidth)) {
-            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Todo el alto que deja el sistema (sin márgenes de más): en el móvil en horizontal es poco.
+        WoodPanel(Modifier.safeDrawingPadding().padding(4.dp).widthIn(max = maxWidth)) {
+            Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (title != null || onDismiss != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedText(
                             title.orEmpty(),
-                            GameUi.title(20.sp),
+                            GameUi.title(18.sp),
                             Modifier.weight(1f).padding(start = 4.dp),
                         )
-                        if (onDismiss != null) WoodIconButton(GameIcon.Close, "Cerrar", onDismiss, size = 34.dp)
+                        if (onDismiss != null) WoodIconButton(GameIcon.Close, "Cerrar", onDismiss, size = 32.dp)
                     }
                 }
                 val body: @Composable ColumnScope.() -> Unit = {

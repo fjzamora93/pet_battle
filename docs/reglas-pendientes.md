@@ -76,7 +76,7 @@ qué pasa al cambiar de dispositivo, arte definitivo y precios) está en
 
 ## 5. Mejoras de las habilidades de nivel 6
 
-Las mejoras se aprenden con plumas de colección: una pluma de N estrellas enseña las de las
+Las mejoras se aprenden gastando plumas: una pluma de N estrellas enseña las de las
 habilidades de nivel N (ver [reglas-de-combate.md](reglas-de-combate.md), sección 1). Como no hay
 plumas de 6 estrellas, las de las **especiales** (activa 6) no se pueden aprender así: se
 desbloquearán por **otro proceso**, aún sin definir. Mientras, en la partida normal su árbol se
