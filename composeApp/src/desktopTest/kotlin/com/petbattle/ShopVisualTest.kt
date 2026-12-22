@@ -21,6 +21,9 @@ import com.petbattle.design_system.GameIcon
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
@@ -180,7 +183,7 @@ class ShopVisualTest {
         snapshot("diamond-confirm") { DiamondConfirmDialog(30, 135, "Comprar altiplano y viajar allí.", onConfirm = {}, onDismiss = {}) }
     }
 
-    /** La pestaña Combate del cajón: stats, los tres huecos (la habilidad 2 bloqueada) y combatir y plumas. */
+    /** La pestaña Combate del cajón: stats, los tres huecos (la habilidad 2 bloqueada) y, fijos abajo, el libro y las plumas. */
     @Test
     fun rendersTheCombatTabOfTheDrawer() {
         val kestrel = game().pets.first()
@@ -190,11 +193,11 @@ class ShopVisualTest {
                     pet = kestrel, socialization = 80.0, satisfaction = 75.0,
                     combat = PetCombatStatsRules.statsFor(kestrel), onRelease = {}, embedded = true,
                     tab = PetPanelTab.combat,
-                    combatExtras = {
-                        EquippedSkillsRow(kestrel, manualUnlocked = false, onOpen = {})
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            WoodButton("Combatir", {}, icon = GameIcon.Combat)
-                            WoodIconButton(GameIcon.Plumage, "Bolsa de plumas", {}, size = 52.dp)
+                    combatExtras = { EquippedSkillsRow(kestrel, manualUnlocked = false, onOpen = {}) },
+                    combatFooter = {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            WoodButton("Libro de habilidades", {}, Modifier.weight(1f).fillMaxHeight(), icon = GameIcon.Skills, stacked = true)
+                            WoodButton("Plumas", {}, Modifier.weight(1f).fillMaxHeight(), icon = GameIcon.Plumage, stacked = true)
                         }
                     },
                 )

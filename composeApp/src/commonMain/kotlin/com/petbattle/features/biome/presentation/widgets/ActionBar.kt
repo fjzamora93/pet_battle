@@ -23,16 +23,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 /** Ancho que ocupa la columna de acciones (la escena deja ese hueco libre a la izquierda). */
 val ActionBarWidth: Dp = 90.dp
 
-/** Botones de cuidados (todos en su tarjeta, también el señuelo). */
+/** Botones de cuidados (todos en su tarjeta, también el señuelo) y el de combatir, que destaca más grande. */
 private val CareButtonSize = 42.dp
 private val CareButtonMinSize = 30.dp
 private val CareSpacing = 5.dp
+private val CombatButtonSize = 72.dp
 
 /**
- * Acciones: columna abajo a la izquierda con los **cuidados** en una misma tarjeta (alimentar, dormir,
- * limpiar, la barra de energía si hay y el minijuego del **señuelo**). Combatir no está aquí: va en la
- * pestaña Combate del cajón de la derecha. Si no cabe en el alto que le dan (la barra de arriba queda
- * fuera de él), los botones de la tarjeta se encogen para no solaparse con ella.
+ * Acciones: columna abajo a la izquierda. Arriba, en una misma tarjeta, los **cuidados**
+ * (alimentar, dormir, limpiar, la barra de energía si hay y el minijuego del **señuelo**), para que
+ * se vean como algo aparte del combate; debajo, más grande, el botón de **combatir** (espadas
+ * cruzadas sobre un escudo), que lleva al combate. Si no cabe en el alto que le dan (la barra de
+ * arriba queda fuera de él), los botones de la tarjeta se encogen para no solaparse con ella.
  * Comida y limpieza no van a la mascota seleccionada: ponen una herramienta en la mano
  * ([handTool], con aro dorado) que se usa tocando la escena; pulsar otra vez el botón la suelta.
  * Dormir actúa sobre [pet].
@@ -44,6 +46,7 @@ fun ActionBar(
     onFeed: () -> Unit,
     onToggleSleep: () -> Unit,
     onClean: () -> Unit,
+    onFight: () -> Unit,
     modifier: Modifier = Modifier,
     /** Abre el minijuego del señuelo (null: no se muestra el botón). */
     onDecoy: (() -> Unit)? = null,
@@ -58,8 +61,8 @@ fun ActionBar(
     val food = (handTool as? HandTool.FoodItem)?.food
     BoxWithConstraints(modifier) {
         val count = 3 + (if (energyBars > 0) 1 else 0) + (if (onDecoy != null) 1 else 0)
-        // Alto fijo: márgenes (4 + 4) y relleno de la tarjeta (6 + 6).
-        val fixed = 20.dp + CareSpacing * (count - 1)
+        // Alto fijo: márgenes (4 + 4), relleno de la tarjeta (6 + 6), hueco hasta combatir (10) y combatir.
+        val fixed = 30.dp + CombatButtonSize + CareSpacing * (count - 1)
         val size = if (constraints.hasBoundedHeight) ((maxHeight - fixed) / count).coerceIn(CareButtonMinSize, CareButtonSize) else CareButtonSize
         Column(Modifier.align(Alignment.BottomStart).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             WoodPanel {
@@ -87,6 +90,7 @@ fun ActionBar(
                     }
                 }
             }
+            WoodIconButton(GameIcon.Combat, "Combatir", onFight, size = CombatButtonSize)
         }
     }
 }

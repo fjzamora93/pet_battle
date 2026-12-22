@@ -16,6 +16,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +59,9 @@ import com.petbattle.design_system.components.BirdSilhouette
 import com.petbattle.design_system.components.DiamondButton
 import com.petbattle.design_system.components.DidYouKnow
 import com.petbattle.design_system.components.GameIconImage
+import com.petbattle.design_system.components.SideFolderRail
+import com.petbattle.design_system.components.rememberSideFolderState
+import com.petbattle.design_system.components.sideFolderPage
 import com.petbattle.design_system.components.GameTextField
 import com.petbattle.design_system.components.OutlinedText
 import com.petbattle.design_system.components.WoodButton
@@ -77,6 +86,9 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
  * Lo que abre el panel de la derecha ([ShopDrawer]): las pestañas de la **tienda** ([inShop]) y,
  * aparte, los **biomas** (su propio botón en la barra de arriba: viajar o comprar uno).
  */
+/** Ancho de la columna de pestañas de la tienda (como la del cajón de la mascota). */
+private val ShopRailWidth = 54.dp
+
 enum class ShopTab(val label: String, val icon: GameIcon, val inShop: Boolean = true) {
     // En este orden salen en la tienda: huevos, especies, diamantes y oro.
     eggs("Huevos", GameIcon.Egg),
@@ -88,8 +100,10 @@ enum class ShopTab(val label: String, val icon: GameIcon, val inShop: Boolean = 
 
 /**
  * El panel de la derecha, **de todo el alto**, que entra como un cajón: la **tienda** o los **biomas**.
- * Arriba, una sola fila: las pestañas de la tienda (o el título "Biomas"), lo que tienes (el oro, sin
- * más; los diamantes, con su "+", que lleva a comprarlos) y la X. Debajo, directamente lo que se compra:
+ * Con el mismo sistema de pestañas de carpeta laterales que el cajón de la mascota (SideFolderRail):
+ * a la izquierda, arriba la X y debajo las pestañas de la tienda, que se reparten el alto (en los
+ * biomas, solo la X). En la página, una cabecera con el nombre de la pestaña y lo que tienes (el oro,
+ * sin más; los diamantes, con su "+", que lleva a comprarlos). Debajo, directamente lo que se compra:
  * - **Huevos**: sorpresa (oro) y a elegir (diamantes), para el bioma actual.
  * - **Especies**: las que se compran tras vencer a su jefe (SpeciesShopRules); antes, su silueta.
  * - **Diamantes**: los paquetes (pago simulado: se dan al momento) y otra cantidad; la urraca, pequeña, y
@@ -121,41 +135,55 @@ fun ShopDrawer(
         )
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val pageWidth = min(maxWidth * 0.78f, 640.dp)
         AnimatedVisibility(
             open,
             enter = slideInHorizontally { it },
             exit = slideOutHorizontally { it },
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
-            // Pegado al borde y de todo el alto; los márgenes del sistema, por dentro.
-            WoodPanel(
+            // Pegado al borde y de todo el alto, como el cajón de la mascota: a la izquierda, sus pestañas
+            // de carpeta (arriba la X, que ocupa solo lo suyo; las pestañas se reparten el resto del alto)
+            // y a la derecha la página. Los márgenes del sistema, por dentro.
+            val folder = rememberSideFolderState()
+            val shopTabs = ShopTab.entries.filter { it.inShop }
+            Row(
                 Modifier
                     .fillMaxHeight()
-                    .width(min(maxWidth * 0.78f, 640.dp))
                     // Los toques dentro del panel no lo cierran.
                     .clickable(remember { MutableInteractionSource() }, indication = null) {},
             ) {
-                Column(Modifier.fillMaxSize().safeDrawingPadding().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SideFolderRail(
+                    // En los biomas (fuera de la tienda), sin pestañas: solo la X.
+                    count = if (tab.inShop) shopTabs.size else 0,
+                    selected = shopTabs.indexOf(tab),
+                    merged = tab.inShop,
+                    state = folder,
+                    onSelect = { onTab(shopTabs[it]) },
+                    modifier = Modifier.width(ShopRailWidth)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
+                        .padding(top = 8.dp, bottom = 8.dp),
+                    top = { WoodIconButton(GameIcon.Close, "Cerrar", onClose, Modifier.padding(bottom = 6.dp), size = 34.dp) },
+                ) { i, merged ->
+                    GameIconImage(shopTabs[i].icon, 30.dp, Modifier.alpha(if (merged) 1f else 0.7f), shopTabs[i].label)
+                }
+                Column(
+                    Modifier
+                        .fillMaxHeight()
+                        .width(pageWidth)
+                        .sideFolderPage(folder, merged = tab.inShop)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+                        .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    // Cabecera: el nombre de la pestaña y lo que tienes.
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (tab.inShop) {
-                            for (t in ShopTab.entries.filter { it.inShop }) TabButton(t, t == tab, { onTab(t) }, Modifier.weight(1f))
-                        } else {
-                            GameIconImage(tab.icon, 30.dp)
-                            OutlinedText(tab.label, GameUi.title(20.sp), Modifier.weight(1f))
-                        }
-                        Spacer(Modifier.width(2.dp))
+                        GameIconImage(tab.icon, 30.dp)
+                        OutlinedText(tab.label, GameUi.title(20.sp), Modifier.weight(1f))
                         Balance(GameIcon.Coin, gameState.gold, GameUi.Gold)
                         Balance(GameIcon.Diamond, gameState.diamonds, GameUi.Diamond, onPlus = { onTab(ShopTab.diamonds) }.takeIf { tab != ShopTab.diamonds })
-                        WoodIconButton(GameIcon.Close, "Cerrar", onClose, size = 34.dp)
                     }
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(GameUi.Surface)
-                            .border(1.dp, GameUi.SurfaceEdge, RoundedCornerShape(10.dp))
-                            .padding(8.dp),
-                    ) {
+                    Box(Modifier.fillMaxSize()) {
                         when (tab) {
                             ShopTab.diamonds -> DiamondShop(onPurchaseDiamonds)
                             ShopTab.resources -> ResourceShop(gameState, onBuyOffer)
@@ -182,25 +210,6 @@ private fun Balance(icon: GameIcon, amount: Int, color: Color, onPlus: (() -> Un
         GameIconImage(icon, 22.dp)
         Text(" $amount", style = GameUi.text(14.sp, color), maxLines = 1)
         if (onPlus != null) GameIconImage(GameIcon.Plus, 20.dp, Modifier.padding(start = 3.dp), contentDescription = "Comprar")
-    }
-}
-
-/** Pestaña: icono y nombre en una fila; madera clara y borde dorado si está activa. */
-@Composable
-private fun TabButton(tab: ShopTab, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(10.dp)
-    Row(
-        modifier
-            .clip(shape)
-            .background(if (selected) GameUi.WoodLight else GameUi.Inset)
-            .border(2.dp, if (selected) GameUi.Gold else GameUi.Outline, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        GameIconImage(tab.icon, 22.dp)
-        OutlinedText(tab.label, GameUi.title(12.sp), Modifier.padding(start = 3.dp), outlineWidth = 3f, maxLines = 1)
     }
 }
 

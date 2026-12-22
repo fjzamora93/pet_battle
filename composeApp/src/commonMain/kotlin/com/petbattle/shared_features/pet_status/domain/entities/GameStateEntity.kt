@@ -135,8 +135,18 @@ data class RivalSkillIds(val passive: String? = null, val auto: String? = null, 
 data class CombatControls(val manualMovement: Boolean = false, val firstSlotManual: Boolean = false)
 
 /**
- * Opciones del minijuego del señuelo (ver DecoyRules): cuántos señuelos salen en la primera oleada
- * ([startCount], de 1 a 10) y la vida mínima de cada uno ([minHealth], de 1 a 3).
+ * Lo que recuerda el minijuego del señuelo (ver DecoyRules): las habilidades con que juega cada
+ * mascota ([loadouts], por id de mascota), su mejor oleada ([bestWave]) y la mejor oleada del reto
+ * diario del día [dailyDay] (días desde 1970; [dailyBest], por mascota).
  */
 @Serializable
-data class DecoySettings(val startCount: Int = 1, val minHealth: Int = 1)
+data class DecoySettings(
+    val loadouts: Map<String, DecoyLoadout> = emptyMap(),
+    val bestWave: Map<String, Int> = emptyMap(),
+    val dailyDay: Long = -1,
+    val dailyBest: Map<String, Int> = emptyMap(),
+)
+
+/** Las habilidades elegidas para el señuelo (ids; null, hueco vacío): pasiva, automática y manual. */
+@Serializable
+data class DecoyLoadout(val passive: String? = null, val auto: String? = null, val manual: String? = null)

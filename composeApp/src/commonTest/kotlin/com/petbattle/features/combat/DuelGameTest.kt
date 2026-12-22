@@ -61,7 +61,10 @@ import kotlin.math.sin
 import kotlin.math.cos
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.features.combat.presentation.game.DecoyRun
-import com.petbattle.shared_features.pet_status.domain.entities.DecoySettings
+import com.petbattle.features.decoy.domain.DecoyCard
+import com.petbattle.features.decoy.domain.DecoyRules
+import com.petbattle.features.decoy.domain.DecoyKind
+import com.petbattle.features.decoy.domain.DecoySpec
 import kotlin.test.Test
 import com.petbattle.shared_features.pet_skills.domain.entities.HeatLaserSkill
 import kotlin.test.assertEquals
@@ -615,57 +618,150 @@ class DuelGameTest {
         assertEquals(1 + SkillUpgrades.AREA_SIZE, game.purgatories.single().size, 1e-9)
     }
 
-    @Test
-    fun decoysLoseOneLifePerHitAndWavesGrowUntilTimeRunsOut() {
-        val player = fighter(damage = 50.0)
-        fun decoy(health: Int) = fighter(health = health.toDouble(), skill = PetSkillsCatalog.earthRock)
-            .copy(autoSkill = null, manualSkill = null, passiveSkill = null, decoy = true)
-        val run = DecoyRun(DecoySettings(startCount = 2, minHealth = 3), ::decoy)
-        val first = run.fightersFor(0)
-        assertEquals(2, first.size)
-        val game = DuelGame(player, first.first(), Random(4), waves = listOf(first), decoyRun = run)
-        // Un golpe quita 1 de vida aunque haga mucho daño; justo después, no quita otra.
-        val target = game.opponents.first()
-        game.player.x = target.x - 40.0
-        game.player.y = target.y
-        game.player.cooldown = 0.0
-        var steps = 0
-        while (target.health == 3.0 && steps++ < 600) game.update(1.0 / 60)
-        assertEquals(2.0, target.health, 1e-9)
-        // Si no se derriban a tiempo, huyen y se acaba sin que tu pájaro pierda vida.
-        game.player.paralyzedLeft = 1e9
+    /** Un señuelo de [spec] como el del minijuego (sin habilidades). */
+    private fun decoyOf(spec: DecoySpec) = fighter(health = spec.layers.toDouble())
+        .copy(autoSkill = null, manualSkill = null, passiveSkill = null, decoy = true, sizeFactor = spec.size)
+
+    /** Una partida del señuelo con su primera oleada (3 de madera). */
+    private fun decoyGame(player: DuelFighter = fighter(), seed: Int = 4): Pair<DuelGame, DecoyRun> {
+        val run = DecoyRun({ spec, _ -> decoyOf(spec) }, Random(seed))
+        val first = run.fighters().map { it.second }
+        return DuelGame(player, first.first(), Random(seed), waves = listOf(first), decoyRun = run) to run
+    }
+
+    private fun DuelGame.runFor(seconds: Double, until: () -> Boolean = { false }) {
         var t = 0.0
-        while (!game.finished && t < 30.0) {
-            game.update(1.0 / 60)
+        while (t < seconds && !until()) {
+            update(1.0 / 60)
             t += 1.0 / 60
         }
-        assertTrue(game.finished)
-        assertEquals(DecoyRun.Phase.Over, run.phase)
-        assertEquals(100.0, game.player.health, 1e-9, "los señuelos no atacan")
-        assertEquals(0, run.waveIndex, "no superó la primera")
     }
 
     @Test
-    fun clearingADecoyWaveBringsTheNextOneAfterAPause() {
-        val player = fighter()
-        fun decoy(health: Int) = fighter(health = health.toDouble()).copy(autoSkill = null, manualSkill = null, decoy = true)
-        val run = DecoyRun(DecoySettings(startCount = 1, minHealth = 1), ::decoy)
-        val first = run.fightersFor(0)
-        val game = DuelGame(player, first.first(), Random(5), waves = listOf(first), decoyRun = run)
+    fun decoysLoseLayersByTheirKindAndTheOnesLeftEscapeTakingLives() {
+        // La tierra contra la piedra (débil): un golpe quita 2 capas, aunque haga mucho daño.
+        val (game, run) = decoyGame(fighter(damage = 50.0))
+        assertEquals(listOf(DecoyKind.wood, DecoyKind.wood, DecoyKind.wood), run.wave.decoys.map { it.kind })
+        val target = game.opponents.first()
+        run.states[target] = DecoyRun.DecoyState(DecoyKind.stone, 4)
+        target.health = 4.0
+        game.player.x = target.x - 40.0
+        game.player.y = target.y
+        game.player.cooldown = 0.0
+        game.runFor(10.0) { target.health < 4.0 }
+        assertEquals(2.0, target.health, 1e-9)
+        assertTrue(run.shavings >= 2.0, "virutas por capa: ${run.shavings}")
+        // Si no se derriban a tiempo, huyen: cada uno quita las capas que le quedan, y se sigue con vidas.
         game.player.paralyzedLeft = 1e9
-        // Se derriba el señuelo (vida a 0) y empieza la pausa; luego la oleada 2: 1 señuelo de 2 vidas.
-        game.opponents.first().health = 0.0
-        game.update(1.0 / 60)
-        assertEquals(1, run.downed)
+        val left = game.opponents.sumOf { kotlin.math.ceil(it.health).toInt() }
+        game.runFor(30.0) { run.phase == DecoyRun.Phase.Pause }
         assertEquals(DecoyRun.Phase.Pause, run.phase)
-        var t = 0.0
-        while (run.phase == DecoyRun.Phase.Pause && t < 5.0) {
-            game.update(1.0 / 60)
-            t += 1.0 / 60
-        }
+        assertEquals(DecoyRules.START_LIVES - left, run.lives)
+        assertEquals(100.0, game.player.health, 1e-9, "los señuelos no atacan")
+        assertFalse(game.finished)
+        // Sin vidas, se acaba.
+        run.lives = 1
+        run.next()
+        game.runFor(1.0 / 30)
         assertEquals(DecoyRun.Phase.Fighting, run.phase)
         assertEquals(1, run.waveIndex)
-        assertEquals(listOf(2.0), game.opponents.map { it.health })
+        game.runFor(60.0) { game.finished }
+        assertTrue(game.finished)
+        assertEquals(DecoyRun.Phase.Over, run.phase)
+        assertEquals(0, run.lives)
+    }
+
+    @Test
+    fun resistedHitsDoNothingAndFavouredHitsHealOrHaste() {
+        // Agua contra madera: resiste. Contra hielo: lo cura (sin pasar de sus capas).
+        val water = PetSkillsCatalog.combatSkills.first { it.element == PetElement.water && it.range == com.petbattle.shared_features.pet_skills.domain.SkillRange.basic }
+        val (game, run) = decoyGame(fighter(skill = water))
+        val target = game.opponents.first()
+        game.opponents.retainAll { it === target }
+        // Quieto, para que los disparos no fallen.
+        target.paralyzedLeft = 1e9
+        game.player.x = target.x - 40.0
+        game.player.y = target.y
+        game.player.cooldown = 0.0
+        game.runFor(3.0) { game.effects.any { it.text == "Resiste" } }
+        assertTrue(game.effects.any { it.text == "Resiste" })
+        assertEquals(1.0, target.health, 1e-9)
+        run.states[target] = DecoyRun.DecoyState(DecoyKind.ice, 2)
+        target.health = 1.0
+        val hits = game.player.hitsLanded
+        game.runFor(5.0) { target.health > 1.0 }
+        assertEquals(2.0, target.health, 1e-9, "golpes: ${game.player.hitsLanded - hits}")
+    }
+
+    @Test
+    fun clearingADecoyWaveWaitsInThePauseAndOffersCardsEveryFiveWaves() {
+        val (game, run) = decoyGame()
+        game.player.paralyzedLeft = 1e9
+        game.opponents.forEach { it.health = 0.0 }
+        game.update(1.0 / 60)
+        assertEquals(3, run.downed)
+        assertEquals(1, run.wavesCleared)
+        assertEquals(DecoyRun.Phase.Pause, run.phase)
+        // La pausa espera al jugador.
+        game.runFor(10.0)
+        assertEquals(DecoyRun.Phase.Pause, run.phase)
+        assertTrue(run.cardChoices.isEmpty(), "aún no toca carta")
+        run.next()
+        game.update(1.0 / 60)
+        assertEquals(DecoyRun.Phase.Fighting, run.phase)
+        assertEquals(5, game.opponents.size, "oleada 2: 5 de madera")
+        // Al superar la 5, tres cartas para elegir; Corazón de madera da sus vidas.
+        run.waveIndex = 4
+        game.opponents.forEach { it.health = 0.0 }
+        game.update(1.0 / 60)
+        assertEquals(3, run.cardChoices.size)
+        run.cardChoices = listOf(DecoyCard.heart, DecoyCard.pierce, DecoyCard.magnet)
+        val lives = run.lives
+        run.pick(DecoyCard.heart)
+        assertEquals(lives + DecoyRules.HEART_LIVES, run.lives)
+        assertTrue(run.cardChoices.isEmpty())
+        // Con virutas se compra una vida.
+        run.shavings = DecoyRules.LIFE_PRICE.toDouble()
+        assertTrue(run.buyLife())
+        assertEquals(lives + DecoyRules.HEART_LIVES + 1, run.lives)
+        assertEquals(0.0, run.shavings, 1e-9)
+    }
+
+    @Test
+    fun nestsReleaseChicksIcePlatesSlowYouAndHiddenShadowsCannotBeTargeted() {
+        val (game, run) = decoyGame()
+        game.player.paralyzedLeft = 1e9
+        val (nest, ice, shadow) = game.opponents.toList()
+        run.states[nest] = DecoyRun.DecoyState(DecoyKind.nest, 2)
+        run.states[ice] = DecoyRun.DecoyState(DecoyKind.ice, 2)
+        run.states[shadow] = DecoyRun.DecoyState(DecoyKind.shadow, 2).apply { clock = 2.5 }
+        assertFalse(shadow in game.enemiesOf(DuelSide.Player), "escondida")
+        run.states.getValue(shadow).revealed = true
+        assertTrue(shadow in game.enemiesOf(DuelSide.Player), "la luz la deja a la vista")
+        nest.health = 0.0
+        ice.health = 0.0
+        ice.x = game.player.x
+        ice.y = game.player.y
+        game.update(1.0 / 60)
+        assertEquals(1 + DecoyRules.NEST_CHICKS, game.opponents.size, "la sombra y los 3 pequeños del nido")
+        assertEquals(DecoyRules.NEST_CHICKS, game.opponents.count { it.fighter.sizeFactor == DecoyRules.NEST_CHICK_SIZE })
+        assertEquals(1, run.hazards.count { it.kind == DecoyRun.Hazard.Kind.Ice })
+        game.update(1.0 / 60)
+        assertTrue(run.iceSlowLeft > 0.0)
+        assertEquals(1 - DecoyRun.ICE_SLOW, game.player.decoySpeed, 1e-9)
+    }
+
+    @Test
+    fun swappingSkillsMidWaveStartsThemOnFullCooldown() {
+        val (game, _) = decoyGame()
+        val torch = PetSkillsCatalog.torch
+        val newAuto = PetSkillsCatalog.combatSkills.first { it.element == PetElement.fire && it.range == com.petbattle.shared_features.pet_skills.domain.SkillRange.basic }
+        val x = game.player.x
+        game.decoySwapPlayer(fighter(skill = newAuto, passive = torch), fullCooldown = true)
+        assertEquals(newAuto, game.player.autoSkill)
+        assertEquals(torch, game.player.fighter.passiveSkill)
+        assertEquals(x, game.player.x, 1e-9)
+        assertEquals(game.player.autoInterval!!, game.player.cooldown, 1e-9)
     }
 
     @Test

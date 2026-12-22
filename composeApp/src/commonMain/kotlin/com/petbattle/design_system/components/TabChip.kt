@@ -16,8 +16,7 @@ import com.petbattle.design_system.GameUi
 
 /**
  * Pestaña de texto sobre una superficie oscura: dorada y con borde dorado si está [selected]. Para
- * filas de pestañas (cada una con `Modifier.weight(1f)`), como las del cajón del bioma o las de la
- * barra lateral del combate.
+ * filas de pestañas (cada una con `Modifier.weight(1f)`), como las del cajón del bioma.
  */
 @Composable
 fun TabChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {

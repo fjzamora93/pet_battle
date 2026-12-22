@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -128,16 +130,16 @@ private val TopBarHeight = 56.dp
  *   la seleccionada);
  * - a la derecha, un cajón (PetDrawer) de todo el alto, abierto de entrada, con la mascota
  *   seleccionada en tres pestañas (StatsPanel: necesidades, combate e info, con su nivel, su ficha y
- *   Liberar; con scroll), que se eligen en la columna de pestañas verticales de su izquierda (arriba,
- *   la flecha que lo abre y cierra). En Combate, además, los tres huecos de habilidades (tocar uno abre
- *   el libro, SkillsDialog) y los botones de combatir y de la bolsa de plumas. Tocar una mascota abre
+ *   Liberar; con scroll), que se eligen en sus pestañas de carpeta, a su izquierda (arriba, la flecha
+ *   que lo abre y cierra). En Combate, además, los tres huecos de habilidades (tocar uno abre el
+ *   libro, SkillsDialog) y, fijos abajo, los botones del libro y de la bolsa de plumas. Tocar una mascota abre
  *   su Info; tocar el suelo lleva allí a la seleccionada (BiomeScene).
  *   Las mascotas pasean también por detrás de él: la cámara de la escena (SceneCamera) se desplaza
  *   para dejar a la seleccionada lo más centrada posible en lo que se ve;
  * - abajo a la izquierda, la columna de acciones: los cuidados juntos en una tarjeta, con el
  *   minijuego del señuelo (comida y agua se llevan en la mano y se usan sobre la escena:
  *   manteniendo pulsado con el agua se ducha a la mascota y la comida se deja en el suelo
- *   tocándolo). No sube más allá de la barra de arriba.
+ *   tocándolo) y, debajo, más grande, combatir. No sube más allá de la barra de arriba.
  *
  * Las **esperas** (un huevo que se incuba, un polluelo que crece, una mejora que se entrena) se abren en
  * una ventana (SpeedUpDialog) con lo que falta y el botón de terminar ya con diamantes: tocando el huevo
@@ -342,6 +344,18 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 CurrencyCounter(GameIcon.Coin, current.gold, GameUi.Gold, "Oro", { openShop(ShopTab.resources) }, Modifier.padding(start = 6.dp))
                 CurrencyCounter(GameIcon.Diamond, current.diamonds, GameUi.Diamond, "Diamantes", { openShop(ShopTab.diamonds) }, plus = true)
             }
+            // Combatir: hace falta alguna mascota que pueda luchar (GameRules.canFight: adulta, despierta y
+            // con energía); la seleccionada no tiene por qué luchar.
+            fun tryFight() {
+                handTool = null
+                val adults = current.pets.filter { !it.isEgg && !it.species.isChick }
+                when {
+                    adults.isEmpty() -> feedback = "Aún no tienes ninguna mascota que sepa luchar"
+                    adults.none(GameRules::canFight) -> feedback = "Tus mascotas que saben luchar están durmiendo, sin energía o entrenando"
+                    else -> onFight()
+                }
+            }
+
             if (pet != null) {
                 ActionBar(
                     pet = pet,
@@ -368,6 +382,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                         controller.wake()
                         handTool = if (handTool == HandTool.Water) null else HandTool.Water
                     },
+                    onFight = ::tryFight,
                     modifier = Modifier.align(Alignment.BottomStart).padding(top = TopBarHeight),
                     energyBars = current.energyBars,
                     onEnergyBar = {
@@ -400,18 +415,6 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             }
         }
 
-        // Combatir: hace falta alguna mascota que pueda luchar (GameRules.canFight: adulta, despierta y
-        // con energía); la seleccionada no tiene por qué luchar.
-        fun tryFight() {
-            handTool = null
-            val adults = current.pets.filter { !it.isEgg && !it.species.isChick }
-            when {
-                adults.isEmpty() -> feedback = "Aún no tienes ninguna mascota que sepa luchar"
-                adults.none(GameRules::canFight) -> feedback = "Tus mascotas que saben luchar están durmiendo, sin energía o entrenando"
-                else -> onFight()
-            }
-        }
-
         // El cajón de la derecha, de todo el alto y pegado al borde (fuera de los márgenes seguros), con
         // sus pestañas verticales a la izquierda: la mascota seleccionada.
         PetDrawer(
@@ -441,8 +444,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     } else null,
                     // Mientras crece o entrena: el reloj de arena de Info abre la ventana para terminar ya.
                     onSpeedUp = { speedUpFor = pet.id },
-                    // Bajo los stats de combate: sus tres huecos de habilidades (tocar uno abre el libro) y,
-                    // en una fila, combatir y la bolsa de plumas.
+                    // Bajo los stats de combate: sus tres huecos de habilidades (tocar uno abre el libro).
                     combatExtras = {
                         // Los huevos y los polluelos no tienen habilidades.
                         if (!pet.isEgg && !pet.species.isChick) {
@@ -451,14 +453,22 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                                 bookSkill = skill?.id
                                 showingSkills = true
                             })
-                            Spacer(Modifier.height(8.dp))
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                            WoodButton("Combatir", ::tryFight, icon = GameIcon.Combat)
-                            WoodIconButton(GameIcon.Plumage, "Bolsa de plumas", {
+                    },
+                    // Fijos abajo de la pestaña Combate, en una fila de todo el ancho: el libro y las plumas.
+                    combatFooter = {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (!pet.isEgg && !pet.species.isChick) {
+                                WoodButton("Libro de habilidades", {
+                                    handTool = null
+                                    bookSkill = null
+                                    showingSkills = true
+                                }, Modifier.weight(1f).fillMaxHeight(), icon = GameIcon.Skills, stacked = true)
+                            }
+                            WoodButton("Plumas", {
                                 handTool = null
                                 showingFeathers = true
-                            }, size = 52.dp)
+                            }, Modifier.weight(1f).fillMaxHeight(), icon = GameIcon.Plumage, stacked = true)
                         }
                     },
                 )

@@ -395,6 +395,9 @@ class PetController(
         set(GameRules.setDecoySettings(gameState, settings), saveNow = true)
     }
 
+    /** Día de hoy (días desde 1970, en UTC) para el reto diario del señuelo (DecoyRules.dailySeed). */
+    fun decoyDay(): Long = clock.nowMillis() / 86_400_000L
+
     /** Fin de una partida del señuelo (ver CareRules.finishDecoy); se guarda al momento. */
     fun finishDecoy(petId: String, downed: Int) {
         val gameState = _gameState.value ?: return

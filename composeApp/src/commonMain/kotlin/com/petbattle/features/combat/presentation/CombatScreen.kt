@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.petbattle.features.combat.presentation.widgets.DuelSidebarWidth
+import com.petbattle.design_system.components.FolderTabs
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,7 +58,6 @@ import com.petbattle.features.combat.presentation.game.drawDuel
 import com.petbattle.features.combat.presentation.widgets.DuelResult
 import com.petbattle.features.combat.presentation.widgets.FighterCard
 import com.petbattle.features.combat.presentation.widgets.DuelControls
-import com.petbattle.design_system.components.TabChip
 import com.petbattle.shared_features.pet_status.domain.entities.CombatControls
 import com.petbattle.features.combat.presentation.widgets.FrenzyBanner
 import com.petbattle.features.combat.presentation.widgets.FrenzyTint
@@ -71,6 +71,15 @@ import com.petbattle.resources.Res
 import com.petbattle.resources.decoy_1
 import com.petbattle.resources.decoy_2
 import com.petbattle.resources.decoy_3
+import com.petbattle.resources.decoy_boss
+import com.petbattle.resources.decoy_fire
+import com.petbattle.resources.decoy_ice
+import com.petbattle.resources.decoy_lead
+import com.petbattle.resources.decoy_mirror
+import com.petbattle.resources.decoy_nest
+import com.petbattle.resources.decoy_paper
+import com.petbattle.resources.decoy_shadow
+import com.petbattle.resources.decoy_stone
 import com.petbattle.resources.upgrade_dark_mist
 import com.petbattle.resources.upgrade_lightning
 import com.petbattle.resources.upgrade_mist
@@ -414,45 +423,47 @@ private fun DuelContent(
                     style = GameUi.text(13.sp, GameUi.Gold),
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TabChip("Controles", tab == SidebarTab.controls, { tab = SidebarTab.controls }, Modifier.weight(1f))
-                TabChip("Stats", tab == SidebarTab.stats, { tab = SidebarTab.stats }, Modifier.weight(1f))
-            }
-            when (tab) {
-                SidebarTab.controls -> DuelControls(
-                    game, frame,
-                    automatic = automatic,
-                    onAutomatic = { on ->
-                        automatic = on
-                        game.manualMovement = !on
-                        // Al pasar a manual, quieto hasta que se toque el joystick.
-                        game.steer(0.0, 0.0)
-                        onControls(CombatControls(manualMovement = !on, firstSlotManual = game.firstSlotManual))
-                    },
-                    onSelectSkill = { skill ->
-                        game.player.selectManual(skill)
-                        // Con las dos habilidades, se recuerda cuál (la 1 o la 2) quedó como manual.
-                        if (game.player.autoSkill != null && game.player.manualSkill != null) {
-                            game.firstSlotManual = game.playerFirstSlotManual
-                            onControls(CombatControls(manualMovement = game.manualMovement, firstSlotManual = game.firstSlotManual))
+            // Pestañas de carpeta: la elegida se funde con su página.
+            FolderTabs(
+                listOf("Controles", "Stats"), tab.ordinal, { tab = SidebarTab.entries[it] },
+                Modifier.fillMaxWidth().weight(1f),
+            ) {
+                when (tab) {
+                    SidebarTab.controls -> DuelControls(
+                        game, frame,
+                        automatic = automatic,
+                        onAutomatic = { on ->
+                            automatic = on
+                            game.manualMovement = !on
+                            // Al pasar a manual, quieto hasta que se toque el joystick.
+                            game.steer(0.0, 0.0)
+                            onControls(CombatControls(manualMovement = !on, firstSlotManual = game.firstSlotManual))
+                        },
+                        onSelectSkill = { skill ->
+                            game.player.selectManual(skill)
+                            // Con las dos habilidades, se recuerda cuál (la 1 o la 2) quedó como manual.
+                            if (game.player.autoSkill != null && game.player.manualSkill != null) {
+                                game.firstSlotManual = game.playerFirstSlotManual
+                                onControls(CombatControls(manualMovement = game.manualMovement, firstSlotManual = game.firstSlotManual))
+                            }
+                        },
+                        // Sin scroll: el joystick no compite con el desplazamiento de la barra.
+                        modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp),
+                    )
+                    SidebarTab.stats -> Column(
+                        Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        // El rival arriba y tu mascota abajo (con las que esperan su turno).
+                        FighterCard(game.opponent, game.hitDamage(game.opponent), isPlayer = false, referenceModel = referenceModel, frame = frame)
+                        // Una raya fina separa al rival de tu mascota (sin cajas).
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(GameUi.SurfaceEdge))
+                        FighterCard(game.player, game.hitDamage(game.player), isPlayer = true, frame = frame)
+                        val waiting = game.reservesLeft
+                        if (waiting.isNotEmpty()) {
+                            Text("Esperan: " + waiting.joinToString(", ") { it.name }, style = GameUi.noteText(13.sp))
                         }
-                    },
-                    // Sin scroll: el joystick no compite con el desplazamiento de la barra.
-                    modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp),
-                )
-                SidebarTab.stats -> Column(
-                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    // El rival arriba y tu mascota abajo (con las que esperan su turno).
-                    FighterCard(game.opponent, game.hitDamage(game.opponent), isPlayer = false, referenceModel = referenceModel, frame = frame)
-                    // Una raya fina separa al rival de tu mascota (sin cajas).
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(GameUi.SurfaceEdge))
-                    FighterCard(game.player, game.hitDamage(game.player), isPlayer = true, frame = frame)
-                    val waiting = game.reservesLeft
-                    if (waiting.isNotEmpty()) {
-                        Text("Esperan: " + waiting.joinToString(", ") { it.name }, style = GameUi.noteText(13.sp))
                     }
                 }
             }
@@ -514,9 +525,23 @@ internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, t
             "static" to imageResource(Res.drawable.upgrade_static),
             "lightning" to imageResource(Res.drawable.upgrade_lightning),
         ),
-        // El señuelo, una hoja por vida: 1 madera, 2 hierro oxidado, 3 acero.
+        // El señuelo, una hoja por tipo (DecoyKind): madera, hierro oxidado, acero, hielo, fuego…
         decoys = if (decoys) {
-            mapOf(1 to imageResource(Res.drawable.decoy_1), 2 to imageResource(Res.drawable.decoy_2), 3 to imageResource(Res.drawable.decoy_3))
+            mapOf(
+                // Por el nombre del fichero (DecoyKind.sheet).
+                "decoy_1" to imageResource(Res.drawable.decoy_1),
+                "decoy_2" to imageResource(Res.drawable.decoy_2),
+                "decoy_3" to imageResource(Res.drawable.decoy_3),
+                "decoy_ice" to imageResource(Res.drawable.decoy_ice),
+                "decoy_fire" to imageResource(Res.drawable.decoy_fire),
+                "decoy_stone" to imageResource(Res.drawable.decoy_stone),
+                "decoy_shadow" to imageResource(Res.drawable.decoy_shadow),
+                "decoy_paper" to imageResource(Res.drawable.decoy_paper),
+                "decoy_lead" to imageResource(Res.drawable.decoy_lead),
+                "decoy_nest" to imageResource(Res.drawable.decoy_nest),
+                "decoy_mirror" to imageResource(Res.drawable.decoy_mirror),
+                "decoy_boss" to imageResource(Res.drawable.decoy_boss),
+            )
         } else {
             emptyMap()
         },

@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +42,27 @@ fun rarityColor(rarity: Int): Color = when (rarity) {
     3 -> Color(0xFF4F9BF0)
     4 -> Color(0xFFB27CF2)
     else -> Color(0xFFFFC23A)
+}
+
+/** Nombre de cada rareza (de 1 a 5) de una pluma (en femenino). */
+fun featherRarityLabel(rarity: Int): String = when (rarity) {
+    1 -> "Común"
+    2 -> "Poco común"
+    3 -> "Rara"
+    4 -> "Épica"
+    else -> "Legendaria"
+}
+
+/**
+ * Recolorea un icono dorado (la estrella) con el color de la rareza [rarity]: cada píxel pasa a
+ * ese color con su luminosidad (el contorno oscuro sigue oscuro y el brillo, claro).
+ */
+fun rarityTint(rarity: Int): ColorFilter {
+    val c = rarityColor(rarity)
+    // La luminosidad del dorado del cuerpo de la estrella (~0,7) da el color tal cual.
+    val k = 1f / 0.7f
+    fun row(v: Float) = floatArrayOf(0.299f * v * k, 0.587f * v * k, 0.114f * v * k, 0f, 0f)
+    return ColorFilter.colorMatrix(ColorMatrix(row(c.red) + row(c.green) + row(c.blue) + floatArrayOf(0f, 0f, 0f, 1f, 0f)))
 }
 
 /**

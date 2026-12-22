@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,7 +60,8 @@ fun WoodIconButton(
 
 /**
  * Botón rectangular de madera con texto con contorno (y un icono opcional). Con [danger], de madera
- * roja (acciones que no se pueden deshacer). Sin [onClick] se ve apagado.
+ * roja (acciones que no se pueden deshacer). Sin [onClick] se ve apagado. Con [stacked], el icono
+ * encima y el texto debajo, más pequeño y en hasta dos líneas (para botones estrechos en fila).
  */
 @Composable
 fun WoodButton(
@@ -68,6 +70,7 @@ fun WoodButton(
     modifier: Modifier = Modifier,
     icon: GameIcon? = null,
     danger: Boolean = false,
+    stacked: Boolean = false,
 ) {
     WoodPanel(
         modifier
@@ -76,6 +79,16 @@ fun WoodButton(
         shape = RoundedCornerShape(14.dp),
         wood = if (danger) GameUi.DangerWood else GameUi.Wood,
     ) {
+        if (stacked) {
+            androidx.compose.foundation.layout.Column(
+                Modifier.align(Alignment.Center).padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (icon != null) GameIconImage(icon, 28.dp, Modifier.padding(bottom = 2.dp))
+                OutlinedText(text, GameUi.title(14.sp), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, outlineWidth = 4f)
+            }
+            return@WoodPanel
+        }
         // Centrado: si el botón es más ancho o más alto que su texto (p. ej. con weight), queda en medio.
         androidx.compose.foundation.layout.Row(
             Modifier.align(Alignment.Center).padding(horizontal = 14.dp, vertical = 8.dp),

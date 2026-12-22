@@ -112,6 +112,8 @@ fun StatsPanel(
     tab: PetPanelTab? = null,
     /** Lo que va debajo de los stats de Combate. */
     combatExtras: (@Composable () -> Unit)? = null,
+    /** Integrado ([embedded]): lo que va fijo abajo de la pestaña Combate (sin desplazarse con lo demás). */
+    combatFooter: (@Composable () -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(embedded) }
     var ownTab by remember { mutableStateOf(PetPanelTab.needs) }
@@ -192,9 +194,9 @@ fun StatsPanel(
         Spacer(Modifier.height(bottomSpace))
     }
     if (embedded) {
-        // Una sola superficie oscura que lo llena todo (sin marcos anidados); Liberar, abajo del todo de Info.
-        InsetPanel(modifier.fillMaxSize(), padding = PaddingValues(6.dp), verticalArrangement = Arrangement.Top) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Sin marco propio: la superficie es la página de la carpeta del cajón; Liberar, abajo del todo de Info.
+        Column(modifier.fillMaxSize().padding(2.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 Column(
                     Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
                     verticalArrangement = Arrangement.SpaceBetween,
@@ -202,6 +204,10 @@ fun StatsPanel(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { body() }
                     Column { release() }
                 }
+            }
+            if (combatFooter != null && shown == PetPanelTab.combat) {
+                Spacer(Modifier.height(6.dp))
+                combatFooter()
             }
         }
         return

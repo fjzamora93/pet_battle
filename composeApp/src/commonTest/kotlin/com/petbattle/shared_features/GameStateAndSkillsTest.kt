@@ -65,6 +65,9 @@ import com.petbattle.shared_features.pet_skills.domain.FeatherResult
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.shared_features.pet_skills.domain.FeatherStack
 import com.petbattle.features.decoy.domain.DecoyRules
+import com.petbattle.features.decoy.domain.DecoyKind
+import com.petbattle.features.decoy.domain.DecoyReaction
+import com.petbattle.shared_features.pet_status.domain.entities.DecoyLoadout
 import com.petbattle.shared_features.pet_status.domain.entities.DecoySettings
 import com.petbattle.shared_features.pet_status.domain.GiftRules
 import kotlin.test.Test
@@ -688,16 +691,51 @@ class GameStateAndSkillsTest {
         assertTrue(GiftRules.step(test, now, Random(1)).groundGifts.isEmpty())
     }
 
-    @Test fun decoyWavesRaiseHealthThenCount() {
-        fun waves(start: Int, min: Int) = (0 until 6).map { DecoyRules.wave(DecoySettings(start, min), it) }.map { it.count to it.health }
-        assertEquals(listOf(1 to 1, 1 to 2, 1 to 3, 2 to 1, 2 to 2, 2 to 3), waves(1, 1))
-        assertEquals(listOf(3 to 2, 3 to 3, 4 to 2, 4 to 3, 5 to 2, 5 to 3), waves(3, 2))
-        assertEquals(listOf(2 to 3, 3 to 3, 4 to 3, 5 to 3, 6 to 3, 7 to 3), waves(2, 3))
-        // Fuera de los límites se ajustan (1 a 10 señuelos, vida 1 a 3).
-        assertEquals(DecoySettings(10, 3), DecoyRules.clamp(DecoySettings(40, 9)))
-        // Las opciones se recuerdan en la partida.
-        val saved = GameRules.setDecoySettings(inGrassland, DecoySettings(4, 2))
-        assertEquals(DecoySettings(4, 2), saved.decoySettings)
+    @Test fun decoyWavesGrowWithTheClockAndKindsHaveWeaknesses() {
+        // El reloj crece por tramos y más despacio que las capas.
+        assertEquals(listOf(10.0, 14.0, 15.0, 17.0, 18.0, 22.5, 23.0, 30.0), listOf(1, 5, 6, 10, 11, 20, 21, 99).map(DecoyRules::secondsFor))
+        val r = Random(1)
+        assertEquals(List(3) { DecoyKind.wood }, DecoyRules.wave(1, r).decoys.map { it.kind })
+        assertEquals(List(3) { DecoyKind.ice }, DecoyRules.wave(6, r).decoys.map { it.kind }, "el hielo sale solo la primera vez")
+        val boss = DecoyRules.wave(10, r)
+        assertEquals(DecoyKind.boss, boss.decoys.first().kind)
+        assertEquals(12, boss.decoys.first().layers)
+        assertNull(boss.modifier, "las del gran señuelo no llevan modificador")
+        assertNull(DecoyRules.wave(12, r).modifier)
+        assertNotNull(DecoyRules.wave(11, r).modifier)
+        assertTrue((17..60).zipWithNext().all { (a, b) -> DecoyRules.layerBudget(b) >= DecoyRules.layerBudget(a) }, "el presupuesto de capas crece")
+        // El reto diario: la misma semilla da las mismas oleadas.
+        val seed = DecoyRules.dailySeed(20_000)
+        assertEquals(DecoyRules.wave(33, Random(seed)), DecoyRules.wave(33, Random(seed)))
+        // Débil, resiste, cura y acelera.
+        assertEquals(DecoyReaction.Weak, DecoyKind.wood.reactionTo(PetElement.fire, SkillRange.basic))
+        assertEquals(DecoyReaction.Resisted, DecoyKind.wood.reactionTo(PetElement.water, SkillRange.basic))
+        assertEquals(DecoyReaction.Healed, DecoyKind.ice.reactionTo(PetElement.water, SkillRange.basic))
+        assertEquals(DecoyReaction.Hasted, DecoyKind.flame.reactionTo(PetElement.air, SkillRange.long))
+        assertEquals(DecoyReaction.Resisted, DecoyKind.lead.reactionTo(PetElement.earth, SkillRange.short))
+        assertEquals(DecoyReaction.Normal, DecoyKind.lead.reactionTo(PetElement.earth, SkillRange.long))
+        assertEquals(DecoyReaction.Normal, DecoyKind.lead.reactionTo(PetElement.earth, null), "las pasivas sí le hacen")
+        assertEquals(listOf(DecoyKind.steel, DecoyKind.iron, DecoyKind.wood), listOf(3, 2, 1).map(DecoyKind.steel::shownAt))
+        assertEquals(2, DecoyRules.layersFor(DecoyReaction.Weak, sharpened = false))
+        assertEquals(3, DecoyRules.layersFor(DecoyReaction.Weak, sharpened = true))
+        assertEquals(0, DecoyRules.layersFor(DecoyReaction.Resisted, sharpened = true))
+        // Ningún elemento vale para todo: cada uno es resistido (o beneficia) a algún tipo.
+        for (e in PetElement.entries) {
+            assertTrue(DecoyKind.entries.any { it.reactionTo(e, null) in setOf(DecoyReaction.Resisted, DecoyReaction.Healed, DecoyReaction.Hasted) }, "$e")
+        }
+        // Huidas: las capas que quedan (el gran señuelo, con tope), y una más con Doble filo.
+        assertEquals(3, DecoyRules.escapeCost(DecoyKind.steel, 3, doubleEdge = false))
+        assertEquals(DecoyRules.BOSS_ESCAPE_MAX + 1, DecoyRules.escapeCost(DecoyKind.boss, 18, doubleEdge = true))
+        // Récords por mascota: el normal y el del día (un día nuevo empieza de cero).
+        val s0 = DecoySettings()
+        val s1 = DecoyRules.recordRun(DecoyRules.recordRun(s0, "a", 7, null), "a", 4, null)
+        assertEquals(7, s1.bestWave["a"])
+        val d1 = DecoyRules.recordRun(s1, "a", 5, dailyDay = 10)
+        assertEquals(5, d1.dailyBest["a"])
+        assertEquals(2, DecoyRules.recordRun(d1, "a", 2, dailyDay = 11).dailyBest["a"])
+        // Lo elegido se recuerda en la partida.
+        val saved = GameRules.setDecoySettings(inGrassland, s1.copy(loadouts = mapOf("a" to DecoyLoadout(null, "x", null))))
+        assertEquals("x", saved.decoySettings.loadouts["a"]?.auto)
         // Al acabar: ánimo por derribado (sin pasar de 100), sin gastar energía, y el récord.
         val withPet = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
         val id = withPet.active!!.id

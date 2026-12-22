@@ -6,7 +6,7 @@ Este documento recoge el sistema de **pagos** del juego: los **diamantes** (la m
 afecta a los cuidados o al combate, también en [reglas-de-cuidado.md](reglas-de-cuidado.md) o
 [reglas-de-combate.md](reglas-de-combate.md)).
 
-Última actualización: 2026-12-22 (las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
+Última actualización: 2026-12-22 (la tienda usa las pestañas de carpeta laterales del cajón: la X arriba y las cuatro pestañas repartiendo el alto; nombre de la pestaña y saldos en la cabecera de la página. Antes, el mismo día: las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
 compran con oro o diamantes; elegir la especie de un huevo que ya tienes; recuperar mejoras a 100 de
 oro cada una. Antes, el mismo día, primera versión: la moneda pasa de ámbar a **diamantes**, con la
 urraca como mascota de la tienda; el reset de los puntos de habilidad cuesta oro; las especies de pago
@@ -152,8 +152,11 @@ mascota abre su Info) abren la espera (`SpeedUpDialog`); las mejoras, además, d
 ## 7. La tienda
 
 Un panel lateral a todo el alto (`ShopDrawer`, botón del **puesto de mercado** arriba a la izquierda)
-con cuatro pestañas en una sola fila, junto al oro y los diamantes que se tienen y la X, en este
-orden: **Huevos**, **Especies**, **Diamantes** y **Oro** (oro y barras de energía). El botón de la
+con el mismo sistema de **pestañas de carpeta** que el cajón de la mascota (`SideFolderRail`): a su
+izquierda, arriba la X y debajo cuatro pestañas con icono que se reparten el alto, en este orden:
+**Huevos**, **Especies**, **Diamantes** y **Oro** (oro y barras de energía); la elegida, con el borde
+dorado, se funde con la página. En la página, una cabecera con el nombre de la pestaña y el oro y los
+diamantes que se tienen. El botón de la
 tienda abre la última vista (de entrada, Huevos). El contador de oro abre directamente la pestaña Oro
 (se toca el contador, sin "+"); el de diamantes, que sí lleva **"+"** (es dinero real), la de
 Diamantes; en la tienda, el "+" del saldo de diamantes salta a esa pestaña. La pestaña Diamantes
