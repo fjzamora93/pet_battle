@@ -62,14 +62,15 @@ fun foodRefusedMessage(food: Food, price: Int, gold: Int): String =
     if (food == Food.rareTreat) "No te quedan manjares"
     else "Te falta oro: ${food.label.lowercase()} cuesta $price y tienes $gold"
 
-/** Da de comer [food] a [eater] con el controlador y devuelve el aviso del resultado (o null). */
+/**
+ * Da de comer [food] a [eater] con el controlador y devuelve el aviso del resultado: solo lo que no
+ * se ve a simple vista (su antojo, o que no es de su dieta); comer sin más no avisa (null).
+ */
 fun feedAndDescribe(controller: PetController, eater: PetEntity, food: Food): String? =
     when (controller.feedPet(eater.id, food)) {
-        FeedResult.eaten -> "¡A ${eater.name} le encanta! Ñam ñam"
         FeedResult.craved -> "¡${food.label} era justo su antojo! ${eater.name} se lo come con ganas"
-        FeedResult.overate -> "${eater.name} come aunque no tiene hambre"
         FeedResult.disliked -> "${eater.name} se come ${food.label.lowercase()} a disgusto"
-        null -> null
+        FeedResult.eaten, FeedResult.overate, null -> null
     }
 
 /**
@@ -80,6 +81,8 @@ fun sleepHoursWarning(pet: PetEntity): String? =
     if (pet.needs.isSleeping || !pet.needs.inSleepHours) null
     else "${pet.name} está en su horario de sueño: despierta pierde energía muy rápido. Necesita dormir"
 
-/** [pet] ha terminado de bañarse en un charco: aseo lleno con el controlador y el aviso (o null). */
-fun batheAndDescribe(controller: PetController, pet: PetEntity): String? =
-    if (controller.bathe(pet.id)) "¡${pet.name} se ha dado un buen baño!" else null
+/** [pet] ha terminado de bañarse en un charco: aseo lleno con el controlador. Sin aviso (se ve): null. */
+fun batheAndDescribe(controller: PetController, pet: PetEntity): String? {
+    controller.bathe(pet.id)
+    return null
+}

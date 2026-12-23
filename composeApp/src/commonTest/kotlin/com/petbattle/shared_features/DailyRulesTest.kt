@@ -112,14 +112,15 @@ class DailyRulesTest {
         assertEquals(1, fed.daily!!.tasks.first { it.kind == DailyTaskKind.feed }.progress)
     }
 
-    @Test fun feedingAPetCostsAboutOneWonDuelADayWhateverItEats() {
+    @Test fun feedingAPetCostsAtMostAboutOneWonDuelADayWhateverItEats() {
         // ~163 de hambre al día (18 h despierta a −8/h y 6 h dormida al 40 %).
         val perDay = 18 * PetNeedsBalance.SATIETY_DECAY_PER_HOUR + 6 * PetNeedsBalance.SATIETY_DECAY_PER_HOUR * PetNeedsBalance.SLEEP_DECAY_MULTIPLIER
         for (food in Food.shop) {
             val cost = perDay / FoodBalance.satiety(food) * FoodBalance.price(food)
-            assertTrue(cost in 7.0..12.0, "$food: $cost de oro al día")
+            assertTrue(cost in 4.0..12.0, "$food: $cost de oro al día")
         }
-        // Las caras sacian más por ración.
+        // Las caras sacian más por ración, y ninguna menos de un tercio de la barra.
+        assertTrue(Food.shop.all { FoodBalance.satiety(it) >= 100.0 / 3 })
         assertTrue(FoodBalance.satiety(Food.fish) > FoodBalance.satiety(Food.nuts))
         assertTrue(FoodBalance.satiety(Food.nuts) > FoodBalance.satiety(Food.worms))
         assertTrue(FoodBalance.satiety(Food.worms) > FoodBalance.satiety(Food.seeds))

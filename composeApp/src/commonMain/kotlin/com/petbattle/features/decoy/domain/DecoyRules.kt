@@ -5,6 +5,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import com.petbattle.shared_features.pet_skills.domain.PetElement
+import com.petbattle.shared_features.pet_skills.domain.SkillRange
 
 /** Un señuelo de una oleada: su tipo, las capas con que sale y su tamaño (los del nido, pequeños). */
 data class DecoySpec(val kind: DecoyKind, val layers: Int = kind.layers, val size: Double = kind.size)
@@ -24,6 +26,27 @@ data class DecoyWave(
 
     /** Los tipos que salen, sin repetir, en el orden en que aparecen. */
     val kinds: List<DecoyKind> get() = decoys.map { it.kind }.distinct()
+}
+
+/**
+ * Lo que sabe hacer la mascota que juega: su [level] y los tipos que puede romper ([breakable]: los
+ * que alguna de sus activas daña, ver [of]). Decide qué tipos salen y cuándo (DecoyRules.wave).
+ */
+data class DecoyProfile(val level: Int = 0, val breakable: Set<DecoyKind> = DecoyKind.entries.toSet()) {
+    fun canBreak(kind: DecoyKind): Boolean = kind in breakable
+
+    companion object {
+        /**
+         * El de una mascota de nivel [level] con estas activas ([actives]: elemento y alcance de cada
+         * una): rompe un tipo si alguna le quita capas (no lo resiste ni le beneficia).
+         */
+        fun of(level: Int, actives: List<Pair<PetElement, SkillRange?>>): DecoyProfile = DecoyProfile(
+            level,
+            DecoyKind.entries.filter { k ->
+                actives.any { (e, r) -> k.reactionTo(e, r) in setOf(DecoyReaction.Normal, DecoyReaction.Weak) }
+            }.toSet(),
+        )
+    }
 }
 
 /** Modificador de una oleada (desde la 11, una de cada tres; ver DecoyRules.modifierFor). */
@@ -54,15 +77,18 @@ enum class DecoyCard(val label: String, val text: String, val maxCopies: Int = 1
  * - Empiezas con [START_LIVES] vidas. Los que siguen en pie al acabarse el tiempo huyen y quitan
  *   tantas vidas como capas les quedan ([escapeCost]).
  * - El reloj de cada oleada crece por tramos ([secondsFor]), más despacio que las capas que entran.
- * - Las oleadas 1 a [SCRIPTED_WAVES] son fijas (presentan cada tipo de uno en uno); después se
- *   generan con un presupuesto de capas que crece ([layerBudget]). Cada [BOSS_EVERY] oleadas sale el
- *   gran señuelo.
+ * - Las oleadas se generan con un presupuesto de capas que crece poco a poco ([layerBudget]). Cada
+ *   tipo aparece a partir de una oleada (antes cuanto más nivel tiene la mascota: [unlockWave]), y la
+ *   primera vez sale en cantidad, para presentarlo. **Hasta la [UNFAIR_FROM] solo salen tipos que la
+ *   mascota puede romper con alguna de sus activas** ([DecoyProfile]); después, cada vez más de los que
+ *   no. Cada [BOSS_EVERY] oleadas sale el gran señuelo.
  * - Cada golpe quita 1 capa; si es débil, [WEAK_LAYERS] (con Afilado, 3); si resiste, ninguna. Tras
  *   un golpe el señuelo no pierde otra capa en [HIT_GRACE_SECONDS].
  * - Cada capa quitada da 1 viruta (con el Imán, 1,5); en la pausa se compran vidas
  *   ([LIFE_PRICE]) o una tanda más de cartas ([CARD_PRICE]). Cada [CARD_EVERY] oleadas se elige una
  *   carta de tres.
- * - Premio al acabar ([happinessFor]): ánimo por señuelo derribado. No gasta energía ni da oro ni XP.
+ * - Premio: **ánimo por tiempo jugado**, [HAPPINESS_PER_TICK] cada [HAPPINESS_TICK_SECONDS] s de
+ *   oleada (no en las pausas), al momento. No gasta energía ni da oro ni XP.
  */
 object DecoyRules {
     /** Vidas al empezar. */
@@ -81,8 +107,12 @@ object DecoyRules {
     /** Lo más que quita en vidas el gran señuelo al huir (no acaba la partida de golpe). */
     const val BOSS_ESCAPE_MAX = 10
 
-    /** Oleadas fijas antes de pasar a las generadas. */
-    const val SCRIPTED_WAVES = 16
+    /** Hasta esta oleada (sin incluirla) solo salen tipos que la mascota puede romper. */
+    const val UNFAIR_FROM = 12
+
+    /** Parte de los que no puede romper desde [UNFAIR_FROM]: sube esto por oleada, hasta [UNFAIR_MAX]. */
+    const val UNFAIR_PER_WAVE = 0.03
+    const val UNFAIR_MAX = 0.4
 
     /** Cada cuántas oleadas sale el gran señuelo (y se recupera 1 vida al superarla). */
     const val BOSS_EVERY = 10
@@ -109,8 +139,9 @@ object DecoyRules {
     const val NEST_CHICKS = 3
     const val NEST_CHICK_SIZE = 0.7
 
-    /** Ánimo por cada señuelo derribado. */
-    const val HAPPINESS_PER_DECOY = 2.0
+    /** Ánimo (de 100) que da cada [HAPPINESS_TICK_SECONDS] s de oleada jugada. */
+    const val HAPPINESS_PER_TICK = 10.0
+    const val HAPPINESS_TICK_SECONDS = 10.0
 
     /** Segundos de la oleada número [number] (desde 1), sin modificador ni cartas. */
     fun secondsFor(number: Int): Double = when {
@@ -120,16 +151,41 @@ object DecoyRules {
         else -> min(30.0, 23.0 + 0.25 * (number - 21))
     }
 
-    /** Capas de una oleada generada número [number] (después de las fijas). */
-    fun layerBudget(number: Int): Int = (12 + 1.2 * (number - SCRIPTED_WAVES)).roundToInt()
+    /** Capas de la oleada número [number]: 3 en la primera y suben poco a poco (15 en la 10, 31 en la 20). */
+    fun layerBudget(number: Int): Int = (3 + 1.1 * (number - 1) + 0.02 * (number - 1) * (number - 1)).roundToInt()
 
     /** Velocidad de vuelo de los señuelos en la oleada [number]: sube un 2 % por oleada desde la 21, hasta +40 %. */
     fun speedFor(number: Int): Double = 1.0 + (0.02 * (number - 20)).coerceIn(0.0, 0.4)
 
-    /** Capas del gran señuelo en la oleada [number]: 12 en la 10, 20 en la 20 y 5 más cada 10. */
-    fun bossLayers(number: Int): Int = if (number <= 10) 12 else 20 + 5 * ((number - 20) / BOSS_EVERY)
+    /** Capas del gran señuelo en la oleada [number]: 10 en la 10, 20 en la 20 y 5 más cada 10. */
+    fun bossLayers(number: Int): Int = if (number <= 10) 10 else 20 + 5 * ((number - 20) / BOSS_EVERY)
 
-    /** Los tipos que pueden salir en las oleadas generadas (todos menos el gran señuelo). */
+    /** Oleada desde la que sale cada tipo con una mascota de nivel 0. */
+    private fun baseUnlock(kind: DecoyKind): Int = when (kind) {
+        DecoyKind.wood -> 1
+        DecoyKind.iron -> 3
+        DecoyKind.steel -> 5
+        DecoyKind.ice -> 6
+        DecoyKind.flame -> 7
+        DecoyKind.stone -> 9
+        DecoyKind.shadow -> 11
+        DecoyKind.paper -> 12
+        DecoyKind.lead -> 14
+        DecoyKind.nest -> 15
+        DecoyKind.mirror -> 16
+        DecoyKind.boss -> BOSS_EVERY
+    }
+
+    /**
+     * Oleada desde la que sale [kind] con una mascota de nivel [level]: una antes por nivel (más
+     * variedad desde el principio), pero nunca antes de la 3 (salvo la madera, desde la 1).
+     */
+    fun unlockWave(kind: DecoyKind, level: Int): Int {
+        val base = baseUnlock(kind)
+        return max(min(base, 3), base - level)
+    }
+
+    /** Los tipos que pueden salir en las mezclas (todos menos el gran señuelo). */
     val mixPool: List<DecoyKind> = DecoyKind.entries.filter { it != DecoyKind.boss }
 
     /** El modificador de la oleada [number]: desde la 11, una de cada tres (no en las del gran señuelo). */
@@ -139,32 +195,19 @@ object DecoyRules {
 
     private fun many(kind: DecoyKind, n: Int) = List(n) { DecoySpec(kind) }
 
-    /** Las oleadas fijas (de la 1 a [SCRIPTED_WAVES]): cada tipo sale primero solo, con su aviso. */
-    private fun scripted(number: Int): List<DecoySpec> = when (number) {
-        1 -> many(DecoyKind.wood, 3)
-        2 -> many(DecoyKind.wood, 5)
-        3 -> many(DecoyKind.iron, 2) + many(DecoyKind.wood, 2)
-        4 -> many(DecoyKind.iron, 3) + many(DecoyKind.wood, 3)
-        5 -> many(DecoyKind.steel, 1) + many(DecoyKind.iron, 2) + many(DecoyKind.wood, 3)
-        6 -> many(DecoyKind.ice, 3)
-        7 -> many(DecoyKind.flame, 3)
-        8 -> many(DecoyKind.ice, 2) + many(DecoyKind.flame, 2) + many(DecoyKind.wood, 2)
-        9 -> many(DecoyKind.steel, 2) + many(DecoyKind.ice, 2) + many(DecoyKind.flame, 2)
-        10 -> listOf(DecoySpec(DecoyKind.boss, bossLayers(10))) + many(DecoyKind.wood, 2)
-        11 -> many(DecoyKind.stone, 3) + many(DecoyKind.wood, 2)
-        12 -> many(DecoyKind.shadow, 3) + many(DecoyKind.iron, 2)
-        13 -> many(DecoyKind.paper, 4) + many(DecoyKind.steel, 2)
-        14 -> many(DecoyKind.lead, 3) + many(DecoyKind.wood, 3)
-        15 -> many(DecoyKind.nest, 2) + many(DecoyKind.ice, 2)
-        else -> many(DecoyKind.mirror, 3) + many(DecoyKind.flame, 2)
-    }
+    /** Parte de los señuelos de la oleada [number] que pueden ser de tipos que la mascota no rompe. */
+    fun unfairShare(number: Int): Double =
+        if (number < UNFAIR_FROM) 0.0 else min(UNFAIR_MAX, UNFAIR_PER_WAVE * (number - UNFAIR_FROM + 1))
 
-    /** Una mezcla al azar de [budget] capas con los tipos de [pool]. */
-    private fun mix(budget: Int, pool: List<DecoyKind>, random: Random): List<DecoySpec> {
+    /** Una mezcla al azar de [budget] capas: de [fair] y, con probabilidad [unfairShare], de [unfair]. */
+    private fun mix(budget: Int, fair: List<DecoyKind>, unfair: List<DecoyKind>, unfairShare: Double, random: Random): List<DecoySpec> {
         val out = mutableListOf<DecoySpec>()
         var left = budget
         while (left > 0) {
-            val fits = pool.filter { it.layers <= left }.ifEmpty { listOf(DecoyKind.wood) }
+            val pool = if (unfair.isNotEmpty() && random.nextDouble() < unfairShare) unfair else fair
+            // Si no cabe ninguno, el más pequeño que puede romper (se pasa un poco del presupuesto).
+            val fits = pool.filter { it.layers <= left }.ifEmpty { fair.filter { it.layers <= left } }
+                .ifEmpty { listOf(fair.minBy { it.layers }) }
             val k = fits[random.nextInt(fits.size)]
             out += DecoySpec(k)
             left -= k.layers
@@ -173,26 +216,43 @@ object DecoyRules {
     }
 
     /**
-     * La oleada número [number] (desde 1). [random] decide las mezclas y los modificadores (en el reto
-     * diario, con la semilla del día: la misma serie para todos). [bonusSeconds]: lo que añaden las
-     * cartas.
+     * La oleada número [number] (desde 1) para una mascota como [profile]. [random] decide las mezclas
+     * y los modificadores (en el reto diario, con la semilla del día). [bonusSeconds]: lo que añaden
+     * las cartas.
      */
-    fun wave(number: Int, random: Random, bonusSeconds: Double = 0.0): DecoyWave {
+    fun wave(number: Int, random: Random, profile: DecoyProfile = DecoyProfile(), bonusSeconds: Double = 0.0): DecoyWave {
         val modifier = modifierFor(number, random)
+        val unlocked = mixPool.filter { unlockWave(it, profile.level) <= number }
+        // Los que puede romper (siempre hay alguno: si no ha salido ninguno aún, el primero que pueda).
+        val fair = unlocked.filter(profile::canBreak).ifEmpty {
+            listOf(mixPool.filter(profile::canBreak).minByOrNull { baseUnlock(it) } ?: DecoyKind.wood)
+        }
+        val unfair = unlocked.filterNot(profile::canBreak)
+        val share = unfairShare(number)
+        val budget = layerBudget(number)
         var decoys = when {
-            number % BOSS_EVERY == 0 && number > SCRIPTED_WAVES ->
-                listOf(DecoySpec(DecoyKind.boss, bossLayers(number))) + mix(layerBudget(number) / 2, mixPool, random)
-            number <= SCRIPTED_WAVES -> scripted(number)
-            else -> mix(layerBudget(number), mixPool, random)
+            number % BOSS_EVERY == 0 ->
+                listOf(DecoySpec(DecoyKind.boss, bossLayers(number))) + mix(max(2, budget - bossLayers(number)), fair, unfair, share, random)
+            else -> {
+                // Un tipo nuevo sale en cantidad (la mitad de las capas), para presentarlo.
+                val newcomer = fair.filter { unlockWave(it, profile.level) == number && it != DecoyKind.wood }.maxByOrNull { baseUnlock(it) }
+                if (newcomer != null) {
+                    val n = max(1, budget / 2 / newcomer.layers)
+                    many(newcomer, n) + mix(max(0, budget - n * newcomer.layers), fair, unfair, share, random)
+                } else {
+                    mix(budget, fair, unfair, share, random)
+                }
+            }
         }
         when (modifier) {
             DecoyModifier.stampede -> decoys = (decoys + decoys).map { it.copy(layers = max(1, it.layers / 2)) }
             DecoyModifier.elemental -> {
-                val k = mixPool[random.nextInt(mixPool.size)]
-                val budget = decoys.sumOf { it.layers }
-                decoys = List(max(2, budget / k.layers)) { DecoySpec(k) }
+                // Siempre de uno que pueda romper.
+                val k = fair[random.nextInt(fair.size)]
+                val total = decoys.sumOf { it.layers }
+                decoys = List(max(2, total / k.layers)) { DecoySpec(k) }
             }
-            DecoyModifier.night -> {
+            DecoyModifier.night -> if (DecoyKind.shadow in fair || number >= UNFAIR_FROM) {
                 val shadows = decoys.count { it.kind == DecoyKind.shadow }
                 decoys = decoys + many(DecoyKind.shadow, max(2, shadows))
             }
@@ -246,7 +306,7 @@ object DecoyRules {
             settings.copy(dailyDay = dailyDay, dailyBest = best + (petId to max(best[petId] ?: 0, wavesCleared)))
         }
 
-    /** Ánimo que da derribar [downed] señuelos sobre [happiness] (sin pasar de [max]). */
-    fun happinessFor(happiness: Double, downed: Int, max: Double): Double =
-        min(max, happiness + HAPPINESS_PER_DECOY * downed)
+    /** Ánimo tras [ticks] tandas de [HAPPINESS_TICK_SECONDS] s jugadas sobre [happiness] (sin pasar de [max]). */
+    fun happinessFor(happiness: Double, ticks: Int, max: Double): Double =
+        min(max, happiness + HAPPINESS_PER_TICK * ticks)
 }

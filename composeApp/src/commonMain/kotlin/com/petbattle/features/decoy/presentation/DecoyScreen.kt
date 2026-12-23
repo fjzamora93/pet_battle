@@ -57,6 +57,7 @@ import com.petbattle.features.combat.presentation.rememberDuelSprites
 import com.petbattle.features.combat.presentation.skillSound
 import com.petbattle.features.combat.presentation.widgets.SkillBar
 import com.petbattle.features.decoy.domain.DecoyModifier
+import com.petbattle.features.decoy.domain.DecoyProfile
 import com.petbattle.features.decoy.domain.DecoyRules
 import com.petbattle.features.decoy.domain.DecoySpec
 import com.petbattle.features.decoy.domain.DecoyWave
@@ -125,7 +126,8 @@ fun DecoyScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEf
     val game = remember(attempt) {
         val player = withPick(base, chosen.pick)
         val random = chosen.dailyDay?.let { Random(DecoyRules.dailySeed(it)) } ?: Random.Default
-        val decoyRun = DecoyRun({ spec, speed -> decoyFighter(player, spec, speed) }, random, chosen.dailyDay)
+        val profile = profileFor(pet, player, chosen.pick)
+        val decoyRun = DecoyRun({ spec, speed -> decoyFighter(player, spec, speed) }, random, chosen.dailyDay, profile)
         val first = decoyRun.fighters().map { it.second }
         DuelGame(player, first.first(), waves = listOf(first), decoyRun = decoyRun)
             .apply { onImpact = { skill, element -> skillSound(skill, element)?.let(onSound) } }
@@ -133,12 +135,17 @@ fun DecoyScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEf
     DecoyContent(
         game, pet, arena,
         available = remember(attempt) { availableSkills(pet, gameState) },
-        swap = { pick, midWave -> game.decoySwapPlayer(withPick(base, pick), fullCooldown = midWave) },
+        swap = { pick, midWave ->
+            game.decoySwapPlayer(withPick(base, pick), fullCooldown = midWave)
+            // Las oleadas que aún no se han preparado se ajustan a las habilidades nuevas.
+            game.decoyRun?.reprofile(profileFor(pet, base, pick))
+        },
         onFinished = { run ->
             controller.finishDecoy(pet.id, run.downed)
             val settings = controller.gameState.value?.decoySettings ?: gameState.decoySettings
             controller.setDecoySettings(DecoyRules.recordRun(settings, pet.id, run.wavesCleared, run.dailyDay))
         },
+        onMoodTick = { controller.playDecoy(pet.id) },
         onAgain = { start = null },
         onExit = onExit,
         previousBest = remember(attempt) { bestOf(gameState, pet.id, chosen.dailyDay) },
@@ -151,6 +158,13 @@ private fun bestOf(gameState: GameStateEntity, petId: String, dailyDay: Long?): 
     val s = gameState.decoySettings
     return if (dailyDay == null) s.bestWave[petId] ?: 0 else if (s.dailyDay == dailyDay) s.dailyBest[petId] ?: 0 else 0
 }
+
+/**
+ * Qué tipos puede romper [pet] con las activas de [pick] (y su nivel): las primeras oleadas solo
+ * traen de esos (DecoyRules.wave).
+ */
+private fun profileFor(pet: PetEntity, player: DuelFighter, pick: DecoyPick): DecoyProfile =
+    DecoyProfile.of(pet.progression.level, listOfNotNull(pick.auto, pick.manual).map { (it.element ?: player.element) to it.range })
 
 /** [base] con las habilidades de [pick]. */
 private fun withPick(base: DuelFighter, pick: DecoyPick) =
@@ -280,6 +294,7 @@ private fun DecoyContent(
     available: Pair<List<PetSkillEntity>, List<PetSkillEntity>>,
     swap: (DecoyPick, midWave: Boolean) -> Unit,
     onFinished: (DecoyRun) -> Unit,
+    onMoodTick: () -> Unit,
     onAgain: () -> Unit,
     onExit: () -> Unit,
     previousBest: Int,
@@ -297,6 +312,15 @@ private fun DecoyContent(
                 val dt = if (last == 0L) 0.0 else (now - last) / 1e9
                 last = now
                 game.update(min(dt, 0.05))
+                // Ánimo por tiempo jugado: cada tanda de segundos de oleada (no las pausas), al momento.
+                if (!game.finished && (run.phase == DecoyRun.Phase.Fighting || run.phase == DecoyRun.Phase.Escaping)) {
+                    run.playedSeconds += min(dt, 0.05)
+                    if (run.playedSeconds >= DecoyRules.HAPPINESS_TICK_SECONDS) {
+                        run.playedSeconds -= DecoyRules.HAPPINESS_TICK_SECONDS
+                        run.moodGained += DecoyRules.HAPPINESS_PER_TICK
+                        onMoodTick()
+                    }
+                }
                 over = game.finished
                 frame++
             }
@@ -399,6 +423,7 @@ private fun DecoyHud(game: DuelGame, run: DecoyRun, modifier: Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("♥ ${run.lives}", style = GameUi.text(14.sp, if (run.lives <= 5) GameUi.Danger else Color(0xFFFF7A7A)))
             Text("Virutas: ${run.shavings.toInt()}", style = GameUi.text(14.sp, GameUi.Gold))
+            if (run.moodGained > 0) Text("Ánimo +${run.moodGained.toInt()}", style = GameUi.text(14.sp, Color(0xFF8FE38F)))
             when (run.phase) {
                 DecoyRun.Phase.Fighting -> {
                     val left = ceil(game.decoyTimeLeft).toInt()
@@ -489,10 +514,7 @@ private fun DecoyResult(run: DecoyRun, previousBest: Int, testMode: Boolean, onA
                     if (run.wavesCleared > previousBest) "¡Nuevo récord! (antes, $previousBest)" else "Récord: $previousBest",
                     style = GameUi.text(15.sp, GameUi.Gold),
                 )
-                if (!testMode) {
-                    val happiness = (DecoyRules.HAPPINESS_PER_DECOY * run.downed).toInt()
-                    Text("+$happiness de ánimo (con tope)", style = GameUi.noteText(14.sp))
-                }
+                if (run.moodGained > 0) Text("+${run.moodGained.toInt()} de ánimo (con tope)", style = GameUi.noteText(14.sp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 WoodButton("Otra vez", onAgain, icon = GameIcon.Play)

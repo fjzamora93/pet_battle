@@ -580,17 +580,23 @@ object GameRules {
         gameState.copy(decoySettings = DecoyRules.clamp(settings))
 
     /**
-     * Fin de una partida del señuelo de [petId] con [downed] señuelos derribados: +ánimo por cada uno
-     * (DecoyRules.HAPPINESS_PER_DECOY, sin pasar de 100; no gasta energía) y, si es
-     * su mejor partida, su récord. No da oro ni experiencia. Los premios de petición y vínculo están
-     * en CareRules.finishDecoy.
+     * Fin de una partida del señuelo de [petId] con [downed] señuelos derribados: si es su mejor
+     * partida, su récord. El ánimo lo da [playDecoy] mientras juega. No da oro ni experiencia. Los
+     * premios de petición y vínculo están en CareRules.finishDecoy.
      */
     fun finishDecoy(gameState: GameStateEntity, petId: String, downed: Int): GameStateEntity {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
-        val needs = pet.needs.copy(
-            happiness = DecoyRules.happinessFor(pet.needs.happiness, downed, PetNeedsBalance.MAX_STAT),
-        )
-        return gameState.replace(pet.copy(needs = needs, decoyRecord = max(pet.decoyRecord, downed)))
+        return gameState.replace(pet.copy(decoyRecord = max(pet.decoyRecord, downed)))
+    }
+
+    /**
+     * [petId] lleva DecoyRules.HAPPINESS_TICK_SECONDS s más jugando al señuelo: +DecoyRules.HAPPINESS_PER_TICK
+     * de ánimo, al momento (sin pasar de 100; no gasta energía).
+     */
+    fun playDecoy(gameState: GameStateEntity, petId: String): GameStateEntity {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
+        val needs = pet.needs.copy(happiness = DecoyRules.happinessFor(pet.needs.happiness, 1, PetNeedsBalance.MAX_STAT))
+        return gameState.replace(pet.copy(needs = needs))
     }
 
     /**

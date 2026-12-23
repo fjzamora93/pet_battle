@@ -17,8 +17,11 @@ mejor oleada en la ficha: ver [reglas-pendientes.md](reglas-pendientes.md), secc
   con la recarga entera).
 - **Cartas propias del señuelo** (no las del árbol): Perforar, Afilado, Fragmentación, Reloj de
   arena, Corazón de madera, Doble filo, Imán de virutas y Plumas veloces.
-- **Oleadas fijas hasta la 16** (no la 20) y luego generadas; el gran señuelo ya sale en la **10**
-  (con 12 capas). La pausa **espera al jugador**.
+- **Oleadas generadas** desde la primera (2026-12-23; antes, fijas hasta la 16): los tipos salen
+  antes cuanto más nivel tiene la mascota, y **hasta la 11 solo salen los que puede romper** con sus
+  activas; luego, cada vez más de los que no. El gran señuelo ya sale en la **10** (con 10 capas).
+  La pausa **espera al jugador**.
+- **Ánimo por tiempo jugado** (+10 cada 10 s de oleada), no por derribado.
 - Hechos los 12 tipos con su hoja salvo la goma: madera, hierro, acero, hielo, fuego, piedra, sombra,
   papel, plomo, nido, espejo y gran señuelo.
 

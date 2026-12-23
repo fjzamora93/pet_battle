@@ -3,6 +3,7 @@ package com.petbattle.features.combat.presentation.game
 import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.features.decoy.domain.DecoyCard
 import com.petbattle.features.decoy.domain.DecoyKind
+import com.petbattle.features.decoy.domain.DecoyProfile
 import com.petbattle.features.decoy.domain.DecoyRules
 import com.petbattle.features.decoy.domain.DecoySpec
 import com.petbattle.features.decoy.domain.DecoyWave
@@ -19,7 +20,13 @@ class DecoyRun(
     val decoyFor: (spec: DecoySpec, speed: Double) -> DuelFighter,
     val random: Random = Random.Default,
     val dailyDay: Long? = null,
+    /** Lo que sabe hacer la mascota al empezar: decide qué tipos salen y cuándo (DecoyRules.wave). */
+    profile: DecoyProfile = DecoyProfile(),
 ) {
+    /** Lo que sabe hacer la mascota ahora (cambia al cambiar de habilidades: ver [reprofile]). */
+    var profile: DecoyProfile = profile
+        private set
+
     enum class Phase {
         /** Hay señuelos en el aire y corre el reloj de la oleada. */
         Fighting,
@@ -105,6 +112,10 @@ class DecoyRun(
     var lastGained = 0
         internal set
 
+    /** Segundos de oleada jugados que aún no han dado ánimo, y el ánimo ganado en la partida (DecoyRules.HAPPINESS_PER_TICK). */
+    var playedSeconds = 0.0
+    var moodGained = 0.0
+
     /** Viento de la oleada (unidades por segundo hacia la derecha; negativo, a la izquierda). */
     var wind = 0.0
         internal set
@@ -128,7 +139,7 @@ class DecoyRun(
     val seen: MutableSet<DecoyKind> = wave.kinds.toMutableSet()
 
     private fun waveFor(index: Int): DecoyWave =
-        DecoyRules.wave(index + 1, random, bonusSeconds = DecoyRules.HOURGLASS_SECONDS * count(DecoyCard.hourglass))
+        DecoyRules.wave(index + 1, random, profile, bonusSeconds = DecoyRules.HOURGLASS_SECONDS * count(DecoyCard.hourglass))
 
     /** Copias de [card] que lleva. */
     fun count(card: DecoyCard): Int = cards.count { it == card }
@@ -141,6 +152,15 @@ class DecoyRun(
     /** Velocidad de ataque y de vuelo de tu pájaro por las cartas. */
     val attackBonus: Double get() = if (has(DecoyCard.doubleEdge)) 1.5 else 1.0
     val flightBonus: Double get() = if (has(DecoyCard.swiftFeathers)) 1.25 else 1.0
+
+    /**
+     * Las habilidades han cambiado: las oleadas que faltan se preparan con [profile] (en la pausa,
+     * también la siguiente, que aún no ha salido).
+     */
+    fun reprofile(profile: DecoyProfile) {
+        this.profile = profile
+        if (phase == Phase.Pause) nextWave = waveFor(waveIndex + 1)
+    }
 
     /** Pasa a la oleada siguiente (al acabar la pausa): la de ahora pasa a ser [nextWave]. */
     internal fun advance() {

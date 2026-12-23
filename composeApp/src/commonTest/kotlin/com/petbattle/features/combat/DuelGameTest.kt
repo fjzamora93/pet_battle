@@ -709,7 +709,7 @@ class DuelGameTest {
         run.next()
         game.update(1.0 / 60)
         assertEquals(DecoyRun.Phase.Fighting, run.phase)
-        assertEquals(5, game.opponents.size, "oleada 2: 5 de madera")
+        assertEquals(DecoyRules.layerBudget(2), game.opponents.size, "oleada 2: toda de madera")
         // Al superar la 5, tres cartas para elegir; Corazón de madera da sus vidas.
         run.waveIndex = 4
         game.opponents.forEach { it.health = 0.0 }
