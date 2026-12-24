@@ -359,7 +359,9 @@ def estrilda():
             band = smoothstep(0.24, 0.16, np.abs(v - 0.02 - 0.12 * np.clip(u, 0, None)))
             return band * smoothstep(0.65, 0.45, u) * smoothstep(-0.75, -0.55, u)
         band = smoothstep(0.2, 0.13, np.abs(v - 0.04 + 0.05 * u))
-        return band * smoothstep(0.75, 0.55, u) * smoothstep(-0.95, -0.75, u)
+        # Con el ala alzada, más corto: que no la cruce.
+        end = 0.3 if (c.r, c.c) == (0, 0) else 0.75
+        return band * smoothstep(end, end - 0.2, u) * smoothstep(-0.95, -0.75, u)
     mk = per_cell(im, mask) * plumage * ha
     cv.shade(mk, (206, 30, 40), lg, 0.5, 0.2)
     # Pico rojo de cera, brillante; patas pardo rosadas.

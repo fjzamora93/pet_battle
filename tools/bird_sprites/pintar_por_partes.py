@@ -94,7 +94,8 @@ class Cell:
             return np.mean([e[0] for e in self.eyes]), np.mean([e[1] for e in self.eyes])
         if self.view == 'profile':
             return self.x0 + 0.3 * self.w, self.y0 + 0.5 * self.h
-        return (self.x0 + self.x1) / 2, self.y0 + 0.5 * self.h
+        # De frente y despierta (un parpadeo), los ojos van más arriba que dormida.
+        return (self.x0 + self.x1) / 2, self.y0 + (0.5 if self.r == 5 else 0.36) * self.h
 
     def grid(self):
         return np.mgrid[0:CELL, 0:CELL][::-1].astype(np.float32)
@@ -175,6 +176,11 @@ def lavandera_eyes(im, lab):
                 w, h = st[k, 2], st[k, 3]
                 if frac > 0.55 and 0.6 < w / max(1, h) < 1.6:
                     cand.append((frac * area, k))
+            if not cand and r in (1, 2):
+                # El ojo toca lo negro de la capucha o del babero: está siempre en el mismo sitio.
+                X, Y = np.meshgrid(np.arange(CELL), np.arange(CELL))
+                res[sl] |= np.hypot(X - 63, Y - 101) < 8.6
+                continue
             # De perfil se ve un ojo; de frente, dos.
             for _, k in sorted(cand, reverse=True)[:1 if view_of(r, c) == 'profile' else 2]:
                 comp = l == k
@@ -371,6 +377,10 @@ def ref_cells(ref):
     return [RefCell(r, c, ref) for r in range(rows) for c in range(cols)]
 
 
+# Vuelo con el ala alzada: dónde acaba el moño y empieza el ala (fracción del ancho del cuerpo).
+RAISED_WING = {(0, 0): 0.55, (0, 4): 0.61}
+
+
 def drop_crest(im, ref, cells):
     """Quita el moño de plumas de la cabeza (lo que sobresale del cuerpo por arriba)."""
     for c in cells:
@@ -382,6 +392,9 @@ def drop_crest(im, ref, cells):
         out = (im[c.sl][..., 3] > 0) & ~(cv2.erode(ref.core[c.sl].astype(np.uint8), disk(1)) > 0)
         mx = c.cx if c.view != 'profile' else c.cx - 0.05 * c.cw
         zone = (Y < c.cy0 + 0.25 * c.ch) & (np.abs(X - mx) < 0.32 * c.cw)
+        if (c.r, c.c) in RAISED_WING:
+            # El ala alzada empieza justo detrás del moño: que no se lleve sus plumas de delante.
+            zone &= X < c.cx0 + RAISED_WING[(c.r, c.c)] * c.cw
         cell = im[c.sl]
         cell[out & zone, 3] = 0
         im[c.sl] = cell
@@ -461,12 +474,14 @@ def stretch_tail(im, ref, cells, factor, lift=0.0):
         # Eje nuevo: el de la cola girado [lift] hacia arriba (de perfil la cola va a la derecha).
         ca, sa = np.cos(-lift), np.sin(-lift)
         d2 = np.array([d[0] * ca - d[1] * sa, d[0] * sa + d[1] * ca])
-        tt = (X - root[0]) * d2[0] + (Y - root[1]) * d2[1]
-        pp = -(X - root[0]) * d2[1] + (Y - root[1]) * d2[0]
+        # Nace algo por dentro del cuerpo (que la tapa), para que al girarla no quede un hueco.
+        base = root - d2 * 9
+        tt = (X - base[0]) * d2[0] + (Y - base[1]) * d2[1]
+        pp = -(X - base[0]) * d2[1] + (Y - base[1]) * d2[0]
         # Que la punta no se salga de la casilla (3 px de margen a la derecha y abajo).
         length = t.max() - t.min()
-        room = min((CELL - 3 - root[0]) / max(d2[0], 1e-3),
-                   (CELL - 3 - root[1]) / d2[1] if d2[1] > 1e-3 else 1e9)
+        room = min((CELL - 3 - base[0]) / max(d2[0], 1e-3),
+                   (CELL - 3 - base[1]) / d2[1] if d2[1] > 1e-3 else 1e9)
         f = max(1.0, min(factor, room / max(length, 1.0)))
         ts = np.where(tt > 0, tt / f, tt)
         sx = (root[0] + ts * d[0] - pp * d[1]).astype(np.float32)
@@ -611,7 +626,9 @@ def duck_bill(out, cells):
         bx0, bx1, by0, by1 = c.beak_box
         if c.view == 'profile':
             base = bx1 - 1
-            L, Hh = 0.25 * c.cw, 0.085 * c.ch
+            Hh = 0.085 * c.ch
+            # Que la punta no se salga de la casilla.
+            L = min(0.25 * c.cw, base - 0.9 * Hh - 3)
             yc = (by0 + by1) / 2
             t = (base - X) / L                      # 0 en la base, 1 en la punta
             yline = yc + 0.18 * (base - X)          # baja un poco hacia la punta

@@ -504,19 +504,23 @@ data class SkillStat(val label: String, val value: String)
  */
 data class SkillInfo(val description: String, val stats: List<SkillStat>, val elementEffect: String? = null)
 
-/** Los números clave de una habilidad, dos por fila. */
+/**
+ * Los números clave de una habilidad, en una tabla de dos por fila. Cada columna mide lo que su texto más
+ * largo (no lo que la pantalla), así que los valores quedan alineados y siempre cerca de su nombre. Si las
+ * dos mitades no caben a lo ancho, la segunda pasa debajo.
+ */
 @Composable
 private fun SkillStatsGrid(stats: List<SkillStat>) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (pair in stats.chunked(2)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (stat in pair) {
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stat.label, style = GameUi.text(12.sp, GameUi.Gold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Text(stat.value, style = GameUi.text(12.sp), maxLines = 1, softWrap = false)
-                    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (half in listOf(stats.filterIndexed { i, _ -> i % 2 == 0 }, stats.filterIndexed { i, _ -> i % 2 == 1 })) {
+            if (half.isEmpty()) continue
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (stat in half) Text(stat.label, style = GameUi.text(12.sp, GameUi.Gold), maxLines = 1, softWrap = false)
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (stat in half) Text(stat.value, style = GameUi.text(12.sp), maxLines = 1, softWrap = false)
+                }
             }
         }
     }

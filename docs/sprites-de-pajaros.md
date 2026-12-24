@@ -1,6 +1,6 @@
 # Sprites de los pájaros
 
-Última actualización: 2026-12-24 (gaviota reidora rehecha sobre la paloma blanca, `gaviota.py`: aleteo completo y pico limpio de frente). Antes, 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
+Última actualización: 2026-12-24 (alas completas en el vuelo de las especies estilizadas, `completar_vuelo.py`; gaviota reidora otra vez con su silueta estilizada; garza bueyera rehecha, redondeada; hoja nueva del treparriscos; restos y huecos arreglados con `retoques.py`). Antes, 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
 
 ## Una hoja por especie
 
@@ -36,10 +36,11 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Flamenco | `pet_flamenco.png` | repintada de la hoja de paloma (`recolor_species.py`) |
 | Ánade real | `pet_anade.png` | pintada por partes sobre la hoja de referencia, con pico de pato dibujado (`pintar_por_partes.py`) |
 | Focha común | `pet_focha.png` | repintada de la hoja de cernícalo (`recolor_species.py`) |
-| Gaviota reidora | `pet_gaviota.png` | pintada sobre la hoja de la paloma blanca, con las alas marcadas a mano (`gaviota.py`) |
+| Gaviota reidora | `pet_gaviota.png` | pintada sobre la hoja del martín pescador, con el pico más corto (`gaviota.py`) |
 | Chotacabras | `pet_chotacabras.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
 | Cárabo común | `pet_carabo.png` | repintada de la hoja de mochuelo (`recolor_species.py`) |
-| Garza bueyera | `pet_garza.png` | repintada y reformada de la hoja del martín pescador (`garza_bueyera.py`) |
+| Garza bueyera | `pet_garza.png` | pintada sobre la hoja de la paloma blanca, con el pico más largo (`garza_bueyera.py`) |
+| Treparriscos (**aún no es una especie del juego**: solo está la hoja) | `pet_treparriscos.png` | pintada sobre la hoja de la lavandera, con el pico largo y curvo dibujado (`treparriscos.py`) |
 
 **Todas tienen la misma disposición** (la de la hoja de referencia, descrita abajo), así que las
 animaciones valen para todas. En el código: `BirdSheet` (rejilla y hoja de referencia),
@@ -244,21 +245,56 @@ python3 tools/bird_sprites/rasgos_especies.py estrilda     # solo esa
 PREVIEW=/tmp/prev python3 tools/bird_sprites/rasgos_especies.py   # y una vista previa por especie
 ```
 
-### Gaviota reidora (`tools/bird_sprites/gaviota.py`)
+### Alas del vuelo (`tools/bird_sprites/completar_vuelo.py`)
 
-Sale de la hoja de la **paloma blanca**, que es el mismo modelo que el cuervo y la urraca: el ala se separa
-bien del cuerpo en los ocho frames de vuelo (arriba en 0 y 4, abajo en 2 y 6) y el pico de frente es un cono
-limpio, ya rojo. Antes salía del martín pescador, que tenía el ala pegada a la cabeza en el frame 4, ninguna en el 0 y
-el pico de frente a trozos. Se le pinta la capucha marrón chocolate (con el moño), el lomo y las alas gris
-perla con las puntas negras, y el pico (de perfil, 1,32 veces más largo) y las patas de un rojo más oscuro.
+En las fuentes de la golondrina, la abubilla, la lavandera y el martín pescador el ala de cerca salía plegada en casi todo el
+vuelo de perfil (fila 0). La herramienta monta los ocho frames de esas hojas y de las que salen de ellas (petirrojo, jilguero,
+vencejo, chotacabras, carpintero y curruca) **sin cambiar la forma del pájaro**, solo con lo que ya hay en la suya:
 
-Como en la paloma todo es blanco, las alas no se encuentran por color: van **marcadas a mano**, con un polígono
-por pose (`WINGS`, `FRONT_BACK`, `SLEEP_SIDES`), colocado según el ojo (perfil) o la caja del pájaro (frente y espaldas).
-Si se rehace la hoja de la paloma, hay que revisarlos.
+- el cuerpo, el de la casilla de pie (1, 0), sin el ala plegada: el hueco se rellena con los colores de alrededor;
+- el ala abierta, la derecha de la vista de espaldas (4, 3), girada desde el hombro: alzada (0 y 4, con la de detrás asomando),
+  a media altura (1, 3, 5 y 7) y bajada (2 y 6).
+
+Los polígonos (ala plegada, ala abierta, hombro) van medidos a mano por modelo, en `MODELS`. En el arrendajo, el mochuelo y el
+cárabo solo había algún frame plegado: repiten el suyo de la misma postura (`REPEAT`).
+
+### Retoques (`tools/bird_sprites/retoques.py`)
+
+Restos que dejó el recoloreado: los ojos y las plumas sin teñir del flamenco, los ojos y el pico con motas de la focha, el pico a
+medias de la urraca en vuelo y los trozos sueltos de la casilla de al lado en la lavandera, la curruca y el martín pescador.
+
+### Orden
+
+Cada herramienta lee la hoja de la que sale la suya, así que, para rehacerlo todo, van en este orden:
 
 ```bash
-python3 tools/bird_sprites/gaviota.py              # o con una ruta de salida, para probar
+python3 tools/bird_sprites/recolor_species.py      # solo si cambia una base
+python3 tools/bird_sprites/pintar_por_partes.py
+python3 tools/bird_sprites/rasgos_especies.py
+python3 tools/bird_sprites/completar_vuelo.py
+python3 tools/bird_sprites/retoques.py
+python3 tools/bird_sprites/gaviota.py
+python3 tools/bird_sprites/garza_bueyera.py
+python3 tools/bird_sprites/treparriscos.py
 ```
+
+Necesitan `numpy`, `pillow` y `opencv-python-headless`.
+
+### Gaviota reidora (`tools/bird_sprites/gaviota.py`)
+
+Sale de la hoja del **martín pescador** (con el vuelo ya completado), para que tenga su silueta, más estilizada que la del cuervo y
+la urraca. De forma solo cambia el pico, que se queda al 60 % de largo. Se le pinta la capucha marrón chocolate (la cabeza entera,
+con el borde curvo), el lomo y las alas gris perla con las puntas negras, el resto blanco, y el pico y las patas rojos.
+
+### Treparriscos (`tools/bird_sprites/treparriscos.py`)
+
+Sale de la hoja de la **lavandera**, que ya tiene el cuerpo redondeado, sin moño, y la garganta negra. Lo que lo hace inconfundible:
+
+- el **pico**, muy largo, fino y curvado hacia abajo: se dibuja nuevo (dormido de perfil, se alarga el de la lavandera). Para que
+  quepa, el pájaro va 12 px más a la derecha en las filas de perfil y la cola es más corta;
+- el **plumaje** gris y las **alas carmesí**, con las plumas de vuelo negras y lunares blancos.
+
+Tiene los mismos frames que las demás, pero todavía no está en `PetSpecies`: falta decidir sus reglas (elementos, rareza, biomas y dieta).
 
 ### Especies pintadas por partes sobre su mejor base (`tools/bird_sprites/pintar_por_partes.py`)
 
@@ -295,19 +331,11 @@ PREVIEW=/tmp/prev python3 tools/bird_sprites/pintar_por_partes.py   # y una vist
 
 ### La garza bueyera (`tools/bird_sprites/garza_bueyera.py`)
 
-La garza es larga y estilizada: no basta con repintar. Se parte del **martín pescador** (ya tiene
-el pico largo de daga) y la herramienta, además de repintarlo de blanco:
-
-- **Pico amarillo.** En el martín pescador el pico y las pupilas son del mismo negro, así que el
-  pico se busca por posición: los ojos son lo oscuro "gordo" (a 4,5 px o más del borde) o los
-  brillos rodeados de pupila, en la mitad de arriba del pájaro y como mucho dos por casilla. De
-  perfil (mira a la izquierda), el pico es lo oscuro sin color alargado más a la izquierda; de
-  frente, lo oscuro sin color centrado entre los ojos. De espaldas no se ve.
-- **Patas amarillas**: lo naranja fino de la franja de abajo que llega al suelo.
-- **Forma**: en cada casilla el pájaro se estrecha (× 0,86) y se alarga (× 1,12), y en las vistas
-  de pie y de vuelo de perfil (filas 0 a 3) las patas se estiran × 3,2. Lo más bajo del pájaro se
-  queda donde estaba; si no cabe en la casilla, se encoge entero.
+Sale de la hoja de la **paloma blanca** y mantiene su forma redondeada (antes era un martín pescador estirado a lo alto y quedaba
+deforme). La distinguen el color y el pico: las plumas canela de la época de cría (coronilla con el moño, pecho y, de espaldas, el
+manto), y el pico y las patas amarillos; de perfil, el pico es 1,6 veces más largo y más afilado.
 
 ```bash
-python3 tools/bird_sprites/garza_bueyera.py
+python3 tools/bird_sprites/garza_bueyera.py              # o con una ruta de salida, para probar
 ```
+

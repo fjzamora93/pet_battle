@@ -100,7 +100,7 @@ enum class PetSpecies {
     /** Cárabo común: rapaz nocturna (hoja pet_carabo). */
     tawnyOwl,
 
-    /** Garza bueyera (hoja pet_garza: la única con forma propia, más alta y de patas largas). */
+    /** Garza bueyera (hoja pet_garza: redondeada, blanca y canela, con el pico amarillo). */
     cattleEgret;
 
     // Las especies retiradas (cardenal, ampelis, carbonero, pinzón, colibrí, petirrojo americano, zorzal y

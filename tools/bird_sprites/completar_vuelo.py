@@ -48,17 +48,13 @@ MODELS = {
         folded=[(93, 107), (103, 103), (122, 105), (132, 113), (141, 127), (145, 138), (136, 140), (121, 136), (105, 129), (95, 117)],
         erase=None, shoulder=(110, 115),
         wing=[(121, 98), (124, 87), (145, 74), (174, 64), (174, 95), (150, 114), (128, 129), (119, 124), (122, 110)], root=(123, 106), tip=(163, 73), scale=1.25),
-    'garza': dict(
-        folded=[(91, 71), (100, 64), (112, 63), (123, 71), (133, 86), (136, 99), (128, 102), (112, 98), (97, 88), (91, 79)],
-        erase=None, shoulder=(107, 78),
-        wing=[(116, 92), (119, 81), (138, 66), (160, 53), (164, 85), (147, 107), (124, 125), (114, 121), (117, 106)], root=(118, 102), tip=(154, 61), scale=1.25),
 }
 # Hoja -> modelo del que tiene la forma.
 SPECIES = {
     'golondrina': 'golondrina', 'petirrojo': 'golondrina', 'jilguero': 'golondrina', 'vencejo': 'golondrina', 'chotacabras': 'golondrina',
     'abubilla': 'abubilla', 'carpintero': 'abubilla',
     'lavandera': 'lavandera', 'curruca': 'lavandera',
-    'pescador': 'pescador', 'garza': 'garza',
+    'pescador': 'pescador',
 }
 # Los que solo tienen algún frame plegado: casilla de la fila 0 -> la suya que se repite.
 REPEAT = {'blue_jay': {0: 4}, 'mochuelo': {0: 4, 5: 3, 7: 1}, 'carabo': {0: 4, 5: 3, 7: 1}}
@@ -146,20 +142,26 @@ def turned(wing, model, at, degrees, flip=False, scale=1.0):
     return np.clip(cv2.warpAffine(wing, np.concatenate([m, t[:, None]], 1), (CELL, CELL), flags=cv2.INTER_CUBIC), 0, 1)
 
 
+def wings_at(wing, model, angle):
+    """El ala de cerca hacia [angle] y, si va alzada, la de detrás (si no, None)."""
+    sx, sy = model['shoulder']
+    near = turned(wing, model, (sx - 3, sy - 3) if angle < 0 else (sx, sy), angle, flip=angle < 0)
+    far = turned(wing, model, (sx - 11, sy - 6), angle + 16, scale=0.94) if angle > 60 else None
+    return near, far
+
+
 def flight_row(sheet, model):
     body = bare_body(cell_of(sheet, 1, 0), model)
     wing = open_wing(sheet, model)
     row = []
     for angle, lift in FRAMES:
-        sx, sy = model['shoulder'][0], model['shoulder'][1]
-        near = turned(wing, model, (sx - 3, sy - 3) if angle < 0 else (sx, sy), angle, flip=angle < 0)
+        near, far = wings_at(wing, model, angle)
         im = body.copy()
         # La sombra del ala sobre el cuerpo.
         shadow = cv2.GaussianBlur(near[..., 3], (0, 0), 3)
         im[..., :3] *= (1 - 0.22 * shadow)[..., None]
         im = over(near, im)
-        if angle > 60:
-            far = turned(wing, model, (sx - 11, sy - 6), angle + 16, scale=0.94)
+        if far is not None:
             far[..., :3] *= 0.72
             im = over(im, far)
         if lift:
