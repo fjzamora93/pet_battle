@@ -327,7 +327,8 @@ fun WatchScreen(
                 unlocked = GameRules.unlockedSpecies(current),
                 gold = current.gold,
                 diamonds = current.diamonds,
-                incubationMs = GameRules.incubationMs(current),
+                incubationMs = GameRules.EGG_INCUBATION_MS,
+                collection = current,
             )
         }
     }

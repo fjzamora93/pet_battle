@@ -1,5 +1,15 @@
 package com.petbattle.features.biome.presentation.widgets
 
+import com.petbattle.design_system.components.BiomeSpeciesRow
+import com.petbattle.design_system.components.InsetPanel
+import com.petbattle.design_system.components.SpeciesInfo
+import com.petbattle.design_system.components.SpeciesInfoDialog
+import com.petbattle.design_system.components.SpeciesPortrait
+import com.petbattle.design_system.components.SpeciesCardBar
+import com.petbattle.design_system.components.speciesName
+import com.petbattle.shared_features.species_cards.domain.CardPack
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
+import com.petbattle.shared_features.species_cards.presentation.label
 import com.petbattle.design_system.components.TutorialTarget
 import com.petbattle.design_system.components.ArrowSide
 import com.petbattle.design_system.components.tutorialTarget
@@ -56,8 +66,6 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
-import com.petbattle.design_system.components.BirdFrame
-import com.petbattle.design_system.components.BirdSilhouette
 import com.petbattle.design_system.components.DiamondButton
 import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.design_system.components.SideFolderRail
@@ -91,8 +99,9 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 private val ShopRailWidth = 54.dp
 
 enum class ShopTab(val label: String, val icon: GameIcon, val inShop: Boolean = true) {
-    // En este orden salen en la tienda: huevos, especies, diamantes y oro.
+    // En este orden salen en la tienda: huevos, cartas, especies, diamantes y oro.
     eggs("Huevos", GameIcon.Egg),
+    cards("Cartas", GameIcon.Cards),
     species("Especies", GameIcon.Star),
     diamonds("Diamantes", GameIcon.Diamond),
     resources("Oro", GameIcon.Coin),
@@ -106,7 +115,9 @@ enum class ShopTab(val label: String, val icon: GameIcon, val inShop: Boolean = 
  * biomas, solo la X). En la página, una cabecera con el nombre de la pestaña y lo que tienes (el oro,
  * sin más; los diamantes, con su "+", que lleva a comprarlos). Debajo, directamente lo que se compra:
  * - **Huevos**: sorpresa (oro) y a elegir (diamantes), para el bioma actual.
- * - **Especies**: las que se compran tras vencer a su jefe (SpeciesShopRules); antes, su silueta.
+ *   Debajo, las especies que viven en él (las bloqueadas, en silueta o translúcidas); al tocar una, su información.
+ * - **Cartas**: los paquetes de cartas de especies (CardPack): los guardados, para abrir, y comprar más con diamantes.
+ * - **Especies**: la colección (SpeciesCardRules): cuántas cartas hay de cada una, comprar las completas y su nivel.
  * - **Diamantes**: los paquetes (pago simulado: se dan al momento) y otra cantidad.
  * - **Oro**: oro y barras de energía, con diamantes (DiamondOffer).
  * - **Biomas** (fuera de la tienda): viajar a uno comprado o comprar otro.
@@ -126,6 +137,8 @@ fun ShopDrawer(
     onPurchaseDiamonds: (Int) -> Unit,
     onClose: () -> Unit,
     guided: Boolean = false,
+    onBuyPack: (CardPack) -> Unit = {},
+    onOpenPack: (CardPack) -> Unit = {},
 ) {
     AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
         Box(
@@ -189,6 +202,7 @@ fun ShopDrawer(
                             ShopTab.diamonds -> DiamondShop(onPurchaseDiamonds)
                             ShopTab.resources -> ResourceShop(gameState, onBuyOffer)
                             ShopTab.eggs -> EggShop(gameState, onBuyEgg, guided)
+                            ShopTab.cards -> CardShop(gameState, onBuyPack, onOpenPack)
                             ShopTab.species -> SpeciesShop(gameState, onBuySpecies)
                             ShopTab.biomes -> BiomeGrid(gameState, onPickBiome, Modifier.fillMaxSize())
                         }
@@ -362,7 +376,7 @@ private fun EggShop(gameState: GameStateEntity, onBuyEgg: (Boolean) -> Unit, gui
         GroupTitle(
             GameIcon.Biome,
             biome?.label ?: "Huevos",
-            "Eclosiona en ${formatDuration(GameRules.incubationMs(gameState))}",
+            "Eclosiona en ${formatDuration(GameRules.EGG_INCUBATION_MS)}",
         )
         OfferGrid {
             OfferCard(
@@ -399,48 +413,96 @@ private fun EggShop(gameState: GameStateEntity, onBuyEgg: (Boolean) -> Unit, gui
             }
         }
         if (full) Text("Máximo de ${GameRules.MAX_PETS} mascotas: libera alguna.", style = GameUi.noteText(12.sp, GameUi.Danger))
+        // Lo que puede salir en este bioma; tocar una enseña lo que se sabe de ella.
+        if (!guided && biome != null) {
+            var inspected by remember(biome) { mutableStateOf<PetSpecies?>(null) }
+            GroupTitle(GameIcon.Star, "Especies de este bioma")
+            BiomeSpeciesRow(
+                biome = biome, unlocked = GameRules.unlockedSpecies(gameState), withChick = false,
+                selected = inspected, onTap = { inspected = it.takeIf { sp -> sp != inspected } }, collection = gameState,
+            )
+            inspected?.let { InsetPanel(Modifier.fillMaxWidth()) { SpeciesInfo(it, gameState) } }
+        }
     }
 }
 
 /**
- * Pestaña "Especies" (SpeciesShopRules): todas menos las comunes, de la más común a la más rara. Las
- * que aún no están a la venta (no se ha vencido a su jefe) salen como una **silueta negra**; las que
- * sí, con su precio en oro (o en diamantes, las de pago); las compradas, como "Tuya".
+ * Pestaña "Cartas": los tres paquetes ([CardPack]), cada uno con sus cartas, la probabilidad de cada rareza y su botón:
+ * abrir los que haya guardados o comprar otro con diamantes.
+ */
+@Composable
+private fun CardShop(gameState: GameStateEntity, onBuy: (CardPack) -> Unit, onOpen: (CardPack) -> Unit) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Junta cartas para desbloquear especies y subirlas de nivel. También se ganan en la rutina, el señuelo y los jefes.", style = GameUi.noteText(12.sp))
+        OfferGrid {
+            for (pack in CardPack.entries) {
+                val owned = SpeciesCardRules.packsOf(gameState, pack)
+                OfferCard(
+                    icon = { CardPackImage(pack, 84.dp) },
+                    title = pack.label.removePrefix("Paquete ").replaceFirstChar(Char::uppercase),
+                    subtitle = "${pack.cards} cartas" + if (pack.guaranteed > 1) ", una de ${pack.guaranteed}★ o más" else "",
+                    width = 172.dp,
+                    highlight = if (owned > 0) GameUi.Gold else null,
+                ) {
+                    PackOdds(pack)
+                    if (owned > 0) WoodButton(if (owned == 1) "Abrir" else "Abrir ($owned)", { onOpen(pack) }, icon = GameIcon.Cards)
+                    DiamondButton(if (owned > 0) "Otro" else "", pack.cost, gameState.diamonds, { onBuy(pack) }, what = "${pack.label} (${pack.cards} cartas).")
+                }
+            }
+        }
+    }
+}
+
+/** La probabilidad de cada rareza en una carta de [pack], de ★1 a ★5. */
+@Composable
+private fun PackOdds(pack: CardPack) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for ((i, chance) in pack.odds.withIndex()) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${i + 1}★", style = GameUi.text(10.sp, GameUi.Gold), maxLines = 1)
+                Text("$chance %", style = GameUi.bodyText(10.sp), maxLines = 1)
+            }
+        }
+    }
+}
+
+/**
+ * Pestaña "Especies": la **colección** (SpeciesCardRules, SpeciesShopRules), de la más común a la más rara. Sin ninguna
+ * carta, una silueta negra; con alguna, su nombre, su dibujo translúcido y su barra; completa, su precio en oro; y las
+ * que ya son tuyas, su nivel de especie. Tocar una abre su información (SpeciesInfoDialog).
  */
 @Composable
 private fun SpeciesShop(gameState: GameStateEntity, onBuy: (PetSpecies) -> Unit) {
+    var inspected by remember { mutableStateOf<PetSpecies?>(null) }
+    val collection = remember { PetSpecies.adults.sortedBy { it.rarity } }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // Una sola pista para todas las bloqueadas, en vez de repetirla en cada tarjeta
-        if (SpeciesShopRules.shopSpecies.any { SpeciesShopRules.statusOf(gameState, it) == SpeciesShopStatus.hidden }) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                GameIconImage(GameIcon.Lock, 18.dp)
-                Text("Vence a su jefe para ponerla a la venta", style = GameUi.noteText(13.sp))
-            }
-        }
         OfferGrid {
-            for (species in SpeciesShopRules.shopSpecies) {
+            for (species in collection) {
                 val status = SpeciesShopRules.statusOf(gameState, species)
-                val price = SpeciesShopRules.price(species)
                 val hidden = status == SpeciesShopStatus.hidden
                 OfferCard(
-                    icon = { if (hidden) BirdSilhouette(48.dp, species = species) else BirdFrame(species, 48.dp) },
-                    title = if (hidden) "???" else species.label,
-                    subtitle = if (hidden) null else tierLabel(species.rarity),
+                    icon = { SpeciesPortrait(gameState, species, 48.dp) },
+                    title = speciesName(gameState, species),
+                    subtitle = tierLabel(species.rarity),
                     width = 118.dp,
-                    highlight = when {
-                        status == SpeciesShopStatus.owned -> GameUi.Green
-                        price.inDiamonds -> GameUi.Diamond
+                    highlight = when (status) {
+                        SpeciesShopStatus.owned -> GameUi.Green
+                        SpeciesShopStatus.forSale -> GameUi.Gold
                         else -> null
                     },
+                    modifier = Modifier.clickable { inspected = species },
                 ) {
-                    when {
-                        status == SpeciesShopStatus.owned -> Text("Tuya", style = GameUi.text(14.sp, GameUi.Success))
-                        hidden -> GameIconImage(GameIcon.Lock, 24.dp)
-                        price.inDiamonds -> DiamondButton("", price.diamonds, gameState.diamonds, { onBuy(species) }, what = "Desbloquear ${species.label.lowercase()}.")
-                        else -> WoodButton("${price.gold}", if (gameState.gold >= price.gold) ({ onBuy(species) }) else null, icon = GameIcon.Coin)
+                    if (hidden) GameIconImage(GameIcon.Lock, 24.dp)
+                    else SpeciesCardBar(species, SpeciesCardRules.cardsOf(gameState, species), Modifier.fillMaxWidth())
+                    if (status == SpeciesShopStatus.owned) {
+                        Text("Nivel ${SpeciesCardRules.levelOf(gameState, species)}", style = GameUi.text(13.sp, GameUi.Success))
+                    }
+                    if (status == SpeciesShopStatus.forSale) {
+                        WoodButton("${SpeciesShopRules.price(species)}", if (SpeciesShopRules.canBuy(gameState, species)) ({ onBuy(species) }) else null, icon = GameIcon.Coin)
                     }
                 }
             }
         }
     }
+    inspected?.let { SpeciesInfoDialog(it, gameState, onDismiss = { inspected = null }) }
 }

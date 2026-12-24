@@ -313,7 +313,7 @@ class CareRulesTest {
         assertFalse(GameRules.canFight(kai.copy(needs = kai.needs.copy(energy = 9.0))))
         assertTrue(GameRules.canFight(kai.copy(needs = kai.needs.copy(energy = PetNeedsBalance.MIN_FIGHT_ENERGY))))
         assertFalse(GameRules.canFight(kai.copy(needs = kai.needs.copy(isSleeping = true))))
-        assertEquals("Sin energía: necesita dormir", GameRules.whyCantFight(kai.copy(needs = kai.needs.copy(energy = 0.0))))
+        assertEquals("Sin energía: necesita dormir o una barra de energía", GameRules.whyCantFight(kai.copy(needs = kai.needs.copy(energy = 0.0))))
     }
 
     @Test fun awakeInItsSleepHoursItAsksToSleepUrgentlyButSleepingAgainGivesNothing() {

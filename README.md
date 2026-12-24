@@ -41,7 +41,7 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
 ## Cómo se juega
 
 - **Tutorial**: una partida nueva empieza guiada, con flechas y avisos: se crían dos pájaros (fuego y
-  aire), acelerando el huevo y el polluelo con los 70 diamantes con los que se empieza, y cada uno vence a uno de los
+  aire), acelerando el huevo y el polluelo con los 85 diamantes con los que se empieza, y cada uno vence a uno de los
   dos primeros jefes (contra el segundo, los dos juntos). Luego, la primera oleada del señuelo da una pluma para aprender
   la primera mejora de una habilidad. Antes del primer combate, unas prácticas enseñan a mover y a
   atacar a mano y en automático.
@@ -64,29 +64,31 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   (oro y un extra: barras de energía, un manjar o más oro) y alarga la **racha**, con premios a los
   3, 7 y 14 días (y un huevo gratis cada 7 días después). Perder un día deja la racha a la mitad.
   Las **barras de energía** llenan la energía de la mascota al momento. El cofre trae también un
-  par de diamantes.
+  par de diamantes y un paquete de cartas.
 - **Tienda** (botón del puesto de mercado, o los contadores de oro y diamantes): pestañas de huevos,
-  biomas, especies, recursos y diamantes.
+  cartas, especies, diamantes y oro.
 - **Diamantes**: la moneda de pago, que traen las urracas (de momento, **pago simulado**: los
   diamantes comprados se dan al momento, sin cobrar). Todo el sistema, en `docs/diamantes-y-pagos.md`. Sirve para terminar ya las esperas, comprar oro y barras de energía, el bioma del
-  altiplano, tres especies exclusivas (martín pescador, mochuelo y vencejo) y huevos de una especie
-  elegida (las especies exclusivas solo se consiguen así). El modo de pruebas empieza cada vez con 1000.
-- **Esperas**: los huevos se incuban 30 min; el polluelo crece a la hora, si ha comido; las
+  altiplano, paquetes de cartas de especies y huevos de una especie elegida. El modo de pruebas empieza cada vez con 1000.
+- **Esperas**: los huevos se incuban 5 min; el polluelo crece a los 15, si ha comido; las
   mejoras de habilidad que enseña una pluma se aprenden en 5 min a 12 h (la mascota no combate mientras). Tocar el huevo
-  o el reloj de arena de la pestaña Info del cajón deja acabarlas con diamantes.
+  o el reloj de arena de la pestaña Info del cajón deja acabarlas con diamantes: **1 por minuto** que falte.
   Mientras entrena, la mascota no combate ni juega al señuelo, pero su ánimo sube. Después se le
   asigna a la mejora un punto de habilidad (de los niveles), al momento; quitarlo cuesta 100 de oro
   por mejora (uno a uno o todos con Reset).
-- **Especies**: las comunes se tienen desde el principio; las demás, al vencer a su jefe, se ponen a
-  la venta en la tienda (hasta entonces, en silueta) y hay que comprarlas, con oro o, tres de pago,
-  con diamantes. Con diamantes también se puede fijar la especie de un huevo que ya tienes.
+- **Especies**: cuatro se tienen desde el principio (petirrojo, lavandera, gaviota reidora y gorrión); las demás se
+  desbloquean juntando sus **cartas** (paquetes normales, especiales y legendarios, comprados con diamantes o ganados
+  jugando, y la primera victoria contra su jefe) y luego comprándolas con oro. Las cartas de más suben el **nivel de la
+  especie**, con mejoras suaves en combate.
+- **Modo de pruebas**: en las compilaciones de depuración, un interruptor de las opciones; permite empezar en cualquier
+  punto de la campaña y no guarda nada. En el escritorio, `:composeApp:run` ya va en depuración. Con diamantes también se puede fijar la especie de un huevo que ya tienes.
 - **Polluelos**: toda mascota nace como polluelo (hay que ponerle nombre). Come de todo y,
-  pasada una hora, crece en una especie adulta de su bioma que coma su comida favorita (la
+  pasados 15 minutos, crece en una especie adulta de su bioma que coma su comida favorita (la
   que más veces le has dado). Si hay empate, o ninguna especie del bioma come eso, se elige
   al azar entre las del bioma.
 - **Cría**: dos adultos de la misma especie en el mismo bioma, con la satisfacción global
   por encima del 90 %, tienen una vez al día un 50 % de probabilidad de poner un huevo, que
-  eclosiona a las 8 h en un polluelo que crecerá a la especie de sus padres.
+  eclosiona a los 5 min en un polluelo que crecerá a la especie de sus padres.
 - **Rareza**: de 1 a 5 estrellas (común, poco común, raro, épico, legendario), de cada especie;
   las comunes salen más al crecer un polluelo (ver `docs/reglas-de-cuidado.md`).
 - **Cuidados**: 4 necesidades (hambre, energía, ánimo y aseo). La mascota **pide** lo que le

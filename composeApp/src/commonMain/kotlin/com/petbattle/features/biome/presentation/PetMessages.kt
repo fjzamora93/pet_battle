@@ -39,6 +39,7 @@ fun lifeEventMessage(event: LifeEvent): String = when (event) {
     is LifeEvent.DailyTaskDone -> "Tarea del día cumplida: ${event.kind.label.substringBefore(" (")}"
     is LifeEvent.DailyChestReady -> "¡Rutina del día completa! Tienes un cofre por abrir"
     is LifeEvent.Rested -> "¡${event.name} se ha despertado descansada! Su vínculo sube"
+    is LifeEvent.Exhausted -> "${event.name} se ha quedado sin energía: dale una barra de energía o deja que duerma"
     is LifeEvent.HeartsChanged ->
         if (event.gained) "¡Tu vínculo con ${event.name} sube a ${event.hearts} ${hearts(event.hearts)}!"
         else "Tu vínculo con ${event.name} baja a ${event.hearts} ${hearts(event.hearts)}"

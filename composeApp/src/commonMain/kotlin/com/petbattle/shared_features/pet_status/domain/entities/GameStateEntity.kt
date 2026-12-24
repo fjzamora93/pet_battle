@@ -7,16 +7,18 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_skills.domain.FeatherStack
 import com.petbattle.shared_features.pet_skills.domain.GroundGift
 import com.petbattle.shared_features.pet_food.domain.FoodBalance
+import com.petbattle.shared_features.species_cards.domain.CardPack
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Modo de la partida, que se elige al empezar:
+ * Modo de la partida. Se juega siempre en la normal; las compilaciones de depuración pueden activar el de pruebas en
+ * las opciones (PetController.startTestMode), libre o desde un punto de la campaña (que es una partida normal: CampaignStart):
  * - [test] ("Modo de pruebas"): todas las habilidades disponibles para todas las mascotas, los
  *   entrenamientos del combate y las mejoras gratis (aunque tardan su tiempo, como en la normal), y
  *   todos los biomas abiertos salvo el de pago (DiamondRules.premiumBiome, para poder probar a comprarlo).
  *   Empieza cada sesión con DiamondRules.TEST_MODE_DIAMONDS diamantes. **No se guarda nada**: se juega sobre una
- *   copia en memoria de la partida y al cerrar el juego se pierde (PetController.persistent).
+ *   copia en memoria de la partida y al desactivarlo o cerrar el juego se pierde.
  * - [normal] ("Partida normal"): cada mascota solo puede usar las de sus elementos que haya aprendido
  *   (empieza con la básica de su elemento primario). En el combate elige entre el **entrenamiento**
  *   (oro y experiencia; rival ajustado a tu equipo) y la
@@ -91,8 +93,14 @@ data class GameStateEntity(
     val freeEggs: Int = 0,
     /** Diamantes, la moneda premium (ver DiamondRules): acelera esperas y compra lo más difícil de conseguir. */
     val diamonds: Int = 0,
-    /** Especies de pago desbloqueadas con diamantes (DiamondRules.premiumSpecies). */
+    /** Especies compradas en la tienda (SpeciesShopRules), además de las iniciales. */
     val purchasedSpecies: List<PetSpecies> = emptyList(),
+    /** Cartas reunidas de cada especie (SpeciesCardRules): para desbloquearla y, las de más, para subir su nivel. */
+    val speciesCards: Map<PetSpecies, Int> = emptyMap(),
+    /** Paquetes de cartas guardados sin abrir. */
+    val cardPacks: Map<CardPack, Int> = emptyMap(),
+    /** false solo en las partidas de antes de las cartas, hasta que se ponen al día al cargar (SpeciesCardRules.adopt). */
+    val speciesCardsReady: Boolean = false,
     /** Etapa del tutorial (TutorialRules), desde 0; TutorialRules.DONE si no hay (las partidas de antes de que existiera). */
     val tutorialStage: Int = TutorialRules.DONE,
 ) {
@@ -126,6 +134,7 @@ data class GameStateEntity(
             currentBiome = Biome.grassland,
             unlockedBiomes = listOf(Biome.grassland),
             gold = FoodBalance.STARTING_GOLD,
+            speciesCardsReady = true,
         )
 
         /** Una partida nueva de un jugador nuevo: empieza con el tutorial (TutorialRules) y sus diamantes. */
@@ -149,14 +158,16 @@ data class CombatControls(val manualMovement: Boolean = false, val firstSlotManu
 /**
  * Lo que recuerda el minijuego del señuelo (ver DecoyRules): las habilidades con que juega cada
  * mascota en el modo normal ([loadouts], por id de mascota), el nivel de dificultad más alto que ha
- * superado en él ([bestWave]) y cuándo se empezó el último reto diario gratis ([dailyStartedAt], ms
- * epoch; 0, nunca): el siguiente, a las 20 h.
+ * superado en él ([bestWave]), cuándo se empezó el último reto diario gratis ([dailyStartedAt], ms
+ * epoch; 0, nunca): el siguiente, a las 20 h; y si el reto diario en marcha es el gratis ([packPending]), que es
+ * el único cuyo cofre trae un paquete de cartas (los que se repiten con diamantes, no).
  */
 @Serializable
 data class DecoySettings(
     val loadouts: Map<String, DecoyLoadout> = emptyMap(),
     val bestWave: Map<String, Int> = emptyMap(),
     val dailyStartedAt: Long = 0,
+    val packPending: Boolean = false,
 )
 
 /** Las habilidades elegidas para el señuelo (ids; null, hueco vacío): pasiva, automática y manual. */

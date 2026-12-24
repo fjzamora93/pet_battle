@@ -27,6 +27,8 @@ fun main() {
     scope.launch { music.load() }
     // Con -Pwatch (ver build.gradle.kts) se simula el reloj: solo modo cuidado, ventana cuadrada.
     val variant = AppVariant.parse(System.getProperty("petbattle.variant"))
+    // Al lanzarlo con Gradle (depuración), las opciones tienen el modo de pruebas.
+    val debug = System.getProperty("petbattle.debug") == "true"
     val windowSize = if (variant == AppVariant.watch) 240.dp to 240.dp else 1280.dp to 720.dp
 
     application {
@@ -34,15 +36,15 @@ fun main() {
             onCloseRequest = {
                 // Si hay una partida del señuelo a medias, suma primero lo conseguido.
                 controller.beforeExit?.invoke()
-                // Asegura que los últimos cambios lleguen al disco antes de salir.
-                controller.gameState.value?.let { runBlocking { repository.save(it) } }
+                // Asegura que los últimos cambios lleguen al disco antes de salir (los del modo de pruebas, nunca).
+                controller.stateToSave?.let { runBlocking { repository.save(it) } }
                 music.release()
                 exitApplication()
             },
             title = "Pet Battle",
             state = rememberWindowState(width = windowSize.first, height = windowSize.second),
         ) {
-            App(controller, music, variant)
+            App(controller, music, variant, debug)
         }
     }
 }

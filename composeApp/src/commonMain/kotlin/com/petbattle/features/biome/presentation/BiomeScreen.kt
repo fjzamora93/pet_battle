@@ -1,5 +1,13 @@
 package com.petbattle.features.biome.presentation
 
+import com.petbattle.features.biome.presentation.widgets.CardRevealDialog
+import com.petbattle.design_system.components.EnergyBarDialog
+import com.petbattle.design_system.components.SpeciesInfo
+import com.petbattle.design_system.components.SpeciesInfoDialog
+import com.petbattle.shared_features.species_cards.domain.CardDraw
+import com.petbattle.shared_features.species_cards.domain.CardPack
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
+import com.petbattle.shared_features.diamonds.domain.DiamondOffer
 import com.petbattle.features.biome.presentation.widgets.RenameDialog
 import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import com.petbattle.shared_features.tutorial.domain.TutorialStep
@@ -190,6 +198,12 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     var showingFeathers by remember { mutableStateOf(false) }
     // Mascota y habilidad cuyo árbol se abre desde la bolsa de plumas (para gastar una).
     var featherTree by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // La mascota sin energía a la que se sugiere dar una barra de energía.
+    var exhausted by remember { mutableStateOf<String?>(null) }
+    // Las cartas del paquete que se acaba de abrir.
+    var openedPack by remember { mutableStateOf<Pair<CardPack, List<CardDraw>>?>(null) }
+    // La especie cuya información se está viendo (desde la ficha de una mascota).
+    var speciesInfo by remember { mutableStateOf<PetSpecies?>(null) }
     var showingDaily by remember { mutableStateOf(false) }
     var drawerOpen by remember { mutableStateOf(true) }
     // La pestaña del cajón de la derecha (sus pestañas verticales).
@@ -210,7 +224,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     // Lo que pasa en la vida de las mascotas se cuenta con el mismo aviso; lo cumplido, además, se celebra.
     LaunchedEffect(controller) {
         controller.events.collect { event ->
-            feedback = lifeEventMessage(event)
+            // Sin energía, en vez del aviso se sugiere darle una barra.
+            if (event is LifeEvent.Exhausted) exhausted = event.petId else feedback = lifeEventMessage(event)
             val celebrated = when (event) {
                 is LifeEvent.NeedFulfilled -> event.petId
                 is LifeEvent.WishFulfilled -> event.petId
@@ -414,7 +429,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     onOptions()
                 })
                 // La tienda: todo lo que se compra (abre en la última pestaña vista; de entrada, los huevos).
-                WoodIconButton(GameIcon.Shop, "Tienda", { openShop(shopTab.takeIf { it.inShop && step == null } ?: ShopTab.eggs) }, Modifier.padding(start = 6.dp).tutorialTarget(TutorialTarget.shop, ArrowSide.below), size = TopButtonSize)
+                WoodIconButton(GameIcon.Shop, "Tienda", { openShop(shopTab.takeIf { it.inShop && step == null } ?: ShopTab.eggs) }, Modifier.padding(start = 6.dp).tutorialTarget(TutorialTarget.shop, ArrowSide.below), size = TopButtonSize, badge = GameIcon.Cards.takeIf { step == null && SpeciesCardRules.unopened(current) > 0 })
                 // Los biomas, aparte de la tienda: viajar a otro o comprarlo.
                 WoodIconButton(GameIcon.Biome, "Biomas", { if (!notYet()) openShop(ShopTab.biomes) }, Modifier.padding(start = 6.dp), size = TopButtonSize)
                 // La rutina diaria (partida normal): tareas, racha y cofres; con un cofre por abrir, lleva una moneda.
@@ -436,6 +451,9 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 val adults = current.pets.filter { !it.isEgg && !it.species.isChick }
                 when {
                     adults.isEmpty() -> feedback = "Aún no tienes ninguna mascota que sepa luchar"
+                    // Si ninguna puede por falta de energía, se sugiere una barra (a la seleccionada, si es una de ellas).
+                    adults.none(GameRules::canFight) && adults.any(GameRules::isExhausted) ->
+                        exhausted = adults.filter(GameRules::isExhausted).let { tired -> tired.firstOrNull { it.id == current.activeId } ?: tired.first() }.id
                     adults.none(GameRules::canFight) -> feedback = "Tus mascotas que saben luchar están durmiendo, sin energía o entrenando"
                     else -> onFight()
                 }
@@ -534,6 +552,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     // Mientras crece o entrena: el reloj de arena de Info abre la ventana para terminar ya.
                     onSpeedUp = { speedUpFor = pet.id },
                     onRename = { renaming = pet.id },
+                    speciesLevel = SpeciesCardRules.levelOf(current, pet.species),
+                    onSpeciesInfo = { speciesInfo = pet.species },
                     // Bajo los stats de combate: sus tres huecos de habilidades (tocar uno abre el libro).
                     combatExtras = {
                         // Los huevos y los polluelos no tienen habilidades.
@@ -610,7 +630,17 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             },
             onClose = { showingShop = false },
             guided = step != null,
+            onBuyPack = { pack -> if (!controller.buyCardPack(pack)) feedback = "Te faltan diamantes" },
+            onOpenPack = { pack -> controller.openCardPack(pack)?.let { openedPack = pack to it } },
         )
+        openedPack?.let { (pack, cards) ->
+            CardRevealDialog(
+                pack, cards,
+                onAgain = if (SpeciesCardRules.packsOf(current, pack) > 0) ({ openedPack = controller.openCardPack(pack)?.let { pack to it } }) else null,
+                onDismiss = { openedPack = null },
+            )
+        }
+        speciesInfo?.let { SpeciesInfoDialog(it, current, onDismiss = { speciesInfo = null }) }
 
         if (showingDaily) {
             DailyRoutineDialog(current, onOpenChest = controller::openDailyChest, onDismiss = { showingDaily = false })
@@ -691,11 +721,11 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 unlocked = GameRules.unlockedSpecies(current),
                 gold = current.gold,
                 diamonds = current.diamonds,
-                incubationMs = GameRules.incubationMs(current),
+                incubationMs = GameRules.EGG_INCUBATION_MS,
                 // Desde "Huevo a elegir", la primera especie desbloqueada del bioma ya elegida.
                 initialChoice = if (choose) GameRules.unlockedSpecies(current).filter { biome in it.biomes }.minByOrNull { DiamondRules.chosenEggPrice(it) } else null,
                 guided = step != null,
-                lockedHint = { species -> lockedSpeciesHint(current, species) },
+                collection = current,
             )
         }
         speedUpFor?.let { id ->
@@ -718,6 +748,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     // La especie de los huevos del tutorial la decide lo que coma el polluelo.
                     canChooseSpecies = !TutorialRules.isGuided(current, waiting),
                     unlocked = GameRules.unlockedSpecies(current),
+                    collection = current,
                     onChooseSpecies = { species ->
                         feedback = if (controller.chooseEggSpecies(id, species)) "¡El huevo de ${waiting.name} será de ${species.label.lowercase()}!"
                         else "Te faltan diamantes"
@@ -764,6 +795,24 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
         }
         if (tutorialDone) {
             TutorialDialog(TutorialTexts.done.title, TutorialTexts.done.lines, button = "¡A jugar!") { tutorialDone = false }
+        }
+        // Sin energía: una barra se la llena de golpe (si mientras tanto la ha recuperado, nada).
+        exhausted?.let { id ->
+            val tired = current.byId(id)?.takeIf(GameRules::isExhausted)
+            if (tired == null) {
+                exhausted = null
+            } else if (!showingSkills && !showingShop && openedPack == null) {
+                fun give() {
+                    exhausted = null
+                    if (controller.useEnergyBar(id)) feedback = "¡${tired.name} recupera toda la energía!"
+                }
+                EnergyBarDialog(
+                    tired, current.energyBars, current.diamonds,
+                    onUse = ::give,
+                    onBuy = { if (controller.buyDiamondOffer(DiamondOffer.energyBar)) give() else feedback = "Te faltan diamantes" },
+                    onDismiss = { exhausted = null },
+                )
+            }
         }
         renaming?.let { id ->
             current.byId(id)?.let { RenameDialog(it.name, submit = { name -> controller.renamePet(id, name) }, onDismiss = { renaming = null }) }
@@ -826,16 +875,6 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     }
 }
 
-/** Por qué no se puede elegir [species] en un huevo y cómo desbloquearla (SpeciesShopRules). */
-private fun lockedSpeciesHint(gameState: GameStateEntity, species: com.petbattle.shared_features.pet_species.domain.PetSpecies): String {
-    if (SpeciesShopRules.statusOf(gameState, species) == SpeciesShopStatus.hidden) {
-        return "Vence a su jefe para ponerla a la venta."
-    }
-    val price = SpeciesShopRules.price(species)
-    val cost = if (price.inDiamonds) "${price.diamonds} diamantes" else "${price.gold} de oro"
-    return "En la tienda por $cost."
-}
-
 /**
  * La ventana de la espera de [pet] (SpeedUpDialog): si es un huevo, lo que le falta para eclosionar; un
  * polluelo, para crecer (y su especie, si ya está decidida); una adulta, la mejora que entrena (con las
@@ -851,6 +890,7 @@ private fun WaitDialog(
     onDismiss: () -> Unit,
     canChooseSpecies: Boolean = true,
     unlocked: Set<PetSpecies> = emptySet(),
+    collection: GameStateEntity = GameStateEntity.newGame,
     onChooseSpecies: (PetSpecies) -> Unit = {},
 ) {
     val now = rememberNowMillis()
@@ -866,7 +906,7 @@ private fun WaitDialog(
                 diamonds = diamonds,
                 onSpeedUp = onSpeedUp,
                 onDismiss = onDismiss,
-                extra = if (canChooseSpecies) ({ EggSpeciesChooser(pet, unlocked, diamonds, onChooseSpecies) }) else null,
+                extra = if (canChooseSpecies) ({ EggSpeciesChooser(pet, unlocked, diamonds, collection, onChooseSpecies) }) else null,
             ) { GameIconImage(GameIcon.Egg, 84.dp) }
         }
         pet.species.isChick -> SpeedUpDialog(
@@ -922,21 +962,23 @@ private fun EmptyBiomeCard(eggPrice: Int, onBuyEgg: () -> Unit, modifier: Modifi
 
 /**
  * Elegir la especie de un huevo que ya tienes: la fila de las especies de su bioma (las bloqueadas, en
- * silueta) con su precio en diamantes; tocar una desbloqueada la elige y el botón verde la paga
+ * silueta) con su precio en diamantes; tocar una enseña su información y, si está desbloqueada, el botón verde la paga
  * (DiamondRules.chosenEggPrice). Su polluelo crecerá a esa especie coma lo que coma.
  */
 @Composable
-private fun EggSpeciesChooser(egg: PetEntity, unlocked: Set<PetSpecies>, diamonds: Int, onChoose: (PetSpecies) -> Unit) {
+private fun EggSpeciesChooser(egg: PetEntity, unlocked: Set<PetSpecies>, diamonds: Int, collection: GameStateEntity, onChoose: (PetSpecies) -> Unit) {
     var choice by remember(egg.id) { mutableStateOf<PetSpecies?>(null) }
     Text("Elegir su especie", style = GameUi.text(15.sp, GameUi.Gold))
     BiomeSpeciesRow(
         biome = egg.biome, unlocked = unlocked, withChick = false,
         selected = choice ?: egg.destinedSpecies,
-        onTap = { if (it in unlocked && it != egg.destinedSpecies) choice = it },
+        onTap = { choice = it },
         showPrices = true,
+        collection = collection,
     )
     val picked = choice
-    if (picked != null) {
+    if (picked != null) SpeciesInfo(picked, collection)
+    if (picked != null && picked in unlocked && picked != egg.destinedSpecies) {
         DiamondButton("Que sea ${picked.label.lowercase()}", DiamondRules.chosenEggPrice(picked), diamonds, {
             onChoose(picked)
             choice = null

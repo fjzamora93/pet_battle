@@ -50,17 +50,39 @@ fun OptionsButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp =
     }
 }
 
-/** Ventana de opciones. De momento solo activa o desactiva el sonido. */
+/**
+ * Ventana de opciones: el sonido y, solo en las compilaciones de depuración ([testing] no es null), el interruptor del
+ * **modo de pruebas** ([onTesting]; PetController.startTestMode).
+ */
 @Composable
-fun OptionsDialog(soundEnabled: Boolean, onSoundEnabled: (Boolean) -> Unit, onDismiss: () -> Unit) {
-    GameDialog(onDismiss = onDismiss, title = "Opciones", maxWidth = 320.dp) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            // Se estrecha en pantallas pequeñas (reloj) en vez de recortar el interruptor.
-            modifier = Modifier.fillMaxWidth().clickable { onSoundEnabled(!soundEnabled) },
-        ) {
-            Text("Sonido", style = GameUi.text(18.sp), modifier = Modifier.weight(1f))
-            GameSwitch(soundEnabled, onSoundEnabled)
+fun OptionsDialog(
+    soundEnabled: Boolean,
+    onSoundEnabled: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    testing: Boolean? = null,
+    onTesting: (Boolean) -> Unit = {},
+) {
+    GameDialog(onDismiss = onDismiss, title = "Opciones", maxWidth = 360.dp) {
+        OptionRow("Sonido", soundEnabled, onSoundEnabled)
+        if (testing != null) {
+            OptionRow("Activar modo de pruebas", testing, onTesting)
+            Text(
+                if (testing) "Nada se está guardando. Al desactivarlo vuelve tu partida." else "Lo que hagas en él no se guarda.",
+                style = GameUi.noteText(13.sp),
+            )
         }
+    }
+}
+
+/** Una opción de sí o no: su nombre y su interruptor. */
+@Composable
+private fun OptionRow(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        // Se estrecha en pantallas pequeñas (reloj) en vez de recortar el interruptor.
+        modifier = Modifier.fillMaxWidth().clickable { onChecked(!checked) },
+    ) {
+        Text(label, style = GameUi.text(18.sp), modifier = Modifier.weight(1f))
+        GameSwitch(checked, onChecked)
     }
 }

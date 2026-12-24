@@ -1,8 +1,6 @@
 package com.petbattle.shared_features
 
 import com.petbattle.shared_features.pet_food.domain.Food
-import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
-import com.petbattle.shared_features.pet_status.domain.SpeciesPrice
 import com.petbattle.shared_features.diamonds.domain.DiamondOffer
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.biomes.domain.Biome
@@ -49,14 +47,28 @@ class DiamondsAndTimersTest {
         )
     }
 
-    @Test fun speedingUpCostsMoreTheLongerTheWaitButAtLeastOne() {
+    @Test fun speedingUpCostsOneDiamondPerMinuteRoundedUp() {
         assertEquals(0, DiamondRules.speedUpCost(0))
+        assertEquals(1, DiamondRules.speedUpCost(1))
         assertEquals(1, DiamondRules.speedUpCost(1_000))
         assertEquals(1, DiamondRules.speedUpCost(60_000))
-        assertEquals(20, DiamondRules.speedUpCost(3_600_000))
-        assertEquals(260, DiamondRules.speedUpCost(86_400_000))
-        val costs = listOf(5L, 30, 120, 360, 720).map { DiamondRules.speedUpCost(it * 60_000) }
-        assertEquals(costs.sorted(), costs, "más espera, más caro")
+        assertEquals(2, DiamondRules.speedUpCost(60_001))
+        assertEquals(60, DiamondRules.speedUpCost(3_600_000))
+        assertEquals(5, DiamondRules.speedUpCost(GameRules.EGG_INCUBATION_MS))
+        assertEquals(15, DiamondRules.speedUpCost(GrowthRules.GROWTH_MS))
+        assertEquals(720, DiamondRules.speedUpCost(TrainingRules.durationOf(4)))
+    }
+
+    @Test fun theStartingDiamondsPayFourEggsAndFourChicks() {
+        assertEquals(4 * (5 + 15) + 5, com.petbattle.shared_features.tutorial.domain.TutorialRules.STARTING_DIAMONDS)
+    }
+
+    @Test fun longerWaitsOfOldGamesAreShortened() {
+        val egg = PetEntity.egg("Kai", null, Biome.grassland, now, now + 8 * 3_600_000L, id = "e")
+        val chick = PetEntity.hatch("Luz", Biome.grassland, now, id = "c").copy(growsAt = now + 3_600_000L)
+        val state = normal.copy(pets = listOf(egg, chick))
+        assertEquals(now + GameRules.EGG_INCUBATION_MS, BreedingRules.step(state, now, 1, Random(1)).first.byId("e")!!.hatchesAt)
+        assertEquals(now + GrowthRules.GROWTH_MS, GrowthRules.step(state, now, Random(1)).first.byId("c")!!.growsAt)
     }
 
     @Test fun diamondsAreBoughtSpentAndExchangedForResources() {
@@ -79,23 +91,23 @@ class DiamondsAndTimersTest {
         assertEquals(3, GameRules.setGameMode(normal.copy(diamonds = 3), GameMode.normal).diamonds)
     }
 
-    @Test fun aBoughtEggIncubatesAndTheFirstOneHatchesSoon() {
+    @Test fun everyBoughtEggIncubatesTheSameTime() {
         val first = GameRules.buyEgg(normal, "Kai", now)
         val egg = first.pets.single()
         assertTrue(egg.isEgg)
         assertNull(first.activeId, "un huevo no se selecciona")
-        assertEquals(now + GameRules.FIRST_EGG_INCUBATION_MS, egg.hatchesAt)
+        assertEquals(now + GameRules.EGG_INCUBATION_MS, egg.hatchesAt)
         assertEquals(normal.gold, first.gold, "el primero es gratis")
-        // El siguiente cuesta oro y tarda más.
+        // El siguiente cuesta oro y tarda lo mismo.
         val second = GameRules.buyEgg(first, "Luz", now)
         assertEquals(normal.gold - GameRules.EGG_PRICE, second.gold)
         assertEquals(now + GameRules.EGG_INCUBATION_MS, second.byId(second.pets.last().id)!!.hatchesAt)
         // Eclosiona en un polluelo, que se selecciona (no había ninguna) y empieza a crecer.
-        val (hatched, events) = BreedingRules.step(first, now + GameRules.FIRST_EGG_INCUBATION_MS, 1, Random(1))
+        val (hatched, events) = BreedingRules.step(first, now + GameRules.EGG_INCUBATION_MS, 1, Random(1))
         val chick = hatched.byId(egg.id)!!
         assertTrue(!chick.isEgg && chick.species.isChick)
         assertEquals(chick.id, hatched.activeId)
-        assertEquals(now + GameRules.FIRST_EGG_INCUBATION_MS + GrowthRules.GROWTH_MS, chick.growsAt)
+        assertEquals(now + GameRules.EGG_INCUBATION_MS + GrowthRules.GROWTH_MS, chick.growsAt)
         assertEquals(listOf<LifeEvent>(LifeEvent.Hatched("Kai")), events)
     }
 
@@ -135,7 +147,7 @@ class DiamondsAndTimersTest {
         assertFalse(GameRules.canBuyEgg(normal, sparrow), "sin diamantes no")
         val rich = normal.copy(diamonds = 100)
         assertTrue(GameRules.canBuyEgg(rich, sparrow))
-        // Bloqueada (ni común ni comprada) o de otro bioma, no.
+        // Bloqueada (ni inicial ni comprada) o de otro bioma, no.
         assertFalse(GameRules.canBuyEgg(rich, PetSpecies.hoopoe))
         assertFalse(GameRules.canBuyEgg(rich, PetSpecies.coot))
         val bought = GameRules.buyEgg(rich, "Kai", now, sparrow)
@@ -248,21 +260,5 @@ class DiamondsAndTimersTest {
         assertEquals(DailyRules.CHEST_DIAMONDS, reward.diamonds)
         assertEquals(DailyRules.CHEST_DIAMONDS, opened.diamonds)
         assertTrue(DailyRules.streakPrize(7).diamonds > 0)
-    }
-
-    @Test fun premiumSpeciesArePaidWithDiamondsOnceTheirBossIsBeaten() {
-        val owl = PetSpecies.littleOwl
-        assertEquals(SpeciesPrice(diamonds = DiamondRules.premiumSpecies.getValue(owl)), SpeciesShopRules.price(owl))
-        assertEquals(SpeciesPrice(gold = SpeciesShopRules.goldPrice(PetSpecies.tawnyOwl.rarity)), SpeciesShopRules.price(PetSpecies.tawnyOwl))
-        // Con toda la campaña superada están a la venta, pero siguen bloqueadas hasta comprarlas.
-        val allBeaten = normal.copy(campaignProgress = com.petbattle.shared_features.pet_skills.domain.CampaignCatalog.nodes.size)
-        assertTrue(DiamondRules.premiumSpecies.keys.none { it in GameRules.unlockedSpecies(allBeaten) })
-        assertNull(SpeciesShopRules.buy(allBeaten, owl), "sin diamantes no")
-        val bought = SpeciesShopRules.buy(allBeaten.copy(diamonds = 500), owl)!!
-        assertTrue(owl in GameRules.unlockedSpecies(bought))
-        assertEquals(500 - DiamondRules.premiumSpecies.getValue(owl), bought.diamonds)
-        assertNull(SpeciesShopRules.buy(bought, owl), "ya es tuya")
-        assertEquals(3, DiamondRules.premiumSpecies.size)
-        assertTrue(DiamondRules.premiumSpecies.keys.none { it.rarity == 5 })
     }
 }

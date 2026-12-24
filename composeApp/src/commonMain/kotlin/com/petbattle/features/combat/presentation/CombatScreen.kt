@@ -1,5 +1,9 @@
 package com.petbattle.features.combat.presentation
 
+import com.petbattle.design_system.components.EnergyBarDialog
+import com.petbattle.shared_features.diamonds.domain.DiamondOffer
+import com.petbattle.shared_features.pet_status.domain.SpeciesShopStatus
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
 import com.petbattle.features.combat.presentation.widgets.FightClock
 import com.petbattle.features.combat.presentation.widgets.CombatLessonCard
 import com.petbattle.features.combat.presentation.widgets.CombatLessonStep
@@ -159,7 +163,11 @@ fun CombatScreen(
 
     // Partida normal: entrenamiento (rival ajustado a tu equipo) o campaña; modo de pruebas: los de prueba.
     val normalGame = state.gameMode == GameMode.normal
-    val fighters = remember(pet.id) { state.pets.filter { !it.isEgg && !it.species.isChick } }
+    // (se vuelven a leer al dar una barra de energía a una que no podía).
+    var fed by remember { mutableStateOf(0) }
+    // La mascota sin energía a la que se sugiere una barra.
+    var tired by remember { mutableStateOf<String?>(null) }
+    val fighters = remember(pet.id, fed) { state.pets.filter { !it.isEgg && !it.species.isChick } }
     // Hasta que se elige el modo (null), no empieza el duelo.
     var mode by remember(pet.id) { mutableStateOf<DuelMode?>(null) }
     // Campaña: el punto del recorrido elegido (índice en CampaignCatalog.nodes; null: aún no).
@@ -233,7 +241,7 @@ fun CombatScreen(
             // Un jefe de la campaña, o las oleadas de un escenario intermedio.
             node != null && node.isBoss -> listOf(listOf(CampaignBoss.boss(node.level, state.pets, nameOf = { it.label })))
             node != null -> CampaignBoss.stageWaves(
-                node.level, state.pets, playerHealth = strongest.maxOf { fighterOf(it).health }, nameOf = { it.label },
+                node.level, state.pets, playerHealth = strongest.maxOf { fighterOf(it).baseHealth }, nameOf = { it.label },
             )
             normalGame -> listOf(listOf(DuelSetup.normalOpponent(strongest.map { it to fighterOf(it) }, nameOf = { it.label })))
             chosen == DuelMode.Quick -> listOf(listOf(DuelSetup.opponent(pet, nameOf = { it.label })))
@@ -284,6 +292,7 @@ fun CombatScreen(
             required = lessonPet.takeIf { teamLesson },
             teamLesson = teamLesson,
             onStart = { team = it },
+            onExhausted = { tired = it.id },
             onBack = {
                 when {
                     chosen == DuelMode.Campaign -> campaignNode = null
@@ -292,6 +301,19 @@ fun CombatScreen(
                 }
             },
         ) }
+        tired?.let(state::byId)?.let { target ->
+            fun give() {
+                controller.useEnergyBar(target.id)
+                tired = null
+                fed++
+            }
+            EnergyBarDialog(
+                target, state.energyBars, state.diamonds,
+                onUse = ::give,
+                onBuy = { if (controller.buyDiamondOffer(DiamondOffer.energyBar)) give() },
+                onDismiss = { tired = null },
+            )
+        }
         return
     }
 
@@ -336,10 +358,9 @@ fun CombatScreen(
             controller.afterDuel(game.fought.toList(), winnerId.takeIf { won }, won)
             // En el modo de pruebas, la campaña no cuenta: ni progreso ni habilidades (como un entrenamiento).
             if (chosen == DuelMode.Campaign && node != null && normalGame) {
-                val forSaleBefore = controller.gameState.value?.let(SpeciesShopRules::bossesBeaten).orEmpty()
+                // La primera victoria contra un jefe da cartas de su especie (SpeciesCardRules).
+                val cards = controller.gameState.value?.takeIf { won }?.let { SpeciesCardRules.bossReward(it, node.index) }
                 val learning = controller.rewardCampaign(node.index, won, game.fought, winnerId, team)
-                // Vencer a un jefe pone su especie a la venta en la tienda (SpeciesShopRules), si aún no lo estaba.
-                val newSpecies = controller.gameState.value?.let(SpeciesShopRules::bossesBeaten).orEmpty() - forSaleBefore
                 // Los jefes de nivel 1 enseñan dos (su pasiva 1 o su básica): "Brasas ni Bola de fuego".
                 val taught = CampaignCatalog.teaches(node.level).joinToString(" ni ") { it.name }
                 val learned = when {
@@ -347,9 +368,11 @@ fun CombatScreen(
                     learning != null -> "¡${learning.pet.name} ha aprendido ${learning.skill.name}!"
                     else -> "¡Ups! Parece que ninguno de tus pájaros podía aprender $taught"
                 }
-                val unlockedText = newSpecies.takeIf { it.isNotEmpty() }
-                    ?.let { "¡${it.joinToString { sp -> sp.label }} ya está a la venta en la tienda!" }
-                val message = listOfNotNull(learned, unlockedText).joinToString("\n").ifEmpty { null }
+                val cardsText = cards?.let { (species, count) ->
+                    val forSale = controller.gameState.value?.let { SpeciesShopRules.statusOf(it, species) } == SpeciesShopStatus.forSale
+                    "+$count ${if (count == 1) "carta" else "cartas"} de ${species.label.lowercase()}" + if (forSale) ". ¡Ya está a la venta!" else ""
+                }
+                val message = listOfNotNull(learned, cardsText).joinToString("\n").ifEmpty { null }
                 DuelRewards(message, award.skillPoints, award.xp, GameRules.duelGold(won, wellCared), wellCared)
             } else {
                 controller.rewardTraining(team, won)

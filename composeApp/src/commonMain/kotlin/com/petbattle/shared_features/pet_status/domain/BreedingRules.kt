@@ -18,7 +18,9 @@ import kotlin.random.Random
 object BreedingRules {
     const val SATISFACTION_TO_BREED = 90.0
     const val BREED_CHANCE = 0.5
-    const val EGG_HATCH_MS = 8L * 3_600_000
+
+    /** Lo que tarda en eclosionar el huevo de una pareja: como los comprados. */
+    const val EGG_HATCH_MS = GameRules.EGG_INCUBATION_MS
 
     /** Prefijo de los nombres automáticos de los huevos ("Cría 1", "Cría 2"...). */
     private const val EGG_NAME_PREFIX = "Cría"
@@ -35,7 +37,10 @@ object BreedingRules {
     }
 
     private fun hatchDueEggs(gameState: GameStateEntity, now: Long, events: MutableList<LifeEvent>): GameStateEntity {
-        var state = gameState
+        // A ningún huevo le falta más de lo que tardan ahora (partidas de cuando tardaban más).
+        val latest = now + EGG_HATCH_MS
+        var state = if (gameState.pets.none { it.isEgg && it.hatchesAt!! > latest }) gameState
+        else gameState.copy(pets = gameState.pets.map { if (it.isEgg && it.hatchesAt!! > latest) it.copy(hatchesAt = latest) else it })
         for (egg in gameState.pets.filter { it.isEgg && it.hatchesAt!! <= now }) {
             // Al eclosionar empieza a correr su tiempo de crecer (GrowthRules).
             val growsAt = now + GrowthRules.GROWTH_MS

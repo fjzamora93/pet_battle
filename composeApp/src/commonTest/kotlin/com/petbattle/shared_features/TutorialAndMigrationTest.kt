@@ -1,5 +1,6 @@
 package com.petbattle.shared_features
 
+import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.features.combat.presentation.projectileSpeed
@@ -136,7 +137,6 @@ class TutorialAndMigrationTest {
         assertEquals(2, controller.state.pets.size)
         assertEquals(0L, controller.state.decoySettings.dailyStartedAt)
         assertEquals(GameRules.EGG_PRICE, GameRules.eggPrice(controller.state))
-        assertEquals(GameRules.EGG_INCUBATION_MS, GameRules.incubationMs(controller.state))
     }
 
     @Test
@@ -160,8 +160,9 @@ class TutorialAndMigrationTest {
         controller.learnUpgrade(pet.id, skill.id, SkillUpgrades.learnable(skill, emptyList()).single())
         assertTrue(controller.finishTrainingNow(pet.id))
         assertEquals(TutorialRules.DONE, controller.state.tutorialStage)
-        // Lo justo: sobran unos pocos.
-        assertTrue(controller.state.diamonds in 0..10, "quedan ${controller.state.diamonds}")
+        // Quedan los justos para criar otros dos pájaros sin esperar.
+        val oneBird = DiamondRules.speedUpCost(GameRules.EGG_INCUBATION_MS) + DiamondRules.speedUpCost(GrowthRules.GROWTH_MS)
+        assertEquals(2 * oneBird, controller.state.diamonds)
         // La pluma del señuelo es solo del tutorial.
         controller.giveTutorialFeather()
         assertTrue(controller.state.feathers.none { it.count > 0 })

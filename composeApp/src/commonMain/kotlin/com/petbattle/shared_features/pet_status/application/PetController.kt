@@ -46,6 +46,10 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.diamonds.domain.DiamondOffer
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.pet_status.domain.GrowthRules
+import com.petbattle.shared_features.pet_status.domain.CampaignStart
+import com.petbattle.shared_features.species_cards.domain.CardDraw
+import com.petbattle.shared_features.species_cards.domain.CardPack
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
 import com.petbattle.shared_features.pet_status.domain.TrainingRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -226,7 +230,7 @@ class PetController(
         return true
     }
 
-    /** Compra en la tienda la especie [species] (con oro o diamantes: SpeciesShopRules.buy); false si no se puede. */
+    /** Compra en la tienda la especie [species] (con oro: SpeciesShopRules.buy); false si no se puede. */
     fun buySpecies(species: PetSpecies): Boolean {
         val gameState = _gameState.value ?: return false
         set(SpeciesShopRules.buy(gameState, species) ?: return false, saveNow = true)
@@ -323,11 +327,58 @@ class PetController(
         return learner
     }
 
-    /** Elige el modo de la partida (ver GameRules.setGameMode); se guarda al momento. */
+    /** Elige el modo de la partida: el de pruebas, [startTestMode] libre; la normal, [stopTestMode] (ver GameRules.setGameMode). */
     fun setGameMode(mode: GameMode) {
-        val gameState = _gameState.value ?: return
-        set(GameRules.setGameMode(gameState, mode), saveNow = true)
+        if (mode == GameMode.test) startTestMode(null)
+        else if (!stopTestMode()) _gameState.value?.let { set(GameRules.setGameMode(it, mode), saveNow = true) }
     }
+
+    /**
+     * Activa el **modo de pruebas**: guarda la partida como está y, a partir de aquí, se juega sobre una copia que
+     * **nunca se guarda**, hasta [stopTestMode] (o hasta cerrar el juego). Con [node], la copia es una partida
+     * normal como si se acabara de llegar a ese punto de la campaña (CampaignStart); con null, la de pruebas libre, con
+     * todo desbloqueado (GameMode.test). Si ya estaba activado, se empieza otra vez desde la partida de verdad.
+     */
+    fun startTestMode(node: Int?, nameOf: (PetSpecies) -> String = { it.name }) {
+        val real = savedState ?: _gameState.value ?: return
+        if (savedState == null) flush()
+        pendingSave?.cancel()
+        pendingSave = null
+        savedState = real
+        val now = clock.nowMillis()
+        show(
+            if (node == null) GameRules.withTestNeeds(GameRules.setGameMode(real, GameMode.test))
+            else CampaignStart.at(real, node, now, nameOf),
+        )
+        _testing.value = true
+    }
+
+    /** Desactiva el modo de pruebas: vuelve la partida guardada, puesta al día. false si no estaba activado. */
+    fun stopTestMode(): Boolean {
+        val real = savedState ?: return false
+        savedState = null
+        _testing.value = false
+        show(real)
+        tick()
+        flush()
+        return true
+    }
+
+    /** Cambia de partida entera: sin los avisos de lo que cambia de una a otra. */
+    private fun show(state: GameStateEntity) {
+        _gameState.value = state
+    }
+
+    /** La partida de verdad mientras se está en el modo de pruebas (null si no). */
+    private var savedState: GameStateEntity? = null
+
+    private val _testing = MutableStateFlow(false)
+
+    /** Si está activado el modo de pruebas ([startTestMode]). */
+    val testing: StateFlow<Boolean> = _testing.asStateFlow()
+
+    /** Lo que hay que guardar al cerrar: la partida, o la de verdad si se está en el modo de pruebas. */
+    val stateToSave: GameStateEntity? get() = savedState ?: _gameState.value
 
 
     /** Desde el árbol: aprende [upgrade] gastando una pluma de la bolsa que sirva (FeatherRules.learn); se guarda al momento. */
@@ -355,10 +406,25 @@ class PetController(
         return reward
     }
 
-    /** Usa una barra de energía con la mascota seleccionada (CareRules.useEnergyBar); false si no se puede. */
-    fun useEnergyBar(): Boolean {
+    /** Compra con diamantes un paquete de cartas, que se guarda sin abrir (SpeciesCardRules.buyPack); false si no alcanzan. */
+    fun buyCardPack(pack: CardPack): Boolean {
         val gameState = _gameState.value ?: return false
-        val id = gameState.activeId ?: return false
+        set(SpeciesCardRules.buyPack(gameState, pack) ?: return false, saveNow = true)
+        return true
+    }
+
+    /** Abre un paquete de cartas guardado (SpeciesCardRules.openPack): las cartas que han salido; null si no hay. */
+    fun openCardPack(pack: CardPack): List<CardDraw>? {
+        val gameState = _gameState.value ?: return null
+        val (next, cards) = SpeciesCardRules.openPack(gameState, pack, random) ?: return null
+        set(next, saveNow = true)
+        return cards
+    }
+
+    /** Usa una barra de energía con la mascota [petId] (por defecto, la seleccionada; CareRules.useEnergyBar); false si no se puede. */
+    fun useEnergyBar(petId: String? = null): Boolean {
+        val gameState = _gameState.value ?: return false
+        val id = petId ?: gameState.activeId ?: return false
         val next = CareRules.useEnergyBar(advanceAll(gameState, clock.nowMillis()), id) ?: return false
         set(next, saveNow = true)
         return true
@@ -456,8 +522,10 @@ class PetController(
         val outcome = CareRules.finishDecoy(advanceAll(gameState, now), downedBy, now)
         var next = outcome.state
         if (!daily) next = next.copy(decoySettings = DecoyRules.recordRun(next.decoySettings, petId, recordLevel))
-        val chest = DecoyRewards.chestFor(daily, wavesCleared, random)
+        val chest = DecoyRewards.chestFor(daily, wavesCleared, random, free = daily && next.decoySettings.packPending)
         if (chest != null) next = DecoyRewards.add(next, chest)
+        // El paquete de cartas del reto gratis es solo de esa partida.
+        if (daily) next = next.copy(decoySettings = next.decoySettings.copy(packPending = false))
         apply(outcome.copy(state = next), saveNow = true)
         return chest
     }
@@ -514,15 +582,17 @@ class PetController(
     fun reset() {
         scope.launch {
             repository.clear()
+            savedState = null
+            _testing.value = false
             _gameState.value = GameStateEntity.newGuidedGame
         }
     }
 
     /**
      * En el **modo de pruebas** no se guarda nada: se juega sobre una copia en memoria de la
-     * partida guardada y, al cerrar el juego, todo lo hecho se pierde (ver GameMode).
+     * partida guardada y, al desactivarlo o cerrar el juego, todo lo hecho se pierde ([startTestMode]).
      */
-    private val persistent: Boolean get() = _gameState.value?.gameMode != GameMode.test
+    private val persistent: Boolean get() = savedState == null && _gameState.value?.gameMode != GameMode.test
 
     /** Escribe ahora cualquier cambio pendiente (app en pausa / ventana cerrándose). */
     fun flush() {
@@ -570,6 +640,7 @@ class PetController(
             restedChanges(previous, next).forEach { _events.trySend(it) }
             dailyChanges(previous, next).forEach { _events.trySend(it) }
             heartChanges(previous, next).forEach { _events.trySend(it) }
+            exhaustedChanges(previous, next).forEach { _events.trySend(it) }
         }
         if (saveNow) flush() else scheduleSave()
     }
@@ -589,6 +660,11 @@ class PetController(
             val old = before.byId(pet.id)?.lastRestedAt ?: return@mapNotNull null
             if (pet.lastRestedAt > old) LifeEvent.Rested(pet.id, pet.name) else null
         }
+
+    /** Avisos de las mascotas que se acaban de quedar sin energía (GameRules.isExhausted). */
+    private fun exhaustedChanges(before: GameStateEntity, after: GameStateEntity): List<LifeEvent> =
+        after.pets.filter { pet -> GameRules.isExhausted(pet) && before.byId(pet.id)?.let { !it.isEgg && !GameRules.isExhausted(it) && !it.needs.isSleeping } == true }
+            .map { LifeEvent.Exhausted(it.id, it.name) }
 
     /** Avisos de las mascotas cuyo número de corazones ha cambiado de [before] a [after]. */
     private fun heartChanges(before: GameStateEntity, after: GameStateEntity): List<LifeEvent> =

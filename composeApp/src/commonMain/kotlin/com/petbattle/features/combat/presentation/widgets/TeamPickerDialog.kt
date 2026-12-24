@@ -83,12 +83,14 @@ fun TeamPickerDialog(
     showCare: Boolean = false,
     required: String? = null,
     teamLesson: Boolean = false,
+    /** Se ha tocado una que no puede luchar por falta de energía (se le puede dar una barra). */
+    onExhausted: (PetEntity) -> Unit = {},
     onStart: (List<PetEntity>) -> Unit,
     onBack: () -> Unit,
 ) {
     val team = remember { mutableStateListOf<PetEntity>().apply { addAll(initial.take(DuelSetup.MAX_TEAM)) } }
     // La siguiente que señala el tutorial, hasta que haya más de una (null: ya se puede empezar).
-    val suggested = if (teamLesson && team.size < 2) pets.firstOrNull { it !in team && GameRules.canFight(it) } else null
+    val suggested = if (teamLesson && team.size < 2) pets.firstOrNull { p -> team.none { it.id == p.id } && GameRules.canFight(p) } else null
     // Cambia (de nivel) si cambia el equipo.
     val rival = rivalFor(team.toList())
     // Para la ficha (no lucha: es solo para verlo).
@@ -146,11 +148,12 @@ fun TeamPickerDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                   ) {
                     for (pet in pets) {
-                        val place = team.indexOf(pet)
+                        val place = team.indexOfFirst { it.id == pet.id }
                         // Dormida o sin energía no pelea: sale apagada, con el motivo (GameRules.canFight).
                         val fit = GameRules.canFight(pet)
-                        PetRow(pet, place.takeIf { it >= 0 }?.plus(1), enabled = fit && (place >= 0 || team.size < DuelSetup.MAX_TEAM), Modifier.tutorialPointer(pet == suggested, ArrowSide.right)) {
-                            if (place >= 0) { if (pet.id != required) team.removeAt(place) } else if (team.size < DuelSetup.MAX_TEAM) team.add(pet)
+                        PetRow(pet, place.takeIf { it >= 0 }?.plus(1), enabled = fit && (place >= 0 || team.size < DuelSetup.MAX_TEAM), Modifier.tutorialPointer(pet == suggested, ArrowSide.right), exhausted = GameRules.isExhausted(pet)) {
+                            if (!fit) onExhausted(pet)
+                            else if (place >= 0) { if (pet.id != required) team.removeAt(place) } else if (team.size < DuelSetup.MAX_TEAM) team.add(pet)
                         }
                     }
                   }
@@ -165,10 +168,10 @@ fun TeamPickerDialog(
 
 /**
  * Una mascota de la lista: su nombre, especie y nivel y, debajo, sus elementos; si está en el equipo, su
- * puesto ([place]); si no puede luchar ahora, por qué.
+ * puesto ([place]); si no puede luchar ahora, por qué (y, si es por estar [exhausted], el rayo de la barra de energía).
  */
 @Composable
-private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, modifier: Modifier = Modifier, exhausted: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Row(
         modifier
@@ -176,7 +179,8 @@ private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, modifier: Modi
             .clip(shape)
             .background(GameUi.Raised)
             .border(2.dp, if (place != null) GameUi.Gold else GameUi.SurfaceEdge, shape)
-            .clickable(enabled = enabled, onClick = onClick)
+            // Sin energía también se puede tocar: se le ofrece una barra.
+            .clickable(enabled = enabled || exhausted, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -199,5 +203,6 @@ private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, modifier: Modi
             }
             GameRules.whyCantFight(pet)?.let { Text(it, style = GameUi.noteText(12.sp, GameUi.TextMuted)) }
         }
+        if (exhausted) GameIconImage(GameIcon.Energy, 30.dp, Modifier.padding(start = 8.dp), "Dar una barra de energía")
     }
 }

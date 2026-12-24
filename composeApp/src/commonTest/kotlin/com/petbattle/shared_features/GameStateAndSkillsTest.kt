@@ -1,7 +1,5 @@
 package com.petbattle.shared_features
 
-import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
-import com.petbattle.shared_features.pet_status.domain.SpeciesShopStatus
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
 
 import com.petbattle.shared_features.pet_status.domain.TrainingRules
@@ -915,41 +913,13 @@ class GameStateAndSkillsTest {
         assertTrue(GameRules.isManualSlotUnlocked(GameRules.setGameMode(r, GameMode.test)))
     }
 
-    @Test fun speciesAreLockedUntilTheirBossIsBeatenAndTheyAreBought() {
+    @Test fun aChickOnlyGrowsIntoUnlockedSpecies() {
         val normal = GameRules.setGameMode(inGrassland, GameMode.normal)
-        // Al empezar, solo las comunes (hay alguna en cada bioma).
         val start = GameRules.unlockedSpecies(normal)
-        assertEquals(PetSpecies.adults.filter { it.rarity == 1 }.toSet(), start)
-        for (biome in Biome.entries) assertTrue(start.any { biome in it.biomes }, "$biome sin ninguna común")
-        // Vencido un jefe de una especie no común, su especie se pone a la venta (pero sigue bloqueada);
-        // comprada, se desbloquea.
-        val bossNode = CampaignCatalog.nodes.first { it.isBoss && CampaignCatalog.bossSpecies(it.level).rarity > 1 }
-        val boss = CampaignCatalog.bossSpecies(bossNode.level)
-        assertFalse(boss in start)
-        assertEquals(SpeciesShopStatus.hidden, SpeciesShopRules.statusOf(normal, boss))
-        val beaten = normal.copy(campaignProgress = bossNode.index + 1, gold = 1_000, diamonds = 1_000)
-        assertFalse(boss in GameRules.unlockedSpecies(beaten))
-        assertEquals(SpeciesShopStatus.forSale, SpeciesShopRules.statusOf(beaten, boss))
-        assertNull(SpeciesShopRules.buy(normal.copy(gold = 1_000, diamonds = 1_000), boss), "sin vencer a su jefe no se vende")
-        val bought = SpeciesShopRules.buy(beaten, boss)!!
-        assertTrue(boss in GameRules.unlockedSpecies(bought))
-        assertEquals(SpeciesShopStatus.owned, SpeciesShopRules.statusOf(bought, boss))
-        val price = SpeciesShopRules.price(boss)
-        assertEquals(beaten.gold - price.gold, bought.gold)
-        assertEquals(beaten.diamonds - price.diamonds, bought.diamonds)
-        // Todas las de la tienda tienen un jefe en la campaña (si no, nunca se podrían comprar).
-        val allBosses = CampaignCatalog.levels.indices.map { CampaignCatalog.bossSpecies(it) }.toSet()
-        assertEquals(emptyList(), SpeciesShopRules.shopSpecies.filter { it !in allBosses })
-        // Un polluelo solo crece a las desbloqueadas.
         val grown = (0 until 500).map { GrowthRules.adultFor(Biome.grassland, mapOf(Food.insects to 10), Random(it), start) }.toSet()
         assertTrue(grown.isNotEmpty() && grown.all { it in start }, "$grown")
-        // En el modo de pruebas, todas menos las de pago sin comprar.
-        val test = GameRules.setGameMode(inGrassland, GameMode.test)
-        assertEquals(PetSpecies.adults.toSet() - DiamondRules.premiumSpecies.keys, GameRules.unlockedSpecies(test))
-        // Comprada con diamantes, también (en el modo de pruebas, sin jefe: todo está a la venta).
-        val owl = SpeciesShopRules.buy(test, PetSpecies.littleOwl)!!
-        assertTrue(PetSpecies.littleOwl in GameRules.unlockedSpecies(owl))
-        assertEquals(test.diamonds - DiamondRules.premiumSpecies.getValue(PetSpecies.littleOwl), owl.diamonds)
+        // En el modo de pruebas, todas.
+        assertEquals(PetSpecies.adults.toSet(), GameRules.unlockedSpecies(GameRules.setGameMode(inGrassland, GameMode.test)))
         assertTrue(PetSpecies.littleOwl in GameRules.unlockedSpecies(normal.copy(purchasedSpecies = listOf(PetSpecies.littleOwl))))
     }
 
@@ -1598,7 +1568,7 @@ class GameStateAndSkillsTest {
         val (again, none) = BreedingRules.step(laid, now + 60_000, today = 1, random = fixedRandom(false))
         assertTrue(none.isEmpty())
         assertEquals(1, again.pets.count { it.isEgg })
-        // Al día siguiente, sí (y el primer huevo, con más de 8 h, ya ha eclosionado).
+        // Al día siguiente, sí (y el primer huevo, pasado su tiempo, ya ha eclosionado).
         val (tomorrow, next) = BreedingRules.step(again, now + 86_400_000, today = 2, random = fixedRandom(false))
         assertEquals(listOf<LifeEvent>(LifeEvent.Hatched("Cría 1"), LifeEvent.EggLaid("Kai" to "Luz", "Cría 2")), next)
         assertEquals(1, tomorrow.pets.count { it.isEgg })
@@ -1624,7 +1594,7 @@ class GameStateAndSkillsTest {
         assertTrue(BreedingRules.step(mixed, now, today = 1, random = fixedRandom(false)).second.isEmpty())
     }
 
-    @Test fun eggsHatchAfterEightHoursIntoChicksThatGrowIntoTheirParentsSpecies() {
+    @Test fun eggsHatchIntoChicksThatGrowIntoTheirParentsSpecies() {
         val (laid, _) = BreedingRules.step(happyPair(), now, today = 1, random = fixedRandom(false))
         val eggId = laid.pets.single { it.isEgg }.id
         // Un huevo no se puede seleccionar.
@@ -1633,7 +1603,7 @@ class GameStateAndSkillsTest {
         val (early, noEvents) = BreedingRules.step(laid, now + BreedingRules.EGG_HATCH_MS - 1, today = 1, random = fixedRandom(true))
         assertTrue(noEvents.isEmpty())
         assertTrue(early.byId(eggId)!!.isEgg)
-        // A las 8 horas eclosiona en un polluelo.
+        // Pasado su tiempo, eclosiona en un polluelo.
         val hatchTime = now + BreedingRules.EGG_HATCH_MS
         val (hatched, events) = BreedingRules.step(laid, hatchTime, today = 1, random = fixedRandom(true))
         val chick = hatched.byId(eggId)!!

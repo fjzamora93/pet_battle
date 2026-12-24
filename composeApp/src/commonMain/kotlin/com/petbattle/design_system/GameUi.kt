@@ -1,5 +1,6 @@
 package com.petbattle.design_system
 
+import com.petbattle.resources.ui_cards
 import com.petbattle.resources.ui_pencil
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -204,6 +205,8 @@ enum class GameIcon(val res: DrawableResource) {
     Shop(Res.drawable.ui_shop),
     /** Las esperas: incubación, crecimiento y entrenamientos. */
     Hourglass(Res.drawable.ui_hourglass),
+    /** Las cartas de especies (SpeciesCardRules). */
+    Cards(Res.drawable.ui_cards),
     /** Editar (el nombre de la mascota). */
     Pencil(Res.drawable.ui_pencil),
     /** Las plumas, una por elemento (la rareza la marca el marco: FeatherSlot). */

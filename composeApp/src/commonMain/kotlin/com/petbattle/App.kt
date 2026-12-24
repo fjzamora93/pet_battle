@@ -1,5 +1,8 @@
 package com.petbattle
 
+import androidx.compose.runtime.key
+import com.petbattle.shared_features.pet_status.domain.entities.GameMode
+import com.petbattle.shared_features.pet_species.presentation.label
 import androidx.compose.runtime.mutableStateListOf
 import com.petbattle.features.decoy.presentation.DecoyScreen
 import androidx.compose.material3.MaterialTheme
@@ -17,7 +20,7 @@ import com.petbattle.core.audio.MusicController
 import com.petbattle.core.audio.MusicTrack
 import com.petbattle.core.config.AppVariant
 import com.petbattle.design_system.GameUi
-import com.petbattle.design_system.components.GameModeDialog
+import com.petbattle.design_system.components.TestModeDialog
 import com.petbattle.design_system.components.OptionsDialog
 import com.petbattle.features.biome.presentation.BiomeScreen
 import com.petbattle.features.combat.presentation.CombatScreen
@@ -46,12 +49,16 @@ private val AppColors = darkColorScheme(
  * Raíz: decide qué pantalla se ve (bioma, combate o señuelo), cada una con su música en
  * bucle. El botón de combatir del bioma lleva al combate y el del señuelo, a practicar.
  * En la variante [AppVariant.watch] hay una sola pantalla, WatchScreen (el bioma con una sola
- * mascota visible), y no se sale de ella.
+ * mascota visible), y no se sale de ella. Con [debug] (compilación de depuración), las opciones llevan además el
+ * interruptor del modo de pruebas.
  */
 @Composable
-fun App(controller: PetController, music: MusicController, variant: AppVariant = AppVariant.normal) {
+fun App(controller: PetController, music: MusicController, variant: AppVariant = AppVariant.normal, debug: Boolean = false) {
     var screen by remember { mutableStateOf(Screen.Biome) }
     var optionsOpen by remember { mutableStateOf(false) }
+    // Eligiendo en qué punto de la campaña empieza el modo de pruebas.
+    var pickingTest by remember { mutableStateOf(false) }
+    val testing by controller.testing.collectAsState()
     // Los avisos del tutorial ya leídos: no se repiten al volver de un combate.
     val tutorialSeen = remember { mutableStateListOf<String>() }
     val soundEnabled by music.soundEnabled.collectAsState()
@@ -62,7 +69,8 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
 
     MaterialTheme(colorScheme = AppColors) {
         Surface {
-            if (variant == AppVariant.watch) {
+            // Al entrar o salir del modo de pruebas la partida es otra: las pantallas empiezan de cero.
+            key(testing) { if (variant == AppVariant.watch) {
                 WatchScreen(controller, onOptions = { optionsOpen = true })
             } else {
                 when (screen) {
@@ -76,18 +84,28 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                     Screen.Decoy -> DecoyScreen(controller, onExit = { screen = Screen.Biome }, onSound = music::playEffect)
                     Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome }, onSound = music::playEffect, tutorialSeen = tutorialSeen)
                 }
-            }
-            // Cada vez que se abre el juego se pregunta el modo (se puede cambiar en cada sesión).
+            } }
+            // Siempre se juega la partida normal (las recién empezadas aún no tienen modo).
             val loaded by controller.gameState.collectAsState()
-            var modePicked by remember { mutableStateOf(false) }
-            if (loaded != null && !modePicked) {
-                GameModeDialog(onPick = { mode ->
-                    controller.setGameMode(mode)
-                    modePicked = true
-                })
-            }
+            LaunchedEffect(loaded != null) { if (loaded != null && loaded?.gameMode != GameMode.normal && !testing) controller.setGameMode(GameMode.normal) }
             if (optionsOpen) {
-                OptionsDialog(soundEnabled, music::setSoundEnabled, onDismiss = { optionsOpen = false })
+                OptionsDialog(
+                    soundEnabled, music::setSoundEnabled, onDismiss = { optionsOpen = false },
+                    testing = testing.takeIf { debug },
+                    onTesting = { on ->
+                        optionsOpen = false
+                        if (on) pickingTest = true else controller.stopTestMode()
+                    },
+                )
+            }
+            if (pickingTest) {
+                TestModeDialog(
+                    onPick = { node ->
+                        pickingTest = false
+                        controller.startTestMode(node) { it.label }
+                    },
+                    onDismiss = { pickingTest = false },
+                )
             }
         }
     }

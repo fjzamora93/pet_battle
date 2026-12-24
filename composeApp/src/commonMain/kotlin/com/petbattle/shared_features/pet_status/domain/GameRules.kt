@@ -22,7 +22,7 @@ import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
-import com.petbattle.shared_features.pet_species.domain.rarity
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
 import com.petbattle.shared_features.pet_species.domain.biomes
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
@@ -44,7 +44,7 @@ enum class PetNameError { empty, tooLong, taken }
  *   [EGG_PRICE] (el primero es gratis), desbloquear un bioma [BIOME_PRICE] (la pradera viene gratis;
  *   el de pago, diamantes: DiamondRules.premiumBiome) y cada ración de comida su precio ([foodPrice]). En el
  *   modo de pruebas **nada cuesta oro** (huevos y comida gratis, y todos los biomas abiertos menos el de pago).
- * - Un huevo comprado no eclosiona al momento: se incuba ([incubationMs]) y el polluelo crece con el
+ * - Un huevo comprado no eclosiona al momento: se incuba ([EGG_INCUBATION_MS]) y el polluelo crece con el
  *   tiempo (GrowthRules). Las dos esperas se pueden acelerar con diamantes.
  * - Solo se puede ir a biomas comprados; cada uno muestra las mascotas que viven allí.
  * - El tiempo es absoluto y común: todas las mascotas viven en tiempo real (sus necesidades
@@ -118,9 +118,16 @@ object GameRules {
         pet.isEgg || pet.species.isChick -> "Aún no sabe luchar"
         pet.isTraining -> "Está entrenando una mejora"
         pet.needs.isSleeping -> "Está durmiendo: no puede luchar"
-        pet.needs.energy < PetNeedsBalance.MIN_FIGHT_ENERGY -> "Sin energía: necesita dormir"
+        pet.needs.energy < PetNeedsBalance.MIN_FIGHT_ENERGY -> "Sin energía: necesita dormir o una barra de energía"
         else -> null
     }
+
+    /**
+     * [pet] se ha quedado **sin energía**: una adulta despierta que por eso no puede luchar, o un polluelo a cero.
+     * Se le sugiere una barra de energía (CareRules.useEnergyBar), que se la llena de golpe.
+     */
+    fun isExhausted(pet: PetEntity): Boolean = !pet.isEgg && !pet.needs.isSleeping &&
+        (if (pet.species.isChick) pet.needs.energy <= 0.0 else pet.needs.energy < PetNeedsBalance.MIN_FIGHT_ENERGY)
 
     /** Tiene alguna adulta, que puede luchar y ganar oro (los huevos y los polluelos no luchan). */
     fun canEarnGold(gameState: GameStateEntity) = gameState.pets.any { !it.isEgg && !it.species.isChick }
@@ -218,15 +225,8 @@ object GameRules {
     fun canHatch(gameState: GameStateEntity) =
         gameState.currentBiome != null && goldMissingForEgg(gameState) == 0 && !isFull(gameState)
 
-    /** Lo que se incuba un huevo comprado antes de eclosionar. */
-    const val EGG_INCUBATION_MS = 30L * 60_000
-
-    /** El primer huevo de una partida sin tutorial eclosiona enseguida, para no hacer esperar al empezar (en el tutorial se acelera con diamantes). */
-    const val FIRST_EGG_INCUBATION_MS = 30_000L
-
-    /** Lo que se incubará el próximo huevo que se compre. */
-    fun incubationMs(gameState: GameStateEntity) =
-        if (!TutorialRules.isActive(gameState) && !gameState.freeEggUsed && gameState.pets.isEmpty()) FIRST_EGG_INCUBATION_MS else EGG_INCUBATION_MS
+    /** Lo que se incuba un huevo antes de eclosionar: el mismo tiempo para todos (también el primero y los de una pareja). */
+    const val EGG_INCUBATION_MS = 5L * 60_000
 
     /**
      * Si se puede comprar un huevo en el bioma actual: sitio libre y, de sorpresa ([chosen] null), oro
@@ -244,7 +244,7 @@ object GameRules {
     }
 
     /**
-     * Compra un huevo llamado [name] para el bioma actual: se incuba ([incubationMs]) y eclosiona en un
+     * Compra un huevo llamado [name] para el bioma actual: se incuba ([EGG_INCUBATION_MS]) y eclosiona en un
      * polluelo (BreedingRules). De sorpresa ([chosen] null) se paga con oro ([eggPrice]: el primero o los
      * de la racha, gratis) y su comida decidirá la especie; de una especie elegida se paga con diamantes
      * (DiamondRules.chosenEggPrice) y crecerá a esa. No cambia la seleccionada (un huevo no se selecciona).
@@ -257,7 +257,7 @@ object GameRules {
         require(error == null) { "invalid name: $error" }
         val egg = PetEntity.egg(
             name = normalizeName(name), parents = chosen, biome = biome, now = now,
-            hatchesAt = now + incubationMs(gameState), id = "egg-$now-${gameState.pets.size}",
+            hatchesAt = now + EGG_INCUBATION_MS, id = "egg-$now-${gameState.pets.size}",
         )
         // El del tutorial: gratis, sin gastar los huevos gratis de la racha.
         TutorialRules.stageOf(gameState)?.let { stage ->
@@ -456,7 +456,8 @@ object GameRules {
      * equipada ya no es de su elemento, se desequipa. En la partida normal, se quita la pasiva
      * equipada que no conozca ([withoutUnknownPassive]). Las adultas llevan siempre su básica equipada si
      * no llevan otra ([withBasic]). El progreso de la campaña de cuando los primeros jefes tenían dos
-     * escenarios intermedios pasa al recorrido de ahora (CampaignCatalog.fromOldProgress).
+     * escenarios intermedios pasa al recorrido de ahora (CampaignCatalog.fromOldProgress). Las partidas de
+     * antes de las cartas de especies conservan las que ya tenían (SpeciesCardRules.adopt).
      */
     fun migrate(gameState: GameStateEntity): GameStateEntity {
         val pets = gameState.pets
@@ -475,7 +476,7 @@ object GameRules {
             freeEggUsed = gameState.freeEggUsed || gameState.pets.isNotEmpty(),
             campaignProgress = gameState.oldCampaignProgress?.let(CampaignCatalog::fromOldProgress) ?: gameState.campaignProgress,
             oldCampaignProgress = null,
-        )
+        ).let(SpeciesCardRules::adopt)
     }
 
     /** [pet] con la básica de su elemento equipada si no lleva otra activa en su hueco (PetSkillsCatalog.withBasicEquipped). */
@@ -663,9 +664,10 @@ object GameRules {
     fun startDecoyDaily(gameState: GameStateEntity, now: Long): GameStateEntity? =
         // En el tutorial, siempre gratis.
         if (DecoyRules.dailyRemainingMs(gameState.decoySettings, now) == 0L || TutorialRules.isActive(gameState)) {
-            gameState.copy(decoySettings = gameState.decoySettings.copy(dailyStartedAt = now))
+            gameState.copy(decoySettings = gameState.decoySettings.copy(dailyStartedAt = now, packPending = true))
         } else {
             DiamondRules.spend(gameState, DecoyRules.DAILY_RETRY_DIAMONDS)
+                ?.let { it.copy(decoySettings = it.decoySettings.copy(packPending = false)) }
         }
 
     /**
@@ -808,17 +810,12 @@ object GameRules {
 
     /**
      * Especies a las que puede crecer un polluelo (GrowthRules.adultFor) y que se pueden elegir en un
-     * huevo. En la partida normal, las **comunes** (rareza 1; hay alguna en cada bioma) y las
-     * **compradas** en la tienda (SpeciesShopRules: vencer a su jefe solo las pone a la venta); las
-     * demás están bloqueadas. En el modo de pruebas, todas menos las de pago (diamantes) sin comprar
-     * (para poder probar a comprarlas).
+     * huevo. En la partida normal, las **iniciales** (SpeciesCardRules.starters; hay alguna en cada bioma) y las
+     * **compradas** en la tienda tras reunir sus cartas (SpeciesShopRules). En el modo de pruebas libre, todas.
      */
-    fun unlockedSpecies(gameState: GameStateEntity): Set<PetSpecies> {
-        if (gameState.gameMode != GameMode.normal) {
-            return PetSpecies.adults.filter { it !in DiamondRules.premiumSpecies || it in gameState.purchasedSpecies }.toSet()
-        }
-        return (PetSpecies.adults.filter { it.rarity == 1 } + gameState.purchasedSpecies).toSet()
-    }
+    fun unlockedSpecies(gameState: GameStateEntity): Set<PetSpecies> =
+        if (gameState.gameMode != GameMode.normal) PetSpecies.adults.toSet()
+        else SpeciesCardRules.starters + gameState.purchasedSpecies
 
     /** Si el punto [node] del recorrido de la campaña (índice desde 0) se puede jugar: los superados y el siguiente. */
     fun campaignUnlocked(gameState: GameStateEntity, node: Int) =
@@ -827,7 +824,8 @@ object GameRules {
     /**
      * Resultado de un combate del punto [node] del recorrido de la campaña: el oro (como en
      * cualquier combate, con el 50 % de más si todo el equipo [team] está bien cuidado) y, si se ha
-     * ganado, el siguiente punto desbloqueado y además, en un **jefe**, una habilidad de las que enseña (CampaignCatalog.teaches: la suya o, en
+     * ganado, el siguiente punto desbloqueado y además, en un **jefe**, cartas de su especie la primera vez
+     *   (SpeciesCardRules.bossReward) y una habilidad de las que enseña (CampaignCatalog.teaches: la suya o, en
      *   los jefes de nivel 1, su pasiva 1 o su básica), aprendida **por una sola mascota**: de las
      *   que han salido a luchar contra él ([fought], en el orden en que salieron), la ganadora si
      *   puede aprender alguna y si no, la primera que pueda (que sea de sus elementos y aún no la
@@ -849,7 +847,9 @@ object GameRules {
         val withGold = awardGold(gameState, duelGold(won, wellCaredTeam(gameState, team)))
         val point = CampaignCatalog.nodes.getOrNull(node)
         if (!won || point == null) return withGold to null
-        val progressed = withGold.copy(campaignProgress = maxOf(withGold.campaignProgress, node + 1))
+        // La primera victoria contra un jefe da cartas de su especie.
+        val rewarded = SpeciesCardRules.bossReward(gameState, node)?.let { (species, cards) -> SpeciesCardRules.addCards(withGold, species, cards) } ?: withGold
+        val progressed = rewarded.copy(campaignProgress = maxOf(withGold.campaignProgress, node + 1))
         if (!point.isBoss) return progressed to null
         val skills = CampaignCatalog.teaches(point.level)
         fun learnable(pet: PetEntity): List<PetSkillEntity> =

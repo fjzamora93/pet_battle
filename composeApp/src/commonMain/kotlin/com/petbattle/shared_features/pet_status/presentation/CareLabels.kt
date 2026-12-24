@@ -1,5 +1,6 @@
 package com.petbattle.shared_features.pet_status.presentation
 
+import com.petbattle.shared_features.species_cards.presentation.packsText
 import com.petbattle.design_system.GameIcon
 import com.petbattle.shared_features.pet_food.presentation.icon
 import com.petbattle.shared_features.pet_status.domain.CareNeed
@@ -78,5 +79,5 @@ fun ChestReward.description(): String = listOfNotNull(
     (if (rareTreats == 1) "1 manjar" else "$rareTreats manjares").takeIf { rareTreats > 0 },
     (if (freeEggs == 1) "1 huevo gratis" else "$freeEggs huevos gratis").takeIf { freeEggs > 0 },
     "$diamonds diamantes".takeIf { diamonds > 0 },
-).joinToString(", ")
+).plus(packsText(packs)).joinToString(", ")
 

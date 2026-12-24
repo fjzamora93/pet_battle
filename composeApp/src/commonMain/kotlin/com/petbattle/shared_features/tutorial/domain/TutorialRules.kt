@@ -1,6 +1,8 @@
 package com.petbattle.shared_features.tutorial.domain
 
 import com.petbattle.shared_features.pet_status.domain.GrowthRules
+import com.petbattle.shared_features.pet_status.domain.TrainingRules
+import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
@@ -78,10 +80,17 @@ object TutorialRules {
     const val UPGRADE_STAGE = 2
 
     /**
-     * Diamantes con los que empieza una partida con tutorial: lo que cuesta acelerar los dos huevos y los dos
-     * polluelos (2 × 31) y la primera mejora (3), y poco más.
+     * Los pájaros cuya espera pagan los diamantes del principio: los dos del tutorial y dos más, del huevo a adulto.
      */
-    const val STARTING_DIAMONDS = 70
+    const val STARTING_PETS = 4
+
+    /**
+     * Diamantes con los que empieza una partida con tutorial: lo que cuesta acelerar [STARTING_PETS] huevos y sus
+     * polluelos (DiamondRules.speedUpCost) y el entrenamiento de la primera mejora, que también se enseña a acelerar.
+     */
+    val STARTING_DIAMONDS: Int =
+        STARTING_PETS * (DiamondRules.speedUpCost(GameRules.EGG_INCUBATION_MS) + DiamondRules.speedUpCost(GrowthRules.GROWTH_MS)) +
+            DiamondRules.speedUpCost(TrainingRules.durationOf(0))
 
     /** Los pájaros guiados no bajan de esta energía durante el tutorial. */
     const val MIN_ENERGY = 60.0

@@ -65,6 +65,7 @@ fun DailyRoutineDialog(gameState: GameStateEntity, onOpenChest: () -> ChestRewar
         opened?.let {
             Divider()
             Text("El cofre traía: ${it.description()}", style = GameUi.bodyText(14.sp, GameUi.Gold))
+            Text("Los paquetes de cartas se abren en la tienda.", style = GameUi.noteText(13.sp))
         }
         val chests = gameState.chests.size
         if (chests > 0) {

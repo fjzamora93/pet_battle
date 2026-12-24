@@ -6,6 +6,8 @@ import com.petbattle.shared_features.pet_status.domain.entities.DailyTask
 import com.petbattle.shared_features.pet_status.domain.entities.DailyTaskKind
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
+import com.petbattle.shared_features.species_cards.domain.CardPack
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
 import kotlin.random.Random
 
 /** Lo que trae un cofre de la rutina diaria (ver DailyRules.openChest). */
@@ -16,6 +18,8 @@ data class ChestReward(
     val freeEggs: Int = 0,
     /** Diamantes (la moneda premium: DiamondRules), poco pero se va acumulando. */
     val diamonds: Int = 0,
+    /** Paquetes de cartas de especies (SpeciesCardRules), que se guardan sin abrir. */
+    val packs: List<CardPack> = emptyList(),
     /** Racha con la que se ganó (para decir si traía premio de racha). */
     val streak: Int = 0,
 )
@@ -25,7 +29,7 @@ data class ChestReward(
  * - Cada día (fecha local) salen [TASKS_PER_DAY] tareas pequeñas al azar de DailyTaskKind; con solo
  *   polluelos, solo las que se pueden hacer sin luchar.
  * - Al completar las tres, la racha sube 1 y se gana un **cofre** (se guarda hasta abrirlo): [CHEST_GOLD]
- *   de oro, [CHEST_DIAMONDS] diamantes y un extra al azar ([extraFor]: barras de energía, un manjar u oro); si
+ *   de oro, [CHEST_DIAMONDS] diamantes, un paquete de cartas normal y un extra al azar ([extraFor]: barras de energía, un manjar u oro); si
  *   la racha llega a 3, 7, 14 (y después cada 7), además su premio de racha ([streakPrize]).
  * - **Perder un día deja la racha a la mitad**, no a 0 (cada día perdido la vuelve a partir).
  * - Las **barras de energía** se guardan y, al usarlas con una mascota, le llenan la energía al momento
@@ -97,6 +101,7 @@ object DailyRules {
             rareTreats = extra.rareTreats + prize.rareTreats,
             freeEggs = prize.freeEggs,
             diamonds = CHEST_DIAMONDS + prize.diamonds,
+            packs = listOf(CardPack.normal) + prize.packs,
             streak = streak,
         )
         val next = state.copy(
@@ -107,7 +112,7 @@ object DailyRules {
             freeEggs = state.freeEggs + reward.freeEggs,
             diamonds = state.diamonds + reward.diamonds,
         )
-        return next to reward
+        return reward.packs.fold(next) { s, pack -> SpeciesCardRules.addPacks(s, pack) } to reward
     }
 
     /** El extra al azar de cada cofre. */
@@ -122,14 +127,14 @@ object DailyRules {
 
     /**
      * Premio de racha al completar el día [streak] de la racha: 3 → 3 barras de energía; 7 → un huevo
-     * gratis y 5 diamantes; 14 → 3 manjares, 30 de oro y 10 diamantes; después, cada 7 días (21, 28…), un
-     * huevo gratis y 5 diamantes.
+     * gratis, 5 diamantes y un paquete especial; 14 → 3 manjares, 30 de oro, 10 diamantes y un paquete
+     * legendario; después, cada 7 días (21, 28…), lo mismo que el 7.
      */
     fun streakPrize(streak: Int): ChestReward = when {
         streak == 3 -> ChestReward(gold = 0, energyBars = 3)
-        streak == 7 -> ChestReward(gold = 0, freeEggs = 1, diamonds = 5)
-        streak == 14 -> ChestReward(gold = 30, rareTreats = 3, diamonds = 10)
-        streak > 14 && streak % STREAK_REPEAT == 0 -> ChestReward(gold = 0, freeEggs = 1, diamonds = 5)
+        streak == 7 -> ChestReward(gold = 0, freeEggs = 1, diamonds = 5, packs = listOf(CardPack.special))
+        streak == 14 -> ChestReward(gold = 30, rareTreats = 3, diamonds = 10, packs = listOf(CardPack.legendary))
+        streak > 14 && streak % STREAK_REPEAT == 0 -> ChestReward(gold = 0, freeEggs = 1, diamonds = 5, packs = listOf(CardPack.special))
         else -> ChestReward(gold = 0)
     }
 

@@ -13,6 +13,8 @@ import com.petbattle.shared_features.pet_skills.domain.secondaryElements
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
+import com.petbattle.shared_features.species_cards.domain.SpeciesBonus
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
 import com.petbattle.shared_features.pet_status.domain.PetDerivedNeeds
 import com.petbattle.shared_features.pet_status.domain.PetNeedsBalance
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
@@ -78,7 +80,14 @@ data class DuelFighter(
      * pájaro de su especie. Es solo la apariencia: lucha igual que cualquier rival.
      */
     val look: DecoyKind? = null,
+    /** Las mejoras del nivel de su especie (SpeciesLevels): solo las tienen tus mascotas; los rivales, nunca. */
+    val bonus: SpeciesBonus = SpeciesBonus.none,
+    /** La parte de [health] que viene de [bonus]. */
+    val bonusHealth: Double = 0.0,
 ) {
+    /** Su vida sin la del nivel de su especie: con la que se calcula la de los rivales, para que no suban con ella. */
+    val baseHealth: Double get() = health - bonusHealth
+
     /** Sus habilidades activas: la automática y la manual, las que tenga. */
     val skills: List<PetSkillEntity> get() = listOfNotNull(autoSkill, manualSkill)
 }
@@ -130,10 +139,13 @@ object DuelSetup {
             val maxed = withMaxNeeds(pet)
             return player(maxed, gameState).copy(
                 stats = PetCombatStatsRules.statsFor(maxed),
-                health = DuelBalance.maxHealth(pet.progression.level),
+                health = DuelBalance.maxHealth(pet.progression.level) + bonusHealth(pet, gameState),
+                bonusHealth = bonusHealth(pet, gameState),
             )
         }
         val p = pet.progression
+        val satisfaction = (PetDerivedNeeds.satisfaction(pet, gameState) / 100.0).coerceIn(0.0, 1.0)
+        val bonusHealth = bonusHealth(pet, gameState) * satisfaction
         // Solo lo que puede usar en el modo de la partida (en la normal, lo que conoce).
         fun usable(skill: PetSkillEntity?) = skill?.takeIf { PetSkillsCatalog.canEquip(p, it, gameState.gameMode) }
         val auto = usable(PetSkillsCatalog.autoSkillFor(p)) ?: PetSkillsCatalog.basicAttackFor(p)
@@ -147,12 +159,18 @@ object DuelSetup {
             manualSkill = usable(PetSkillsCatalog.manualSkillFor(p)),
             element = p.element,
             stats = PetCombatStatsRules.statsFor(pet),
-            // La vida máxima de su nivel, por la satisfacción global (0..100 → 0..1).
-            health = DuelBalance.maxHealth(p.level) * (PetDerivedNeeds.satisfaction(pet, gameState) / 100.0).coerceIn(0.0, 1.0),
+            // La vida máxima de su nivel (con la de más del nivel de su especie), por la satisfacción global (0..100 → 0..1).
+            health = DuelBalance.maxHealth(p.level) * satisfaction + bonusHealth,
+            bonusHealth = bonusHealth,
+            bonus = SpeciesCardRules.bonusOf(gameState, pet.species),
             upgrades = p.upgradesFor(gameState.gameMode),
             petId = pet.id,
         )
     }
+
+    /** Vida de más de [pet] por el nivel de su especie, con las necesidades al máximo. */
+    private fun bonusHealth(pet: PetEntity, gameState: GameStateEntity): Double =
+        SpeciesCardRules.bonusOf(gameState, pet.species).healthPerLevel * pet.progression.level
 
     /** Probabilidad de que el rival de la partida normal esté un nivel por encima (columna y mejora). */
     const val RIVAL_ONE_UP_CHANCE = 0.30
@@ -186,7 +204,7 @@ object DuelSetup {
      * El rival de la **partida normal** contra tu [team] (cada mascota con su luchador, en orden;
      * hasta [MAX_TEAM]). Siempre es **uno solo**, igual de fuerte o algo más que tu equipo:
      * - **Stats y nivel**: los de la mascota de más nivel del equipo. **Vida**: la mayor del
-     *   equipo, +[RIVAL_HEALTH_PER_EXTRA_PET] por cada mascota de más (con 3, +40 %).
+     *   equipo (sin contar el nivel de especie), +[RIVAL_HEALTH_PER_EXTRA_PET] por cada mascota de más (con 3, +40 %).
      * - **Especie**: al azar entre las que comparten algún tipo con alguna de tu equipo (para que
      *   haya algo que aprender); sus habilidades, de una fila de **sus** tipos, al azar.
      * - Se sortea cuántos niveles está por encima ([rollRivalSteps]: 0, 1 o 2).
@@ -236,7 +254,7 @@ object DuelSetup {
             mapOf(auto.id to chosen)
         }
         val lead = fighters.maxBy { it.level }
-        val health = fighters.maxOf { it.health } * (1 + RIVAL_HEALTH_PER_EXTRA_PET * (fighters.size - 1))
+        val health = fighters.maxOf { it.baseHealth } * (1 + RIVAL_HEALTH_PER_EXTRA_PET * (fighters.size - 1))
         return DuelFighter(
             name = nameOf(species),
             species = species,

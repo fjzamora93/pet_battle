@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { music.load() }
         // El flavor (normal o watch) decide qué pantallas hay.
         val variant = AppVariant.parse(BuildConfig.APP_VARIANT)
-        setContent { App(controller, music, variant) }
+        setContent { App(controller, music, variant, debug = BuildConfig.DEBUG) }
     }
 
     override fun onPause() {

@@ -32,6 +32,9 @@ sealed interface LifeEvent {
     /** [name] ([petId]) se ha despertado sola de una siesta completa: está descansada (+vínculo). */
     data class Rested(val petId: String, val name: String) : LifeEvent
 
+    /** [name] ([petId]) se ha quedado sin energía (GameRules.isExhausted): se sugiere una barra de energía. */
+    data class Exhausted(val petId: String, val name: String) : LifeEvent
+
     /** Se ha completado la tarea [kind] de la rutina diaria. */
     data class DailyTaskDone(val kind: DailyTaskKind) : LifeEvent
 

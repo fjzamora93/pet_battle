@@ -90,6 +90,8 @@ android {
 compose.desktop {
     application {
         mainClass = "com.petbattle.MainKt"
+        // Al lanzarlo desde Gradle (no en el paquete instalable), las opciones llevan el modo de pruebas.
+        if (gradle.startParameter.taskNames.none { "package" in it.lowercase() || "distributable" in it.lowercase() }) jvmArgs += "-Dpetbattle.debug=true"
         // `./gradlew :composeApp:run -Pwatch` arranca como el reloj (solo modo cuidado, ventana pequeña).
         if (project.hasProperty("watch")) jvmArgs += "-Dpetbattle.variant=watch"
         nativeDistributions {

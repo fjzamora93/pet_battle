@@ -13,12 +13,10 @@ import androidx.compose.ui.unit.Dp
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 
 /**
- * Silueta negra de una especie aún bloqueada: el dibujo de [species] todo en negro. Por defecto, una
- * genérica (la misma para todas, sin pistas: el diálogo del huevo); la tienda de especies enseña la
- * de cada una.
+ * Silueta negra de una especie de la que aún no hay ninguna carta: el dibujo de [species] todo en negro.
  */
 @Composable
-fun BirdSilhouette(size: Dp, modifier: Modifier = Modifier, species: PetSpecies = PetSpecies.sparrow) {
+fun BirdSilhouette(size: Dp, modifier: Modifier = Modifier, species: PetSpecies) {
     Box(
         modifier
             .size(size)

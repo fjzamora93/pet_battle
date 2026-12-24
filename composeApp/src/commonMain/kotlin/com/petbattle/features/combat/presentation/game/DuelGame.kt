@@ -272,9 +272,10 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
 
     /**
      * Resistencia (fracción del daño recibido que se ahorra), ganada golpeando con habilidades de
-     * tierra: durante el resto del combate, hasta DuelBalance.MAX_RESISTANCE. Empieza en 0.
+     * tierra: durante el resto del combate, hasta DuelBalance.MAX_RESISTANCE. Empieza en 0, o en la que dé el
+     * nivel de su especie (SpeciesLevels).
      */
-    var resistance = 0.0
+    var resistance = fighter.bonus.resistance
 
     /**
      * Multiplicador de daño del frenesí: ×1 durante la gracia y luego +DuelBalance.FRENZY_PER_SECOND
@@ -298,8 +299,9 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     /**
      * Velocidad de ataque ganada golpeando con habilidades de electricidad (fracción, durante el
      * resto del combate): ataca y recarga × (1 + attackHaste). Ver DuelBalance.ELECTRIC_ATTACK_PER_HIT.
+     * Empieza en la que dé el nivel de su especie (SpeciesLevels).
      */
-    var attackHaste = 0.0
+    var attackHaste = fighter.bonus.attackSpeed
 
     val isBleeding get() = bleed != null
 
@@ -1831,7 +1833,7 @@ class DuelGame(
         // La Megalochispa viaja más rápido que un proyectil normal (DuelBalance.MEGASPARK_SPEED_FACTOR).
         // Y cada habilidad, con su propia velocidad (PetSkillEntity.speedFactor: ajuste de las básicas).
         val own = (if (skill.special is MegasparkSkill) DuelBalance.MEGASPARK_SPEED_FACTOR else 1.0) * skill.speedFactor
-        val speed = DuelBalance.PROJECTILE_SPEED * SkillUpgrades.speedFactor(upgrades) * haste * own
+        val speed = DuelBalance.PROJECTILE_SPEED * SkillUpgrades.speedFactor(upgrades) * haste * own * (1 + f.fighter.bonus.projectileSpeed)
         // Rango 3 del árbol: rebotes en el borde (Rebote) y probabilidad de romper (Romper).
         val bounces = SkillUpgrades.bounces(upgrades)
         val breakBonus = SkillUpgrades.breakChance(upgrades)
@@ -2692,14 +2694,14 @@ class DuelGame(
     fun hitDamage(attacker: DuelFighter): Double {
         val stats = attacker.stats
         val fraction = if (stats.maxDamage <= 0.0) 1.0 else (stats.damage / stats.maxDamage).coerceIn(0.0, 1.0)
-        return DuelBalance.HIT_DAMAGE * fraction
+        return DuelBalance.HIT_DAMAGE * fraction * (1 + attacker.bonus.damage)
     }
 
     /** Daño de un golpe de [attacker] ahora: el de [hitDamage] por su frenesí (DuelFlyer.frenzy). */
     fun hitDamage(attacker: DuelFlyer): Double {
         val stats = attacker.fighter.stats
         val base = if (stats.maxDamage <= 0.0) 1.0 else stats.damage / stats.maxDamage
-        return DuelBalance.HIT_DAMAGE * base.coerceIn(0.0, 1.0) * attacker.frenzy
+        return DuelBalance.HIT_DAMAGE * base.coerceIn(0.0, 1.0) * (1 + attacker.fighter.bonus.damage) * attacker.frenzy
     }
 
     /** Segundos de gracia que quedan antes de que empiece el frenesí. */

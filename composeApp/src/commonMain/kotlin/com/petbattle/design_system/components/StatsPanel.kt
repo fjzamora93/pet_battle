@@ -93,6 +93,9 @@ fun StatsPanel(
     onSpeedUp: (() -> Unit)? = null,
     /** Abre la ventana de cambiarle el nombre (lápiz de Info); null: sin lápiz. */
     onRename: (() -> Unit)? = null,
+    /** El nivel de su especie (null: no se enseña) y abrir la información de esta, en Info. */
+    speciesLevel: Int? = null,
+    onSpeciesInfo: (() -> Unit)? = null,
     /** Pestaña elegida desde fuera (null: la fila de pestañas de arriba, con su propio estado). */
     tab: PetPanelTab? = null,
     /** Lo que va debajo de los stats de Combate. */
@@ -151,7 +154,7 @@ fun StatsPanel(
                     it()
                 }
             }
-            PetPanelTab.info -> PetSheet(pet, onChangeLevel, onSpeedUp, onRename)
+            PetPanelTab.info -> PetSheet(pet, onChangeLevel, onSpeedUp, onRename, speciesLevel, onSpeciesInfo)
         }
     }
     // Migrar y liberar, solo al fondo de Info.

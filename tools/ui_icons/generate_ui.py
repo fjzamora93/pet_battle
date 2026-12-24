@@ -584,6 +584,20 @@ def shop(c):
     paint(c, rrect(8, 14, 92, 24, 5), RED)
 
 
+def cards(c):
+    # Cartas de especies: tres cartas en abanico; la de delante, con una huella de pájaro dorada.
+    def card(cx, cy, ang, hw=20, hh=29):
+        a = math.radians(ang)
+        pts = [(x, y) for x, y in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))]
+        return poly(*[(cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a)) for x, y in pts])
+    paint(c, card(29, 52, -20), (88, 160, 226))
+    paint(c, card(71, 52, 20), (155, 98, 218))
+    paint(c, card(50, 50, 0, 23, 34), CREAM)
+    detail(c, card(50, 50, 0, 18, 29), (236, 206, 150))
+    detail(c, star(50, 50, 16, 7), GOLD)
+    detail(c, stroke([(30, 19), (30, 40)], 1.6), WHITE, alpha=0.6)
+
+
 def pencil(c):
     # Lápiz: editar (el nombre de la mascota).
     paint(c, poly((64, 14), (86, 36), (77, 45), (55, 23)), (236, 120, 130))
@@ -751,7 +765,7 @@ ICONS = {
     "food_seeds": food_seeds, "food_nuts": food_nuts, "food_fruit": food_fruit,
     "food_insects": food_insects, "food_worms": food_worms, "food_nectar": food_nectar,
     "food_carrion": food_carrion, "food_fish": food_fish, "pet_egg": pet_egg, "star": star_icon, "constellation": constellation, "lock": lock,
-    "diamond": diamond, "shop": shop, "hourglass": hourglass, "pencil": pencil,
+    "diamond": diamond, "shop": shop, "hourglass": hourglass, "pencil": pencil, "cards": cards,
     **{f"tier_{t}": tier_shield(t) for t in TIER_COLORS},
     **{f"feather_{e}": fn for e, fn in FEATHERS.items()},
 }

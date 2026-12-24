@@ -24,12 +24,12 @@ import kotlin.random.Random
  * - si ninguna especie de ese bioma come eso, se sortea entre todas las del bioma.
  * El sorteo pesa la rareza de cada especie (SpeciesRarity.growthWeight): las comunes salen mucho
  * más que las raras. Solo entran las especies **desbloqueadas** (GameRules.unlockedSpecies: en la
- * partida normal, las comunes, las de los jefes de la campaña ya vencidos y las compradas con diamantes).
+ * partida normal, las iniciales y las compradas en la tienda).
  * Los polluelos con la especie ya decidida (de una pareja o de un huevo elegido) crecen a esa.
  */
 object GrowthRules {
     /** Lo que tarda un polluelo en crecer desde que nace (también los del tutorial). */
-    const val GROWTH_MS = 60L * 60_000
+    const val GROWTH_MS = 15L * 60_000
 
     /** Si [pet] ya ha comido algo: sin comer no crece, por mucho tiempo que pase. */
     fun hasEaten(pet: PetEntity) = mealsEaten(pet) > 0
@@ -63,7 +63,7 @@ object GrowthRules {
     /**
      * Un paso del crecimiento en [now]: a los polluelos sin hora de crecer se les pone (al nacer:
      * [GROWTH_MS]; los de partidas antiguas, lo que les faltaba por comer) y los que ya les toca y han
-     * comido ([hasEaten]), crecen. Devuelve la partida y los avisos (LifeEvent.Grew).
+     * comido ([hasEaten]), crecen. A nadie le falta más de [GROWTH_MS] (las partidas de cuando se tardaba más). Devuelve la partida y los avisos (LifeEvent.Grew).
      */
     fun step(gameState: GameStateEntity, now: Long, random: Random): Pair<GameStateEntity, List<LifeEvent>> {
         var state = gameState
@@ -73,6 +73,8 @@ object GrowthRules {
             if (growsAt == null) {
                 val eaten = mealsEaten(pet).coerceAtMost(LEGACY_MEALS_TO_GROW)
                 state = state.replace(pet.copy(growsAt = now + GROWTH_MS * (LEGACY_MEALS_TO_GROW - eaten) / LEGACY_MEALS_TO_GROW))
+            } else if (growsAt > now + GROWTH_MS) {
+                state = state.replace(pet.copy(growsAt = now + GROWTH_MS))
             } else if (growsAt <= now && hasEaten(pet)) {
                 val adult = grow(pet, random, GameRules.unlockedSpecies(state))
                 state = state.replace(adult)
@@ -96,7 +98,7 @@ object GrowthRules {
     /**
      * Especie adulta en la que se convierte un polluelo de [biome] que ha comido [meals], entre las
      * de [unlocked]. Si de su bioma no hay ninguna desbloqueada (no pasa: cada bioma tiene alguna
-     * común), entre todas las de su bioma.
+     * inicial), entre todas las de su bioma.
      */
     fun adultFor(biome: Biome, meals: Map<Food, Int>, random: Random, unlocked: Set<PetSpecies> = PetSpecies.adults.toSet()): PetSpecies {
         val inBiome = PetSpecies.adults.filter { biome in it.biomes }.let { all -> all.filter { it in unlocked }.ifEmpty { all } }

@@ -1,5 +1,13 @@
 package com.petbattle
 
+import kotlin.random.Random
+import com.petbattle.features.biome.presentation.widgets.CardRevealDialog
+import com.petbattle.design_system.components.SpeciesInfoDialog
+import com.petbattle.design_system.components.EnergyBarDialog
+import com.petbattle.design_system.components.OptionsDialog
+import com.petbattle.design_system.components.TestModeDialog
+import com.petbattle.shared_features.species_cards.domain.CardPack
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -88,6 +96,9 @@ class ShopVisualTest {
         return GameStateEntity.newGame.copy(
             gameMode = GameMode.normal, gold = 42, diamonds = 135, freeEggUsed = true,
             pets = listOf(kestrel, chick, egg), activeId = kestrel.id,
+            // Cartas en todos los puntos: una especie a medias, otra completa, otra comprada y con niveles, y paquetes sin abrir.
+            speciesCards = mapOf(PetSpecies.crow to 1, PetSpecies.skylark to 3, PetSpecies.hoopoe to 4, PetSpecies.kestrel to 12, PetSpecies.robin to 3),
+            purchasedSpecies = listOf(PetSpecies.kestrel), cardPacks = mapOf(CardPack.normal to 2),
         )
     }
 
@@ -125,9 +136,24 @@ class ShopVisualTest {
             PetNameDialog(
                 biome = Biome.grassland, price = 10, submit = { _, _, _ -> null }, onDismiss = {},
                 unlocked = GameRules.unlockedSpecies(state), gold = 42, diamonds = 135,
-                incubationMs = GameRules.EGG_INCUBATION_MS, initialChoice = PetSpecies.sparrow,
+                incubationMs = GameRules.EGG_INCUBATION_MS, initialChoice = PetSpecies.sparrow, collection = state,
             )
         }
+    }
+
+    /** Las cartas de un paquete, la ficha de una especie, la sugerencia de la barra de energía y las opciones con el modo de pruebas. */
+    @Test
+    fun rendersTheNewDialogs() {
+        val state = game()
+        val (_, cards) = SpeciesCardRules.openPack(SpeciesCardRules.addPacks(state, CardPack.legendary), CardPack.legendary, Random(4))!!
+        snapshot("pack-closed") { CardRevealDialog(CardPack.legendary, cards, onAgain = {}, onDismiss = {}) }
+        snapshot("pack-open") { CardRevealDialog(CardPack.legendary, cards, onAgain = {}, onDismiss = {}, initiallyShown = true) }
+        snapshot("species-info", 900, 1100) { SpeciesInfoDialog(PetSpecies.kestrel, state, onDismiss = {}) }
+        snapshot("species-hidden", 900, 1100) { SpeciesInfoDialog(PetSpecies.redKite, state, onDismiss = {}) }
+        snapshot("energy") { EnergyBarDialog(state.pets.first(), 2, 30, {}, {}, {}) }
+        snapshot("energy-buy") { EnergyBarDialog(state.pets.first(), 0, 30, {}, {}, {}) }
+        snapshot("options") { OptionsDialog(true, {}, {}, testing = false) }
+        snapshot("test-mode") { TestModeDialog(onPick = {}, onDismiss = {}) }
     }
 
     @Test
@@ -145,7 +171,6 @@ class ShopVisualTest {
                 speedUpCost = 9, diamonds = 135,
             )
         }
-        assert(DiamondRules.premiumSpecies.isNotEmpty())
     }
 
     @Test

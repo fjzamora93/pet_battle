@@ -749,5 +749,6 @@ private fun ChestReveal(chest: DecoyChest, opened: Boolean, onOpen: () -> Unit) 
         FeatherSlot(feather, count = null, size = 72.dp)
         Text("Pluma ${featherRarityLabel(feather.rarity).lowercase()} ${"★".repeat(feather.rarity)}", style = GameUi.text(16.sp, GameUi.Gold))
     }
-    Text(ChestReward(chest.gold, chest.energyBars, chest.rareTreats).description(), style = GameUi.bodyText(14.sp))
+    Text(ChestReward(chest.gold, chest.energyBars, chest.rareTreats, packs = listOfNotNull(chest.pack)).description(), style = GameUi.bodyText(14.sp))
+    if (chest.pack != null) Text("Ábrelo en la tienda, en Cartas.", style = GameUi.noteText(13.sp))
 }

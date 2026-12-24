@@ -1,5 +1,6 @@
 package com.petbattle.design_system.components
 
+import com.petbattle.shared_features.species_cards.domain.SpeciesLevels
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
@@ -58,6 +59,10 @@ fun PetSheet(
     onSpeedUp: (() -> Unit)? = null,
     /** Abre la ventana de cambiarle el nombre; null: sin lápiz. */
     onRename: (() -> Unit)? = null,
+    /** El nivel de su especie (SpeciesCardRules.levelOf); null: no se enseña. */
+    speciesLevel: Int? = null,
+    /** Abre la información de su especie, con lo que da cada nivel. */
+    onSpeciesInfo: (() -> Unit)? = null,
 ) {
     // Ya va sobre una superficie oscura: sin más cajas.
     Column {
@@ -79,6 +84,16 @@ fun PetSheet(
         }
         SheetLine(null, "Especie", pet.species.label)
         TierLine(pet.tier)
+        // El nivel de su especie, que sube con las cartas (el polluelo aún no tiene especie).
+        if (speciesLevel != null && !pet.species.isChick) {
+            Row(
+                if (onSpeciesInfo != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Ver las mejoras de su especie", onClick = onSpeciesInfo) else Modifier,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SheetLine(GameIcon.Cards, "Nivel de especie", "$speciesLevel de ${SpeciesLevels.MAX_LEVEL}")
+                if (onSpeciesInfo != null) GameIconImage(GameIcon.Info, 22.dp, Modifier.padding(start = 6.dp), "Ver las mejoras de su especie")
+            }
+        }
         if (pet.species.isChick) {
             val destined = pet.destinedSpecies
             if (destined != null) {
