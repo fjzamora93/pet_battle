@@ -105,6 +105,10 @@ class Bird:
         if (r, c) == (2, 2):
             # Un trozo suelto pegado al ala.
             a = np.where((X > 148) & (Y > 98) & (Y < 109), 0, a)
+        if r == 5:
+            # Las espinas finas que asoman por la nuca y junto a la cola.
+            wide = cv2.morphologyEx((a > 0.4).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+            a = np.where((X > 105) & (Y < 156) & (cv2.dilate(wide, np.ones((3, 3), np.uint8)) == 0), 0, a)
         # Solo el pájaro: fuera los restos sueltos.
         n, lbl, st, _ = cv2.connectedComponentsWithStats((a > 0.15).astype(np.uint8), 8)
         a = a * (lbl == 1 + int(np.argmax(st[1:, 4])))
@@ -130,7 +134,7 @@ class Bird:
         elif r == 5:
             self.tail_line = SLEEP_TAIL.get(c)
             if self.view == 'profile':
-                self.wing = blur(feathers * (X > 80) * (Y > 104), 0.8) * (1 - head)
+                self.wing = blur(feathers * (X > 80) * (Y > 104) * ((X > 104) | (Y < 146)), 0.8) * (1 - head)
             elif self.view == 'front':
                 self.wing = blur(feathers * ((X > 112) | (X < 48)) * (Y > 112), 0.8)
             else:
@@ -190,7 +194,7 @@ class Bird:
         if (self.r, self.c) in ((3, 3), (3, 8), (4, 3), (4, 8), (6, 0), (7, 0)):
             return smoothstep(wide - 24, wide - 14, side)
         bottom = np.nonzero((self.wing > 0.5).any(1))[0].max() if wide else CELL
-        return smoothstep(bottom - 19, bottom - 9, Y)
+        return smoothstep(bottom - 19, bottom - 9, Y) * (smoothstep(28, 34, side) if (self.r, self.c) == (5, 5) else 1)
 
 
 class Paint:
@@ -362,7 +366,7 @@ def gaviota(bird):
     paint(bird.wing * bird.tips(), (44, 45, 54), 1.0)
     paint(bird.tail, (246, 246, 245), 0.9)
     # La capucha: la cabeza, con el borde de abajo curvo.
-    drop, bow = (17, 0.012) if bird.r == 5 and bird.view != 'back' else (21, 0.012) if bird.view == 'front' else (60, 0)
+    drop, bow = (24, 0.007) if bird.r == 5 and bird.view == 'front' else (17, 0.012) if bird.r == 5 and bird.view != 'back' else (21, 0.012) if bird.view == 'front' else (60, 0)
     hood = bird.head * smoothstep(1, -1, Y - (bird.hy + drop - bow * (X - bird.hx) ** 2))
     if bird.view == 'back':
         # Por detrás baja un poco hacia el cuello.

@@ -25,6 +25,7 @@ import com.petbattle.design_system.GameUi
 import com.petbattle.features.biome.presentation.BiomeScreen
 import com.petbattle.features.biome.presentation.widgets.MigrateDialog
 import com.petbattle.features.combat.presentation.CombatScreen
+import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.combat.presentation.game.DecoyRun
 import com.petbattle.features.decoy.domain.DecoyCard
 import com.petbattle.features.decoy.domain.DecoyChest
@@ -33,6 +34,7 @@ import com.petbattle.features.decoy.presentation.DecoyResult
 import com.petbattle.features.decoy.presentation.DecoyScreen
 import com.petbattle.features.decoy.presentation.widgets.DecoyHeartbeat
 import com.petbattle.shared_features.biomes.domain.Biome
+import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
@@ -94,8 +96,8 @@ class NewScreensVisualTest {
             File(out, "new-$name.png").writeBytes(scene.render(t).encodeToData(EncodedImageFormat.PNG)!!.bytes)
     }
 
-    private fun play(content: @Composable () -> Unit, steps: Player.() -> Unit) {
-        ImageComposeScene(1600, 800, Density(2f)).use { scene ->
+    private fun play(content: @Composable () -> Unit, width: Int = 1600, steps: Player.() -> Unit) {
+        ImageComposeScene(width, 800, Density(2f)).use { scene ->
             scene.setContent(content)
             Player(scene).apply { wait(20) }.steps()
         }
@@ -162,6 +164,10 @@ class NewScreensVisualTest {
         val robin = adult(PetSpecies.robin, "Rojo").let { it.copy(progression = it.progression.copy(learnedSkillIds = it.progression.learnedSkillIds + PetSkillsCatalog.fireEmbers.id)) }
         val family = GameRules.knownByAnyPet(state.with(gull, robin))
         play({ SkillsDialog(gull, { _, _ -> }, {}, gameMode = GameMode.normal, familySkills = family, initialSelected = PetSkillsCatalog.fireEmbers) }) { shot("libro") }
+        // En una pantalla muy ancha, los números siguen junto a su nombre.
+        for (skill in listOf(PetSkillsCatalog.fireEmbers, PetSkillsCatalog.fireBurn)) play({
+            SkillsDialog(robin, { _, _ -> }, {}, initialSelected = skill, info = { duelSkillInfo(it, PetCombatStats(4.8, 6.0, 1.2, 1.4, 90.0)) })
+        }, width = 2600) { shot("libro-ancho-${skill.id}") }
         val taught = robin.copy(progression = robin.progression.copy(passiveSkillId = null))
         for ((i, selected) in listOf(null, PetSkillsCatalog.fireEmbers).withIndex()) play({
             SkillsDialog(taught, { _, _ -> }, {}, gameMode = GameMode.normal, familySkills = family, initialSelected = selected, lessonSkill = PetSkillsCatalog.fireEmbers)

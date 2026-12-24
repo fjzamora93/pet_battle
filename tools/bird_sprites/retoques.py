@@ -1,7 +1,5 @@
 """Últimos retoques de algunas hojas ya pintadas: restos y huecos que dejó el recoloreado. No cambia la forma.
 
-- **flamenco** (sobre la paloma): el blanco de los ojos vuelve a ser blanco, y los restos blancos y grises que
-  quedaban junto a los ojos, el moño y las plumas pasan a rosa;
 - **focha** (sobre el cernícalo): los ojos, limpios (los de la base), y el pico sin motas negras;
 - **lavandera**, **curruca** y **martín pescador**: fuera los trozos sueltos de la casilla de al lado (LEFTOVERS);
 - **urraca**: en los frames de vuelo con el pico a medias, el de su frame 3, que está entero.
@@ -10,7 +8,7 @@ Se puede volver a lanzar: compara con la hoja de la que sale cada una.
 
 Uso (desde la raíz del repositorio):
     python3 tools/bird_sprites/retoques.py              # todas
-    python3 tools/bird_sprites/retoques.py flamenco     # solo esas
+    python3 tools/bird_sprites/retoques.py focha        # solo esas
     OUT=dir python3 tools/bird_sprites/retoques.py      # a otra carpeta, para probar
 Ver docs/sprites-de-pajaros.md.
 """
@@ -26,7 +24,6 @@ from completar_vuelo import over, poly, smoothstep  # noqa: E402
 from pintura import blur, lab_of, view_of  # noqa: E402
 from recolor_species import CELL, DRAWABLE  # noqa: E402
 
-PINK = (252, 170, 180)
 X, Y = np.meshgrid(np.arange(CELL, dtype=np.float32), np.arange(CELL, dtype=np.float32))
 
 
@@ -66,26 +63,6 @@ def eye_mask(eyes, extra=0.0):
 
 def mix(cell, rgb, mask):
     cell[..., :3] = (cell[..., :3] * (1 - mask[..., None]) + rgb * mask[..., None]).round().astype(np.uint8)
-
-
-def flamenco():
-    sheet, base = load('flamenco'), load('white_dove')
-    for r, c, sl in cells(sheet):
-        cell, dove = sheet[sl].copy(), base[sl]
-        lab = lab_of(dove[..., :3])
-        L = lab[..., 0]
-        eyes = eye_mask(eyes_of(dove, r, c), 0.6)
-        red = cv2.dilate(((lab[..., 1] > 12) & (dove[..., 3] > 60)).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-        # Lo que se quedó sin teñir; arriba del todo, también los huecos oscuros entre las plumas.
-        now = lab_of(cell[..., :3])
-        plain = np.hypot(now[..., 1], now[..., 2]) < 17
-        top = Y < (np.nonzero((dove[..., 3] > 100).any(1))[0].min() + 32 if r == 5 else 88)
-        todo = plain & ~red & ((L > 45) | top)
-        k = np.clip(1 + (np.maximum(L, 68) - 92) / 100, 0.7, 1.05)[..., None]
-        mix(cell, np.clip(np.array(PINK, np.float32) * k, 0, 255), blur(cv2.dilate(todo.astype(np.uint8), np.ones((3, 3), np.uint8)), 0.6) * (1 - eyes) * ~red)
-        mix(cell, dove[..., :3], eyes)
-        sheet[sl] = cell
-    return sheet
 
 
 def focha():
@@ -158,7 +135,7 @@ def leftovers(name):
     return sheet
 
 
-SPECIES = {'flamenco': flamenco, 'focha': focha, 'magpie': magpie, **{name: (lambda name=name: leftovers(name)) for name in LEFTOVERS}}
+SPECIES = {'focha': focha, 'magpie': magpie, **{name: (lambda name=name: leftovers(name)) for name in LEFTOVERS}}
 
 
 def main(names):

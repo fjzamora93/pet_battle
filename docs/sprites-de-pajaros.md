@@ -1,6 +1,6 @@
 # Sprites de los pájaros
 
-Última actualización: 2026-12-24 (alas completas en el vuelo de las especies estilizadas, `completar_vuelo.py`; gaviota reidora otra vez con su silueta estilizada; garza bueyera rehecha, redondeada; hoja nueva del treparriscos; restos y huecos arreglados con `retoques.py`). Antes, 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
+Última actualización: 2026-12-24 (alas completas en el vuelo de las especies estilizadas, `completar_vuelo.py`; gaviota reidora, garza bueyera y flamenco rehechos con el cuerpo de la abubilla, y los dos últimos con patas largas, `esbeltas.py`; hoja nueva del treparriscos; restos y huecos arreglados con `retoques.py`). Antes, 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
 
 ## Una hoja por especie
 
@@ -33,13 +33,13 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Jilguero | `pet_jilguero.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
 | Mosquitero | `pet_mosquitero.png` | repintada de la hoja de referencia (`recolor_species.py`) |
 | Mirlo | `pet_mirlo.png` | repintada de la hoja de referencia (`recolor_species.py`) |
-| Flamenco | `pet_flamenco.png` | repintada de la hoja de paloma (`recolor_species.py`) |
+| Flamenco | `pet_flamenco.png` | pintada sobre el cuerpo de la abubilla, con patas largas y pico dibujados (`esbeltas.py`) |
 | Ánade real | `pet_anade.png` | pintada por partes sobre la hoja de referencia, con pico de pato dibujado (`pintar_por_partes.py`) |
 | Focha común | `pet_focha.png` | repintada de la hoja de cernícalo (`recolor_species.py`) |
-| Gaviota reidora | `pet_gaviota.png` | pintada sobre la hoja del martín pescador, con el pico más corto (`gaviota.py`) |
+| Gaviota reidora | `pet_gaviota.png` | pintada sobre el cuerpo de la abubilla, con el pico y las patas dibujados (`esbeltas.py`) |
 | Chotacabras | `pet_chotacabras.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
 | Cárabo común | `pet_carabo.png` | repintada de la hoja de mochuelo (`recolor_species.py`) |
-| Garza bueyera | `pet_garza.png` | pintada sobre la hoja de la paloma blanca, con el pico más largo (`garza_bueyera.py`) |
+| Garza bueyera | `pet_garza.png` | pintada sobre el cuerpo de la abubilla, con patas largas y pico dibujados (`esbeltas.py`) |
 | Treparriscos (**aún no es una especie del juego**: solo está la hoja) | `pet_treparriscos.png` | pintada sobre la hoja de la lavandera, con el pico largo y curvo dibujado (`treparriscos.py`) |
 
 **Todas tienen la misma disposición** (la de la hoja de referencia, descrita abajo), así que las
@@ -196,7 +196,7 @@ Sin una fuente de Meshy nueva, una especie puede salir de **repintar la hoja de 
 silueta, sus animaciones y su sombreado, y solo cambian los colores. Por eso se elige como base
 la especie de forma más parecida (el alcaudón, del abejaruco por su antifaz; el mirlo, del pájaro
 de referencia porque ya tiene el pico y las patas naranjas; la focha, del cernícalo, cuyo pico
-amarillo pasa a blanco). La silueta no cambia: el flamenco tiene la de su base. Repintar solo
+amarillo pasa a blanco). La silueta no cambia. Repintar solo
 sirve si la especie se parece de color a la base; si tiene marcas propias (capucha, franjas,
 antifaz...), mejor pintarla por partes (`rasgos_especies.py`, abajo).
 
@@ -260,7 +260,7 @@ cárabo solo había algún frame plegado: repiten el suyo de la misma postura (`
 
 ### Retoques (`tools/bird_sprites/retoques.py`)
 
-Restos que dejó el recoloreado: los ojos y las plumas sin teñir del flamenco, los ojos y el pico con motas de la focha, el pico a
+Restos que dejó el recoloreado: los ojos y el pico con motas de la focha, el pico a
 medias de la urraca en vuelo y los trozos sueltos de la casilla de al lado en la lavandera, la curruca y el martín pescador.
 
 ### Orden
@@ -273,18 +273,31 @@ python3 tools/bird_sprites/pintar_por_partes.py
 python3 tools/bird_sprites/rasgos_especies.py
 python3 tools/bird_sprites/completar_vuelo.py
 python3 tools/bird_sprites/retoques.py
-python3 tools/bird_sprites/gaviota.py
-python3 tools/bird_sprites/garza_bueyera.py
+python3 tools/bird_sprites/esbeltas.py
 python3 tools/bird_sprites/treparriscos.py
 ```
 
-Necesitan `numpy`, `pillow` y `opencv-python-headless`.
+Necesitan `numpy`, `pillow` y `opencv-python-headless`. Lo que comparten las que dibujan (color, ojos, pico, alargar una parte)
+está en `pintura.py`. `recolor_species.py` aún sabe hacer el flamenco sobre la paloma, pero la hoja del juego es la de `esbeltas.py`.
 
-### Gaviota reidora (`tools/bird_sprites/gaviota.py`)
+### Gaviota reidora, garza bueyera y flamenco (`tools/bird_sprites/esbeltas.py`)
 
-Sale de la hoja del **martín pescador** (con el vuelo ya completado), para que tenga su silueta, más estilizada que la del cuervo y
-la urraca. De forma solo cambia el pico, que se queda al 60 % de largo. Se le pinta la capucha marrón chocolate (la cabeza entera,
-con el borde curvo), el lomo y las alas gris perla con las puntas negras, el resto blanco, y el pico y las patas rojos.
+Salen del cuerpo de la **abubilla** (cabeza redonda, cuello marcado y cuerpo fino): se le quitan la cresta, el pico, las patas y las
+franjas de las alas, se le acorta la cola y se pinta encima cada especie, con su pico dibujado:
+
+- **gaviota reidora**: capucha marrón chocolate, lomo y alas gris perla con las puntas negras, pico y patas rojos;
+- **garza bueyera**: blanca, con la coronilla, el pecho y el lomo canela de la época de cría, y pico de daga amarillo;
+- **flamenco**: rosa, con las puntas de las alas negras, y pico grueso, doblado y de punta negra.
+
+La garza y el flamenco comparten el modelo de **patas largas**: no se estira nada, el cuerpo va 30 px más arriba en su casilla
+(`LIFT`) y las patas se dibujan hasta el suelo, detrás del cuerpo. Al andar dan pasos; volando de perfil van estiradas hacia atrás; de
+frente y de espaldas, encogidas; y dormidas no se ven. El vuelo de perfil se monta con `completar_vuelo.py`.
+
+```bash
+python3 tools/bird_sprites/esbeltas.py              # las tres
+python3 tools/bird_sprites/esbeltas.py garza        # solo esas
+OUT=dir python3 tools/bird_sprites/esbeltas.py      # a otra carpeta, para probar
+```
 
 ### Treparriscos (`tools/bird_sprites/treparriscos.py`)
 
@@ -328,14 +341,3 @@ python3 tools/bird_sprites/pintar_por_partes.py              # todas
 python3 tools/bird_sprites/pintar_por_partes.py mito         # solo esa
 PREVIEW=/tmp/prev python3 tools/bird_sprites/pintar_por_partes.py   # y una vista previa por especie
 ```
-
-### La garza bueyera (`tools/bird_sprites/garza_bueyera.py`)
-
-Sale de la hoja de la **paloma blanca** y mantiene su forma redondeada (antes era un martín pescador estirado a lo alto y quedaba
-deforme). La distinguen el color y el pico: las plumas canela de la época de cría (coronilla con el moño, pecho y, de espaldas, el
-manto), y el pico y las patas amarillos; de perfil, el pico es 1,6 veces más largo y más afilado.
-
-```bash
-python3 tools/bird_sprites/garza_bueyera.py              # o con una ruta de salida, para probar
-```
-
