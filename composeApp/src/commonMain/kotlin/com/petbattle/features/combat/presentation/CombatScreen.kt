@@ -135,7 +135,7 @@ import kotlin.math.min
  * ganadora, vínculo (CareRules.afterDuel).
  *
  * Durante el **tutorial** (TutorialRules) solo se puede jugar el punto de la campaña que toca, contra el
- * jefe sale solo el pájaro de la etapa (contra el 3.º se anima a llevar a varios), los rivales tienen menos
+ * jefe sale solo el pájaro de la etapa (contra el 2.º se anima a llevar a los dos), los rivales tienen menos
  * vida y daño y, antes del primer combate, hay uno de **prácticas** ([CombatLessonStep]) que enseña los
  * dos modos automáticos y obliga a mover y a atacar a mano. [tutorialSeen] recuerda que ya se ha hecho.
  */
@@ -391,6 +391,10 @@ private fun DuelContent(
         val next = lesson?.next
         if (next == null) onPracticeDone() else lesson = next
     }
+    /** En las prácticas, los ataques lanzados a mano (tocando la arena o el joystick) hacen avanzar el paso. */
+    fun countShot(fired: Boolean) {
+        if (fired && lesson == CombatLessonStep.shoot && ++shots >= CombatLessonStep.SHOTS) nextLesson()
+    }
     var frame by remember { mutableLongStateOf(0L) }
     // La pestaña de la barra lateral: los controles, de entrada.
     var tab by remember { mutableStateOf(SidebarTab.controls) }
@@ -434,8 +438,7 @@ private fun DuelContent(
                     detectTapGestures(onPress = { at ->
                         if (size.height > 0) {
                             val unitsPerPixel = DuelBalance.ARENA_HEIGHT / size.height
-                            val fired = game.tapManual(at.x * unitsPerPixel, at.y * unitsPerPixel)
-                            if (fired && lesson == CombatLessonStep.shoot && ++shots >= CombatLessonStep.SHOTS) nextLesson()
+                            countShot(game.tapManual(at.x * unitsPerPixel, at.y * unitsPerPixel))
                         }
                     })
                 },
@@ -541,6 +544,7 @@ private fun DuelContent(
                         // Sin scroll: el joystick no compite con el desplazamiento de la barra.
                         modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp),
                         lesson = lesson,
+                        onShoot = { countShot(game.tapManualAimed()) },
                     )
                     SidebarTab.stats -> Column(
                         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),

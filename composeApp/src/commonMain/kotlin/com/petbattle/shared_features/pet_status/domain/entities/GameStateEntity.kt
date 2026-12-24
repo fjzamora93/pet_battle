@@ -128,8 +128,8 @@ data class GameStateEntity(
             gold = FoodBalance.STARTING_GOLD,
         )
 
-        /** Una partida nueva de un jugador nuevo: empieza con el tutorial (TutorialRules). */
-        val newGuidedGame = newGame.copy(tutorialStage = 0)
+        /** Una partida nueva de un jugador nuevo: empieza con el tutorial (TutorialRules) y sus diamantes. */
+        val newGuidedGame = newGame.copy(tutorialStage = 0, diamonds = TutorialRules.STARTING_DIAMONDS)
     }
 }
 

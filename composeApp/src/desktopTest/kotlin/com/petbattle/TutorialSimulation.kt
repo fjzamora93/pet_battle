@@ -56,7 +56,7 @@ class TutorialSimulation {
     fun simulateTheGuidedFights() {
         val out = File("build/sim")
         if (!File(out, "RUN_TUTORIAL").exists()) return
-        val fights = listOf(0 to true, 1 to false, 1 to true, 2 to false, 2 to true)
+        val fights = listOf(0 to true, 1 to false, 1 to true)
         // Con unos pocos hilos: cada combate es independiente.
         val pool = ForkJoinPool(5)
         val rows = fights.flatMap { (stage, boss) ->

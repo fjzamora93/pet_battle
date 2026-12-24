@@ -322,6 +322,8 @@ fun UpgradeConstellation(
     learnFeathers: Int = 0,
     /** Aprende la mejora gastando [learnFeather] (FeatherRules.learn); null: no se ofrece. */
     onLearn: ((SkillUpgrade) -> Unit)? = null,
+    /** En el tutorial: señala la estrella del centro, el botón de aprenderla y el de terminarla ya con diamantes. */
+    lesson: Boolean = false,
 ) {
     // Mejora cuyo punto se está preguntando si recuperar (ConfirmDialog).
     var confirmingRefund by remember { mutableStateOf<SkillUpgrade?>(null) }
@@ -477,7 +479,8 @@ fun UpgradeConstellation(
                             .offset(ConstellationSide * pos.x - NodeSize * 0.9f, ConstellationSide * pos.y - NodeSize / 2)
                             .width(NodeSize * 1.8f),
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        // El tutorial señala la del centro hasta que se toca (o si se vuelve a abrir mientras se entrena).
+                        Box(Modifier.tutorialPointer(lesson && u.rank == 0 && u != focused && !isLearned(u)), contentAlignment = Alignment.Center) {
                         Box(
                             Modifier
                                 .size(NodeSize)
@@ -608,7 +611,7 @@ fun UpgradeConstellation(
                             Text(formatDuration(trainingRemainingMs), style = GameUi.text(14.sp, GameUi.Gold))
                         }
                         Text("Aprendiéndola (mientras, no combate).", style = GameUi.noteText(13.sp))
-                        DiamondButton("Terminar ya", speedUpCost, diamonds, onSpeedUp)
+                        DiamondButton("Terminar ya", speedUpCost, diamonds, onSpeedUp, Modifier.tutorialPointer(lesson, ArrowSide.right))
                     }
                     open -> WoodButton(
                         if (free) "Asignar punto" else "Asignar · ${SkillUpgrades.UPGRADE_COST} punto",
@@ -633,7 +636,7 @@ fun UpgradeConstellation(
                                     style = GameUi.bodyText(14.sp),
                                 )
                                 learnFeathers > 0 && onLearn != null ->
-                                    WoodButton("Aprender · $time", { onLearn(u) }, icon = GameIcon.Hourglass)
+                                    WoodButton("Aprender · $time", { onLearn(u) }, Modifier.tutorialPointer(lesson, ArrowSide.right), icon = GameIcon.Hourglass)
                                 else -> Text("Te falta esta pluma.", style = GameUi.bodyText(14.sp, GameUi.Danger))
                             }
                         }

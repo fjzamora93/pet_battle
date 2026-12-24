@@ -101,9 +101,48 @@ enum class PetSpecies {
     tawnyOwl,
 
     /** Garza bueyera (hoja pet_garza: blanca y canela, estilizada, con las patas largas y el pico amarillo). */
-    cattleEgret;
+    cattleEgret,
 
-    // Las especies retiradas (cardenal, ampelis, carbonero, pinzón, colibrí, petirrojo americano, zorzal y
+    /** Colirrojo tizón: gris oscuro, de cola naranja (hoja pet_colirrojo). */
+    blackRedstart,
+
+    /** Treparriscos: gris, con las alas carmín (hoja pet_treparriscos). */
+    wallcreeper,
+
+    /** Alondra común: parda y rayada, con una crestita (hoja pet_alondra). */
+    skylark,
+
+    /** Halcón peregrino: pizarra, con la bigotera negra (hoja pet_halcon). */
+    peregrineFalcon,
+
+    /** Oropéndola: amarilla de alas negras (hoja pet_oropendola). */
+    goldenOriole,
+
+    /** Perdiz roja: con el babero blanco y los flancos barrados (hoja pet_perdiz). */
+    redLeggedPartridge,
+
+    /** Avutarda: la más pesada de las que vuelan (hoja pet_avutarda). */
+    greatBustard,
+
+    /** Cigüeña blanca: zancuda de pico y patas rojos (hoja pet_ciguena). */
+    whiteStork,
+
+    /** Camachuelo: de pecho rosado y capirote negro (hoja pet_camachuelo). */
+    bullfinch,
+
+    /** Quebrantahuesos: buitre de pecho anaranjado y barbas negras (hoja pet_quebrantahuesos). */
+    beardedVulture,
+
+    /** Carbonero común: amarillo, con la corbata negra (hoja pet_carbonero). */
+    greatTit,
+
+    /** Herrerillo común: azul y amarillo (hoja pet_herrerillo). */
+    blueTit,
+
+    /** Herrerillo capuchino: con la cresta de punta, blanca y negra (hoja pet_capuchino). */
+    crestedTit;
+
+    // Las especies retiradas (cardenal, ampelis, carbonero americano, pinzón, colibrí, petirrojo americano, zorzal y
     // chucao) se convierten al cargar una partida en una de estas (ver LocalPetRepository).
 
     companion object {
@@ -148,11 +187,24 @@ val PetSpecies.biomes: List<Biome>
         PetSpecies.flamingo -> listOf(Biome.wetland, Biome.coast)
         PetSpecies.mallard -> listOf(Biome.wetland, Biome.woodland)
         PetSpecies.coot -> listOf(Biome.wetland)
-        // Y en la pradera (sigue a los tractores en los campos): el pájaro del tercer jefe, del tutorial.
+        // Y en la pradera (sigue a los tractores en los campos): el pájaro del tercer jefe.
         PetSpecies.blackHeadedGull -> listOf(Biome.coast, Biome.wetland, Biome.grassland)
         PetSpecies.nightjar -> listOf(Biome.woodland, Biome.grassland)
         PetSpecies.tawnyOwl -> listOf(Biome.woodland)
         PetSpecies.cattleEgret -> listOf(Biome.wetland, Biome.grassland)
+        PetSpecies.blackRedstart -> listOf(Biome.highlands, Biome.coast)
+        PetSpecies.wallcreeper -> listOf(Biome.highlands)
+        PetSpecies.skylark -> listOf(Biome.grassland, Biome.coast)
+        PetSpecies.peregrineFalcon -> listOf(Biome.highlands, Biome.coast)
+        PetSpecies.goldenOriole -> listOf(Biome.woodland, Biome.wetland)
+        PetSpecies.redLeggedPartridge -> listOf(Biome.grassland, Biome.highlands)
+        PetSpecies.greatBustard -> listOf(Biome.grassland)
+        PetSpecies.whiteStork -> listOf(Biome.grassland, Biome.wetland)
+        PetSpecies.bullfinch -> listOf(Biome.woodland, Biome.highlands)
+        PetSpecies.beardedVulture -> listOf(Biome.highlands)
+        PetSpecies.greatTit -> listOf(Biome.woodland, Biome.grassland)
+        PetSpecies.blueTit -> listOf(Biome.woodland, Biome.grassland)
+        PetSpecies.crestedTit -> listOf(Biome.woodland, Biome.highlands)
     }
 
 /**
@@ -194,13 +246,26 @@ val PetSpecies.diet: List<Food>
         PetSpecies.nightjar -> listOf(Food.insects)
         PetSpecies.tawnyOwl -> listOf(Food.carrion, Food.worms, Food.insects)
         PetSpecies.cattleEgret -> listOf(Food.insects, Food.worms, Food.fish)
+        PetSpecies.blackRedstart -> listOf(Food.insects, Food.fruit)
+        PetSpecies.wallcreeper -> listOf(Food.insects, Food.worms)
+        PetSpecies.skylark -> listOf(Food.seeds, Food.insects)
+        PetSpecies.peregrineFalcon -> listOf(Food.carrion)
+        PetSpecies.goldenOriole -> listOf(Food.fruit, Food.insects)
+        PetSpecies.redLeggedPartridge -> listOf(Food.seeds, Food.insects)
+        PetSpecies.greatBustard -> listOf(Food.seeds, Food.insects)
+        PetSpecies.whiteStork -> listOf(Food.insects, Food.worms, Food.fish)
+        PetSpecies.bullfinch -> listOf(Food.seeds, Food.fruit)
+        PetSpecies.beardedVulture -> listOf(Food.carrion)
+        PetSpecies.greatTit -> listOf(Food.insects, Food.seeds, Food.nuts)
+        PetSpecies.blueTit -> listOf(Food.insects, Food.seeds)
+        PetSpecies.crestedTit -> listOf(Food.insects, Food.seeds)
     }
 
 /**
  * Rareza de cada especie, de [SpeciesRarity.MIN] (común) a [SpeciesRarity.MAX] (legendaria): la
  * rareza ya no es de cada mascota (al azar), sino de su especie. Dentro de cada elemento primario
  * va de la más común a la más rara (el mismo orden que los jefes de la campaña,
- * CampaignCatalog.bossOrder), con una legendaria por elemento. Decide lo fácil que es conseguirla
+ * CampaignCatalog.bossOrder), con todas las rarezas en cada elemento y una sola legendaria. Decide lo fácil que es conseguirla
  * al crecer un polluelo ([SpeciesRarity.growthWeight]). El polluelo cuenta como común. Ver
  * docs/reglas-de-cuidado.md.
  */
@@ -209,32 +274,43 @@ val PetSpecies.rarity: Int
         PetSpecies.chick -> 1
         // Fuego
         PetSpecies.robin -> 1
+        PetSpecies.greatTit -> 1
+        PetSpecies.blackRedstart -> 2
         PetSpecies.kestrel -> 3
+        PetSpecies.wallcreeper -> 4
         PetSpecies.waxbill -> 5
         // Aire
         PetSpecies.wagtail -> 1
+        PetSpecies.skylark -> 2
         PetSpecies.longTailedTit -> 3
+        PetSpecies.peregrineFalcon -> 4
         PetSpecies.beeEater -> 5
         // Electricidad
-        PetSpecies.swallow -> 1
-        PetSpecies.swift -> 3
+        PetSpecies.blueTit -> 1
+        PetSpecies.swift -> 2
+        PetSpecies.swallow -> 3
+        PetSpecies.goldenOriole -> 4
+        PetSpecies.blueJay -> 4
         PetSpecies.woodpecker -> 5
         // Agua
         PetSpecies.blackHeadedGull -> 1
-        PetSpecies.coot -> 1
-        PetSpecies.blueJay -> 2
-        PetSpecies.kingfisher -> 3
-        PetSpecies.mallard -> 4
+        PetSpecies.coot -> 2
+        PetSpecies.mallard -> 3
+        PetSpecies.kingfisher -> 4
         PetSpecies.flamingo -> 5
         // Tierra
         PetSpecies.sparrow -> 1
+        PetSpecies.redLeggedPartridge -> 2
         PetSpecies.magpie -> 3
+        PetSpecies.crestedTit -> 3
+        PetSpecies.greatBustard -> 4
         PetSpecies.hoopoe -> 5
         // Luz
-        PetSpecies.goldfinch -> 1
-        PetSpecies.chiffchaff -> 2
-        PetSpecies.cattleEgret -> 3
-        PetSpecies.whiteDove -> 5
+        PetSpecies.whiteDove -> 1
+        PetSpecies.goldfinch -> 2
+        PetSpecies.chiffchaff -> 3
+        PetSpecies.cattleEgret -> 4
+        PetSpecies.whiteStork -> 5
         // Oscuridad
         PetSpecies.blackbird -> 1
         PetSpecies.warbler -> 2
@@ -243,7 +319,9 @@ val PetSpecies.rarity: Int
         PetSpecies.nightjar -> 5
         // Sangre
         PetSpecies.crow -> 1
+        PetSpecies.bullfinch -> 2
         PetSpecies.shrike -> 3
+        PetSpecies.beardedVulture -> 4
         PetSpecies.redKite -> 5
     }
 

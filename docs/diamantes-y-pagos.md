@@ -6,7 +6,7 @@ Este documento recoge el sistema de **pagos** del juego: los **diamantes** (la m
 afecta a los cuidados o al combate, también en [reglas-de-cuidado.md](reglas-de-cuidado.md) o
 [reglas-de-combate.md](reglas-de-combate.md)).
 
-Última actualización: 2026-12-22 (la tienda usa las pestañas de carpeta laterales del cajón: la X arriba y las cuatro pestañas repartiendo el alto; nombre de la pestaña y saldos en la cabecera de la página. Antes, el mismo día: las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
+Última actualización: 2026-12-24 (el tutorial empieza con 70 diamantes y enseña a acelerar las esperas. Antes, el 2026-12-22: la tienda usa las pestañas de carpeta laterales del cajón: la X arriba y las cuatro pestañas repartiendo el alto; nombre de la pestaña y saldos en la cabecera de la página. Antes, el mismo día: las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
 compran con oro o diamantes; elegir la especie de un huevo que ya tienes; recuperar mejoras a 100 de
 oro cada una. Antes, el mismo día, primera versión: la moneda pasa de ámbar a **diamantes**, con la
 urraca como mascota de la tienda; el reset de los puntos de habilidad cuesta oro; las especies de pago
@@ -51,6 +51,7 @@ Fuentes en el código:
 | Premio de racha de 7 días | +**5** (con el huevo gratis) |
 | Premio de racha de 14 días | +**10** (con 3 manjares y 30 de oro) |
 | Cada 7 días después (21, 28…) | +**5** (con el huevo gratis) |
+| Partida nueva (con tutorial) | Empieza con **70** (`TutorialRules.STARTING_DIAMONDS`): el tutorial los hace gastar en acelerar sus dos huevos (11 cada uno), sus dos polluelos (20 cada uno) y la primera mejora (3); sobran 5 |
 | Modo de pruebas | Empieza **cada sesión** con **1000** (`TEST_MODE_DIAMONDS`; no se guarda) |
 
 El combate no da diamantes. Jugando a diario sin pagar salen unos **2,7 al día** (2 del cofre y los
@@ -82,7 +83,7 @@ simulado"). En la partida normal se guardan con la partida; en la de pruebas, no
 | **Oro** | 50 por 10 · 150 por 25 · 500 por 70 | Tienda, Recursos |
 | **Barras de energía** | 1 por 5 · 5 por 20 | Tienda, Recursos |
 | **Bioma de pago**: el altiplano | 150 | Panel de Biomas |
-| **Especies de pago**: martín pescador, mochuelo, vencejo (★★★) | 120 cada una | Tienda, Especies |
+| **Especies de pago**: martín pescador (★★★★), mochuelo (★★★), vencejo (★★) | 120 cada una | Tienda, Especies |
 | **Huevo a elegir** (la especie, en vez de sorpresa) | ★ 10 · ★★ 20 · ★★★ 40 · ★★★★ 80 · ★★★★★ 150 | Tienda, Huevos, o el diálogo del huevo |
 | **Especie de un huevo que ya tienes** | El mismo que el huevo a elegir | Tocando el huevo (ventana de su espera) |
 | **Repetir el reto diario del señuelo** antes de que pasen las 20 h | 2 cada vez | El señuelo, Reto diario |
@@ -123,7 +124,7 @@ Terminar ya una espera cuesta según **lo que falte**, interpolando en línea re
 
 Esperas del juego (los tiempos, en [reglas-de-cuidado.md](reglas-de-cuidado.md) y
 [reglas-de-combate.md](reglas-de-combate.md)):
-- **Huevo de la tienda**: 30 min (el primero, 30 s) → recién comprado, 11.
+- **Huevo de la tienda**: 30 min, también en el tutorial (el primero de una partida sin tutorial, 30 s) → recién comprado, 11.
 - **Huevo de una pareja**: 8 h → 94.
 - **Polluelo**: 1 h → 20. Solo se acelera el tiempo: si no ha comido, no crece hasta que coma.
 - **Aprender una mejora de habilidad** (lo que enseña una pluma): 5 min, 30 min, 2 h, 6 h o 12 h
@@ -177,8 +178,8 @@ terminar ya una mejora desde el libro, y elegir la especie del huevo).
   pago (150), ~55; acabar ya un polluelo (20), ~7.
 - **Oro por diamante frente a los sumideros**: recuperar una mejora (100 de oro) son ~14-20 diamantes;
   una especie de ★★★★★ (400), ~56-80.
-- **Esperas**: una partida nueva tiene, en su primer día, 1 huevo (30 s) y su polluelo (1 h); acelerar
-  ese polluelo cuesta 20, la cuarta parte del paquete más pequeño (80).
+- **Esperas**: en el tutorial se pagan con los 70 diamantes de regalo; después, un huevo y su polluelo cuestan 31,
+  algo más de un tercio del paquete más pequeño (80).
 
 ## 9. Pendiente
 

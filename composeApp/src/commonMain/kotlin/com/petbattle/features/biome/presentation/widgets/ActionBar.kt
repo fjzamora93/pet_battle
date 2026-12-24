@@ -102,7 +102,7 @@ fun ActionBar(
             }
                 // Lo que señala el tutorial en la tarjeta va encima de ella, que recorta lo que se sale.
                 val targets = LocalTutorialTargets.current
-                val pointed = if (TutorialTarget.feed in targets) 0 else if (TutorialTarget.wake in targets) 1 else null
+                val pointed = if (TutorialTarget.feed in targets) 0 else if (TutorialTarget.wake in targets) 1 else if (TutorialTarget.decoy in targets && onDecoy != null) count - 1 else null
                 if (pointed != null) {
                     Box(Modifier.offset(x = CardInset, y = CardInset + (size + CareSpacing) * pointed).size(size).tutorialPointer(true, ArrowSide.right))
                 }

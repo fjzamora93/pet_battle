@@ -34,6 +34,19 @@ import com.petbattle.resources.pet_gaviota
 import com.petbattle.resources.pet_chotacabras
 import com.petbattle.resources.pet_carabo
 import com.petbattle.resources.pet_garza
+import com.petbattle.resources.pet_colirrojo
+import com.petbattle.resources.pet_treparriscos
+import com.petbattle.resources.pet_alondra
+import com.petbattle.resources.pet_halcon
+import com.petbattle.resources.pet_oropendola
+import com.petbattle.resources.pet_perdiz
+import com.petbattle.resources.pet_avutarda
+import com.petbattle.resources.pet_ciguena
+import com.petbattle.resources.pet_camachuelo
+import com.petbattle.resources.pet_quebrantahuesos
+import com.petbattle.resources.pet_carbonero
+import com.petbattle.resources.pet_herrerillo
+import com.petbattle.resources.pet_capuchino
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import org.jetbrains.compose.resources.DrawableResource
 import kotlin.math.floor
@@ -194,6 +207,19 @@ val PetSpecies.label: String
         PetSpecies.nightjar -> "Chotacabras"
         PetSpecies.tawnyOwl -> "Cárabo común"
         PetSpecies.cattleEgret -> "Garza bueyera"
+        PetSpecies.blackRedstart -> "Colirrojo tizón"
+        PetSpecies.wallcreeper -> "Treparriscos"
+        PetSpecies.skylark -> "Alondra común"
+        PetSpecies.peregrineFalcon -> "Halcón peregrino"
+        PetSpecies.goldenOriole -> "Oropéndola"
+        PetSpecies.redLeggedPartridge -> "Perdiz roja"
+        PetSpecies.greatBustard -> "Avutarda"
+        PetSpecies.whiteStork -> "Cigüeña blanca"
+        PetSpecies.bullfinch -> "Camachuelo"
+        PetSpecies.beardedVulture -> "Quebrantahuesos"
+        PetSpecies.greatTit -> "Carbonero"
+        PetSpecies.blueTit -> "Herrerillo"
+        PetSpecies.crestedTit -> "Herrerillo capuchino"
     }
 
 /** Hoja con la que se dibuja la especie (todas con la disposición de [BirdSheet]). */
@@ -230,12 +256,26 @@ val PetSpecies.sheet: DrawableResource
         PetSpecies.nightjar -> Res.drawable.pet_chotacabras
         PetSpecies.tawnyOwl -> Res.drawable.pet_carabo
         PetSpecies.cattleEgret -> Res.drawable.pet_garza
+        PetSpecies.blackRedstart -> Res.drawable.pet_colirrojo
+        PetSpecies.wallcreeper -> Res.drawable.pet_treparriscos
+        PetSpecies.skylark -> Res.drawable.pet_alondra
+        PetSpecies.peregrineFalcon -> Res.drawable.pet_halcon
+        PetSpecies.goldenOriole -> Res.drawable.pet_oropendola
+        PetSpecies.redLeggedPartridge -> Res.drawable.pet_perdiz
+        PetSpecies.greatBustard -> Res.drawable.pet_avutarda
+        PetSpecies.whiteStork -> Res.drawable.pet_ciguena
+        PetSpecies.bullfinch -> Res.drawable.pet_camachuelo
+        PetSpecies.beardedVulture -> Res.drawable.pet_quebrantahuesos
+        PetSpecies.greatTit -> Res.drawable.pet_carbonero
+        PetSpecies.blueTit -> Res.drawable.pet_herrerillo
+        PetSpecies.crestedTit -> Res.drawable.pet_capuchino
     }
 
 /**
  * Tamaño relativo al dibujarla: el polluelo es el más pequeño, los pájaros pequeños (pocos
  * centímetros: mito, curruca, petirrojo...) se dibujan algo menores que el resto de adultos.
- * El mito ya viene a 0,8 en su hoja (para que quepa su cola larga), así que se dibuja a 1.
+ * El mito ya viene a 0,8 en su hoja (para que quepa su cola larga), así que se dibuja a 1. Las grandes de
+ * verdad (halcón, quebrantahuesos, avutarda y cigüeña), algo mayores.
  */
 val PetSpecies.spriteScale: Float
     get() = when (this) {
@@ -248,7 +288,17 @@ val PetSpecies.spriteScale: Float
         PetSpecies.chiffchaff,
         PetSpecies.wagtail,
         PetSpecies.swallow,
+        PetSpecies.blackRedstart,
+        PetSpecies.wallcreeper,
+        PetSpecies.skylark,
+        PetSpecies.bullfinch,
+        PetSpecies.greatTit,
+        PetSpecies.blueTit,
+        PetSpecies.crestedTit,
         -> 0.8f
+        PetSpecies.peregrineFalcon -> 1.12f
+        PetSpecies.beardedVulture -> 1.2f
+        PetSpecies.greatBustard, PetSpecies.whiteStork -> 1.25f
         else -> 1f
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +45,8 @@ import kotlin.math.hypot
  *   solas; apagado: la manual se lanza tocando la arena y la otra sigue sola);
  * - el del **movimiento automático** ([automatic]; encendido: tu pájaro vuela solo; apagado: se mueve
  *   con el joystick). Son independientes: vale cualquier combinación;
- * - el **joystick** ([Joystick]) que lo dirige: siempre a la vista, y apagado con el movimiento automático;
+ * - el **joystick** ([Joystick]) que lo dirige: siempre a la vista, y apagado con el movimiento automático. Un
+ *   toque en él lanza la manual apuntando sola ([onShoot]);
  * - abajo del todo, la **barra de habilidades** ([SkillBar]): la que se toca pasa a ser la manual y
  *   la otra, la automática ([onSelectSkill]).
  *
@@ -62,6 +64,8 @@ fun DuelControls(
     onSelectSkill: (PetSkillEntity) -> Unit,
     modifier: Modifier = Modifier,
     lesson: CombatLessonStep? = null,
+    /** Un toque en el joystick: lanzar la manual (DuelGame.tapManualAimed). */
+    onShoot: () -> Unit = {},
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         SwitchRow(
@@ -76,7 +80,7 @@ fun DuelControls(
         Spacer(Modifier.size(8.dp))
         Joystick(
             onSteer = { x, y -> game.steer(x, y) }, size = 126.dp,
-            Modifier.tutorialPointer(lesson == CombatLessonStep.steer, ArrowSide.below), enabled = !automatic,
+            Modifier.tutorialPointer(lesson == CombatLessonStep.steer, ArrowSide.below), enabled = !automatic, onTap = onShoot,
         )
         Spacer(Modifier.weight(1f))
         SkillBar(game, frame, onSelect = { if (lesson == null) onSelectSkill(it) }, spacing = 2.dp, autoAttack = autoAttack)
@@ -96,14 +100,18 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
     }
 }
 
+/** Lo que dura como mucho un toque en el joystick (si dura más, es dirigir). */
+private const val TAP_MAX_MS = 250L
+
 /**
  * Joystick redondo de [size]: al tocar y arrastrar, la bola sigue al dedo (sin salirse del aro) y
  * avisa con [onSteer] de hacia dónde apunta (x, y de −1 a 1; y hacia abajo, como la pantalla). Al
- * soltar vuelve al centro y avisa con 0, 0. Apagado ([enabled] false: el movimiento es automático) se ve
+ * soltar vuelve al centro y avisa con 0, 0. Si ha sido un **toque** (corto y sin arrastrar), avisa además con [onTap]. Apagado ([enabled] false: el movimiento es automático) se ve
  * atenuado y no responde.
  */
 @Composable
-fun Joystick(onSteer: (Double, Double) -> Unit, size: Dp, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun Joystick(onSteer: (Double, Double) -> Unit, size: Dp, modifier: Modifier = Modifier, enabled: Boolean = true, onTap: () -> Unit = {}) {
+    val currentOnTap by rememberUpdatedState(onTap)
     // Dónde está la bola, en fracción del radio (0, 0: en el centro).
     var knob by remember { mutableStateOf(Offset.Zero) }
     Canvas(
@@ -126,15 +134,24 @@ fun Joystick(onSteer: (Double, Double) -> Unit, size: Dp, modifier: Modifier = M
                     val down = awaitFirstDown()
                     down.consume()
                     moveTo(down.position)
+                    var dragged = false
+                    var lifted = false
+                    var heldMs = 0L
                     while (true) {
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
+                        heldMs = change.uptimeMillis - down.uptimeMillis
+                        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) dragged = true
+                        if (!change.pressed) {
+                            lifted = true
+                            break
+                        }
                         change.consume()
                         moveTo(change.position)
                     }
                     knob = Offset.Zero
                     onSteer(0.0, 0.0)
+                    if (lifted && !dragged && heldMs <= TAP_MAX_MS) currentOnTap()
                 }
             },
     ) {

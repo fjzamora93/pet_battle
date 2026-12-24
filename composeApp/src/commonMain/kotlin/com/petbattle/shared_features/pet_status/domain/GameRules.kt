@@ -221,13 +221,12 @@ object GameRules {
     /** Lo que se incuba un huevo comprado antes de eclosionar. */
     const val EGG_INCUBATION_MS = 30L * 60_000
 
-    /** El primer huevo de la partida eclosiona enseguida, para no hacer esperar al empezar. */
+    /** El primer huevo de una partida sin tutorial eclosiona enseguida, para no hacer esperar al empezar (en el tutorial se acelera con diamantes). */
     const val FIRST_EGG_INCUBATION_MS = 30_000L
 
     /** Lo que se incubará el próximo huevo que se compre. */
     fun incubationMs(gameState: GameStateEntity) =
-        if (TutorialRules.isActive(gameState)) TutorialRules.EGG_MS
-        else if (!gameState.freeEggUsed && gameState.pets.isEmpty()) FIRST_EGG_INCUBATION_MS else EGG_INCUBATION_MS
+        if (!TutorialRules.isActive(gameState) && !gameState.freeEggUsed && gameState.pets.isEmpty()) FIRST_EGG_INCUBATION_MS else EGG_INCUBATION_MS
 
     /**
      * Si se puede comprar un huevo en el bioma actual: sitio libre y, de sorpresa ([chosen] null), oro
@@ -662,7 +661,8 @@ object GameRules {
      * no alcanzan.
      */
     fun startDecoyDaily(gameState: GameStateEntity, now: Long): GameStateEntity? =
-        if (DecoyRules.dailyRemainingMs(gameState.decoySettings, now) == 0L) {
+        // En el tutorial, siempre gratis.
+        if (DecoyRules.dailyRemainingMs(gameState.decoySettings, now) == 0L || TutorialRules.isActive(gameState)) {
             gameState.copy(decoySettings = gameState.decoySettings.copy(dailyStartedAt = now))
         } else {
             DiamondRules.spend(gameState, DecoyRules.DAILY_RETRY_DIAMONDS)

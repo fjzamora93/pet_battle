@@ -1207,6 +1207,16 @@ class GameStateAndSkillsTest {
         assertEquals(Biome.entries.toSet(), covered)
     }
 
+    @Test fun everyElementHasASpeciesOfEachRarity() {
+        for (element in PetElement.entries) for (rarity in 1..5) {
+            val species = PetSpecies.adults.filter { it.element == element && it.rarity == rarity }
+            assertTrue(species.isNotEmpty(), "$element ★$rarity")
+            // Una sola legendaria por elemento.
+            if (rarity == 5) assertEquals(1, species.size, "$element")
+        }
+        assertEquals(43, PetSpecies.adults.size)
+    }
+
     @Test fun speciesTraits() {
         // Cada adulta: un elemento primario y, de momento, un secundario distinto.
         for (s in PetSpecies.adults) {
@@ -1214,7 +1224,7 @@ class GameStateAndSkillsTest {
             assertFalse(s.element in s.secondaryElements, s.name)
         }
         assertEquals(PetElement.fire, PetSpecies.kestrel.element)
-        assertEquals(PetElement.water, PetSpecies.blueJay.element)
+        assertEquals(PetElement.electric, PetSpecies.blueJay.element)
         assertEquals(PetElement.blood, PetSpecies.crow.element)
         assertEquals(PetElement.water, PetSpecies.kingfisher.element)
         assertEquals(PetElement.darkness, PetSpecies.littleOwl.element)
@@ -1275,7 +1285,7 @@ class GameStateAndSkillsTest {
     @Test fun skillsCatalog() {
         val sk = { s: PetSpecies -> PetProgressionEntity.forSpecies(s) }
         assertEquals(PetSkillsCatalog.fireBurn, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.kestrel)))
-        assertEquals(PetSkillsCatalog.waterSlow, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.blueJay)))
+        assertEquals(PetSkillsCatalog.waterSlow, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.kingfisher)))
         assertEquals(PetSkillsCatalog.airGust, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.beeEater)))
         assertEquals(PetSkillsCatalog.earthRock, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.magpie)))
         assertEquals(PetSkillsCatalog.bloodLeech, PetSkillsCatalog.basicAttackFor(sk(PetSpecies.crow)))

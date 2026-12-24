@@ -262,6 +262,12 @@ class PetController(
         return true
     }
 
+    /** La pluma que da en el tutorial la primera oleada del señuelo (TutorialRules.giveFeather); se guarda al momento. */
+    fun giveTutorialFeather() {
+        val gameState = _gameState.value ?: return
+        set(TutorialRules.giveFeather(gameState), saveNow = true)
+    }
+
     /** Deja el tutorial (TutorialRules.skip): en el reloj, que no tiene combates. */
     fun skipTutorial() {
         val gameState = _gameState.value ?: return

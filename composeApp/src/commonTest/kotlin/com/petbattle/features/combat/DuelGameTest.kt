@@ -543,11 +543,14 @@ class DuelGameTest {
         repeat(10) { seed ->
             assertTrue(DuelSetup.opponent(pet, nameOf = { it.name }, random = Random(seed), skills = skills).species in lightAndWater)
         }
-        // Electricidad: la golondrina, el vencejo y el carpintero (primario) y, como secundario,
-        // el arrendajo y el abejaruco.
+        // Electricidad: la golondrina, el herrerillo, el arrendajo, el vencejo, la oropéndola y el carpintero
+        // (primario) y, como secundario, el abejaruco, el carbonero y el herrerillo capuchino.
         val electric = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.electric }
         assertEquals(
-            setOf(PetSpecies.blueJay, PetSpecies.beeEater, PetSpecies.swallow, PetSpecies.swift, PetSpecies.woodpecker),
+            setOf(
+                PetSpecies.swallow, PetSpecies.blueTit, PetSpecies.blueJay, PetSpecies.swift, PetSpecies.goldenOriole, PetSpecies.woodpecker,
+                PetSpecies.beeEater, PetSpecies.greatTit, PetSpecies.crestedTit,
+            ),
             DuelSetup.speciesUsing(listOf(electric[0])).toSet(),
         )
         // Sin pasiva, si así se elige.
@@ -616,6 +619,24 @@ class DuelGameTest {
         game.player.manualCooldown = 0.0
         assertTrue(game.tapManual(game.width / 2, game.height / 2))
         assertEquals(1 + SkillUpgrades.AREA_SIZE, game.purgatories.single().size, 1e-9)
+    }
+
+    @Test
+    fun tappingTheJoystickShootsAimingAtTheRival() {
+        val game = DuelGame(fighter(manual = PetSkillsCatalog.fireBurn), harmless(), Random(2))
+        game.player.x = 100.0; game.player.y = 100.0
+        game.opponent.x = 100.0; game.opponent.y = 400.0
+        game.player.manualCooldown = 0.0
+        assertTrue(game.tapManualAimed())
+        // Sale hacia el rival (justo debajo), y no se puede repetir hasta que se recarga.
+        val shot = game.shots.single { it.skill == PetSkillsCatalog.fireBurn }
+        assertEquals(0.0, shot.vx, 1e-6)
+        assertTrue(shot.vy > 0)
+        assertFalse(game.tapManualAimed())
+        // Con el ataque automático, el toque no hace nada.
+        game.player.manualCooldown = 0.0
+        game.autoAttack = true
+        assertFalse(game.tapManualAimed())
     }
 
     /** Un señuelo de [spec] como el del minijuego (sin habilidades). */

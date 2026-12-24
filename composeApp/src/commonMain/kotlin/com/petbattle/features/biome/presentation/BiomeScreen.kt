@@ -86,6 +86,7 @@ import com.petbattle.shared_features.pet_skills.domain.GroundGift
 import com.petbattle.features.biome.presentation.widgets.ShopTab
 import com.petbattle.features.biome.presentation.widgets.ShopDrawer
 import com.petbattle.design_system.components.SpeedUpDialog
+import com.petbattle.design_system.components.tutorialPointer
 import com.petbattle.design_system.components.BirdFrame
 import com.petbattle.design_system.components.rememberNowMillis
 import com.petbattle.design_system.components.formatDuration
@@ -158,9 +159,11 @@ private val TopBarHeight = 56.dp
  * una ventana (SpeedUpDialog) con lo que falta y el botón de terminar ya con diamantes: tocando el huevo
  * o con el reloj de arena junto a su nivel (pestaña Info del cajón; tocar una mascota abre su Info).
  *
- * En una partida nueva, el **tutorial** (TutorialRules) guía los tres primeros pájaros: una franja arriba
+ * En una partida nueva, el **tutorial** (TutorialRules) guía los dos primeros pájaros y, después, la primera
+ * mejora (el señuelo, la pluma y el libro): una franja arriba
  * dice lo que toca, una flecha señala dónde y un aviso presenta cada paso (TutorialTexts; [tutorialSeen], los
- * ya leídos). Lo que no toca no se puede hacer: recuerda qué es lo primero.
+ * ya leídos). En las esperas, en vez de la franja, el botón para acabarlas ya con los diamantes regalados. Lo que no
+ * toca no se puede hacer: recuerda qué es lo primero.
  *
  * El único lugar donde se encuentran el controlador y la escena.
  */
@@ -265,16 +268,22 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             // Nada en la mano ni la tienda abierta de un paso a otro.
             handTool = null
             showingShop = false
-            if (step == TutorialStep.equip) {
+            if (step == TutorialStep.equip || step == TutorialStep.learn || step == TutorialStep.train) {
                 panelTab = PetPanelTab.combat
                 drawerOpen = true
             }
+        }
+        // En la última etapa, siempre con el pájaro que aprende la mejora.
+        LaunchedEffect(step, current.activeId) {
+            if (TutorialRules.isUpgradeStage(current) && guided != null && current.activeId != guided.id) controller.switchTo(guided.id)
         }
         // Al completar una etapa (se ha equipado lo aprendido), se cierra el libro; con la última, el aviso final.
         var lastStage by remember { mutableStateOf(current.tutorialStage) }
         var tutorialDone by remember { mutableStateOf(false) }
         LaunchedEffect(current.tutorialStage) {
             if (current.tutorialStage > lastStage) {
+                // La última acaba en el árbol de mejoras: que se vea estallar la estrella antes de cerrarlo.
+                if (current.tutorialStage == TutorialRules.DONE) delay(1_600)
                 showingSkills = false
                 bookSkill = null
                 tutorialDone = current.tutorialStage == TutorialRules.DONE
@@ -284,7 +293,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
 
         /** Durante el tutorial, si ahora no se puede hacer algo que solo toca en los pasos [allowed]: lo avisa y devuelve true. */
         fun notYet(vararg allowed: TutorialStep): Boolean {
-            if (stage == null || step == null || step in allowed) return false
+            if (step == null || step in allowed) return false
             handTool = null
             feedback = "Primero: " + TutorialTexts.banner(stage, step, guided, false, systemNowMillis()).second.replaceFirstChar { it.lowercase() }
             return true
@@ -314,7 +323,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             TutorialStep.feed -> if (handTool == null) setOf(TutorialTarget.feed, TutorialTarget.food) else emptySet()
             TutorialStep.wake -> setOf(TutorialTarget.wake)
             TutorialStep.stages, TutorialStep.boss -> setOf(TutorialTarget.fight)
-            TutorialStep.equip -> setOf(TutorialTarget.book)
+            TutorialStep.equip, TutorialStep.learn, TutorialStep.train -> setOf(TutorialTarget.book)
+            TutorialStep.decoy -> setOf(TutorialTarget.decoy)
             TutorialStep.waitEgg, TutorialStep.waitGrowth, null -> emptySet()
         }
         CompositionLocalProvider(LocalTutorialTargets provides targets) {
@@ -330,7 +340,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 drawerOpen = true
             },
             // Tocar un huevo enseña lo que le falta para eclosionar (y se puede acelerar).
-            onEggTapped = { id -> if (stage == null) speedUpFor = id },
+            onEggTapped = { id -> speedUpFor = id },
             modifier = Modifier.fillMaxSize(),
             dayPhase = dayPhase,
             walkStartInset = if (pet != null) ActionBarWidth else 0.dp,
@@ -404,7 +414,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     onOptions()
                 })
                 // La tienda: todo lo que se compra (abre en la última pestaña vista; de entrada, los huevos).
-                WoodIconButton(GameIcon.Shop, "Tienda", { openShop(shopTab.takeIf { it.inShop && stage == null } ?: ShopTab.eggs) }, Modifier.padding(start = 6.dp).tutorialTarget(TutorialTarget.shop, ArrowSide.below), size = TopButtonSize)
+                WoodIconButton(GameIcon.Shop, "Tienda", { openShop(shopTab.takeIf { it.inShop && step == null } ?: ShopTab.eggs) }, Modifier.padding(start = 6.dp).tutorialTarget(TutorialTarget.shop, ArrowSide.below), size = TopButtonSize)
                 // Los biomas, aparte de la tienda: viajar a otro o comprarlo.
                 WoodIconButton(GameIcon.Biome, "Biomas", { if (!notYet()) openShop(ShopTab.biomes) }, Modifier.padding(start = 6.dp), size = TopButtonSize)
                 // La rutina diaria (partida normal): tareas, racha y cofres; con un cofre por abrir, lleva una moneda.
@@ -416,7 +426,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 }
                 // El oro se toca entero (sin "+"); los diamantes, con su "+": se compran con dinero.
                 CurrencyCounter(GameIcon.Coin, current.gold, GameUi.Gold, "Oro", { if (!notYet()) openShop(ShopTab.resources) }, Modifier.padding(start = 6.dp))
-                CurrencyCounter(GameIcon.Diamond, current.diamonds, GameUi.Diamond, "Diamantes", { if (!notYet()) openShop(ShopTab.diamonds) }, plus = stage == null)
+                CurrencyCounter(GameIcon.Diamond, current.diamonds, GameUi.Diamond, "Diamantes", { if (!notYet()) openShop(ShopTab.diamonds) }, plus = step == null)
             }
             // Combatir: hace falta alguna mascota que pueda luchar (GameRules.canFight: adulta, despierta y
             // con energía); la seleccionada no tiene por qué luchar.
@@ -469,7 +479,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     },
                     decoyEnabled = !pet.isTraining,
                     onDecoy = decoy@{
-                        if (notYet()) return@decoy
+                        if (notYet(TutorialStep.decoy)) return@decoy
                         handTool = null
                         when {
                             pet.species.isChick -> feedback = "${pet.name} aún es un polluelo"
@@ -522,7 +532,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                         { delta -> controller.changeLevelForTesting(pet.id, delta) }
                     } else null,
                     // Mientras crece o entrena: el reloj de arena de Info abre la ventana para terminar ya.
-                    onSpeedUp = if (TutorialRules.isGuided(current, pet)) null else ({ speedUpFor = pet.id }),
+                    onSpeedUp = { speedUpFor = pet.id },
                     onRename = { renaming = pet.id },
                     // Bajo los stats de combate: sus tres huecos de habilidades (tocar uno abre el libro).
                     combatExtras = {
@@ -599,7 +609,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 feedback = "+$amount diamantes (pago simulado)"
             },
             onClose = { showingShop = false },
-            guided = stage != null,
+            guided = step != null,
         )
 
         if (showingDaily) {
@@ -631,12 +641,15 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
         val treeTarget = featherTree
         val skillsPet = treeTarget?.let { current.byId(it.first) } ?: pet?.takeIf { !it.isEgg && showingSkills }
         if (skillsPet != null && (showingSkills || treeTarget != null)) {
+            // En el tutorial, la habilidad cuya primera mejora hay que aprender (y terminar de entrenar).
+            val lessonUpgrade = if ((step == TutorialStep.learn || step == TutorialStep.train) && skillsPet.id == guided?.id) TutorialRules.upgradedSkill(skillsPet) else null
             SkillsDialog(
                 pet = skillsPet,
-                initialSelected = (treeTarget?.second ?: bookSkill)?.let { PetSkillsCatalog.combatSkill(it) },
+                initialSelected = (treeTarget?.second ?: bookSkill)?.let { PetSkillsCatalog.combatSkill(it) } ?: lessonUpgrade,
                 initialTree = treeTarget != null,
                 familySkills = GameRules.knownByAnyPet(current).takeIf { current.gameMode == GameMode.normal },
                 lessonSkill = if (step == TutorialStep.equip && stage != null && skillsPet.id == guided?.id) TutorialRules.learned(skillsPet, stage) else null,
+                lessonUpgrade = lessonUpgrade,
                 onEquip = { skillId, slot -> controller.equipSkill(skillsPet.id, skillId, slot) },
                 onUnequip = { slot -> controller.unequipSlot(skillsPet.id, slot) },
                 manualUnlocked = GameRules.isManualSlotUnlocked(current),
@@ -681,7 +694,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 incubationMs = GameRules.incubationMs(current),
                 // Desde "Huevo a elegir", la primera especie desbloqueada del bioma ya elegida.
                 initialChoice = if (choose) GameRules.unlockedSpecies(current).filter { biome in it.biomes }.minByOrNull { DiamondRules.chosenEggPrice(it) } else null,
-                guided = stage != null,
+                guided = step != null,
                 lockedHint = { species -> lockedSpeciesHint(current, species) },
             )
         }
@@ -702,6 +715,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                         if (!done) feedback = "Te faltan diamantes"
                     },
                     onDismiss = { speedUpFor = null },
+                    // La especie de los huevos del tutorial la decide lo que coma el polluelo.
+                    canChooseSpecies = !TutorialRules.isGuided(current, waiting),
                     unlocked = GameRules.unlockedSpecies(current),
                     onChooseSpecies = { species ->
                         feedback = if (controller.chooseEggSpecies(id, species)) "¡El huevo de ${waiting.name} será de ${species.label.lowercase()}!"
@@ -712,21 +727,37 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
         }
         // El tutorial: lo que toca, en una franja bajo la barra de arriba (centrada en lo que deja ver el
         // cajón), y la flecha hacia el suelo con la comida en la mano.
-        if (stage != null && step != null && !showingShop) {
+        if (step != null && !showingShop) {
             val holding = handTool is HandTool.FoodItem
-            val (icon, text) = TutorialTexts.banner(stage, step, guided, holding, rememberNowMillis())
+            val now = rememberNowMillis()
+            val (icon, text) = TutorialTexts.banner(stage, step, guided, holding, now)
             Box(Modifier.fillMaxSize().safeDrawingPadding().padding(start = ActionBarWidth, end = drawerShown + if (pet != null) PetDrawerRailWidth else 0.dp)) {
                 // Al coger el primero, la tarjeta del bioma vacío ocupa el centro: la franja va debajo, sin pisarla.
-                // Las esperas no llevan franja: su cuenta atrás va encima del huevo o del polluelo.
-                if (step != TutorialStep.waitEgg && step != TutorialStep.waitGrowth) TutorialBanner(
-                    icon, text,
+                Column(
                     if (pet == null && step == TutorialStep.buyEgg) Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)
                     else Modifier.align(Alignment.TopCenter).padding(top = TopBarHeight + 14.dp),
-                )
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    // Las esperas no llevan franja (su cuenta atrás va encima del huevo o del polluelo): se enseña a
+                    // acabarlas ya con los diamantes regalados.
+                    if (guided == null || step != TutorialStep.waitEgg && step != TutorialStep.waitGrowth) {
+                        TutorialBanner(icon, text)
+                    } else {
+                        val egg = step == TutorialStep.waitEgg
+                        DiamondButton(
+                            if (egg) "Abrir ya" else "Que crezca ya",
+                            if (egg) GameRules.hatchNowCost(guided, now) else GrowthRules.speedUpCost(guided, now),
+                            current.diamonds,
+                            { if (egg) controller.hatchNow(guided.id) else controller.growNow(guided.id) },
+                            Modifier.tutorialPointer(true, ArrowSide.right),
+                        )
+                    }
+                }
                 if (step == TutorialStep.feed && holding) TutorialArrow(Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp))
             }
             // El aviso del paso, la primera vez que se llega a él.
-            val key = "${stage.index}-$step"
+            val key = "${current.tutorialStage}-$step"
             TutorialTexts.message(stage, step, guided)?.takeIf { key !in tutorialSeen }?.let { message ->
                 TutorialDialog(message.title, message.lines) { tutorialSeen += key }
             }
@@ -818,6 +849,7 @@ private fun WaitDialog(
     diamonds: Int,
     onSpeedUp: () -> Unit,
     onDismiss: () -> Unit,
+    canChooseSpecies: Boolean = true,
     unlocked: Set<PetSpecies> = emptySet(),
     onChooseSpecies: (PetSpecies) -> Unit = {},
 ) {
@@ -834,7 +866,7 @@ private fun WaitDialog(
                 diamonds = diamonds,
                 onSpeedUp = onSpeedUp,
                 onDismiss = onDismiss,
-                extra = { EggSpeciesChooser(pet, unlocked, diamonds, onChooseSpecies) },
+                extra = if (canChooseSpecies) ({ EggSpeciesChooser(pet, unlocked, diamonds, onChooseSpecies) }) else null,
             ) { GameIconImage(GameIcon.Egg, 84.dp) }
         }
         pet.species.isChick -> SpeedUpDialog(

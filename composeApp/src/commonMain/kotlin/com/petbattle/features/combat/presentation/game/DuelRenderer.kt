@@ -498,6 +498,18 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         return
     }
 
+    // Señuelo: bajo tu pájaro, las vidas que quedan (él no pierde vida): en rojo vivo, las últimas.
+    game.decoyRun?.let { run ->
+        val lives = text.measure(
+            "♥ ${run.lives}",
+            TextStyle(color = if (run.lives <= 5) Color(0xFFFF4A4A) else Color(0xFFFF9A9A), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold),
+        )
+        val at = Offset(center.x - lives.size.width / 2, topLeft.y + side)
+        for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) drawText(lives, Color(0xFF1C110A), at + Offset(dx * 1.5.dp.toPx(), dy * 1.5.dp.toPx()))
+        drawText(lives, topLeft = at)
+        return
+    }
+
     // Su barra de vida, justo debajo del pájaro (verde la tuya, roja la del rival). Mide en
     // proporción a su vida máxima: con 50 de vida máxima, la mitad de larga que la de 100.
     val barWidth = side * 0.6f * f.healthBarScale

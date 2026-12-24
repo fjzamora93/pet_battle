@@ -1,5 +1,8 @@
 package com.petbattle.features.combat.presentation.widgets
 
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ColorFilter
 import com.petbattle.design_system.components.DecoyKindPortrait
@@ -305,12 +308,12 @@ private fun Double.format(decimals: Int): String {
 }
 
 /**
- * Resumen del final: quién ha ganado, lo que se lleva la mascota ganadora (el oro, [gold], con el
- * aviso del 50 % de más si todo el equipo estaba bien cuidado, [wellCaredBonus]; la experiencia,
- * [xp]; los puntos de habilidad [skillPoints] si ha subido de nivel; en la campaña,
- * quién ha aprendido la habilidad del jefe, [message]), las estadísticas de los dos bandos
- * ([playerStats], [opponentStats]) y lo que ha durado ([seconds]). No se cierra solo: se vuelve
- * con el botón Aceptar ([onExit]).
+ * Resumen del final, **corto** (cabe sin scroll en un móvil apaisado): si se ha ganado; en una fila, lo que
+ * se lleva (el oro, [gold], con "+50 %" si todo el equipo estaba bien cuidado, [wellCaredBonus]; la
+ * experiencia, [xp], de la ganadora, [winnerName]; los puntos de habilidad [skillPoints] si ha subido de
+ * nivel) y lo que ha durado ([seconds]); en la campaña, quién ha aprendido la habilidad del jefe
+ * ([message]); y una tabla con lo de los dos bandos ([playerStats], [opponentStats]). No se cierra solo: se
+ * vuelve con el botón Aceptar ([onExit]).
  */
 @Composable
 fun DuelResult(
@@ -327,64 +330,67 @@ fun DuelResult(
     xp: Int = 0,
     wellCaredBonus: Boolean = false,
 ) {
-    WoodPanel(modifier) {
+    WoodPanel(modifier.widthIn(max = 480.dp)) {
         Column(
-            Modifier.padding(horizontal = 24.dp, vertical = 14.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             OutlinedText(
                 if (playerWon) "¡Victoria!" else "Derrota",
-                GameUi.title(28.sp, if (playerWon) GameUi.Gold else Color.White),
+                GameUi.title(24.sp, if (playerWon) GameUi.Gold else Color.White),
             )
-            Spacer(Modifier.height(6.dp))
-            InsetPanel(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("$winnerName gana el combate", style = GameUi.text(16.sp, GameUi.TextLight), textAlign = TextAlign.Center)
-                Text("+$gold de oro", style = GameUi.text(16.sp, GameUi.Gold))
-                if (wellCaredBonus) Text("(+50 % por equipo bien cuidado)", style = GameUi.noteText(13.sp))
-                if (xp > 0) Text("+$xp de experiencia para $winnerName", style = GameUi.text(15.sp, GameUi.Gold), textAlign = TextAlign.Center)
-                if (skillPoints > 0) Text("¡Sube de nivel! +$skillPoints punto de habilidad", style = GameUi.text(15.sp, GameUi.Gold))
-                message?.let { Text(it, style = GameUi.bodyText(15.sp, GameUi.Success), textAlign = TextAlign.Center) }
-                Spacer(Modifier.height(6.dp))
-                StatsTable(playerStats, opponentStats, seconds)
+            InsetPanel(
+                Modifier.weight(1f, fill = false), padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    val total = seconds.toInt()
+                    ResultItem(GameIcon.Coin, "Oro", "+$gold" + if (wellCaredBonus) " (+50 %)" else "", GameUi.Gold)
+                    if (xp > 0) ResultItem(GameIcon.Star, "Experiencia", "$winnerName +$xp XP", GameUi.Gold)
+                    if (skillPoints > 0) ResultItem(GameIcon.Skills, "Sube de nivel", "¡Sube de nivel!", GameUi.Success)
+                    ResultItem(GameIcon.Hourglass, "Duración", "${total / 60}:${(total % 60).toString().padStart(2, '0')}", GameUi.TextLight)
+                }
+                message?.let { Text(it, style = GameUi.bodyText(14.sp, GameUi.Success), textAlign = TextAlign.Center) }
+                StatsTable(playerStats, opponentStats)
             }
-            Spacer(Modifier.height(12.dp))
             WoodButton("Aceptar", onExit)
         }
     }
 }
 
-/** Tabla de estadísticas del resumen: una fila por dato, tu equipo a la izquierda y los rivales a la derecha. */
+/** Un dato del resumen: su icono ([label], para leerlo en voz alta) y su texto. */
 @Composable
-private fun StatsTable(mine: DuelSideStats, theirs: DuelSideStats, seconds: Double) {
-    val total = seconds.toInt()
-    val rows = listOf(
-        Triple("Daño hecho", mine.damageDealt.roundToInt().toString(), theirs.damageDealt.roundToInt().toString()),
-        Triple("Ataques lanzados", mine.attacks.toString(), theirs.attacks.toString()),
-        Triple("Golpes acertados", mine.hits.toString(), theirs.hits.toString()),
-        Triple("Vida recuperada", mine.healed.roundToInt().toString(), theirs.healed.roundToInt().toString()),
-        Triple("Rivales derribados", mine.knockouts.toString(), theirs.knockouts.toString()),
-    )
-    val label = GameUi.bodyText(color = GameUi.Gold)
-    val value = GameUi.bodyText()
-    Column(
-        // Va dentro del InsetPanel del resumen: ya tiene fondo oscuro.
-        Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+private fun ResultItem(icon: GameIcon, label: String, text: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        GameIconImage(icon, 22.dp, contentDescription = label)
+        Text(text, style = GameUi.text(15.sp, color), maxLines = 1)
+    }
+}
+
+/** Tabla del resumen: una fila por bando y una columna por dato (así ocupa poco alto). */
+@Composable
+private fun StatsTable(mine: DuelSideStats, theirs: DuelSideStats) {
+    @Composable
+    fun line(name: String, damage: String, hits: String, healed: String, style: TextStyle) {
         Row {
-            Spacer(Modifier.width(150.dp))
-            Text("Tu equipo", style = label.copy(fontWeight = FontWeight.Bold), modifier = Modifier.width(84.dp), textAlign = TextAlign.End)
-            Text("Rivales", style = label.copy(fontWeight = FontWeight.Bold), modifier = Modifier.width(84.dp), textAlign = TextAlign.End)
+            Text(name, style = GameUi.bodyText(14.sp, GameUi.Gold), modifier = Modifier.width(80.dp))
+            for (value in listOf(damage, hits, healed)) Text(value, style = style, modifier = Modifier.width(76.dp), textAlign = TextAlign.End)
         }
-        for ((name, a, b) in rows) {
-            Row {
-                Text(name, style = label, modifier = Modifier.width(150.dp))
-                Text(a, style = value, modifier = Modifier.width(84.dp), textAlign = TextAlign.End)
-                Text(b, style = value, modifier = Modifier.width(84.dp), textAlign = TextAlign.End)
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text("Duración: ${total / 60}:${(total % 60).toString().padStart(2, '0')}", style = label)
+    }
+
+    /** Los datos de un bando: el daño, los golpes acertados de los lanzados y la vida recuperada. */
+    @Composable
+    fun side(name: String, stats: DuelSideStats) = line(
+        name, stats.damageDealt.roundToInt().toString(), "${stats.hits}/${stats.attacks}", stats.healed.roundToInt().toString(), GameUi.bodyText(14.sp),
+    )
+    Column {
+        line("", "Daño", "Golpes", "Curación", GameUi.bodyText(14.sp, GameUi.Gold))
+        side("Tu equipo", mine)
+        side("Rivales", theirs)
     }
 }
 

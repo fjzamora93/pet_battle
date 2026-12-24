@@ -86,6 +86,18 @@ def body_center(alpha):
     return np.nonzero(core)[1].mean()
 
 
+def stroke(points, width):
+    """Máscara de una línea quebrada de puntas redondas."""
+    S = 4
+    m = np.zeros((CELL * S, CELL * S), np.uint8)
+    pts = np.round((np.array(points, np.float32) + 0.5) * S).astype(np.int32)
+    for a, b in zip(pts[:-1], pts[1:]):
+        cv2.line(m, tuple(int(v) for v in a), tuple(int(v) for v in b), 255, max(1, round(width * S)), cv2.LINE_AA)
+        for p in (a, b):
+            cv2.circle(m, tuple(int(v) for v in p), max(1, round(width * S / 2)), 255, -1, cv2.LINE_AA)
+    return cv2.resize(m, (CELL, CELL), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+
+
 def bill(cell, start, bend, tip, width, color, end=None, black_from=0.6):
     """Dibuja el pico: una curva de [start] a [tip] que pasa por [bend], cada vez más fina, de [color]
     y, desde [black_from] del camino, de [end]."""

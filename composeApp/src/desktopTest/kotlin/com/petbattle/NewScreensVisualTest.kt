@@ -147,6 +147,37 @@ class NewScreensVisualTest {
         biome("tuto-9-jefe", start.with(robin))
         biome("tuto-10-equipar", start.with(taught).copy(campaignProgress = 1))
         biome("tuto-11-tienda", start.with(taught).copy(campaignProgress = 1, tutorialStage = 1)) { tap(90, 34) }
+        biome("tuto-4b-espera-aviso", start.copy(pets = listOf(PetEntity.egg("Rojo", null, Biome.grassland, now, System.currentTimeMillis() + 1_700_000, id = "e").copy(tutorialStage = 0)), freeEggUsed = true), mutableStateListOf())
+        // La última etapa: el señuelo, la pluma y la mejora.
+        val last = start.with(robin, adult(PetSpecies.wagtail, "Ala", stage = 1)).copy(campaignProgress = 3, tutorialStage = 2)
+        biome("tuto-13-senuelo-aviso", last, mutableStateListOf())
+        biome("tuto-14-senuelo", last)
+        val fed = last.copy(
+            feathers = listOf(com.petbattle.shared_features.pet_skills.domain.FeatherStack(TutorialRules.rewardFeather(last.active!!)!!, 1)),
+            decoySettings = last.decoySettings.copy(dailyStartedAt = System.currentTimeMillis()),
+        )
+        biome("tuto-15-libro", fed)
+        biome("tuto-16-libro-abierto", fed) { tap(620, 360) }
+        val basic = TutorialRules.upgradedSkill(last.active!!)
+        val training = com.petbattle.shared_features.pet_status.domain.TrainingRules.durationOf(com.petbattle.shared_features.pet_skills.domain.SkillUpgrade.areaOfEffect)
+        play({
+            SkillsDialog(last.active!!, { _, _ -> }, {}, gameMode = GameMode.normal, initialSelected = basic, initialTree = true, lessonUpgrade = basic, feathers = fed.feathers, diamonds = 8)
+        }) {
+            shot("tuto-17-arbol")
+            tap(400, 200)
+            shot("tuto-18-aprender")
+        }
+        val learning = controllerOf(fed).apply { learnUpgrade("Ala", basic.id, com.petbattle.shared_features.pet_skills.domain.SkillUpgrade.areaOfEffect) }.gameState.value!!.active!!
+        println("entrenamiento de $training ms")
+        for (tree in listOf(false, true)) play({
+            SkillsDialog(learning, { _, _ -> }, {}, gameMode = GameMode.normal, initialSelected = basic, initialTree = tree, lessonUpgrade = basic, diamonds = 8)
+        }) {
+            if (tree) tap(400, 200)
+            shot("tuto-19-terminar-$tree")
+        }
+        val decoy = controllerOf(last)
+        play({ DecoyScreen(decoy, onExit = {}) }) { shot("tuto-20-reto") }
+        play({ Box(Modifier.fillMaxSize(), Alignment.Center) { com.petbattle.features.decoy.presentation.TutorialFeather(fed.feathers.single().feather, Modifier) } }) { shot("tuto-21-pluma") }
         biome("tuto-12-despertar", start.with(robin.copy(needs = robin.needs.copy(isSleeping = true))))
     }
 
@@ -206,16 +237,15 @@ class NewScreensVisualTest {
             tap(500, 48)
             shot("combate-2c-practicas-8-de-verdad")
         }
-        // El tercer jefe del tutorial: se puede llevar a varios.
-        val third = controllerOf(
-            start.with(adult(PetSpecies.robin, "Rojo", 0), adult(PetSpecies.swallow, "Ala", 1), adult(PetSpecies.blackHeadedGull, "Mar", 2))
-                .copy(tutorialStage = 2, campaignProgress = 4),
+        // El segundo jefe del tutorial, el último: se puede llevar a los dos.
+        val second = controllerOf(
+            start.with(adult(PetSpecies.robin, "Rojo", 0), adult(PetSpecies.wagtail, "Ala", 1)).copy(tutorialStage = 1, campaignProgress = 2),
         )
-        play({ CombatScreen(third, onExit = {}) }) {
+        play({ CombatScreen(second, onExit = {}) }) {
             tap(400, 230)
-            shot("combate-7-mapa-jefe-3")
-            tap(400, 140)
-            shot("combate-7b-equipo-jefe-3")
+            shot("combate-7-mapa-jefe-2")
+            tap(245, 140)
+            shot("combate-7b-equipo-jefe-2")
         }
         // Una mascota con dos activas, en los escenarios intermedios.
         val row = PetSkillsCatalog.combatGrid.first { it.first().element == PetSkillsCatalog.fireBurn.element }

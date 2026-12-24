@@ -119,12 +119,13 @@ fun SkillsDialog(
     initialTree: Boolean = false,
     familySkills: Set<PetSkillEntity>? = null,
     lessonSkill: PetSkillEntity? = null,
+    lessonUpgrade: PetSkillEntity? = null,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = gameDialogProperties(dismissOnClickOutside = false),
     ) {
-        SkillsBook(pet, onEquip, onDismiss, initialSelected, info, gameMode, onUpgrade, onResetSkillPoints, onUnequip, manualUnlocked, diamonds, onFinishTraining, reset, onRefundUpgrade, feathers, onLearnUpgrade, initialTree, familySkills, lessonSkill)
+        SkillsBook(pet, onEquip, onDismiss, initialSelected, info, gameMode, onUpgrade, onResetSkillPoints, onUnequip, manualUnlocked, diamonds, onFinishTraining, reset, onRefundUpgrade, feathers, onLearnUpgrade, initialTree, familySkills, lessonSkill, lessonUpgrade)
     }
 }
 
@@ -198,6 +199,8 @@ fun SkillsBook(
     familySkills: Set<PetSkillEntity>? = null,
     /** La que hay que equipar en el tutorial: una flecha la señala y, ya tocada, señala el botón de equipar. */
     lessonSkill: PetSkillEntity? = null,
+    /** La habilidad cuya primera mejora hay que aprender en el tutorial: se señala el camino hasta terminarla con diamantes. */
+    lessonUpgrade: PetSkillEntity? = null,
 ) {
     val p = pet.progression
     /** Una que ninguna mascota conoce aún (partida normal): no se enseña cuál es. */
@@ -273,6 +276,7 @@ fun SkillsBook(
                 learnFeather = needed,
                 learnFeathers = feathers.firstOrNull { it.feather == needed }?.count ?: 0,
                 onLearn = { onLearnUpgrade(tree.id, it) },
+                lesson = tree == lessonUpgrade,
             )
             return@BoxWithConstraints
         }
@@ -298,7 +302,7 @@ fun SkillsBook(
                 },
                 hidden = ::isHidden,
                 locked = { gameMode == GameMode.normal && !PetSkillsCatalog.isOfItsTypes(p, it) },
-                pointed = lesson?.takeIf { selected != it },
+                pointed = (lesson ?: lessonUpgrade?.takeIf { training == null })?.takeIf { selected != it },
             )
         }
         // Los tres huecos y, al lado, la X para volver.
@@ -329,11 +333,12 @@ fun SkillsBook(
                     diamonds = diamonds,
                     onSpeedUp = onFinishTraining,
                     onOpen = trainingSkill?.let { s -> { treeFor = s } },
+                    pointed = lessonUpgrade != null,
                 )
             }
         }
         val detail = @Composable {
-            DetailPanel(pet, selected, { skill -> tryEquip(skill) }, Modifier.fillMaxWidth(), info, gameMode, onOpenTree = { treeFor = it }, hidden = selected?.let(::isHidden) == true, pointEquip = lesson != null && selected == lesson)
+            DetailPanel(pet, selected, { skill -> tryEquip(skill) }, Modifier.fillMaxWidth(), info, gameMode, onOpenTree = { treeFor = it }, hidden = selected?.let(::isHidden) == true, pointEquip = lesson != null && selected == lesson, pointTree = lessonUpgrade != null && training == null && selected == lessonUpgrade)
         }
         if (wide) {
             Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -371,6 +376,8 @@ private fun TrainingBanner(
     diamonds: Int,
     onSpeedUp: () -> Unit,
     onOpen: (() -> Unit)?,
+    /** Si el tutorial señala el botón de terminar ya. */
+    pointed: Boolean = false,
 ) {
     val shape = RoundedCornerShape(10.dp)
     Row(
@@ -388,7 +395,7 @@ private fun TrainingBanner(
             GameBar(progress, GameUi.Green, Modifier.fillMaxWidth(), height = 10.dp)
             Text("Falta ${formatDuration(remainingMs)}", style = GameUi.noteText(12.sp))
         }
-        DiamondButton("Ya", cost, diamonds, onSpeedUp, what = "Terminar ya el entrenamiento.")
+        DiamondButton("Ya", cost, diamonds, onSpeedUp, Modifier.tutorialPointer(pointed, ArrowSide.left), what = "Terminar ya el entrenamiento.")
     }
 }
 
@@ -537,7 +544,8 @@ private fun slotLabel(slot: Int) = when (slot) {
  * Panel de detalle de la habilidad tocada: icono y nombre en
  * una fila; debajo, **Equipar** (en el hueco que toque, como el doble toque: SkillsBook.targetFor;
  * apagado si ya está equipada) y **Mejorar** (abre el árbol de mejoras, con los puntos libres); luego
- * sus números clave y su descripción. [hidden]: no se dice cuál es; [pointEquip]: el tutorial señala Equipar.
+ * sus números clave y su descripción. [hidden]: no se dice cuál es; [pointEquip] y [pointTree]: el tutorial señala
+ * Equipar o Mejorar.
  */
 @Composable
 private fun DetailPanel(
@@ -550,6 +558,7 @@ private fun DetailPanel(
     onOpenTree: (PetSkillEntity) -> Unit,
     hidden: Boolean = false,
     pointEquip: Boolean = false,
+    pointTree: Boolean = false,
 ) {
     if (selected == null) return
     val shape = RoundedCornerShape(10.dp)
@@ -582,12 +591,12 @@ private fun DetailPanel(
                 WoodButton(
                     if (p.skillPoints > 0) "Mejorar (${p.skillPoints})" else "Mejorar",
                     if (SkillUpgrades.hasTree(selected)) ({ onOpenTree(selected) }) else null,
-                    Modifier.weight(1f).fillMaxHeight(),
+                    Modifier.tutorialPointer(pointTree, ArrowSide.below).weight(1f).fillMaxHeight(),
                     icon = GameIcon.Constellation,
                 )
             }
             // Sitio para la flecha del tutorial, que no tape la descripción.
-            if (pointEquip) Spacer(Modifier.height(40.dp))
+            if (pointEquip || pointTree) Spacer(Modifier.height(40.dp))
         } else {
             Text(
                 if (PetSkillsCatalog.isOfItsTypes(p, selected)) "Se aprende en la campaña."

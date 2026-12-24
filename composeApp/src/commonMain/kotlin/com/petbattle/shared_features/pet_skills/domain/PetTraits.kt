@@ -13,7 +13,7 @@ val PetSpecies.element: PetElement
     get() = when (this) {
         PetSpecies.chick -> PetElement.earth
         PetSpecies.kestrel -> PetElement.fire
-        PetSpecies.blueJay -> PetElement.water
+        PetSpecies.blueJay -> PetElement.electric
         PetSpecies.magpie -> PetElement.earth
         PetSpecies.beeEater -> PetElement.air
         PetSpecies.crow -> PetElement.blood
@@ -42,6 +42,19 @@ val PetSpecies.element: PetElement
         PetSpecies.nightjar -> PetElement.darkness
         PetSpecies.tawnyOwl -> PetElement.darkness
         PetSpecies.cattleEgret -> PetElement.light
+        PetSpecies.blackRedstart -> PetElement.fire
+        PetSpecies.wallcreeper -> PetElement.fire
+        PetSpecies.skylark -> PetElement.air
+        PetSpecies.peregrineFalcon -> PetElement.air
+        PetSpecies.goldenOriole -> PetElement.electric
+        PetSpecies.redLeggedPartridge -> PetElement.earth
+        PetSpecies.greatBustard -> PetElement.earth
+        PetSpecies.whiteStork -> PetElement.light
+        PetSpecies.bullfinch -> PetElement.blood
+        PetSpecies.beardedVulture -> PetElement.blood
+        PetSpecies.greatTit -> PetElement.fire
+        PetSpecies.blueTit -> PetElement.electric
+        PetSpecies.crestedTit -> PetElement.earth
     }
 
 /**
@@ -54,7 +67,8 @@ val PetSpecies.secondaryElements: List<PetElement>
     get() = when (this) {
         PetSpecies.chick -> emptyList()
         PetSpecies.kestrel -> listOf(PetElement.air)
-        PetSpecies.blueJay -> listOf(PetElement.electric)
+        // El agua fue su elemento primario: así las que ya la sabían la conservan.
+        PetSpecies.blueJay -> listOf(PetElement.water)
         PetSpecies.magpie -> listOf(PetElement.blood)
         PetSpecies.beeEater -> listOf(PetElement.electric)
         PetSpecies.crow -> listOf(PetElement.darkness)
@@ -83,4 +97,17 @@ val PetSpecies.secondaryElements: List<PetElement>
         PetSpecies.nightjar -> listOf(PetElement.air)
         PetSpecies.tawnyOwl -> listOf(PetElement.blood)
         PetSpecies.cattleEgret -> listOf(PetElement.water)
+        PetSpecies.blackRedstart -> listOf(PetElement.darkness)
+        PetSpecies.wallcreeper -> listOf(PetElement.earth)
+        PetSpecies.skylark -> listOf(PetElement.light)
+        PetSpecies.peregrineFalcon -> listOf(PetElement.blood)
+        PetSpecies.goldenOriole -> listOf(PetElement.light)
+        PetSpecies.redLeggedPartridge -> listOf(PetElement.fire)
+        PetSpecies.greatBustard -> listOf(PetElement.light)
+        PetSpecies.whiteStork -> listOf(PetElement.air)
+        PetSpecies.bullfinch -> listOf(PetElement.light)
+        PetSpecies.beardedVulture -> listOf(PetElement.fire)
+        PetSpecies.greatTit -> listOf(PetElement.electric)
+        PetSpecies.blueTit -> listOf(PetElement.water)
+        PetSpecies.crestedTit -> listOf(PetElement.electric)
     }

@@ -2,10 +2,12 @@ package com.petbattle.shared_features.tutorial.domain
 
 import com.petbattle.shared_features.pet_status.domain.GrowthRules
 import com.petbattle.shared_features.pet_food.domain.Food
+import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
+import com.petbattle.shared_features.pet_skills.domain.learnedFor
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.domain.GameRules
@@ -18,13 +20,13 @@ enum class TutorialStep {
     /** Coger el huevo gratis de esta etapa. */
     buyEgg,
 
-    /** El huevo se está abriendo. */
+    /** El huevo se está abriendo: se enseña a abrirlo ya con diamantes. */
     waitEgg,
 
     /** Darle al polluelo la comida de esta etapa. */
     feed,
 
-    /** El polluelo está creciendo. */
+    /** El polluelo está creciendo: se enseña a que crezca ya con diamantes. */
     waitGrowth,
 
     /** El pájaro duerme: hay que despertarlo para luchar. */
@@ -38,27 +40,48 @@ enum class TutorialStep {
 
     /** Equipar la habilidad que ha aprendido. */
     equip,
+
+    /** Tras los jefes: jugar la primera oleada del reto diario del señuelo, que da una pluma. */
+    decoy,
+
+    /** Gastar la pluma en el libro de habilidades: aprender la primera mejora de su habilidad 1. */
+    learn,
+
+    /** La mejora se está entrenando: terminarla ya con diamantes. */
+    train,
 }
 
 /** Una etapa del tutorial: el pájaro que se cría ([species], el del jefe que toca) y lo que tiene que comer ([food]). */
 data class TutorialStage(val index: Int, val species: PetSpecies, val food: Food)
 
 /**
- * El **tutorial** de una partida nueva: los tres primeros pájaros se crían guiados, cada uno del elemento
- * de uno de los tres primeros jefes de la campaña, para que aprenda su habilidad. En cada etapa
- * ([stages]; GameStateEntity.tutorialStage dice en cuál se está) se coge un huevo gratis, que se abre en
- * [EGG_MS]; el polluelo **solo acepta la comida de la etapa** (gratis), que decide su especie, y crece a
- * los [GROWTH_MS] de nacer si ya la ha comido (GrowthRules); luego se vence al jefe (y a los escenarios de antes) y se equipa lo
- * aprendido. Mientras dura no se compran otros huevos ni se libera o se muda a los guiados, y luchar no
+ * El **tutorial** de una partida nueva: los dos primeros pájaros se crían guiados, cada uno del elemento
+ * de uno de los dos primeros jefes de la campaña, para que aprenda su habilidad. En cada etapa
+ * ([stages]; GameStateEntity.tutorialStage dice en cuál se está) se coge un huevo gratis; el polluelo
+ * **solo acepta la comida de la etapa** (gratis), que decide su especie. El huevo y el polluelo tardan lo de
+ * siempre: se empieza con unos pocos diamantes ([STARTING_DIAMONDS]) y se enseña a gastarlos en acabar ya
+ * esas esperas. Luego se vence al jefe (y a los escenarios de antes; al segundo jefe van los dos pájaros) y
+ * se equipa lo aprendido.
+ *
+ * Después de los jefes, la **última etapa** ([UPGRADE_STAGE]) enseña a mejorar una habilidad: se juega el reto
+ * diario del señuelo, cuya primera oleada da al momento una pluma común ([rewardFeather]); se cierra, se
+ * gasta en el libro de habilidades y se termina el entrenamiento con diamantes.
+ *
+ * Mientras dura no se compran otros huevos ni se libera o se muda a los guiados, y luchar no
  * los deja sin energía ([MIN_ENERGY]). Las partidas de antes del tutorial no lo tienen.
  */
 object TutorialRules {
     /** Valor de GameStateEntity.tutorialStage cuando ya no hay tutorial. */
     const val DONE = 3
 
-    /** Lo que tarda en abrirse un huevo del tutorial, y lo que tarda en crecer el polluelo desde que nace (si ha comido). */
-    const val EGG_MS = 10_000L
-    const val GROWTH_MS = 30_000L
+    /** La etapa de después de los jefes: el señuelo, la pluma y la primera mejora. */
+    const val UPGRADE_STAGE = 2
+
+    /**
+     * Diamantes con los que empieza una partida con tutorial: lo que cuesta acelerar los dos huevos y los dos
+     * polluelos (2 × 31) y la primera mejora (3), y poco más.
+     */
+    const val STARTING_DIAMONDS = 70
 
     /** Los pájaros guiados no bajan de esta energía durante el tutorial. */
     const val MIN_ENERGY = 60.0
@@ -72,18 +95,31 @@ object TutorialRules {
     const val BOSS_HEALTH_FACTOR = 0.3
     const val BOSS_DAMAGE_FACTOR = 0.2
 
-    val stages: List<TutorialStage> = listOf(Food.fruit, Food.seeds, Food.fish)
+    val stages: List<TutorialStage> = listOf(Food.fruit, Food.seeds)
         .mapIndexed { i, food -> TutorialStage(i, CampaignCatalog.bossSpecies(i), food) }
 
-    /** La etapa en la que está [state]; null si no hay tutorial (o en el modo de pruebas). */
+    /** La etapa de los jefes en la que está [state]; null si no hay tutorial (o en el modo de pruebas) o si ya va por la última ([UPGRADE_STAGE]). */
     fun stageOf(state: GameStateEntity): TutorialStage? =
         if (state.gameMode != GameMode.normal) null else stages.getOrNull(state.tutorialStage)
 
-    fun isActive(state: GameStateEntity) = stageOf(state) != null
+    /** Si está en la última etapa ([UPGRADE_STAGE]). */
+    fun isUpgradeStage(state: GameStateEntity) = state.gameMode == GameMode.normal && state.tutorialStage == UPGRADE_STAGE
 
-    /** El pájaro (o huevo) guiado de la etapa de ahora. */
-    fun petOf(state: GameStateEntity): PetEntity? =
-        stageOf(state)?.let { stage -> state.pets.firstOrNull { it.tutorialStage == stage.index } }
+    fun isActive(state: GameStateEntity) = stageOf(state) != null || isUpgradeStage(state)
+
+    /** El pájaro (o huevo) guiado de la etapa de ahora; en la última, el que aprende la mejora: el del último jefe. */
+    fun petOf(state: GameStateEntity): PetEntity? {
+        stageOf(state)?.let { stage -> return state.pets.firstOrNull { it.tutorialStage == stage.index } }
+        if (!isUpgradeStage(state)) return null
+        val adults = state.pets.filter { !it.isEgg && !it.species.isChick }
+        return adults.lastOrNull { it.tutorialStage != null } ?: adults.firstOrNull()
+    }
+
+    /** La pluma que da la primera oleada del señuelo en el tutorial: común (★) y del elemento de [pet], para mejorar su habilidad 1. */
+    fun rewardFeather(pet: PetEntity) = FeatherRules.featherFor(upgradedSkill(pet))
+
+    /** La habilidad que se mejora: la básica de [pet] (la 1). */
+    fun upgradedSkill(pet: PetEntity): PetSkillEntity = PetSkillsCatalog.basicAttackFor(pet.progression)
 
     /** Si [pet] es uno de los guiados mientras dura el tutorial: ni se libera ni se muda. */
     fun isGuided(state: GameStateEntity, pet: PetEntity) = isActive(state) && pet.tutorialStage != null
@@ -101,6 +137,7 @@ object TutorialRules {
 
     /** Lo que toca hacer; null si no hay tutorial o si la etapa ya está completa ([advance] pasa a la siguiente). */
     fun stepOf(state: GameStateEntity): TutorialStep? {
+        if (isUpgradeStage(state)) return upgradeStepOf(state)
         val stage = stageOf(state) ?: return null
         val pet = petOf(state) ?: return TutorialStep.buyEgg
         if (pet.isEgg) return TutorialStep.waitEgg
@@ -113,6 +150,30 @@ object TutorialRules {
             state.campaignProgress < bossNode(stage) -> TutorialStep.stages
             else -> TutorialStep.boss
         }
+    }
+
+    /** Lo que toca en la última etapa; null si ya ha aprendido la mejora (o si no queda ningún pájaro que pueda). */
+    private fun upgradeStepOf(state: GameStateEntity): TutorialStep? {
+        val pet = petOf(state) ?: return null
+        val learned = pet.progression.learnedFor(GameMode.normal).values.any { it.isNotEmpty() }
+        return when {
+            pet.isTraining -> TutorialStep.train
+            learned -> null
+            pet.needs.isSleeping -> TutorialStep.wake
+            state.decoySettings.dailyStartedAt > 0L && hasFeather(state, pet) -> TutorialStep.learn
+            else -> TutorialStep.decoy
+        }
+    }
+
+    private fun hasFeather(state: GameStateEntity, pet: PetEntity) = state.feathers.any { it.feather == rewardFeather(pet) && it.count > 0 }
+
+    /** Da la pluma de la primera oleada del señuelo ([rewardFeather]): solo si aún no ha aprendido la mejora. */
+    fun giveFeather(state: GameStateEntity): GameStateEntity {
+        val pet = petOf(state)
+        val feather = pet?.let(::rewardFeather) ?: return state
+        // Puede que ya tuviera una de antes (entonces, con el reto empezado, ya toca aprender): se da igual.
+        val due = isUpgradeStage(state) && stepOf(state).let { it == TutorialStep.decoy || it == TutorialStep.learn }
+        return if (due) FeatherRules.add(state, feather) else state
     }
 
     /** El polluelo guiado [pet] acaba de comer [food]: con la comida de la etapa, crecerá a la especie de su jefe. */
@@ -134,15 +195,22 @@ object TutorialRules {
                 else pet.copy(needs = pet.needs.copy(energy = MIN_ENERGY))
             },
         )
-        return if (stepOf(rested) == null) rested.copy(tutorialStage = rested.tutorialStage + 1) else rested
+        if (stepOf(rested) != null) return rested
+        val next = rested.copy(tutorialStage = rested.tutorialStage + 1)
+        // El reto diario del señuelo se ha dejado a medias porque lo pedía el tutorial: vuelve a estar gratis.
+        return if (isActive(next)) next else next.copy(decoySettings = next.decoySettings.copy(dailyStartedAt = 0L))
     }
 
     /**
      * Una partida guardada **sin empezar** (sin haber cogido ningún huevo ni avanzado en la campaña), de
-     * antes de que hubiera tutorial, lo tiene igual que una nueva. Las demás se quedan como están.
+     * antes de que hubiera tutorial, lo tiene igual que una nueva (con sus diamantes). Las demás se quedan como están.
      */
     fun adopt(state: GameStateEntity): GameStateEntity =
-        if (state.pets.isEmpty() && !state.freeEggUsed && state.campaignProgress == 0) state.copy(tutorialStage = 0) else state
+        if (state.pets.isEmpty() && !state.freeEggUsed && state.campaignProgress == 0) {
+            state.copy(tutorialStage = 0, diamonds = state.diamonds.coerceAtLeast(STARTING_DIAMONDS))
+        } else {
+            state
+        }
 
     /** Deja el tutorial (en el reloj, que no tiene combates). */
     fun skip(state: GameStateEntity): GameStateEntity = state.copy(tutorialStage = DONE)

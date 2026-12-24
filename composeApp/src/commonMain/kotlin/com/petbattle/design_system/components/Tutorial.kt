@@ -50,6 +50,9 @@ enum class TutorialTarget {
     wake,
     fight,
 
+    /** El botón del señuelo, entre los cuidados. */
+    decoy,
+
     /** En el combate: el modo campaña y el play. */
     campaign, play,
 

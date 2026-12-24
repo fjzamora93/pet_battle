@@ -1537,6 +1537,12 @@ class DuelGame(
         if (autoAttack || decoyRun != null && decoyRun.phase != DecoyRun.Phase.Fighting) false else useManual(player, x, y)
 
     /**
+     * El jugador da un toque en el joystick: si su habilidad manual está lista, la lanza **apuntando sola**,
+     * como el ataque automático (al rival en pie más cercano: [other]). Devuelve si la ha lanzado.
+     */
+    fun tapManualAimed(): Boolean = other(player).let { it.alive && tapManual(it.x, it.y) }
+
+    /**
      * Si en las simulaciones tu pájaro lanza su manual solo, con la misma IA que el rival (y el
      * mismo retraso al azar). En el juego, false: la lanzas tú.
      */

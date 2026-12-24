@@ -225,6 +225,7 @@ def build():
     base = sheet.copy()
     base[CELL:2 * CELL, :CELL] = body
     sheet[:CELL, :8 * CELL] = flight.flight_row(base, flight.MODELS['lavandera'])
+    sheet = flight.fold_front(sheet)
     # Todo el perfil de pie, a la derecha: el pico queda dentro de la casilla.
     for r in range(3):
         for c in range(sheet.shape[1] // CELL):

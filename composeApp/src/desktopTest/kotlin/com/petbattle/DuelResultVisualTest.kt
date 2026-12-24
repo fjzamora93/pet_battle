@@ -34,13 +34,14 @@ class DuelResultVisualTest {
         val game = DuelGame(fighter("Pico"), fighter("Rival"), Random(7))
         while (!game.finished) game.update(1.0 / 60)
         val out = File("build/visual").apply { mkdirs() }
-        ImageComposeScene(900 * 2, 480 * 2, Density(2f)).use { scene ->
+        // La arena de un móvil apaisado (sin la barra lateral), con todo lo que puede salir a la vez.
+        ImageComposeScene(600 * 2, 360 * 2, Density(2f)).use { scene ->
             scene.setContent {
                 Box(Modifier.fillMaxSize()) {
                     DuelResult(
                         game.winner == DuelSide.Player, "Pico", 12, {},
                         game.playerStats, game.opponentStats, game.totalFightSeconds, Modifier.align(Alignment.Center),
-                        xp = 30,
+                        xp = 30, skillPoints = 1, wellCaredBonus = true, message = "¡Pico aprende Garras eléctricas!",
                     )
                 }
             }

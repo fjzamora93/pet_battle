@@ -72,6 +72,19 @@ object PetCombatBalance {
         PetSpecies.nightjar -> 320.0 // ~26 cm
         PetSpecies.tawnyOwl -> 350.0 // ~38 cm
         PetSpecies.cattleEgret -> 365.0 // ~50 cm
+        PetSpecies.blackRedstart -> 300.0 // ~14 cm
+        PetSpecies.wallcreeper -> 300.0 // ~16 cm
+        PetSpecies.skylark -> 305.0 // ~18 cm
+        PetSpecies.peregrineFalcon -> 355.0 // ~45 cm
+        PetSpecies.goldenOriole -> 315.0 // ~24 cm
+        PetSpecies.redLeggedPartridge -> 335.0 // ~34 cm
+        PetSpecies.greatBustard -> 375.0 // ~100 cm (por debajo del cuervo, el de mayor alcance)
+        PetSpecies.whiteStork -> 375.0 // ~105 cm (por debajo del cuervo, el de mayor alcance)
+        PetSpecies.bullfinch -> 300.0 // ~16 cm
+        PetSpecies.beardedVulture -> 375.0 // ~115 cm (por debajo del cuervo, el de mayor alcance)
+        PetSpecies.greatTit -> 300.0 // ~14 cm
+        PetSpecies.blueTit -> 300.0 // ~12 cm
+        PetSpecies.crestedTit -> 300.0 // ~12 cm
         PetSpecies.chick -> 220.0 // no combate
     }
 }

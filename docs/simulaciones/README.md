@@ -2160,6 +2160,8 @@ combates por caso. % de victorias según la vida y el daño del rival respecto a
 | **0,5 × 0,5** (elegido) | **93,5** | **99,5** |
 | 0,5 × 0,4 | 96 | 100 |
 
+Desde entonces el tutorial solo tiene los dos primeros jefes (y sus factores no cambian); las columnas del tercero quedan como referencia.
+
 Fuera del tutorial los rivales no cambian: un pájaro de nivel 0 sigue sin poder con un jefe.
 
 El mismo día, los intermedios de las etapas 2 y 3 pasan de dos escenarios a **uno, con una sola oleada de un rival**

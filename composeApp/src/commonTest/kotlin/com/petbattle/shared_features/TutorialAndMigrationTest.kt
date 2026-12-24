@@ -58,7 +58,7 @@ class TutorialAndMigrationTest {
     private fun PetController.win(node: Int, id: String) = rewardCampaign(node, true, listOf(id), id, listOf(id))
 
     @Test
-    fun theThreeFirstPetsAreGuidedToTheElementOfEachBoss() = runTest {
+    fun theTwoFirstPetsAreGuidedAndThenTheFirstUpgrade() = runTest {
         val controller = newGame()
         for (stage in TutorialRules.stages) {
             assertEquals(stage, TutorialRules.stageOf(controller.state))
@@ -69,13 +69,13 @@ class TutorialAndMigrationTest {
             assertNull(controller.buyEgg("Pájaro ${stage.index}"))
             assertEquals(TutorialStep.waitEgg, controller.step)
             assertFalse(GameRules.canBuyEgg(controller.state))
-            controller.wait(TutorialRules.EGG_MS - 1_000)
+            controller.wait(GameRules.EGG_INCUBATION_MS - 1_000)
             assertEquals(TutorialStep.waitEgg, controller.step)
             controller.wait(1_000)
             // El tiempo de crecer corre desde que nace, coma cuando coma; y solo acepta la comida de su etapa.
             assertEquals(TutorialStep.feed, controller.step)
             val id = TutorialRules.petOf(controller.state)!!.id
-            assertEquals(TutorialRules.GROWTH_MS, GrowthRules.remainingMs(controller.state.byId(id)!!, now))
+            assertEquals(GrowthRules.GROWTH_MS, GrowthRules.remainingMs(controller.state.byId(id)!!, now))
             controller.wait(10_000)
             val other = Food.shop.first { it != stage.food }
             assertNull(controller.feedPet(id, other))
@@ -83,8 +83,8 @@ class TutorialAndMigrationTest {
             assertTrue(controller.payForFood(stage.food))
             assertNotNull(controller.feedPet(id, stage.food))
             assertEquals(TutorialStep.waitGrowth, controller.step)
-            assertEquals(TutorialRules.GROWTH_MS - 10_000, GrowthRules.remainingMs(controller.state.byId(id)!!, now))
-            controller.wait(TutorialRules.GROWTH_MS - 11_000)
+            assertEquals(GrowthRules.GROWTH_MS - 10_000, GrowthRules.remainingMs(controller.state.byId(id)!!, now))
+            controller.wait(GrowthRules.GROWTH_MS - 11_000)
             assertEquals(TutorialStep.waitGrowth, controller.step)
             controller.wait(1_000)
             val pet = controller.state.byId(id)!!
@@ -105,12 +105,66 @@ class TutorialAndMigrationTest {
             assertEquals(TutorialStep.equip, controller.step)
             controller.equipSkill(id, skill.id)
         }
-        // Acabado: tres pájaros, uno de cada elemento, y vuelven las reglas normales.
+        // Después de los jefes, el reto del señuelo: gratis y con una pluma en la primera oleada.
+        assertEquals(TutorialRules.UPGRADE_STAGE, controller.state.tutorialStage)
+        assertTrue(TutorialRules.isActive(controller.state))
+        assertEquals(TutorialStep.decoy, controller.step)
+        assertFalse(GameRules.canBuyEgg(controller.state))
+        val pet = TutorialRules.petOf(controller.state)!!
+        assertEquals(TutorialRules.stages.last().species, pet.species)
+        assertTrue(controller.startDecoyDaily())
+        controller.finishDecoy(pet.id, true, 0, 1, emptyMap())
+        // Sin superar la primera oleada, se repite gratis.
+        assertEquals(TutorialStep.decoy, controller.step)
+        assertTrue(controller.startDecoyDaily())
+        val feather = assertNotNull(TutorialRules.rewardFeather(pet))
+        assertEquals(1, feather.rarity)
+        assertEquals(pet.species.element, feather.element)
+        controller.giveTutorialFeather()
+        controller.finishDecoy(pet.id, true, 1, 1, emptyMap())
+        assertEquals(listOf(feather to 1), controller.state.feathers.map { it.feather to it.count })
+        assertEquals(TutorialStep.learn, controller.step)
+        val skill = TutorialRules.upgradedSkill(pet)
+        val first = SkillUpgrades.learnable(skill, emptyList()).single()
+        controller.learnUpgrade(pet.id, skill.id, first)
+        assertEquals(TutorialStep.train, controller.step)
+        // Terminarla con diamantes acaba el tutorial.
+        assertTrue(controller.finishTrainingNow(pet.id))
+        // Acabado: dos pájaros, vuelven las reglas normales y el reto de hoy sigue gratis.
         assertEquals(TutorialRules.DONE, controller.state.tutorialStage)
         assertNull(controller.step)
-        assertEquals(3, controller.state.pets.size)
+        assertEquals(2, controller.state.pets.size)
+        assertEquals(0L, controller.state.decoySettings.dailyStartedAt)
         assertEquals(GameRules.EGG_PRICE, GameRules.eggPrice(controller.state))
         assertEquals(GameRules.EGG_INCUBATION_MS, GameRules.incubationMs(controller.state))
+    }
+
+    @Test
+    fun theFreeDiamondsPayEveryWaitOfTheTutorial() = runTest {
+        val controller = newGame()
+        assertEquals(TutorialRules.STARTING_DIAMONDS, controller.state.diamonds)
+        for (stage in TutorialRules.stages) {
+            controller.buyEgg("Pájaro ${stage.index}")
+            val id = TutorialRules.petOf(controller.state)!!.id
+            assertTrue(controller.hatchNow(id))
+            controller.feedPet(id, stage.food)
+            assertTrue(controller.growNow(id))
+            assertEquals(stage.species, controller.state.byId(id)!!.species)
+            while (controller.step == TutorialStep.stages) controller.win(controller.state.campaignProgress, id)
+            controller.equipSkill(id, controller.win(TutorialRules.bossNode(stage), id)!!.skill.id)
+        }
+        val pet = TutorialRules.petOf(controller.state)!!
+        controller.startDecoyDaily()
+        controller.giveTutorialFeather()
+        val skill = TutorialRules.upgradedSkill(pet)
+        controller.learnUpgrade(pet.id, skill.id, SkillUpgrades.learnable(skill, emptyList()).single())
+        assertTrue(controller.finishTrainingNow(pet.id))
+        assertEquals(TutorialRules.DONE, controller.state.tutorialStage)
+        // Lo justo: sobran unos pocos.
+        assertTrue(controller.state.diamonds in 0..10, "quedan ${controller.state.diamonds}")
+        // La pluma del señuelo es solo del tutorial.
+        controller.giveTutorialFeather()
+        assertTrue(controller.state.feathers.none { it.count > 0 })
     }
 
     /** La activa básica del elemento primario de [species]. */
@@ -120,12 +174,10 @@ class TutorialAndMigrationTest {
     @Test
     fun aChickThatHasNotEatenDoesNotGrowHoweverLongItWaits() = runTest {
         val controller = newGame()
-        assertEquals(10_000L, TutorialRules.EGG_MS)
-        assertEquals(30_000L, TutorialRules.GROWTH_MS)
         controller.buyEgg("Uno")
-        controller.wait(TutorialRules.EGG_MS)
+        controller.wait(GameRules.EGG_INCUBATION_MS)
         val id = TutorialRules.petOf(controller.state)!!.id
-        controller.wait(TutorialRules.GROWTH_MS * 10)
+        controller.wait(GrowthRules.GROWTH_MS * 10)
         assertEquals(TutorialStep.feed, controller.step)
         assertEquals(0L, GrowthRules.remainingMs(controller.state.byId(id)!!, now))
         assertNotNull(controller.feedPet(id, Food.fruit))
@@ -179,10 +231,10 @@ class TutorialAndMigrationTest {
     fun losingInTheTutorialNeverLeavesTheGuidedPetWithoutEnergy() = runTest {
         val controller = newGame()
         controller.buyEgg("Uno")
-        controller.wait(TutorialRules.EGG_MS)
+        controller.wait(GameRules.EGG_INCUBATION_MS)
         val id = TutorialRules.petOf(controller.state)!!.id
         controller.feedPet(id, Food.fruit)
-        controller.wait(TutorialRules.GROWTH_MS)
+        controller.wait(GrowthRules.GROWTH_MS)
         repeat(10) {
             controller.afterDuel(listOf(id), null, false)
             assertTrue(GameRules.canFight(controller.state.byId(id)!!))
@@ -194,10 +246,10 @@ class TutorialAndMigrationTest {
     fun beatingTheBossWithAnotherPetAsksToBeatItAgainWithTheGuidedOne() = runTest {
         val controller = newGame()
         controller.buyEgg("Uno")
-        controller.wait(TutorialRules.EGG_MS)
+        controller.wait(GameRules.EGG_INCUBATION_MS)
         val id = TutorialRules.petOf(controller.state)!!.id
         controller.feedPet(id, Food.fruit)
-        controller.wait(TutorialRules.GROWTH_MS)
+        controller.wait(GrowthRules.GROWTH_MS)
         controller.rewardCampaign(0, true, emptyList(), null, emptyList())
         assertEquals(1, controller.state.campaignProgress)
         assertEquals(TutorialStep.boss, controller.step)

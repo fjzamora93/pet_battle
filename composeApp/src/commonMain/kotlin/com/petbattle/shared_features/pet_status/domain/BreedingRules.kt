@@ -38,7 +38,7 @@ object BreedingRules {
         var state = gameState
         for (egg in gameState.pets.filter { it.isEgg && it.hatchesAt!! <= now }) {
             // Al eclosionar empieza a correr su tiempo de crecer (GrowthRules).
-            val growsAt = now + GrowthRules.growthMs(egg)
+            val growsAt = now + GrowthRules.GROWTH_MS
             state = state.replace(egg.copy(hatchesAt = null, needs = PetNeedsEntity.initial(now), growsAt = growsAt))
             // Si nace en el bioma que se está viendo y no hay ninguna seleccionada, se selecciona.
             if (state.activeId == null && state.currentBiome == egg.biome) state = state.copy(activeId = egg.id)

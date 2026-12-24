@@ -97,6 +97,11 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.presentation.description
 import kotlin.math.ceil
+import com.petbattle.design_system.components.ArrowSide
+import com.petbattle.design_system.components.tutorialPointer
+import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
+import com.petbattle.shared_features.tutorial.domain.TutorialRules
+import androidx.compose.ui.draw.alpha
 import kotlin.math.min
 import kotlin.random.Random
 
@@ -139,6 +144,9 @@ private class DecoySession(
  * seleccionada, con las habilidades que se elijan de entre las que conoce (se recuerdan, y se pueden
  * cambiar entre oleadas). En el **reto diario** se empieza con la mascota que se quiera, con sus
  * habilidades equipadas, y se puede cambiar de mascota entre oleadas. Al acabar sale el resumen.
+ *
+ * En la última etapa del **tutorial** (TutorialRules.UPGRADE_STAGE) solo se juega el reto diario con el pájaro
+ * guiado: la primera oleada da una pluma ([TutorialFeather]) y se cierra para gastarla.
  */
 @Composable
 fun DecoyScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEffect) -> Unit = {}) {
@@ -156,6 +164,8 @@ fun DecoyScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEf
     }
     val arena = (gameState.active ?: pet).biome.background
     val testMode = gameState.gameMode != GameMode.normal
+    // El tutorial al entrar: lo que pase aquí no lo cambia.
+    val lessonPet = remember { if (TutorialRules.isUpgradeStage(gameState)) TutorialRules.petOf(gameState)?.id else null }
     if (chosen == null) {
         DuelBackdrop(arena)
         DecoySetup(
@@ -174,6 +184,7 @@ fun DecoyScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEf
                 }
             },
             onBack = onExit,
+            lessonPet = lessonPet,
         )
         return
     }
@@ -219,6 +230,8 @@ fun DecoyScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEf
         onMoodTick = controller::playDecoy,
         onAgain = { start = null },
         onExit = onExit,
+        lessonFeather = if (lessonPet == null) null else TutorialRules.rewardFeather(pet),
+        onLessonFeather = controller::giveTutorialFeather,
     )
 }
 
@@ -317,13 +330,15 @@ private fun DecoySetup(
     onNormal: (DecoyPick) -> Unit,
     onDaily: (PetEntity) -> Unit,
     onBack: () -> Unit,
+    /** En el tutorial, el pájaro con el que se juega: solo el reto diario y solo con él. */
+    lessonPet: String? = null,
 ) {
-    var daily by remember { mutableStateOf(false) }
+    var daily by remember { mutableStateOf(lessonPet != null) }
     var pick by remember { mutableStateOf(initialPick(pet, gameState)) }
-    var firstId by remember { mutableStateOf(pet.id) }
+    var firstId by remember { mutableStateOf(lessonPet ?: pet.id) }
     val (passives, actives) = remember { availableSkills(pet, gameState) }
-    val team = gameState.pets.filter(DecoyRules::canPlay)
-    val remaining = DecoyRules.dailyRemainingMs(gameState.decoySettings, rememberNowMillis())
+    val team = gameState.pets.filter { DecoyRules.canPlay(it) && (lessonPet == null || it.id == lessonPet) }
+    val remaining = if (lessonPet != null) 0L else DecoyRules.dailyRemainingMs(gameState.decoySettings, rememberNowMillis())
     val first = team.firstOrNull { it.id == firstId } ?: pet
     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), contentAlignment = Alignment.Center) {
         WoodPanel(Modifier.widthIn(max = 620.dp)) {
@@ -337,7 +352,7 @@ private fun DecoySetup(
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         DecoyModeTile(
                             "Normal", "¡Aguanta con ${pet.name}!", Color(0xFF4F8F4A),
-                            !daily, { daily = false }, Modifier.weight(1f).fillMaxHeight(),
+                            !daily, { if (lessonPet == null) daily = false }, Modifier.weight(1f).fillMaxHeight().alpha(if (lessonPet == null) 1f else 0.45f),
                         ) { DecoyNormalPicture() }
                         DecoyModeTile(
                             "Reto diario", if (remaining == 0L) "¡Disponible!" else "Gratis en ${formatDuration(remaining)}", Color(0xFF7A4FB0),
@@ -361,7 +376,9 @@ private fun DecoySetup(
                     WoodButton("Volver", onBack)
                     when {
                         !daily -> WoodButton("¡A jugar!", { onNormal(pick) }, icon = GameIcon.Play)
-                        remaining == 0L -> WoodButton("¡Empezar el reto!", { onDaily(first) }, icon = GameIcon.Play)
+                        remaining == 0L -> WoodButton(
+                            "¡Empezar el reto!", { onDaily(first) }, Modifier.tutorialPointer(lessonPet != null, ArrowSide.right), icon = GameIcon.Play,
+                        )
                         else -> DiamondButton(
                             "Jugar otra vez", DecoyRules.DAILY_RETRY_DIAMONDS, gameState.diamonds, { onDaily(first) },
                             what = "Otro reto diario ahora mismo.",
@@ -398,6 +415,9 @@ private fun DecoyContent(
     onMoodTick: () -> Unit,
     onAgain: () -> Unit,
     onExit: () -> Unit,
+    /** En el tutorial, la pluma que da la primera oleada ([onLessonFeather] la guarda); null fuera de él. */
+    lessonFeather: FeatherEntity? = null,
+    onLessonFeather: () -> Unit = {},
 ) {
     val game = session.game
     val run = session.run
@@ -427,6 +447,9 @@ private fun DecoyContent(
         }
     }
     LaunchedEffect(over) { if (over) session.finish() }
+    // El tutorial: superada la primera oleada, la pluma es suya aunque cierre el juego de golpe.
+    val rewarded = lessonFeather != null && !over && run.phase == DecoyRun.Phase.Pause
+    LaunchedEffect(rewarded) { if (rewarded) onLessonFeather() }
 
     // En el reto diario puede salir cualquiera del equipo: se cargan los dibujos de todas.
     val sprites = rememberDuelSprites(game, arena, if (run.daily) team + pet else listOf(pet), referenceModel = false, decoys = true)
@@ -468,7 +491,15 @@ private fun DecoyContent(
         }
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
             // La X acaba la partida con todo lo conseguido y enseña el resumen; desde él, sale.
-            WoodIconButton(GameIcon.Close, "Salir del señuelo", { if (over) onExit() else session.finish() }, Modifier.align(Alignment.TopStart))
+            WoodIconButton(
+                GameIcon.Close, "Salir del señuelo",
+                {
+                    if (!over) session.finish()
+                    // En el tutorial, con la pluma en la mano, sale directamente: sin resumen.
+                    if (over || rewarded) onExit()
+                },
+                Modifier.align(Alignment.TopStart).tutorialPointer(rewarded, ArrowSide.right),
+            )
             if (!over) {
                 // [frame] se les pasa para que se redibujen: el juego es siempre el mismo objeto y, sin
                 // él, Compose se los salta y el reloj no baja.
@@ -479,7 +510,9 @@ private fun DecoyContent(
                         DecoyHeartbeat(left, Modifier.padding(top = 28.dp))
                     }
                 }
-                if (run.phase == DecoyRun.Phase.Pause) {
+                if (rewarded && lessonFeather != null) {
+                    TutorialFeather(lessonFeather, Modifier.align(Alignment.Center))
+                } else if (run.phase == DecoyRun.Phase.Pause) {
                     // Lo que cambia en la pausa (cartas cogidas, siguiente oleada) también va por parámetro.
                     DecoyPause(run, run.round, run.cards.size, run.nextWave, onChange = { picking = true }, modifier = Modifier.align(Alignment.Center))
                 } else {
@@ -519,25 +552,35 @@ private fun DecoyContent(
     }
 }
 
-/** El marcador: oleada, tiempo, vidas y el modificador. [frame] solo está para que se redibuje. */
+/** En el tutorial, al superar la primera oleada: la pluma que se gana y que hay que cerrar para gastarla. */
+@Composable
+internal fun TutorialFeather(feather: FeatherEntity, modifier: Modifier) {
+    WoodPanel(modifier.widthIn(max = 420.dp)) {
+        Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedText("¡Has ganado una pluma!", GameUi.title(22.sp))
+            InsetPanel(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FeatherSlot(feather, count = null, size = 84.dp)
+                Text("Pluma ${featherRarityLabel(feather.rarity).lowercase()} ${"★".repeat(feather.rarity)}", style = GameUi.text(16.sp, GameUi.Gold))
+                Text("Cierra el señuelo para gastarla en el libro de habilidades.", style = GameUi.bodyText(15.sp), textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+/**
+ * El marcador: solo la oleada y el tiempo que queda (las vidas van bajo la mascota: DuelRenderer).
+ * [frame] solo está para que se redibuje.
+ */
 @Composable
 private fun DecoyHud(game: DuelGame, run: DecoyRun, frame: Long) {
     frame // hay que leerlo: si no se usa, Compose da el marcador por igual y el reloj se queda parado
     InsetPanel(padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        val modifierLabel = run.wave.modifier?.let { " · ${it.label}" }.orEmpty()
-        Text(waveTitle(run, run.round) + modifierLabel, style = GameUi.text(14.sp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("♥ ${run.lives}", style = GameUi.text(16.sp, if (run.lives <= 5) GameUi.Danger else Color(0xFFFF7A7A)))
-            when (run.phase) {
-                DecoyRun.Phase.Fighting -> {
-                    val left = ceil(game.decoyTimeLeft).toInt()
-                    Text("$left s", style = GameUi.text(22.sp, if (left <= DECOY_HEARTBEAT_SECONDS) GameUi.Danger else GameUi.Gold))
-                    Text("Quedan ${game.opponents.size}", style = GameUi.text(14.sp))
-                }
-                DecoyRun.Phase.Escaping -> Text("¡Se escapan! −${run.lastLost} ♥", style = GameUi.text(16.sp, GameUi.Danger))
-                else -> Unit
+            Text(if (run.daily) waveTitle(run, run.round) else "Oleada ${run.round}", style = GameUi.text(16.sp))
+            if (run.phase == DecoyRun.Phase.Fighting) {
+                val left = ceil(game.decoyTimeLeft).toInt()
+                Text("$left s", style = GameUi.text(22.sp, if (left <= DECOY_HEARTBEAT_SECONDS) GameUi.Danger else GameUi.Gold))
             }
-            if (run.moodGained > 0) Text("Ánimo +${run.moodGained.toInt()}", style = GameUi.text(14.sp, Color(0xFF8FE38F)))
         }
     }
 }

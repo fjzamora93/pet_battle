@@ -68,7 +68,7 @@ object CampaignCatalog {
     /** Escenarios intermedios entre un jefe y el siguiente. */
     const val STAGES_BETWEEN_BOSSES = 2
 
-    /** Los tres primeros jefes (los del tutorial) van más seguidos: el 2.º y el 3.º, con un solo intermedio delante. */
+    /** Los tres primeros jefes (los dos del tutorial y el siguiente) van más seguidos: el 2.º y el 3.º, con un solo intermedio delante. */
     private const val EASY_BOSSES = 3
 
     /** Cuántos escenarios intermedios hay antes del jefe del escenario [level] (el primero no tiene). */
@@ -111,27 +111,27 @@ object CampaignCatalog {
 
     /**
      * Las especies adultas de la más común a la más rara: dentro de cada elemento, los jefes
-     * empiezan por las comunes y dejan las raras (ánade real, flamenco, abejaruco...) para los
+     * empiezan por las comunes y dejan las raras (martín pescador, flamenco, abejaruco...) para los
      * escenarios avanzados. Sigue la rareza de cada especie (PetSpecies.rarity).
      */
     val bossOrder: List<PetSpecies> = listOf(
         // Fuego
-        PetSpecies.robin, PetSpecies.kestrel, PetSpecies.waxbill,
+        PetSpecies.robin, PetSpecies.greatTit, PetSpecies.blackRedstart, PetSpecies.kestrel, PetSpecies.wallcreeper, PetSpecies.waxbill,
         // Aire
-        PetSpecies.wagtail, PetSpecies.longTailedTit, PetSpecies.beeEater,
+        PetSpecies.wagtail, PetSpecies.skylark, PetSpecies.longTailedTit, PetSpecies.peregrineFalcon, PetSpecies.beeEater,
         // Electricidad
-        PetSpecies.swallow, PetSpecies.swift, PetSpecies.woodpecker,
+        PetSpecies.blueTit, PetSpecies.swift, PetSpecies.swallow, PetSpecies.goldenOriole, PetSpecies.blueJay, PetSpecies.woodpecker,
         // Agua
-        PetSpecies.blackHeadedGull, PetSpecies.coot, PetSpecies.blueJay, PetSpecies.kingfisher,
-        PetSpecies.mallard, PetSpecies.flamingo,
+        PetSpecies.blackHeadedGull, PetSpecies.coot, PetSpecies.mallard,
+        PetSpecies.kingfisher, PetSpecies.flamingo,
         // Tierra
-        PetSpecies.sparrow, PetSpecies.magpie, PetSpecies.hoopoe,
+        PetSpecies.sparrow, PetSpecies.redLeggedPartridge, PetSpecies.magpie, PetSpecies.crestedTit, PetSpecies.greatBustard, PetSpecies.hoopoe,
         // Luz
-        PetSpecies.goldfinch, PetSpecies.chiffchaff, PetSpecies.cattleEgret, PetSpecies.whiteDove,
+        PetSpecies.whiteDove, PetSpecies.goldfinch, PetSpecies.chiffchaff, PetSpecies.cattleEgret, PetSpecies.whiteStork,
         // Oscuridad
         PetSpecies.blackbird, PetSpecies.warbler, PetSpecies.littleOwl, PetSpecies.tawnyOwl, PetSpecies.nightjar,
         // Sangre
-        PetSpecies.crow, PetSpecies.shrike, PetSpecies.redKite,
+        PetSpecies.crow, PetSpecies.bullfinch, PetSpecies.shrike, PetSpecies.beardedVulture, PetSpecies.redKite,
     )
 
     /**

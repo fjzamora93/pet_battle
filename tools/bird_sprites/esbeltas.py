@@ -1,17 +1,19 @@
-"""Hojas de la gaviota reidora, la garza bueyera y el flamenco, con el cuerpo estilizado de la abubilla.
+"""Hojas de la garza bueyera, el flamenco, la cigüeña y la avutarda, con el cuerpo de la abubilla.
 
 De la abubilla se aprovecha el cuerpo (cabeza redonda, cuello marcado y cuerpo fino) y se le quita lo suyo: la
 cresta, las franjas de las alas, el pico y las patas. Encima, cada especie lleva su plumaje y su pico, dibujado:
 
-- **gaviota**: capucha marrón, alas gris perla con las puntas negras, pico y patas rojos;
 - **garza bueyera**: blanca, con la coronilla, el pecho y el lomo canela, y pico de daga amarillo;
-- **flamenco**: rosa, con las puntas de las alas negras y el pico grueso y doblado, de punta negra.
+- **flamenco**: rosa, con las puntas de las alas negras y el pico grueso y doblado, de punta negra;
+- **cigüeña blanca**: blanca, con las plumas de vuelo negras, y el pico y las patas rojos;
+- **avutarda**: cabeza gris con bigotes blancos, collar y lomo canela barrados de negro y barriga blanca.
 
-La garza y el flamenco comparten las **patas largas**: el cuerpo va [LIFT] px más arriba en la casilla y las patas se
-dibujan hasta el suelo (no se estira nada). Volando las llevan hacia atrás y dormidas, recogidas.
+Todas comparten las **patas largas**: el cuerpo va [LIFT] px más arriba en la casilla y las patas se
+dibujan hasta el suelo (no se estira nada). Volando las llevan recogidas (de perfil solo asoman por debajo de la cola) y
+dormidas no se ven.
 
 Uso (desde la raíz del repositorio), después de completar_vuelo.py:
-    python3 tools/bird_sprites/esbeltas.py              # las tres
+    python3 tools/bird_sprites/esbeltas.py              # todas
     python3 tools/bird_sprites/esbeltas.py garza        # solo esas
     OUT=dir python3 tools/bird_sprites/esbeltas.py      # a otra carpeta, para probar
 Ver docs/sprites-de-pajaros.md.
@@ -26,7 +28,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import completar_vuelo as flight  # noqa: E402
 from completar_vuelo import poly, smoothstep  # noqa: E402
-from pintura import bill, blur, ellipse, lab_of, local_detail, pupils_of, resize_along, view_of  # noqa: E402
+from pintura import bill, blur, ellipse, lab_of, local_detail, pupils_of, resize_along, stroke, view_of  # noqa: E402
 from recolor_species import CELL, DRAWABLE  # noqa: E402
 from retoques import X, Y, cells, load  # noqa: E402
 
@@ -102,6 +104,9 @@ class Bird:
             thick = cv2.morphologyEx((a > 0.4).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19)))
             under = (Y > belly - 5) & (thick == 0) & ((X < 118) | (self.view != 'profile'))
             a = np.where(under, 0, a)
+            if r in (1, 2):
+                # Lo que quede por debajo de la barriga también es pata.
+                a = np.where((Y > belly + 1) & (X < 116), 0, a)
         if (r, c) == (2, 2):
             # Un trozo suelto pegado al ala.
             a = np.where((X > 148) & (Y > 98) & (Y < 109), 0, a)
@@ -255,18 +260,6 @@ def finish(bird, paint, iris, lid, rim):
 # ---------------------------------------------------------------------------
 # Patas
 
-def stroke(points, width):
-    """Máscara de una línea quebrada de puntas redondas."""
-    S = 4
-    m = np.zeros((CELL * S, CELL * S), np.uint8)
-    pts = np.round((np.array(points, np.float32) + 0.5) * S).astype(np.int32)
-    for a, b in zip(pts[:-1], pts[1:]):
-        cv2.line(m, tuple(int(v) for v in a), tuple(int(v) for v in b), 255, max(1, round(width * S)), cv2.LINE_AA)
-        for p in (a, b):
-            cv2.circle(m, tuple(int(v) for v in p), max(1, round(width * S / 2)), 255, -1, cv2.LINE_AA)
-    return cv2.resize(m, (CELL, CELL), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-
-
 def draw_leg(cell, hip, knee, ankle, toes, color, width):
     """Una pata: muslo, rodilla, tarso y dedos ([toes]: dónde acaba cada uno)."""
     m = stroke([hip, knee, ankle], width)
@@ -294,10 +287,10 @@ def legs_layer(r, c, color, long, y0):
     if view == 'profile':
         hip = 143 - lift
         if r == 0 and long:
-            # Volando, hacia atrás.
-            for dy, tone in ((-3, far), (2, color)):
+            # Volando, estiradas hacia atrás por debajo de la cola, como las zancudas de verdad.
+            for dy, tone in ((-4, far), (1, color)):
                 y = hip + dy - flight.FRAMES[c][1]
-                layer = draw_leg(layer, (98, y), (120, y + 14), (146, y + 23), [(155, y + 25), (154, y + 28)], tone, width)
+                layer = draw_leg(layer, (98, y - 6), (127, y + 8), (155, y + 21), [(166, y + 25), (164, y + 28)], tone, width)
             return layer
         # Al andar, una adelante y otra atrás; la que va adelante, en el aire.
         swing = np.sin(c / 9 * 2 * np.pi) if r == 2 else 0
@@ -312,8 +305,12 @@ def legs_layer(r, c, color, long, y0):
     hip = (y0 + (106 if r == 3 else 98) if view == 'front' else y0 + 92) - lift
     ground = GROUND
     if long and r in (6, 7):
-        # Volando de cara o de espaldas: encogidas.
-        ground = hip + 26
+        # Volando de cara o de espaldas: encogidas, solo asoman los dedos.
+        for s in (-1, 1):
+            x = MIDDLE + s * 10
+            toes = [(x + d * 4.6, hip + (9 if d == 0 else 7.5)) for d in (-1, 0, 1)]
+            layer = draw_leg(layer, (x, hip - 4), (x, hip), (x, hip + 2), toes, color, 4.6)
+        return layer
     elif view == 'back' and not long:
         return layer
     for s in (-1, 1):
@@ -356,26 +353,6 @@ def fuzzy():
     return X + f, Y + f
 
 
-def gaviota(bird):
-    paint = Paint(bird)
-    paint(np.ones_like(X), (246, 246, 245), 0.8, 0.16)
-    back = np.zeros_like(X)
-    if bird.view == 'back':
-        back = smoothstep(bird.hy + 21, bird.hy + 30, Y) * smoothstep(bird.y0 + 88, bird.y0 + 78, Y)
-    paint(np.maximum(bird.wing, back), (168, 179, 195), 1.0, 0.08)
-    paint(bird.wing * bird.tips(), (44, 45, 54), 1.0)
-    paint(bird.tail, (246, 246, 245), 0.9)
-    # La capucha: la cabeza, con el borde de abajo curvo.
-    drop, bow = (24, 0.007) if bird.r == 5 and bird.view == 'front' else (17, 0.012) if bird.r == 5 and bird.view != 'back' else (21, 0.012) if bird.view == 'front' else (60, 0)
-    hood = bird.head * smoothstep(1, -1, Y - (bird.hy + drop - bow * (X - bird.hx) ** 2))
-    if bird.view == 'back':
-        # Por detrás baja un poco hacia el cuello.
-        hood = np.maximum(hood, smoothstep(17, 14, np.abs(X - MIDDLE)) * smoothstep(1, -1, Y - (bird.hy + 23 - 0.03 * (X - MIDDLE) ** 2)) * smoothstep(bird.hy, bird.hy + 2, Y))
-    paint(hood, (96, 60, 43), 1.3)
-    out = finish(bird, paint, (70, 40, 30), (30, 18, 15), (46, 28, 22))
-    return bills(out, bird, ((-16, 0), (-30, 7), 5.0), ((0, 8), (0, 17), 5.6), (200, 44, 44))
-
-
 def garza(bird):
     paint = Paint(bird)
     white, buff = (249, 247, 242), (236, 168, 96)
@@ -410,11 +387,86 @@ def flamenco(bird):
     return bills(out, bird, ((-24, -3), (-25, 20), 7.4), ((0, 10), (-1, 21), 7.0), (252, 214, 206), (44, 34, 40), 0.55)
 
 
+def ciguena(bird):
+    paint = Paint(bird)
+    white, black = (249, 248, 245), (42, 42, 50)
+    paint(np.ones_like(X), white, 0.8, 0.16)
+    # Las plumas de vuelo: el borde de atrás del ala, más ancho hacia la punta.
+    if bird.view == 'profile' and bird.r != 5:
+        quills = smoothstep(-3, 3, (Y - bird.eye[1] - 33) + 0.32 * (X - bird.eye[0] - 45))
+    elif bird.view == 'profile':
+        quills = smoothstep(-3, 3, (Y - 134) + 0.5 * (X - 120))
+    elif (bird.r, bird.c) in ((3, 3), (3, 8), (4, 3), (4, 8), (6, 0), (7, 0)):
+        side = np.abs(X - MIDDLE)
+        rows = np.where(bird.wing > 0.5, Y, np.nan)
+        rows = np.where(np.isnan(rows).all(0), 999, np.nanmin(np.where(np.isnan(rows), 999, rows), 0))
+        lead = blur(np.tile(np.minimum(rows, 175).astype(np.float32), (CELL, 1)), 1.5)
+        quills = np.maximum(smoothstep(11, 15, Y - lead), smoothstep(66, 72, side))
+    else:
+        bottom = np.nonzero((bird.wing > 0.5).any(1))[0].max() if (bird.wing > 0.5).any() else CELL
+        quills = smoothstep(bottom - 30, bottom - 24, Y)
+    paint(bird.wing, white, 1.0, 0.1)
+    paint(bird.wing * quills, black, 1.3)
+    paint(bird.tail, white, 0.9)
+    for px, py in bird.pupils[:2]:
+        # La piel oscura de alrededor del ojo.
+        paint(smoothstep(12.4, 11.2, np.hypot(X - px - (2.4 if bird.view == 'profile' else 0.8 if px > MIDDLE else -0.8), Y - py)), (70, 62, 64), 0.4, 0)
+    out = finish(bird, paint, (70, 44, 30), (52, 44, 46), (70, 62, 64))
+    return bills(out, bird, ((-22, 1), (-45, 6), 6.0), ((0, 10), (-1, 26), 5.8), (222, 62, 44))
+
+
+def avutarda(bird):
+    paint = Paint(bird)
+    grey, rufous, black, white = (200, 202, 208), (206, 132, 72), (52, 42, 40), (248, 246, 241)
+    fx, fy = fuzzy()
+    paint(np.ones_like(X), white, 0.8, 0.16)
+    # El barrado negro del lomo, ondulado.
+    wave = Y + 0.25 * X + 2.2 * blur(np.random.default_rng(8).normal(0, 1, X.shape), 3) * 9
+    bars = smoothstep(0.35, 0.7, np.sin(wave * 2 * np.pi / 7.5)) * smoothstep(-0.4, 0.3, blur(np.random.default_rng(9).normal(0, 1, X.shape), 2.2) * 7)
+    chest = np.zeros_like(X)
+    if bird.view == 'profile' and bird.r != 5:
+        chest = ellipse(fx, fy, bird.hx + 5, bird.hy + 34, 20, 11, 4) * (1 - bird.head)
+        mantle = np.maximum(bird.wing, ellipse(fx, fy, bird.hx + 27, bird.hy + 21, 15, 9, 3))
+    elif bird.view == 'front' and bird.r != 5:
+        chest = ellipse(fx, fy, MIDDLE, bird.hy + 34, 30, 9, 4) * (1 - bird.head)
+        mantle = bird.wing
+    elif bird.view == 'back':
+        mantle = np.maximum(bird.wing, smoothstep(bird.hy + 18, bird.hy + 24, fy))
+    else:
+        mantle = bird.wing
+    paint(np.maximum(chest, mantle), rufous, 1.0)
+    paint(mantle * bars, black, 0.6)
+    # El ala abierta: blanca en medio y con las puntas negras.
+    if (bird.r, bird.c) in ((3, 3), (3, 8), (4, 3), (4, 8), (6, 0), (7, 0)):
+        side = np.abs(X - MIDDLE)
+        paint(bird.wing * smoothstep(38, 46, side), white, 1.2)
+        paint(bird.wing * bird.tips(), black, 1.2)
+    paint(bird.tail, rufous, 0.9)
+    paint(bird.tail * bars, black, 0.6)
+    paint(bird.head, grey, 0.8)
+    out = finish(bird, paint, (124, 74, 30), (56, 48, 48), (140, 140, 148))
+    out = bills(out, bird, ((-10, 0), (-19, 5), 5.6), ((0, 6), (0, 13), 5.6), (150, 152, 160))
+    # Los bigotes blancos, desde la base del pico hacia atrás.
+    if bird.view == 'profile' and bird.r != 5:
+        x, y = bird.eye[0] - 11, bird.eye[1] + 11
+        lines = [[(x, y), (x + 6, y + 7), (x + 17, y + 12)], [(x - 1, y + 2), (x + 3, y + 10), (x + 11, y + 17)]]
+    elif bird.view == 'front' and bird.r != 5:
+        y = bird.hy + 10
+        lines = [[(MIDDLE + s * 5, y), (MIDDLE + s * 13, y + 7), (MIDDLE + s * 24, y + 11 + d)] for s in (-1, 1) for d in (0, 6)]
+    else:
+        lines = []
+    for line in lines:
+        m = stroke(line, 2.6)[..., None] * (out[..., 3:] > 0)
+        out[..., :3] = (out[..., :3] * (1 - m) + np.array((255, 254, 250)) * m).round()
+    return out
+
+
 # Especie: cómo se pinta, cuánto queda de la cola, color de las patas y si son largas.
 SPECIES = {
-    'gaviota': (gaviota, 0.7, (208, 52, 50), False),
     'garza': (garza, 0.55, (222, 160, 60), True),
     'flamenco': (flamenco, 0.5, (240, 120, 140), True),
+    'ciguena': (ciguena, 0.5, (214, 66, 48), True),
+    'avutarda': (avutarda, 0.75, (134, 124, 104), True),
 }
 
 
@@ -433,7 +485,7 @@ def build(name):
     bird.wing = bird.wing * 0
     flying = out.copy()
     flying[CELL:2 * CELL, :CELL] = painter(bird)
-    out[:CELL, :8 * CELL] = flight.flight_row(flying, {**flight.MODELS['abubilla'], 'folded': [(0, 0), (1, 0), (1, 1)]})
+    out[:CELL, :8 * CELL] = flight.flight_row(flying, {**flight.MODELS['abubilla'], 'folded': [(0, 0), (1, 0), (1, 1)]}, fold=False)
     for r, c, sl in cells(out):
         cell = out[sl].copy()
         if long and r != 5:

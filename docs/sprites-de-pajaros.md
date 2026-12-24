@@ -1,6 +1,6 @@
 # Sprites de los pájaros
 
-Última actualización: 2026-12-24 (alas completas en el vuelo de las especies estilizadas, `completar_vuelo.py`; gaviota reidora, garza bueyera y flamenco rehechos con el cuerpo de la abubilla, y los dos últimos con patas largas, `esbeltas.py`; hoja nueva del treparriscos; restos y huecos arreglados con `retoques.py`). Antes, 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
+Última actualización: 2026-12-24 (13 especies nuevas, `nuevas_especies.py` y `esbeltas.py`; patas recogidas **dibujadas** en el vuelo; la gaviota, el mosquitero y el ánade real salen de la golondrina. Antes, el mismo día: alas completas en el vuelo de las especies estilizadas, `completar_vuelo.py`; gaviota reidora, garza bueyera y flamenco rehechos con el cuerpo de la abubilla, y los dos últimos con patas largas, `esbeltas.py`; hoja nueva del treparriscos; restos y huecos arreglados con `retoques.py`). Antes, 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
 
 ## Una hoja por especie
 
@@ -31,24 +31,37 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Estrilda común | `pet_estrilda.png` | pintada por partes sobre la hoja de cernícalo (`rasgos_especies.py`) |
 | Vencejo | `pet_vencejo.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
 | Jilguero | `pet_jilguero.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
-| Mosquitero | `pet_mosquitero.png` | repintada de la hoja de referencia (`recolor_species.py`) |
+| Mosquitero | `pet_mosquitero.png` | pintada sobre la hoja de la golondrina (`nuevas_especies.py`) |
 | Mirlo | `pet_mirlo.png` | repintada de la hoja de referencia (`recolor_species.py`) |
 | Flamenco | `pet_flamenco.png` | pintada sobre el cuerpo de la abubilla, con patas largas y pico dibujados (`esbeltas.py`) |
-| Ánade real | `pet_anade.png` | pintada por partes sobre la hoja de referencia, con pico de pato dibujado (`pintar_por_partes.py`) |
+| Ánade real | `pet_anade.png` | pintada sobre la hoja de la golondrina, con pico de pato dibujado (`nuevas_especies.py`) |
 | Focha común | `pet_focha.png` | repintada de la hoja de cernícalo (`recolor_species.py`) |
-| Gaviota reidora | `pet_gaviota.png` | pintada sobre el cuerpo de la abubilla, con el pico y las patas dibujados (`esbeltas.py`) |
+| Gaviota reidora | `pet_gaviota.png` | pintada sobre la hoja de la golondrina (`nuevas_especies.py`) |
 | Chotacabras | `pet_chotacabras.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
 | Cárabo común | `pet_carabo.png` | repintada de la hoja de mochuelo (`recolor_species.py`) |
 | Garza bueyera | `pet_garza.png` | pintada sobre el cuerpo de la abubilla, con patas largas y pico dibujados (`esbeltas.py`) |
-| Treparriscos (**aún no es una especie del juego**: solo está la hoja) | `pet_treparriscos.png` | pintada sobre la hoja de la lavandera, con el pico largo y curvo dibujado (`treparriscos.py`) |
+| Treparriscos | `pet_treparriscos.png` | pintada sobre la hoja de la lavandera, con el pico largo y curvo dibujado (`treparriscos.py`) |
+| Colirrojo tizón | `pet_colirrojo.png` | pintada sobre la hoja de la golondrina (`nuevas_especies.py`) |
+| Carbonero | `pet_carbonero.png` | pintada sobre la hoja de la golondrina (`nuevas_especies.py`) |
+| Herrerillo | `pet_herrerillo.png` | pintada sobre la hoja de la golondrina (`nuevas_especies.py`) |
+| Herrerillo capuchino | `pet_capuchino.png` | pintada sobre la hoja de la golondrina, con la cresta dibujada (`nuevas_especies.py`) |
+| Oropéndola | `pet_oropendola.png` | pintada sobre la hoja de la golondrina (`nuevas_especies.py`) |
+| Alondra común | `pet_alondra.png` | pintada sobre la hoja de la lavandera, con una crestita (`nuevas_especies.py`) |
+| Halcón peregrino | `pet_halcon.png` | pintada sobre la hoja del cernícalo (`nuevas_especies.py`) |
+| Camachuelo | `pet_camachuelo.png` | pintada sobre la hoja del cernícalo (`nuevas_especies.py`) |
+| Quebrantahuesos | `pet_quebrantahuesos.png` | pintada sobre la hoja del cernícalo (`nuevas_especies.py`) |
+| Perdiz roja | `pet_perdiz.png` | pintada sobre la hoja de la paloma (`nuevas_especies.py`) |
+| Cigüeña blanca | `pet_ciguena.png` | pintada sobre el cuerpo de la abubilla, con patas largas y pico dibujados (`esbeltas.py`) |
+| Avutarda | `pet_avutarda.png` | como la cigüeña (`esbeltas.py`) |
 
 **Todas tienen la misma disposición** (la de la hoja de referencia, descrita abajo), así que las
 animaciones valen para todas. En el código: `BirdSheet` (rejilla y hoja de referencia),
 `BirdAnimation` (las animaciones) y `PetSpecies.sheet` (la hoja de cada especie), en
 `shared_features/pet_species/presentation/PetSpeciesCatalog.kt`.
 
-Los pájaros pequeños (mito, curruca, petirrojo, estrilda, jilguero, mosquitero, lavandera y
-golondrina) se dibujan a 0,8 del tamaño de los demás (`PetSpecies.spriteScale`; el polluelo, a 0,6).
+Los pájaros pequeños (mito, curruca, petirrojo, estrilda, jilguero, mosquitero, lavandera, golondrina, colirrojo,
+treparriscos, alondra, camachuelo, carbonero y herrerillos) se dibujan a 0,8 del tamaño de los demás
+(`PetSpecies.spriteScale`; el polluelo, a 0,6), y las grandes, más: halcón 1,12, quebrantahuesos 1,2, cigüeña y avutarda 1,25.
 El mito ya está a 0,8 dentro de su hoja (para que le quepa la cola larga), así que se dibuja a 1.
 
 Para añadir una especie: una fuente de Meshy con la misma disposición, montarla con
@@ -258,6 +271,10 @@ vencejo, chotacabras, carpintero y curruca) **sin cambiar la forma del pájaro**
 Los polígonos (ala plegada, ala abierta, hombro) van medidos a mano por modelo, en `MODELS`. En el arrendajo, el mochuelo y el
 cárabo solo había algún frame plegado: repiten el suyo de la misma postura (`REPEAT`).
 
+**Patas en vuelo**: van **recogidas, no quitadas**. Se borra la pata estirada y se dibuja doblada, con sus mismos colores:
+de perfil, el tarso pegado a la barriga hacia atrás con los dedos cerrados (`fold_profile`); de frente, los dedos de la casilla
+de pie subidos contra la barriga (`fold_front`). También en el arrendajo, el mochuelo y el cárabo (`TUCK`).
+
 ### Retoques (`tools/bird_sprites/retoques.py`)
 
 Restos que dejó el recoloreado: los ojos y el pico con motas de la focha, el pico a
@@ -273,6 +290,7 @@ python3 tools/bird_sprites/pintar_por_partes.py
 python3 tools/bird_sprites/rasgos_especies.py
 python3 tools/bird_sprites/completar_vuelo.py
 python3 tools/bird_sprites/retoques.py
+python3 tools/bird_sprites/nuevas_especies.py
 python3 tools/bird_sprites/esbeltas.py
 python3 tools/bird_sprites/treparriscos.py
 ```
@@ -280,21 +298,42 @@ python3 tools/bird_sprites/treparriscos.py
 Necesitan `numpy`, `pillow` y `opencv-python-headless`. Lo que comparten las que dibujan (color, ojos, pico, alargar una parte)
 está en `pintura.py`. `recolor_species.py` aún sabe hacer el flamenco sobre la paloma, pero la hoja del juego es la de `esbeltas.py`.
 
-### Gaviota reidora, garza bueyera y flamenco (`tools/bird_sprites/esbeltas.py`)
+### Especies nuevas por partes (`tools/bird_sprites/nuevas_especies.py`)
+
+Pinta por partes sobre una hoja que ya existe: la forma es la de su modelo y cambian los colores, las marcas y, si acaso, una
+cresta dibujada.
+
+- sobre la **golondrina** (el modelo del petirrojo), sin las cintas de la cola: colirrojo tizón, carbonero, herrerillo,
+  herrerillo capuchino (con su cresta), oropéndola, gaviota reidora, **mosquitero** (verde oliva, ceja clara y pecho limón)
+  y **ánade real** macho (cabeza verde, collar blanco, pecho castaño, espejuelo azul, patas naranjas y pico de pato dibujado);
+- sobre la **lavandera**: alondra, con una crestita;
+- sobre el **cernícalo**: halcón peregrino, camachuelo y quebrantahuesos;
+- sobre la **paloma**: perdiz roja.
+
+```bash
+python3 tools/bird_sprites/nuevas_especies.py              # todas
+python3 tools/bird_sprites/nuevas_especies.py carbonero    # solo esas
+```
+
+`recolor_species.py` y `pintar_por_partes.py` aún saben hacer las versiones antiguas del mosquitero y del ánade real, sobre el
+pájaro de referencia: si se lanzan enteros, hay que volver a lanzar después `nuevas_especies.py mosquitero anade`.
+
+### Garza bueyera, flamenco, cigüeña y avutarda (`tools/bird_sprites/esbeltas.py`)
 
 Salen del cuerpo de la **abubilla** (cabeza redonda, cuello marcado y cuerpo fino): se le quitan la cresta, el pico, las patas y las
 franjas de las alas, se le acorta la cola y se pinta encima cada especie, con su pico dibujado:
 
-- **gaviota reidora**: capucha marrón chocolate, lomo y alas gris perla con las puntas negras, pico y patas rojos;
 - **garza bueyera**: blanca, con la coronilla, el pecho y el lomo canela de la época de cría, y pico de daga amarillo;
-- **flamenco**: rosa, con las puntas de las alas negras, y pico grueso, doblado y de punta negra.
+- **flamenco**: rosa, con las puntas de las alas negras, y pico grueso, doblado y de punta negra;
+- **cigüeña blanca**: blanca, con las plumas de vuelo negras y el pico y las patas rojos;
+- **avutarda**: cabeza gris, lomo canela barrado de negro y vientre blanco.
 
-La garza y el flamenco comparten el modelo de **patas largas**: no se estira nada, el cuerpo va 30 px más arriba en su casilla
+Todas comparten el modelo de **patas largas**: no se estira nada, el cuerpo va 30 px más arriba en su casilla
 (`LIFT`) y las patas se dibujan hasta el suelo, detrás del cuerpo. Al andar dan pasos; volando de perfil van estiradas hacia atrás; de
 frente y de espaldas, encogidas; y dormidas no se ven. El vuelo de perfil se monta con `completar_vuelo.py`.
 
 ```bash
-python3 tools/bird_sprites/esbeltas.py              # las tres
+python3 tools/bird_sprites/esbeltas.py              # todas
 python3 tools/bird_sprites/esbeltas.py garza        # solo esas
 OUT=dir python3 tools/bird_sprites/esbeltas.py      # a otra carpeta, para probar
 ```
@@ -307,7 +346,7 @@ Sale de la hoja de la **lavandera**, que ya tiene el cuerpo redondeado, sin moñ
   quepa, el pájaro va 12 px más a la derecha en las filas de perfil y la cola es más corta;
 - el **plumaje** gris y las **alas carmesí**, con las plumas de vuelo negras y lunares blancos.
 
-Tiene los mismos frames que las demás, pero todavía no está en `PetSpecies`: falta decidir sus reglas (elementos, rareza, biomas y dieta).
+Tiene los mismos frames que las demás.
 
 ### Especies pintadas por partes sobre su mejor base (`tools/bird_sprites/pintar_por_partes.py`)
 
@@ -324,7 +363,7 @@ cómo es esa base. Cada parte toma su color conservando el sombreado de la base.
   negruzcas, pico y patas negros y **cola muy larga**: de perfil se estira × 2,6 a lo largo de su eje
   (sin engordarla), girada un poco hacia arriba y sin salirse de la casilla. Para que quepa, el
   pájaro se dibuja a 0,8 en su casilla y, de perfil, 14 px a la izquierda (`ref_fit`).
-- **Ánade real** (macho), sobre el **pájaro de referencia**: cabeza verde botella, collar blanco,
+- **Ánade real** (macho; **ya no se usa**: la hoja del juego es la de `nuevas_especies.py`), sobre el **pájaro de referencia**: cabeza verde botella, collar blanco,
   pecho castaño, cuerpo gris claro, espalda y alas pardo grisáceas con el espejuelo azul (con borde
   blanco) en el ala plegada, obispillo negro, cola blanca, patas naranjas (las de la referencia) y un
   **pico de pato dibujado** (ancho, plano, de punta redonda, amarillo con la uña negra) en lugar del

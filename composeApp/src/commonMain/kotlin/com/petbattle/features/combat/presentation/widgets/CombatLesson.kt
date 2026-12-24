@@ -31,7 +31,7 @@ enum class CombatLessonStep(val icon: GameIcon, val title: String, val text: Str
     steer(GameIcon.Speed, "Movimiento manual", "Mueve a tu pájaro: arrastra el joystick."),
     autoAttack(GameIcon.Combat, "Ataque automático", "Tu pájaro ataca solo cada vez que se recarga la habilidad.", "Siguiente"),
     attackOff(GameIcon.Combat, "Ataque manual", "Apaga el ataque automático."),
-    shoot(GameIcon.Combat, "Ataque manual", "Toca la pantalla, hacia tu rival, para disparar."),
+    shoot(GameIcon.Combat, "Ataque manual", "Toca la pantalla, hacia tu rival, o da un toque al joystick: apunta solo."),
     done(GameIcon.Star, "¡Ya sabes luchar!", "Cambia los interruptores cuando quieras. Ahora, ¡de verdad!", "¡A luchar!");
 
     /** El siguiente (null tras el último: empieza el combate de verdad). */
