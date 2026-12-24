@@ -1,5 +1,8 @@
 package com.petbattle.features.biome.presentation.widgets
 
+import com.petbattle.design_system.components.TutorialTarget
+import com.petbattle.design_system.components.ArrowSide
+import com.petbattle.design_system.components.tutorialTarget
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -53,11 +56,9 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
-import com.petbattle.design_system.components.BirdFacts
 import com.petbattle.design_system.components.BirdFrame
 import com.petbattle.design_system.components.BirdSilhouette
 import com.petbattle.design_system.components.DiamondButton
-import com.petbattle.design_system.components.DidYouKnow
 import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.design_system.components.SideFolderRail
 import com.petbattle.design_system.components.rememberSideFolderState
@@ -106,11 +107,10 @@ enum class ShopTab(val label: String, val icon: GameIcon, val inShop: Boolean = 
  * sin más; los diamantes, con su "+", que lleva a comprarlos). Debajo, directamente lo que se compra:
  * - **Huevos**: sorpresa (oro) y a elegir (diamantes), para el bioma actual.
  * - **Especies**: las que se compran tras vencer a su jefe (SpeciesShopRules); antes, su silueta.
- * - **Diamantes**: los paquetes (pago simulado: se dan al momento) y otra cantidad; la urraca, pequeña, y
- *   el "¿Sabías que…?" plegado, al final.
+ * - **Diamantes**: los paquetes (pago simulado: se dan al momento) y otra cantidad.
  * - **Oro**: oro y barras de energía, con diamantes (DiamondOffer).
  * - **Biomas** (fuera de la tienda): viajar a uno comprado o comprar otro.
- * Tocar fuera del panel lo cierra. Textos, los justos: los precios y los iconos ya dicen casi todo.
+ * Tocar fuera del panel lo cierra. Con [guided] (el tutorial), solo está el huevo sorpresa gratis: ni otras pestañas ni nada que comprar. Textos, los justos: los precios y los iconos ya dicen casi todo.
  */
 @Composable
 fun ShopDrawer(
@@ -125,6 +125,7 @@ fun ShopDrawer(
     onBuyOffer: (DiamondOffer) -> Unit,
     onPurchaseDiamonds: (Int) -> Unit,
     onClose: () -> Unit,
+    guided: Boolean = false,
 ) {
     AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
         Box(
@@ -146,7 +147,7 @@ fun ShopDrawer(
             // de carpeta (arriba la X, que ocupa solo lo suyo; las pestañas se reparten el resto del alto)
             // y a la derecha la página. Los márgenes del sistema, por dentro.
             val folder = rememberSideFolderState()
-            val shopTabs = ShopTab.entries.filter { it.inShop }
+            val shopTabs = ShopTab.entries.filter { it.inShop && (!guided || it == ShopTab.eggs) }
             Row(
                 Modifier
                     .fillMaxHeight()
@@ -181,13 +182,13 @@ fun ShopDrawer(
                         GameIconImage(tab.icon, 30.dp)
                         OutlinedText(tab.label, GameUi.title(20.sp), Modifier.weight(1f))
                         Balance(GameIcon.Coin, gameState.gold, GameUi.Gold)
-                        Balance(GameIcon.Diamond, gameState.diamonds, GameUi.Diamond, onPlus = { onTab(ShopTab.diamonds) }.takeIf { tab != ShopTab.diamonds })
+                        Balance(GameIcon.Diamond, gameState.diamonds, GameUi.Diamond, onPlus = { onTab(ShopTab.diamonds) }.takeIf { tab != ShopTab.diamonds && !guided })
                     }
                     Box(Modifier.fillMaxSize()) {
                         when (tab) {
                             ShopTab.diamonds -> DiamondShop(onPurchaseDiamonds)
                             ShopTab.resources -> ResourceShop(gameState, onBuyOffer)
-                            ShopTab.eggs -> EggShop(gameState, onBuyEgg)
+                            ShopTab.eggs -> EggShop(gameState, onBuyEgg, guided)
                             ShopTab.species -> SpeciesShop(gameState, onBuySpecies)
                             ShopTab.biomes -> BiomeGrid(gameState, onPickBiome, Modifier.fillMaxSize())
                         }
@@ -263,7 +264,7 @@ private fun GroupTitle(icon: GameIcon, title: String, note: String? = null) {
     }
 }
 
-/** Pestaña "Diamantes": primero los paquetes; la urraca y su curiosidad, al final y plegada. */
+/** Pestaña "Diamantes": los paquetes y otra cantidad. */
 @Composable
 private fun DiamondShop(onPurchase: (Int) -> Unit) {
     var custom by remember { mutableStateOf("") }
@@ -304,11 +305,6 @@ private fun DiamondShop(onPurchase: (Int) -> Unit) {
         }
         if (amount != null && amount > DiamondRules.MAX_PURCHASE) {
             Text("Máximo ${DiamondRules.MAX_PURCHASE}", style = GameUi.noteText(12.sp, GameUi.Danger))
-        }
-        // La urraca, que es quien trae los diamantes, y su curiosidad (plegada: se abre al tocarla).
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            BirdFrame(PetSpecies.magpie, 40.dp)
-            DidYouKnow(BirdFacts.MAGPIES_AND_SHINY_THINGS, Modifier.weight(1f), collapsible = true)
         }
         Text("Pago simulado: se dan al momento, sin cobrar.", style = GameUi.noteText(11.sp))
     }
@@ -352,9 +348,9 @@ private fun CoinPile(gold: Int) {
     }
 }
 
-/** Pestaña "Huevos": el sorpresa (oro) y el elegido (diamantes), para el bioma actual. */
+/** Pestaña "Huevos": el sorpresa (oro) y el elegido (diamantes; en el tutorial, [guided], no sale), para el bioma actual. */
 @Composable
-private fun EggShop(gameState: GameStateEntity, onBuyEgg: (Boolean) -> Unit) {
+private fun EggShop(gameState: GameStateEntity, onBuyEgg: (Boolean) -> Unit, guided: Boolean) {
     val price = GameRules.eggPrice(gameState)
     val missing = GameRules.goldMissingForEgg(gameState)
     val biome = gameState.currentBiome
@@ -377,8 +373,9 @@ private fun EggShop(gameState: GameStateEntity, onBuyEgg: (Boolean) -> Unit) {
                     }
                 },
                 title = "Sorpresa",
-                subtitle = "Lo que coma decide",
+                subtitle = null,
                 width = 150.dp,
+                modifier = Modifier.tutorialTarget(TutorialTarget.shopEgg, ArrowSide.right),
             ) {
                 WoodButton(
                     if (price == 0) "Gratis" else "$price",
@@ -386,7 +383,7 @@ private fun EggShop(gameState: GameStateEntity, onBuyEgg: (Boolean) -> Unit) {
                     icon = GameIcon.Coin,
                 )
             }
-            OfferCard(
+            if (!guided) OfferCard(
                 icon = {
                     Box(contentAlignment = Alignment.BottomEnd) {
                         GameIconImage(GameIcon.Egg, 52.dp)

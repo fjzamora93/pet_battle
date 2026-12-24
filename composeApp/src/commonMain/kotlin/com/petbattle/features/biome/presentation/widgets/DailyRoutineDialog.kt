@@ -41,7 +41,6 @@ fun DailyRoutineDialog(gameState: GameStateEntity, onOpenChest: () -> ChestRewar
             if (daily == null) {
                 Text("Las tareas de hoy aún no han salido.", style = GameUi.bodyText(14.sp))
             } else {
-                Text("Haz las tres para ganar un cofre:", style = GameUi.noteText(13.sp))
                 for (task in daily.tasks) {
                     Text(
                         (if (task.done) "✓ " else "• ") + task.kind.label + "  (${task.progress}/${task.kind.target})",
@@ -53,18 +52,14 @@ fun DailyRoutineDialog(gameState: GameStateEntity, onOpenChest: () -> ChestRewar
         Divider()
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val streak = gameState.streak
-            Text("Racha: $streak ${if (streak == 1) "día" else "días"} seguidos", style = GameUi.bodyText(14.sp, GameUi.Gold))
+            Text("Racha: $streak ${if (streak == 1) "día" else "días"}", style = GameUi.bodyText(14.sp, GameUi.Gold))
             val next = DailyRules.nextPrizeDay(streak)
             Text(
-                "Próximo premio de racha a los $next días: ${DailyRules.streakPrize(next).description()}",
+                "Premio a los $next días: ${DailyRules.streakPrize(next).description()}",
                 style = GameUi.noteText(13.sp),
             )
-            Text("Si pierdes un día, la racha se queda a la mitad.", style = GameUi.noteText(12.sp))
             if (gameState.energyBars > 0) {
-                Text(
-                    "Barras de energía: ${gameState.energyBars} (úsalas con el botón del rayo: llenan la energía al momento)",
-                    style = GameUi.noteText(13.sp),
-                )
+                Text("Barras de energía: ${gameState.energyBars}", style = GameUi.noteText(13.sp))
             }
         }
         opened?.let {

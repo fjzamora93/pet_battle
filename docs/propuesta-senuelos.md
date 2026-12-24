@@ -8,6 +8,11 @@ fallo). Es el diseño de partida: lo que hace el código está en
 Fecha: 2026-12-22 (**implementada**, salvo la goma, los hitos, el reto en la rutina diaria y la
 mejor oleada en la ficha: ver [reglas-pendientes.md](reglas-pendientes.md), sección 6).
 
+> **Cambios del 2026-12-24** (mandan las reglas; lo de abajo es el diseño de antes): ya no hay
+> **virutas** ni tandas de cartas compradas (cada 5 oleadas se elige una carta entre todas), **resistir** es
+> fallar la mitad de los golpes, el modo normal empieza según la mascota y tiene cofre a las 10
+> oleadas, y el reto diario son 20 oleadas cada 20 h, con cambio de mascota y cofre con pluma.
+
 ## 0. Cómo quedó (decisiones al implementarla)
 
 - **Vidas:** 20 fijas. **Huidas:** quitan las capas que quedan (el gran señuelo, como mucho 10).

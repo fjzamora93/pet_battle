@@ -1,5 +1,6 @@
 package com.petbattle.features.combat.domain
 
+import com.petbattle.features.decoy.domain.DecoyKind
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStats
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.shared_features.pet_skills.domain.PetElement
@@ -72,6 +73,11 @@ data class DuelFighter(
     val passiveSkill: PetSkillEntity? = null,
     /** Es un señuelo (minijuego del señuelo): no ataca y cada golpe le quita 1 de vida. */
     val decoy: Boolean = false,
+    /**
+     * Con qué señuelo se dibuja (los rivales de los escenarios intermedios de la campaña); null, con el
+     * pájaro de su especie. Es solo la apariencia: lucha igual que cualquier rival.
+     */
+    val look: DecoyKind? = null,
 ) {
     /** Sus habilidades activas: la automática y la manual, las que tenga. */
     val skills: List<PetSkillEntity> get() = listOfNotNull(autoSkill, manualSkill)

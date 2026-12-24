@@ -1,5 +1,8 @@
 package com.petbattle.features.combat.presentation.widgets
 
+import com.petbattle.design_system.components.tutorialPointer
+import com.petbattle.design_system.components.ArrowSide
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -37,11 +40,16 @@ import kotlin.math.hypot
 
 /**
  * Pestaña **Controles** de la barra lateral del combate, de arriba abajo:
- * - el interruptor del **movimiento automático** ([automatic]; encendido: tu pájaro vuela solo,
- *   como siempre; apagado: se mueve con el joystick);
- * - con el movimiento manual, el **joystick** ([Joystick]) que lo dirige;
+ * - el interruptor del **ataque automático** ([autoAttack]; encendido: sus dos habilidades se lanzan
+ *   solas; apagado: la manual se lanza tocando la arena y la otra sigue sola);
+ * - el del **movimiento automático** ([automatic]; encendido: tu pájaro vuela solo; apagado: se mueve
+ *   con el joystick). Son independientes: vale cualquier combinación;
+ * - el **joystick** ([Joystick]) que lo dirige: siempre a la vista, y apagado con el movimiento automático;
  * - abajo del todo, la **barra de habilidades** ([SkillBar]): la que se toca pasa a ser la manual y
  *   la otra, la automática ([onSelectSkill]).
+ *
+ * Con [lesson] (el combate de prácticas del tutorial) solo responde lo que toca en ese paso, señalado
+ * con una flecha.
  */
 @Composable
 fun DuelControls(
@@ -49,43 +57,62 @@ fun DuelControls(
     frame: Long,
     automatic: Boolean,
     onAutomatic: (Boolean) -> Unit,
+    autoAttack: Boolean,
+    onAutoAttack: (Boolean) -> Unit,
     onSelectSkill: (PetSkillEntity) -> Unit,
     modifier: Modifier = Modifier,
+    lesson: CombatLessonStep? = null,
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        // Toda la fila cambia el interruptor (más fácil de acertar que solo el interruptor).
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onAutomatic(!automatic) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Movimiento automático", style = GameUi.text(13.sp, GameUi.TextLight), modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(4.dp))
-            GameSwitch(automatic, onAutomatic)
-        }
-        if (!automatic) {
-            Spacer(Modifier.size(10.dp))
-            Joystick(onSteer = { x, y -> game.steer(x, y) }, size = 132.dp)
-            Text("Suéltalo y se queda quieto", style = GameUi.noteText(11.sp))
-        }
+        SwitchRow(
+            "Ataque automático", autoAttack, onAutoAttack, enabled = lesson == null || lesson == CombatLessonStep.attackOff,
+            Modifier.tutorialPointer(lesson == CombatLessonStep.attackOff, ArrowSide.below),
+        )
+        Spacer(Modifier.size(4.dp))
+        SwitchRow(
+            "Movimiento automático", automatic, onAutomatic, enabled = lesson == null || lesson == CombatLessonStep.moveOff,
+            Modifier.tutorialPointer(lesson == CombatLessonStep.moveOff, ArrowSide.below),
+        )
+        Spacer(Modifier.size(8.dp))
+        Joystick(
+            onSteer = { x, y -> game.steer(x, y) }, size = 126.dp,
+            Modifier.tutorialPointer(lesson == CombatLessonStep.steer, ArrowSide.below), enabled = !automatic,
+        )
         Spacer(Modifier.weight(1f))
-        SkillBar(game, frame, onSelect = onSelectSkill, spacing = 2.dp)
+        SkillBar(game, frame, onSelect = { if (lesson == null) onSelectSkill(it) }, spacing = 2.dp, autoAttack = autoAttack)
+    }
+}
+
+/** Un interruptor con su nombre: toda la fila lo cambia (más fácil de acertar que solo el interruptor). */
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean, modifier: Modifier) {
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(enabled = enabled) { onChange(!checked) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = GameUi.text(13.sp, GameUi.TextLight), modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(4.dp))
+        GameSwitch(checked, { if (enabled) onChange(it) })
     }
 }
 
 /**
  * Joystick redondo de [size]: al tocar y arrastrar, la bola sigue al dedo (sin salirse del aro) y
  * avisa con [onSteer] de hacia dónde apunta (x, y de −1 a 1; y hacia abajo, como la pantalla). Al
- * soltar vuelve al centro y avisa con 0, 0.
+ * soltar vuelve al centro y avisa con 0, 0. Apagado ([enabled] false: el movimiento es automático) se ve
+ * atenuado y no responde.
  */
 @Composable
-fun Joystick(onSteer: (Double, Double) -> Unit, size: Dp, modifier: Modifier = Modifier) {
+fun Joystick(onSteer: (Double, Double) -> Unit, size: Dp, modifier: Modifier = Modifier, enabled: Boolean = true) {
     // Dónde está la bola, en fracción del radio (0, 0: en el centro).
     var knob by remember { mutableStateOf(Offset.Zero) }
     Canvas(
         modifier
             .size(size)
+            .alpha(if (enabled) 1f else 0.35f)
             .semantics { contentDescription = "Joystick de movimiento" }
-            .pointerInput(Unit) {
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
                 fun moveTo(at: Offset) {
                     val radius = this.size.width / 2f
                     val dx = (at.x - radius) / radius

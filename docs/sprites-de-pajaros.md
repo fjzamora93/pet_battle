@@ -1,6 +1,6 @@
 # Sprites de los pájaros
 
-Última actualización: 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
+Última actualización: 2026-12-24 (gaviota reidora rehecha sobre la paloma blanca, `gaviota.py`: aleteo completo y pico limpio de frente). Antes, 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
 
 ## Una hoja por especie
 
@@ -36,7 +36,7 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Flamenco | `pet_flamenco.png` | repintada de la hoja de paloma (`recolor_species.py`) |
 | Ánade real | `pet_anade.png` | pintada por partes sobre la hoja de referencia, con pico de pato dibujado (`pintar_por_partes.py`) |
 | Focha común | `pet_focha.png` | repintada de la hoja de cernícalo (`recolor_species.py`) |
-| Gaviota reidora | `pet_gaviota.png` | pintada por partes sobre la hoja del martín pescador, con el pico acortado (`pintar_por_partes.py`) |
+| Gaviota reidora | `pet_gaviota.png` | pintada sobre la hoja de la paloma blanca, con las alas marcadas a mano (`gaviota.py`) |
 | Chotacabras | `pet_chotacabras.png` | repintada de la hoja de golondrina (`recolor_species.py`) |
 | Cárabo común | `pet_carabo.png` | repintada de la hoja de mochuelo (`recolor_species.py`) |
 | Garza bueyera | `pet_garza.png` | repintada y reformada de la hoja del martín pescador (`garza_bueyera.py`) |
@@ -217,7 +217,7 @@ en una base blanca (la paloma) se protege solo lo claro pegado a la pupila (`eye
 ### Especies pintadas por partes (`tools/bird_sprites/rasgos_especies.py`)
 
 Para especies con marcas propias que un repintado por colores no saca (hoy solo la estrilda
-común; la gaviota y el pato mandarín se hacían aquí, ver `pintar_por_partes.py` abajo), la herramienta pinta cada **parte del cuerpo** de la hoja del
+común), la herramienta pinta cada **parte del cuerpo** de la hoja del
 **cernícalo** por separado y coloca las marcas según dónde están los ojos y el pico en cada
 casilla:
 
@@ -244,17 +244,28 @@ python3 tools/bird_sprites/rasgos_especies.py estrilda     # solo esa
 PREVIEW=/tmp/prev python3 tools/bird_sprites/rasgos_especies.py   # y una vista previa por especie
 ```
 
+### Gaviota reidora (`tools/bird_sprites/gaviota.py`)
+
+Sale de la hoja de la **paloma blanca**, que es el mismo modelo que el cuervo y la urraca: el ala se separa
+bien del cuerpo en los ocho frames de vuelo (arriba en 0 y 4, abajo en 2 y 6) y el pico de frente es un cono
+limpio, ya rojo. Antes salía del martín pescador, que tenía el ala pegada a la cabeza en el frame 4, ninguna en el 0 y
+el pico de frente a trozos. Se le pinta la capucha marrón chocolate (con el moño), el lomo y las alas gris
+perla con las puntas negras, y el pico (de perfil, 1,32 veces más largo) y las patas de un rojo más oscuro.
+
+Como en la paloma todo es blanco, las alas no se encuentran por color: van **marcadas a mano**, con un polígono
+por pose (`WINGS`, `FRONT_BACK`, `SLEEP_SIDES`), colocado según el ojo (perfil) o la caja del pájaro (frente y espaldas).
+Si se rehace la hoja de la paloma, hay que revisarlos.
+
+```bash
+python3 tools/bird_sprites/gaviota.py              # o con una ruta de salida, para probar
+```
+
 ### Especies pintadas por partes sobre su mejor base (`tools/bird_sprites/pintar_por_partes.py`)
 
 Como `rasgos_especies.py`, pero cada especie parte de la hoja **de forma más parecida** (no siempre
 del cernícalo, que hacía a todas rechonchas y con pico ganchudo) y busca en ella las partes según
 cómo es esa base. Cada parte toma su color conservando el sombreado de la base.
 
-- **Gaviota reidora**, sobre el **martín pescador**: capucha marrón chocolate (cara, frente y
-  garganta; la nuca, blanca) con una media luna blanca detrás del ojo, cuerpo, cuello y cola
-  blancos, manto y alas gris perla con las puntas negras, y pico (acortado al 62 %, con la punta
-  redonda) y patas rojos. Ojos, pico y patas, con la detección de `garza_bueyera.parts`; las partes,
-  por los colores del martín pescador (azul: alas y cabeza; naranja: cuerpo; blanco: cuello).
 - **Curruca cabecinegra**, sobre la **lavandera**: capucha negra hasta algo por debajo del ojo,
   anillo rojo alrededor del ojo, garganta blanca (el babero de la lavandera), espalda gris pizarra,
   alas pardo grisáceas, vientre blanquecino y cola negruzca con los bordes blancos. Los ojos son los

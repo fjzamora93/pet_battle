@@ -13,8 +13,8 @@ import com.petbattle.shared_features.pet_skills.domain.SkillRange
 
 /**
  * Tipo de señuelo (ver docs/reglas-de-cuidado.md, «El señuelo»): cuántas capas trae, cómo vuela y
- * a qué elementos es débil (un golpe quita 2 capas), cuáles resiste (no le quita ninguna) y cuáles
- * además le benefician (le curan una capa o lo aceleran).
+ * a qué elementos es débil (un golpe quita 2 capas), cuáles resiste (el golpe solo acierta la mitad
+ * de las veces: DecoyRules.RESISTED_HIT_CHANCE) y cuáles, además, lo aceleran cuando fallan.
  */
 enum class DecoyKind(
     /** Nombre en pantalla. */
@@ -27,44 +27,39 @@ enum class DecoyKind(
     val size: Double = 1.0,
     val weak: Set<PetElement> = emptySet(),
     val resists: Set<PetElement> = emptySet(),
-    /** Elementos que, además de no hacerle nada, le curan una capa (sin pasar de las de salida). */
-    val healedBy: Set<PetElement> = emptySet(),
-    /** Elementos que, además de no hacerle nada, lo aceleran un rato. */
+    /** Elementos que resiste y que, cuando el golpe falla, además lo aceleran un rato. */
     val hastedBy: Set<PetElement> = emptySet(),
-    /** Alcances de las activas que no le hacen nada (el plomo: las activas 1 y 2). */
-    val immuneRanges: Set<SkillRange> = emptySet(),
-    /** Lo que se cuenta de él en el aviso de la oleada en que sale por primera vez. */
-    val hint: String,
+    /** Alcances de las activas que resiste, sean del elemento que sean (el plomo: las activas 1 y 2). */
+    val resistedRanges: Set<SkillRange> = emptySet(),
+    /** Lo que hace de especial, si hace algo: se cuenta en el aviso de la oleada en que sale por primera vez. */
+    val note: String? = null,
 ) {
-    wood("Madera", 1, speed = 1.15, weak = setOf(fire, earth), resists = setOf(water), hint = "Débil al fuego y a la tierra; el agua no le hace nada."),
-    iron("Hierro", 2, weak = setOf(water, electric), resists = setOf(air, earth), hint = "El agua lo oxida y la electricidad lo atraviesa; el aire y la tierra no le hacen nada."),
-    steel(
-        "Acero", 3, speed = 0.9, weak = setOf(electric), resists = setOf(fire, blood, darkness),
-        hint = "Solo la electricidad le hace daño de verdad; resiste fuego, sangre y oscuridad. Se oxida a hierro y luego a madera.",
-    ),
+    wood("Madera", 1, speed = 1.15, weak = setOf(fire, earth), resists = setOf(water)),
+    iron("Hierro", 2, weak = setOf(water, electric), resists = setOf(air, earth)),
+    steel("Acero", 3, speed = 0.9, weak = setOf(electric), resists = setOf(fire, blood, darkness)),
     ice(
-        "Hielo", 2, weak = setOf(fire, light), resists = setOf(air, water), healedBy = setOf(water),
-        hint = "Débil al fuego y a la luz; el agua lo cura. Al romperse deja una placa que te frena.",
+        "Hielo", 2, weak = setOf(fire, light), resists = setOf(air, water),
+        note = "Al romperse deja hielo que te frena.",
     ),
     flame(
-        "Fuego", 2, speed = 1.05, weak = setOf(water, earth), resists = setOf(fire, air), healedBy = setOf(fire), hastedBy = setOf(air),
-        hint = "Débil al agua y a la tierra; el fuego lo cura y el aire lo acelera. Deja brasas que enfrían tus habilidades.",
+        "Fuego", 2, speed = 1.05, weak = setOf(water, earth), resists = setOf(fire, air), hastedBy = setOf(air),
+        note = "Al romperse deja brasas que retrasan tus habilidades.",
     ),
-    stone("Piedra", 4, speed = 0.6, weak = setOf(earth, water), resists = setOf(air, electric), hint = "Lenta y dura: la tierra y el agua la rompen; el aire y la electricidad, no."),
+    stone("Piedra", 4, speed = 0.6, weak = setOf(earth, water), resists = setOf(air, electric)),
     shadow(
         "Sombra", 2, speed = 1.1, weak = setOf(light), resists = setOf(darkness),
-        hint = "Se vuelve invisible 2 s de cada 4 y entonces no se le puede dar. La luz la deja a la vista para siempre.",
+        note = "Se esconde a ratos; la luz la descubre.",
     ),
-    paper("Papel", 1, speed = 1.6, weak = setOf(air, fire), hint = "Muy rápido y en zigzag; el aire y el fuego lo deshacen."),
+    paper("Papel", 1, speed = 1.6, weak = setOf(air, fire), note = "Muy rápido."),
     lead(
-        "Plomo", 3, speed = 0.8, immuneRanges = setOf(SkillRange.basic, SkillRange.short),
-        hint = "Las activas 1 y 2 no le hacen nada: hacen falta las de nivel 3 en adelante (o las pasivas).",
+        "Plomo", 3, speed = 0.8, resistedRanges = setOf(SkillRange.basic, SkillRange.short),
+        note = "Resiste las activas 1 y 2.",
     ),
-    nest("Nido", 2, speed = 0.9, weak = setOf(fire), hint = "Al romperse suelta 3 señuelos pequeños de madera."),
-    mirror("Espejo", 2, resists = setOf(light), weak = setOf(earth), hint = "Refleja la luz; todo lo demás lo rompe (la tierra, de dos en dos)."),
+    nest("Nido", 2, speed = 0.9, weak = setOf(fire), note = "Al romperse suelta 3 pequeños."),
+    mirror("Espejo", 2, resists = setOf(light), weak = setOf(earth)),
     boss(
         "Gran señuelo", 20, speed = 0.5, size = 2.0,
-        hint = "Enorme y con 20 capas: cada 5 capas que pierde suelta 2 señuelos.",
+        note = "Cada 5 capas que pierde suelta 2 señuelos.",
     ),
     ;
 
@@ -84,12 +79,28 @@ enum class DecoyKind(
 
     /** Lo que le hace un golpe de [element] con una activa de [range] (null: pasiva o sin alcance). */
     fun reactionTo(element: PetElement, range: SkillRange?): DecoyReaction = when {
-        range != null && range in immuneRanges -> DecoyReaction.Resisted
-        element in healedBy -> DecoyReaction.Healed
+        range != null && range in resistedRanges -> DecoyReaction.Resisted
         element in hastedBy -> DecoyReaction.Hasted
         element in resists -> DecoyReaction.Resisted
         element in weak -> DecoyReaction.Weak
         else -> DecoyReaction.Normal
+    }
+
+    companion object {
+        /**
+         * El señuelo con el que se dibuja un rival de los escenarios intermedios de la campaña que ataca
+         * con [element] (CampaignBoss.stage): el que más se le parece.
+         */
+        fun lookOf(element: PetElement): DecoyKind = when (element) {
+            fire -> flame
+            water -> ice
+            air -> paper
+            earth -> stone
+            electric -> steel
+            light -> mirror
+            darkness -> shadow
+            blood -> iron
+        }
     }
 
     /** Nombre del fichero de su hoja de dibujo (en composeResources/drawable). */
@@ -102,8 +113,11 @@ enum class DecoyKind(
     }
 }
 
-/** Lo que le pasa a un señuelo con un golpe (ver DecoyKind.reactionTo). */
-enum class DecoyReaction { Normal, Weak, Resisted, Healed, Hasted }
+/**
+ * Cómo recibe un señuelo un golpe (ver DecoyKind.reactionTo). [resists]: solo acierta la mitad de las
+ * veces (DecoyRules.RESISTED_HIT_CHANCE); con [Hasted], además, si falla lo acelera.
+ */
+enum class DecoyReaction(val resists: Boolean = false) { Normal, Weak, Resisted(resists = true), Hasted(resists = true) }
 
 /** Nombre en pantalla de un elemento (para los avisos del señuelo). */
 fun PetElement.decoyLabel(): String = when (this) {

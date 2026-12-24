@@ -22,18 +22,11 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 
 /**
  * Cada vez que se abre el juego, pregunta el modo: "Partida normal" o "Modo de pruebas" (ver
- * GameMode), solo con sus dos botones; [current] es el de la última vez (null en una
- * partida nueva). No se puede cerrar sin elegir.
+ * GameMode), solo con sus dos botones. No se puede cerrar sin elegir.
  */
 @Composable
-fun GameModeDialog(current: GameMode?, onPick: (GameMode) -> Unit) {
+fun GameModeDialog(onPick: (GameMode) -> Unit) {
     GameDialog(onDismiss = null, title = "Elige el modo", maxWidth = 400.dp) {
-        if (current != null) {
-            Text(
-                "La última vez: " + if (current == GameMode.normal) "partida normal" else "modo de pruebas",
-                style = GameUi.noteText(13.sp),
-            )
-        }
         WoodButton("Partida normal", { onPick(GameMode.normal) }, Modifier.fillMaxWidth(), icon = GameIcon.Play)
         WoodButton("Modo de pruebas", { onPick(GameMode.test) }, Modifier.fillMaxWidth(), icon = GameIcon.Skills)
     }

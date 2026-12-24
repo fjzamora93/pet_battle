@@ -1,5 +1,6 @@
 package com.petbattle.features.combat.presentation.game
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -95,9 +96,10 @@ class DuelSprites(
      */
     val upgrades: Map<String, ImageBitmap> = emptyMap(),
 ) {
-    /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales); el señuelo, la de su tipo ([decoySheet]). */
+    /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales); el señuelo, la de su tipo ([decoySheet], o DuelFighter.look). */
     fun birdOf(f: DuelFlyer, decoySheet: String? = null): ImageBitmap =
-        if (f.fighter.decoy && decoys.isNotEmpty()) decoys[decoySheet ?: "decoy_1"] ?: decoys.values.first()
+        if (f.fighter.look != null && decoys.isNotEmpty()) decoys[f.fighter.look.sheet] ?: decoys.values.first()
+        else if (f.fighter.decoy && decoys.isNotEmpty()) decoys[decoySheet ?: "decoy_1"] ?: decoys.values.first()
         else if (f.side == DuelSide.Opponent) opponents[f.fighter.species] ?: opponents.values.first()
         else team[f.fighter.species] ?: team.values.first()
 
@@ -139,7 +141,7 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
     // El hilo del Encanto carmesí, por detrás de los pájaros.
     for (f in game.flyers) if (f.isCharmed) drawCharmLink(game, f, sprites, scale)
     for (f in game.flyers) {
-        drawFlyer(game, f, sprites, scale)
+        drawFlyer(game, f, sprites, text, scale)
     }
     drawPrisms(game, sprites, scale)
 
@@ -435,7 +437,7 @@ private fun DrawScope.drawDecoyHazards(game: DuelGame, scale: Float) {
  * vertical. Parpadea al recibir un golpe y lleva encima la capa de su estado (quemado,
  * ralentizado). Al perder, se desvanece.
  */
-private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprites, scale: Float) {
+private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprites, text: TextMeasurer, scale: Float) {
     // Los rivales de las oleadas pueden ser más pequeños o más grandes (DuelFighter.sizeFactor).
     val side = (game.birdSize * f.fighter.species.spriteScale * f.fighter.sizeFactor).toFloat() * scale
     val bob = birdBob(game, f) * scale
@@ -507,6 +509,13 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         if (f.side == DuelSide.Player) PlayerHealth else RivalHealth,
         Offset(barLeft, barTop), Size(barWidth * f.healthFraction.toFloat(), barHeight), CornerRadius(barHeight),
     )
+    // Y, al lado, los puntos de vida que le quedan (con sombra, para leerlos sobre cualquier fondo).
+    if (f.alive) {
+        val points = text.measure("${ceil(f.health).toInt()}", TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold))
+        val at = Offset(barLeft + barWidth + 4.dp.toPx(), barTop + (barHeight - points.size.height) / 2)
+        for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) drawText(points, Color(0xFF1C110A), at + Offset(dx * 1.dp.toPx(), dy * 1.dp.toPx()))
+        drawText(points, topLeft = at)
+    }
 
     fun overlay(element: PetElement, step: Double) {
         val image = sprites.elements.getValue(element)

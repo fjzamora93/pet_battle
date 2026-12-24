@@ -135,7 +135,7 @@ class CareRulesTest {
         assertTrue(bathed.value)
         assertEquals(100.0, bathed.state.kai.needs.hygiene)
         assertEquals(NeedRequest.bath, (bathed.events.single() as LifeEvent.NeedFulfilled).need)
-        val practiced = CareRules.finishDecoy(tired, "Kai", downed = 3, now = now)
+        val practiced = CareRules.finishDecoy(tired, mapOf("Kai" to 3), now = now)
         assertEquals(NeedRequest.practice, (practiced.events.single() as LifeEvent.NeedFulfilled).need)
         // Sin petición, no hay premio.
         assertTrue(CareRules.toggleSleep(game(), "Kai").events.isEmpty())
@@ -154,12 +154,22 @@ class CareRulesTest {
 
     @Test fun theDecoyGivesBondAtMostOnceEveryFourHours() {
         val state = game()
-        val first = CareRules.finishDecoy(state, "Kai", downed = 12, now = now).state
+        val first = CareRules.finishDecoy(state, mapOf("Kai" to 12), now = now).state
         assertEquals(BondRules.DECOY_GOOD, first.kai.bond, 1e-9)
-        val soon = CareRules.finishDecoy(first, "Kai", downed = 30, now = now + hour).state
+        val soon = CareRules.finishDecoy(first, mapOf("Kai" to 30), now = now + hour).state
         assertEquals(BondRules.DECOY_GOOD, soon.kai.bond, 1e-9)
-        val later = CareRules.finishDecoy(first, "Kai", downed = 30, now = now + 4 * hour).state
+        val later = CareRules.finishDecoy(first, mapOf("Kai" to 30), now = now + 4 * hour).state
         assertEquals(BondRules.DECOY_GOOD + BondRules.DECOY_GREAT, later.kai.bond, 1e-9)
+    }
+
+    @Test fun theDecoyBondIsOnlyForTheOnesThatPlayed() {
+        val base = game()
+        val state = base.copy(pets = base.pets + base.kai.copy(id = "Otra", name = "Otra") + base.kai.copy(id = "Banco", name = "Banco"))
+        // Cuenta lo derribado entre todas; la que se queda en el banco, nada.
+        val after = CareRules.finishDecoy(state, mapOf("Kai" to 12, "Otra" to 0), now).state
+        assertEquals(BondRules.DECOY_GOOD, after.kai.bond - base.kai.bond, 1e-9)
+        assertEquals(BondRules.DECOY_GOOD, after.byId("Otra")!!.bond - base.kai.bond, 1e-9)
+        assertEquals(base.kai.bond, after.byId("Banco")!!.bond, 1e-9)
     }
 
     @Test fun bondGrowsWithCareAndDropsWhenNeglected() {

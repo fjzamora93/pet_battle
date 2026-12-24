@@ -20,7 +20,7 @@ data class CareOutcome<T>(val state: GameStateEntity, val value: T, val events: 
  *   de ánimo y +BondRules.REQUEST_FULFILLED de vínculo (con su antojo, +BondRules.CRAVING_FED).
  * - **Deseo cumplido** (WishRules): +[MOOD_PER_REQUEST] de ánimo, +BondRules.WISH_FULFILLED de
  *   vínculo y +[WISH_GOLD] de oro.
- * - **Señuelo:** además, vínculo según los derribados (BondRules.forDecoy), una vez cada 4 h.
+ * - **Señuelo:** además, vínculo a las que han jugado, según los derribados (BondRules.forDecoy), una vez cada 4 h.
  * - **Duelo:** gasta energía y aseo de las que luchan (partida normal), cumple su deseo de pelear (se
  *   gane o se pierda) y la ganadora gana vínculo.
  * Cada premio sale como un LifeEvent, que la pantalla celebra con una animación de alegría.
@@ -116,24 +116,29 @@ object CareRules {
     }
 
     /**
-     * Fin de una partida del señuelo de [petId] con [downed] derribados (GameRules.finishDecoy). Si pedía
-     * practicar y derribó alguno, se la premia; y gana vínculo según los derribados, si hace al menos
-     * BondRules.DECOY_BOND_INTERVAL_MS que el señuelo no se lo daba.
+     * Fin de una partida del señuelo: [downedBy], las mascotas que han jugado y los que ha derribado cada
+     * una (GameRules.finishDecoy). A cada una, si pedía practicar y derribó alguno, se la premia; y gana
+     * vínculo según los derribados **en toda la partida** (entre todas), si hace al menos
+     * BondRules.DECOY_BOND_INTERVAL_MS que el señuelo no se lo daba. Las que no han jugado, nada.
      */
-    fun finishDecoy(state: GameStateEntity, petId: String, downed: Int, now: Long): CareOutcome<Unit> {
-        val before = state.byId(petId)?.takeIf { !it.isEgg } ?: return CareOutcome(state, Unit)
-        val askedToPractice = CareRequests.isAsking(before, NeedRequest.practice)
-        var next = DailyRules.recordBest(GameRules.finishDecoy(state, petId, downed), DailyTaskKind.decoy, downed)
+    fun finishDecoy(state: GameStateEntity, downedBy: Map<String, Int>, now: Long): CareOutcome<Unit> {
+        val total = downedBy.values.sum()
+        val points = BondRules.forDecoy(total)
+        var next = DailyRules.recordBest(state, DailyTaskKind.decoy, total)
         val events = mutableListOf<LifeEvent>()
-        if (askedToPractice && downed > 0) {
-            val (s, e) = rewardNeed(next, petId, NeedRequest.practice)
-            next = s
-            e?.let { events += it }
-        }
-        val points = BondRules.forDecoy(downed)
-        val pet = next.byId(petId)
-        if (points > 0 && pet != null && (pet.lastDecoyBondAt == 0L || now - pet.lastDecoyBondAt >= BondRules.DECOY_BOND_INTERVAL_MS)) {
-            next = next.replace(BondRules.gain(pet, points).copy(lastDecoyBondAt = now))
+        for ((petId, downed) in downedBy) {
+            val before = next.byId(petId)?.takeIf { !it.isEgg } ?: continue
+            val askedToPractice = CareRequests.isAsking(before, NeedRequest.practice)
+            next = GameRules.finishDecoy(next, petId, downed)
+            if (askedToPractice && downed > 0) {
+                val (s, e) = rewardNeed(next, petId, NeedRequest.practice)
+                next = s
+                e?.let { events += it }
+            }
+            val pet = next.byId(petId) ?: continue
+            if (points > 0 && (pet.lastDecoyBondAt == 0L || now - pet.lastDecoyBondAt >= BondRules.DECOY_BOND_INTERVAL_MS)) {
+                next = next.replace(BondRules.gain(pet, points).copy(lastDecoyBondAt = now))
+            }
         }
         return CareOutcome(next, Unit, events)
     }

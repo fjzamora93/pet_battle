@@ -650,7 +650,6 @@ class DuelGameTest {
         game.player.cooldown = 0.0
         game.runFor(10.0) { target.health < 4.0 }
         assertEquals(2.0, target.health, 1e-9)
-        assertTrue(run.shavings >= 2.0, "virutas por capa: ${run.shavings}")
         // Si no se derriban a tiempo, huyen: cada uno quita las capas que le quedan, y se sigue con vidas.
         game.player.paralyzedLeft = 1e9
         val left = game.opponents.sumOf { kotlin.math.ceil(it.health).toInt() }
@@ -672,8 +671,8 @@ class DuelGameTest {
     }
 
     @Test
-    fun resistedHitsDoNothingAndFavouredHitsHealOrHaste() {
-        // Agua contra madera: resiste. Contra hielo: lo cura (sin pasar de sus capas).
+    fun resistedHitsLandAboutHalfOfTheTimeAndNeverHeal() {
+        // Agua contra hielo: resiste, pero no es invulnerable (ni se cura).
         val water = PetSkillsCatalog.combatSkills.first { it.element == PetElement.water && it.range == com.petbattle.shared_features.pet_skills.domain.SkillRange.basic }
         val (game, run) = decoyGame(fighter(skill = water))
         val target = game.opponents.first()
@@ -683,14 +682,23 @@ class DuelGameTest {
         game.player.x = target.x - 40.0
         game.player.y = target.y
         game.player.cooldown = 0.0
-        game.runFor(3.0) { game.effects.any { it.text == "Resiste" } }
-        assertTrue(game.effects.any { it.text == "Resiste" })
-        assertEquals(1.0, target.health, 1e-9)
-        run.states[target] = DecoyRun.DecoyState(DecoyKind.ice, 2)
-        target.health = 1.0
-        val hits = game.player.hitsLanded
-        game.runFor(5.0) { target.health > 1.0 }
-        assertEquals(2.0, target.health, 1e-9, "golpes: ${game.player.hitsLanded - hits}")
+        run.states[target] = DecoyRun.DecoyState(DecoyKind.ice, 1000)
+        target.health = 1000.0
+        // Muchos golpes: se cuentan los que quitan capa y los que no.
+        var resisted = 0
+        var layers = 0
+        while (game.decoyTimeLeft > 1.0) {
+            val last = target.health
+            game.player.x = target.x - 40.0
+            game.player.y = target.y
+            game.player.cooldown = 0.0
+            target.decoyGrace = 0.0
+            game.effects.clear()
+            game.runFor(0.5) { game.effects.any { it.text == "Resiste" } || target.health < last }
+            assertTrue(target.health <= last, "nunca se cura")
+            if (target.health < last) layers++ else if (game.effects.any { it.text == "Resiste" }) resisted++
+        }
+        assertTrue(layers >= 3 && resisted >= 3, "aciertos: $layers, resistidos: $resisted")
     }
 
     @Test
@@ -710,21 +718,55 @@ class DuelGameTest {
         game.update(1.0 / 60)
         assertEquals(DecoyRun.Phase.Fighting, run.phase)
         assertEquals(DecoyRules.layerBudget(2), game.opponents.size, "oleada 2: toda de madera")
-        // Al superar la 5, tres cartas para elegir; Corazón de madera da sus vidas.
+        // Al superar la 5, se elige la carta que se quiera de todas; Corazón de madera da sus vidas.
         run.waveIndex = 4
         game.opponents.forEach { it.health = 0.0 }
         game.update(1.0 / 60)
-        assertEquals(3, run.cardChoices.size)
-        run.cardChoices = listOf(DecoyCard.heart, DecoyCard.pierce, DecoyCard.magnet)
+        assertEquals(DecoyCard.entries.toList(), run.cardChoices)
+        // Sin elegirla no se sigue.
+        run.next()
+        game.update(1.0 / 60)
+        assertEquals(DecoyRun.Phase.Pause, run.phase)
         val lives = run.lives
         run.pick(DecoyCard.heart)
         assertEquals(lives + DecoyRules.HEART_LIVES, run.lives)
         assertTrue(run.cardChoices.isEmpty())
-        // Con virutas se compra una vida.
-        run.shavings = DecoyRules.LIFE_PRICE.toDouble()
-        assertTrue(run.buyLife())
-        assertEquals(lives + DecoyRules.HEART_LIVES + 1, run.lives)
-        assertEquals(0.0, run.shavings, 1e-9)
+        run.next()
+        game.update(1.0 / 60)
+        assertEquals(DecoyRun.Phase.Fighting, run.phase)
+    }
+
+    @Test
+    fun theDailyDecoyEndsAtItsLastWaveAndTheNormalOneCanBeStoppedAnyTime() {
+        val daily = DecoyRun({ spec, _ -> decoyOf(spec) }, Random(4), daily = true)
+        val first = daily.fighters().map { it.second }
+        val game = DuelGame(fighter().copy(petId = "a"), first.first(), Random(4), waves = listOf(first), decoyRun = daily)
+        game.player.paralyzedLeft = 1e9
+        daily.wavesCleared = DecoyRules.DAILY_WAVES - 1
+        game.opponents.forEach { it.health = 0.0 }
+        game.update(1.0 / 60)
+        assertTrue(game.finished, "la última oleada del reto lo acaba")
+        assertEquals(DecoyRun.Phase.Over, daily.phase)
+        assertEquals(mapOf("a" to 3), daily.downedBy.toMap())
+        // El normal: empieza en su nivel y se puede dejar en cualquier momento.
+        val run = DecoyRun({ spec, _ -> decoyOf(spec) }, Random(4), startLevel = 8)
+        val wave = run.fighters().map { it.second }
+        val normal = DuelGame(fighter().copy(petId = "a"), wave.first(), Random(4), waves = listOf(wave), decoyRun = run)
+        normal.player.paralyzedLeft = 1e9
+        assertEquals(8, run.level)
+        assertEquals(0, run.levelReached)
+        normal.opponents.forEach { it.health = 0.0 }
+        normal.update(1.0 / 60)
+        assertEquals(8, run.levelReached)
+        // Cambiar de mascota entre oleadas: participa la que juega alguna oleada, no la que solo se elige.
+        normal.decoySwapPlayer(fighter().copy(petId = "b"))
+        assertEquals(setOf("a"), run.downedBy.keys.toSet(), "la nueva cuenta al empezar su oleada")
+        run.next()
+        normal.update(1.0 / 60)
+        assertEquals(setOf("a", "b"), run.downedBy.keys.toSet())
+        normal.stopDecoy()
+        assertTrue(normal.finished)
+        assertEquals(1, run.wavesCleared)
     }
 
     @Test
@@ -752,16 +794,16 @@ class DuelGameTest {
     }
 
     @Test
-    fun swappingSkillsMidWaveStartsThemOnFullCooldown() {
+    fun swappingSkillsKeepsThePetInItsPlaceReadyToAttack() {
         val (game, _) = decoyGame()
         val torch = PetSkillsCatalog.torch
         val newAuto = PetSkillsCatalog.combatSkills.first { it.element == PetElement.fire && it.range == com.petbattle.shared_features.pet_skills.domain.SkillRange.basic }
         val x = game.player.x
-        game.decoySwapPlayer(fighter(skill = newAuto, passive = torch), fullCooldown = true)
+        game.decoySwapPlayer(fighter(skill = newAuto, passive = torch))
         assertEquals(newAuto, game.player.autoSkill)
         assertEquals(torch, game.player.fighter.passiveSkill)
         assertEquals(x, game.player.x, 1e-9)
-        assertEquals(game.player.autoInterval!!, game.player.cooldown, 1e-9)
+        assertTrue(game.player.cooldown < game.player.autoInterval!!)
     }
 
     @Test
@@ -959,6 +1001,33 @@ class DuelGameTest {
         me.manualCooldown = 2.0
         game.update(1.0 / 60)
         assertTrue(me.cooldown > 0.0, "la automática se ha lanzado")
+        assertEquals(2.0 - 1.0 / 60, me.manualCooldown, 1e-6)
+    }
+
+    @Test
+    fun withTheAutomaticAttackBothSkillsFireAloneAndKeepTheCooldownRule() {
+        val game = DuelGame(fighter(manual = PetSkillsCatalog.earthCone), harmless(), Random(1))
+        val me = game.player
+        // Apagado: la manual espera al toque.
+        me.manualCooldown = 0.0
+        game.run(3.0)
+        assertEquals(0.0, me.manualCooldown)
+        // Encendido: ya no se lanza tocando, sino sola, y deja la automática con su recarga entera.
+        game.autoAttack = true
+        assertTrue(!game.tapManual(game.width / 2, game.height / 2))
+        var fired = false
+        repeat(60 * 60) {
+            if (fired || game.finished) return@repeat
+            game.update(1.0 / 60)
+            fired = me.manualCooldown > 0.0
+        }
+        assertTrue(fired, "la manual se lanza sola")
+        assertTrue(me.cooldown > me.autoInterval!! - 0.1, "y enfría la otra")
+        // La otra, al lanzarse, no toca la recarga de la manual.
+        me.cooldown = 0.0
+        me.manualCooldown = 2.0
+        game.update(1.0 / 60)
+        assertTrue(me.cooldown > 0.0)
         assertEquals(2.0 - 1.0 / 60, me.manualCooldown, 1e-6)
     }
 

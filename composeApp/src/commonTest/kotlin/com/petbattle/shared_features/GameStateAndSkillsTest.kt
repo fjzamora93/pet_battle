@@ -64,6 +64,7 @@ import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_skills.domain.FeatherResult
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.shared_features.pet_skills.domain.FeatherStack
+import com.petbattle.features.decoy.domain.DecoyRewards
 import com.petbattle.features.decoy.domain.DecoyRules
 import com.petbattle.features.decoy.domain.DecoyKind
 import com.petbattle.features.decoy.domain.DecoyProfile
@@ -190,10 +191,10 @@ class GameStateAndSkillsTest {
             it.copy(progression = it.progression.copy(element = PetElement.earth, equippedSkillId = stone.id))
         }
         val dove = PetEntity.newborn("Paloma", PetSpecies.whiteDove, now, id = "d").let {
-            it.copy(progression = it.progression.copy(element = PetElement.air, equippedSkillId = zephyr.id))
+            it.copy(progression = it.progression.copy(element = PetElement.air, equippedSkillId = zephyr.id, autoSkillId = null))
         }
         val magpie = PetEntity.newborn("Urraca", PetSpecies.magpie, now, id = "m").let {
-            it.copy(progression = it.progression.copy(equippedSkillId = stone.id))
+            it.copy(progression = it.progression.copy(equippedSkillId = stone.id, autoSkillId = null))
         }
         val migrated = GameRules.migrate(inGrassland.copy(pets = listOf(crow, dove, magpie)))
         assertEquals(PetElement.blood, migrated.byId("c")!!.progression.element)
@@ -268,11 +269,11 @@ class GameStateAndSkillsTest {
         var r = GameRules.setGameMode(withAdult(withAdult(inGrassland, PetSpecies.kestrel, "Fuego"), PetSpecies.swallow, "Ala"), GameMode.normal)
         val kestrel = "Fuego-id"
         val swallow = "Ala-id"
-        // El recorrido: el primer jefe y, antes de cada uno de los siguientes, dos intermedios.
+        // El recorrido: el primer jefe; antes del 2.º y del 3.º, un intermedio, y antes de cada uno de los demás, dos.
         val nodes = CampaignCatalog.nodes
-        assertEquals(CampaignCatalog.levels.size * 3 - 2, nodes.size)
+        assertEquals(CampaignCatalog.levels.size * 3 - 4, nodes.size)
         assertTrue(nodes[0].isBoss)
-        assertEquals(listOf(false, false, true), nodes.subList(1, 4).map { it.isBoss })
+        assertEquals(listOf(false, true, false, true, false, false, true), nodes.subList(1, 8).map { it.isBoss })
         assertTrue(GameRules.campaignUnlocked(r, 0))
         assertFalse(GameRules.campaignUnlocked(r, 1), "solo el primero al empezar")
         // Perder: solo oro, nada se desbloquea.
@@ -289,9 +290,9 @@ class GameStateAndSkillsTest {
         assertEquals(1, first.campaignProgress)
         // Repetirlo: el cernícalo ya sabe las dos y la golondrina ninguna puede: nadie aprende nada.
         assertNull(GameRules.campaignOutcome(first, 0, won = true, fought = listOf(kestrel, swallow), winnerId = kestrel).second)
-        // Los dos intermedios: nada que aprender (ni puntos de habilidad: se ganan al subir de nivel).
+        // El intermedio: nada que aprender (ni puntos de habilidad: se ganan al subir de nivel).
         r = first
-        for (node in 1..2) {
+        for (node in 1..1) {
             val (next, learner) = GameRules.campaignOutcome(r, node, won = true, fought = listOf(swallow), winnerId = swallow)
             assertNull(learner)
             assertEquals(node + 1, next.campaignProgress)
@@ -301,20 +302,20 @@ class GameStateAndSkillsTest {
         // Jefe 2 (Viento a favor, nivel 1 del aire: Viento a favor o Ráfaga). Las dos podrían (el aire es
         // secundario de ambas y no saben ninguna); aprende solo una, la ganadora, una de las dos al azar.
         val air = listOf(PetSkillsCatalog.airTailwind, PetSkillsCatalog.airGust)
-        val (second, learner) = GameRules.campaignOutcome(r, 3, won = true, fought = listOf(kestrel, swallow), winnerId = swallow, random = Random(1))
+        val (second, learner) = GameRules.campaignOutcome(r, 2, won = true, fought = listOf(kestrel, swallow), winnerId = swallow, random = Random(1))
         assertEquals(swallow, learner!!.pet.id)
         assertTrue(learner.skill in air)
         assertTrue(air.none { PetSkillsCatalog.knows(second.byId(kestrel)!!.progression, it) })
         // Repetirlo: la golondrina aprende la que le falta.
-        val (third, rest) = GameRules.campaignOutcome(second, 3, won = true, fought = listOf(swallow, kestrel), winnerId = swallow)
+        val (third, rest) = GameRules.campaignOutcome(second, 2, won = true, fought = listOf(swallow, kestrel), winnerId = swallow)
         assertEquals(swallow, rest!!.pet.id)
         assertEquals((air - learner.skill).single(), rest.skill)
         // Y otra vez: la golondrina ya sabe las dos, así que aprende el cernícalo.
-        val (again, other) = GameRules.campaignOutcome(third, 3, won = true, fought = listOf(swallow, kestrel), winnerId = swallow)
+        val (again, other) = GameRules.campaignOutcome(third, 2, won = true, fought = listOf(swallow, kestrel), winnerId = swallow)
         assertEquals(kestrel, other!!.pet.id)
-        assertEquals(4, again.campaignProgress, "repetir no hace retroceder")
+        assertEquals(3, again.campaignProgress, "repetir no hace retroceder")
         // Solo las que han luchado: si el cernícalo no salió, no la aprende.
-        val (_, onlyFought) = GameRules.campaignOutcome(r, 3, won = true, fought = listOf(swallow), winnerId = swallow)
+        val (_, onlyFought) = GameRules.campaignOutcome(r, 2, won = true, fought = listOf(swallow), winnerId = swallow)
         assertEquals(swallow, onlyFought!!.pet.id)
         // Los demás jefes enseñan solo la suya (el 5.º, Lenguas de fuego).
         assertEquals(listOf(PetSkillsCatalog.fireTongues), CampaignCatalog.teaches(4))
@@ -726,10 +727,10 @@ class GameStateAndSkillsTest {
         // El reto diario: la misma semilla da las mismas oleadas.
         val seed = DecoyRules.dailySeed(20_000)
         assertEquals(DecoyRules.wave(33, Random(seed)), DecoyRules.wave(33, Random(seed)))
-        // Débil, resiste, cura y acelera.
+        // Débil, resiste y acelera.
         assertEquals(DecoyReaction.Weak, DecoyKind.wood.reactionTo(PetElement.fire, SkillRange.basic))
         assertEquals(DecoyReaction.Resisted, DecoyKind.wood.reactionTo(PetElement.water, SkillRange.basic))
-        assertEquals(DecoyReaction.Healed, DecoyKind.ice.reactionTo(PetElement.water, SkillRange.basic))
+        assertEquals(DecoyReaction.Resisted, DecoyKind.ice.reactionTo(PetElement.water, SkillRange.basic))
         assertEquals(DecoyReaction.Hasted, DecoyKind.flame.reactionTo(PetElement.air, SkillRange.long))
         assertEquals(DecoyReaction.Resisted, DecoyKind.lead.reactionTo(PetElement.earth, SkillRange.short))
         assertEquals(DecoyReaction.Normal, DecoyKind.lead.reactionTo(PetElement.earth, SkillRange.long))
@@ -737,21 +738,22 @@ class GameStateAndSkillsTest {
         assertEquals(listOf(DecoyKind.steel, DecoyKind.iron, DecoyKind.wood), listOf(3, 2, 1).map(DecoyKind.steel::shownAt))
         assertEquals(2, DecoyRules.layersFor(DecoyReaction.Weak, sharpened = false))
         assertEquals(3, DecoyRules.layersFor(DecoyReaction.Weak, sharpened = true))
-        assertEquals(0, DecoyRules.layersFor(DecoyReaction.Resisted, sharpened = true))
+        assertEquals(1, DecoyRules.layersFor(DecoyReaction.Resisted, sharpened = true))
         // Ningún elemento vale para todo: cada uno es resistido (o beneficia) a algún tipo.
         for (e in PetElement.entries) {
-            assertTrue(DecoyKind.entries.any { it.reactionTo(e, null) in setOf(DecoyReaction.Resisted, DecoyReaction.Healed, DecoyReaction.Hasted) }, "$e")
+            assertTrue(DecoyKind.entries.any { it.reactionTo(e, null).resists }, "$e")
         }
         // Huidas: las capas que quedan (el gran señuelo, con tope), y una más con Doble filo.
         assertEquals(3, DecoyRules.escapeCost(DecoyKind.steel, 3, doubleEdge = false))
         assertEquals(DecoyRules.BOSS_ESCAPE_MAX + 1, DecoyRules.escapeCost(DecoyKind.boss, 18, doubleEdge = true))
-        // Récords por mascota: el normal y el del día (un día nuevo empieza de cero).
+        // Récord por mascota, solo del modo normal: no baja.
         val s0 = DecoySettings()
-        val s1 = DecoyRules.recordRun(DecoyRules.recordRun(s0, "a", 7, null), "a", 4, null)
+        val s1 = DecoyRules.recordRun(DecoyRules.recordRun(s0, "a", 7), "a", 4)
         assertEquals(7, s1.bestWave["a"])
-        val d1 = DecoyRules.recordRun(s1, "a", 5, dailyDay = 10)
-        assertEquals(5, d1.dailyBest["a"])
-        assertEquals(2, DecoyRules.recordRun(d1, "a", 2, dailyDay = 11).dailyBest["a"])
+        // Se empieza siempre por debajo del récord (o de lo que se espera por su puntuación), para calentar.
+        assertEquals(1, DecoyRules.startLevel(score = 0, best = 0))
+        assertEquals(30 - DecoyRules.WARMUP_LEVELS, DecoyRules.startLevel(score = 0, best = 30))
+        assertTrue((0..60).zipWithNext().all { (a, b) -> DecoyRules.startLevel(b, 0) >= DecoyRules.startLevel(a, 0) })
         // Lo elegido se recuerda en la partida.
         val saved = GameRules.setDecoySettings(inGrassland, s1.copy(loadouts = mapOf("a" to DecoyLoadout(null, "x", null))))
         assertEquals("x", saved.decoySettings.loadouts["a"]?.auto)
@@ -759,13 +761,59 @@ class GameStateAndSkillsTest {
         val withPet = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
         val id = withPet.active!!.id
         val before = withPet.active!!.needs
-        val played = GameRules.playDecoy(withPet, id).byId(id)!!
+        val played = GameRules.playDecoy(withPet).byId(id)!!
         assertEquals(minOf(100.0, before.happiness + DecoyRules.HAPPINESS_PER_TICK), played.needs.happiness, 1e-9)
         assertEquals(before.energy, played.needs.energy, 1e-9)
         val after = GameRules.finishDecoy(withPet, id, 7).byId(id)!!
         assertEquals(before.happiness, after.needs.happiness, 1e-9, "el ánimo ya se dio jugando")
         assertEquals(7, after.decoyRecord)
         assertEquals(7, GameRules.finishDecoy(GameRules.finishDecoy(withPet, id, 7), id, 3).byId(id)!!.decoyRecord, "el récord no baja")
+    }
+
+    @Test fun theDailyDecoyIsFreeEveryTwentyHoursAndCostsDiamondsBefore() {
+        val hour = 3_600_000L
+        val start = 1_000 * hour
+        val state = GameRules.setGameMode(inGrassland, GameMode.normal).copy(diamonds = 3)
+        val first = GameRules.startDecoyDaily(state, start)!!
+        assertEquals(3, first.diamonds, "el primero, gratis")
+        assertEquals(20 * hour, DecoyRules.dailyRemainingMs(first.decoySettings, start))
+        // Antes de las 20 h, 2 diamantes, y la espera no se reinicia.
+        val again = GameRules.startDecoyDaily(first, start + 5 * hour)!!
+        assertEquals(1, again.diamonds)
+        assertEquals(15 * hour, DecoyRules.dailyRemainingMs(again.decoySettings, start + 5 * hour))
+        assertNull(GameRules.startDecoyDaily(again, start + 6 * hour), "sin diamantes, no")
+        assertEquals(1, GameRules.startDecoyDaily(again, start + 20 * hour)!!.diamonds, "a las 20 h, gratis otra vez")
+    }
+
+    @Test fun decoyChestsGiveAFeatherOnlyInTheDailyAndRarerWithMoreWaves() {
+        for (waves in 5..20) assertEquals(1.0, DecoyRewards.rarityChances(waves).sum(), 1e-9, "oleadas $waves")
+        // Cuantas más oleadas, más probable cada rareza alta; la legendaria, rarísima.
+        for ((a, b) in (5..20).zipWithNext()) {
+            assertTrue(DecoyRewards.rarityChances(b).drop(2).sum() > DecoyRewards.rarityChances(a).drop(2).sum())
+        }
+        assertTrue(DecoyRewards.rarityChances(20)[4] in 0.001..0.03)
+        val r = Random(5)
+        assertNull(DecoyRewards.chestFor(daily = true, wavesCleared = 4, random = r))
+        assertNull(DecoyRewards.chestFor(daily = false, wavesCleared = DecoyRules.NORMAL_GOAL - 1, random = r))
+        assertNull(DecoyRewards.chestFor(daily = false, wavesCleared = 40, random = r)!!.feather, "el normal no da plumas")
+        val rolls = List(4_000) { DecoyRewards.chestFor(daily = true, wavesCleared = 20, random = r)!!.feather!! }
+        assertEquals(PetElement.entries.toSet(), rolls.map { it.element }.toSet())
+        assertTrue(rolls.none { it.rarity == 1 })
+        assertTrue(rolls.count { it.rarity == 5 } in 40..130, "legendarias: ${rolls.count { it.rarity == 5 }}")
+        // La pluma va a la bolsa.
+        val chest = DecoyRewards.chestFor(daily = true, wavesCleared = 5, random = r)!!
+        val added = DecoyRewards.add(inGrassland, chest)
+        assertEquals(inGrassland.gold + chest.gold, added.gold)
+        assertEquals(1, added.feathers.size)
+    }
+
+    @Test fun decoyMoodIsForEveryPet() {
+        val one = withAdult(inGrassland, PetSpecies.kestrel, "Fuego")
+        val two = withAdult(one, PetSpecies.magpie, "Tierra")
+        val low = two.copy(pets = two.pets.map { it.copy(needs = it.needs.copy(happiness = 20.0)) })
+        val played = GameRules.playDecoy(low)
+        assertEquals(2, played.pets.size)
+        assertTrue(played.pets.all { it.needs.happiness == 20.0 + DecoyRules.HAPPINESS_PER_TICK })
     }
 
     @Test fun resettingSkillPointsCostsGoldAndRefundsTheUpgradesOfEverySkill() {
@@ -946,7 +994,7 @@ class GameStateAndSkillsTest {
         val long = PetSkillsCatalog.skillAt(row, SkillRange.long)!!
         val halo = PetSkillsCatalog.skillAt(row, SkillRange.defensive)!!
         val magpie = PetEntity.newborn("Urraca", PetSpecies.magpie, now, id = "m").let {
-            it.copy(progression = it.progression.copy(equippedSkillIds = listOf(area.id, short.id, halo.id, long.id)))
+            it.copy(progression = it.progression.copy(equippedSkillIds = listOf(area.id, short.id, halo.id, long.id), autoSkillId = null))
         }
         val migrated = GameRules.migrate(inGrassland.copy(pets = listOf(magpie))).byId("m")!!.progression
         assertEquals(short.id, migrated.autoSkillId)
@@ -997,7 +1045,7 @@ class GameStateAndSkillsTest {
         }
         val migrated = GameRules.migrate(inGrassland.copy(pets = listOf(magpie))).byId("m")!!.progression
         assertEquals(PetSkillsCatalog.petrify.id, migrated.passiveSkillId)
-        assertNull(migrated.autoSkillId)
+        assertEquals(PetSkillsCatalog.basicAttackFor(migrated).id, migrated.autoSkillId, "en el hueco libre, su básica")
         assertEquals(PetSkillsCatalog.bugs.id, migrated.manualSkillId)
     }
 
@@ -1018,7 +1066,7 @@ class GameStateAndSkillsTest {
     @Test fun oldSavesWithASingleEquippedSkillKeepItInTheFirstSlot() {
         val stone = PetSkillsCatalog.stone
         val magpie = PetEntity.newborn("Urraca", PetSpecies.magpie, now, id = "m").let {
-            it.copy(progression = it.progression.copy(equippedSkillId = stone.id))
+            it.copy(progression = it.progression.copy(equippedSkillId = stone.id, autoSkillId = null))
         }
         val migrated = GameRules.migrate(inGrassland.copy(pets = listOf(magpie))).byId("m")!!.progression
         assertEquals(stone.id, migrated.autoSkillId)
@@ -1414,6 +1462,9 @@ class GameStateAndSkillsTest {
         assertTrue(none.isEmpty())
         assertEquals(now + GrowthRules.GROWTH_MS, timed.active!!.growsAt)
         assertTrue(GrowthRules.step(timed, now + GrowthRules.GROWTH_MS - 1, Random(1)).first.active!!.species.isChick)
+        // Hacen falta las dos cosas: con el tiempo cumplido pero sin haber comido, no crece.
+        val hungry = timed.copy(pets = timed.pets.map { it.copy(meals = emptyMap()) })
+        assertTrue(GrowthRules.step(hungry, now + GrowthRules.GROWTH_MS * 3, Random(1)).first.active!!.species.isChick)
         val (grown, events) = GrowthRules.step(timed, now + GrowthRules.GROWTH_MS, Random(1))
         val adult = grown.active!!
         assertEquals(listOf<LifeEvent>(LifeEvent.Grew(adult.id, "Kai", adult.species)), events)

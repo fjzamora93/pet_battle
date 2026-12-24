@@ -40,6 +40,14 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
 
 ## Cómo se juega
 
+- **Tutorial**: una partida nueva empieza guiada, con flechas y avisos: se crían tres pájaros (fuego, aire
+  y agua; el huevo se abre en 10 s y el polluelo crece a los 30 s de nacer, si ya ha comido) y cada uno
+  vence a uno de los tres primeros jefes. Antes del primer combate, unas prácticas enseñan a mover y a
+  atacar a mano y en automático; contra el tercer jefe se enseña a llevar a varios pájaros.
+- **Combate**: dos interruptores, **Ataque automático** (apagado, se dispara tocando la pantalla) y
+  **Movimiento automático** (apagado, se vuela con el joystick).
+- **El señuelo**: minijuego de oleadas. En el modo normal, las que aguante la mascota (cofre a las 10); el
+  **reto diario**, 20 oleadas cada 20 h, cambiando de mascota, con un cofre que trae siempre una pluma.
 - **Biomas**: hay cinco: **pradera**, **bosque**, **costa**, **humedal** y **altiplano**. Empiezas en la
   pradera, que viene gratis; el bosque, la costa y el humedal cuestan 20 de oro, y el altiplano,
   150 **diamantes**. El polluelo crece a una especie del bioma donde vive (salvo que pagues con
@@ -62,7 +70,7 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   diamantes comprados se dan al momento, sin cobrar). Todo el sistema, en `docs/diamantes-y-pagos.md`. Sirve para terminar ya las esperas, comprar oro y barras de energía, el bioma del
   altiplano, tres especies exclusivas (martín pescador, mochuelo y vencejo) y huevos de una especie
   elegida (las especies exclusivas solo se consiguen así). El modo de pruebas empieza cada vez con 1000.
-- **Esperas**: los huevos se incuban 30 min (el primero, 30 s); el polluelo crece a la hora; las
+- **Esperas**: los huevos se incuban 30 min (los del tutorial, 10 s); el polluelo crece a la hora, si ha comido; las
   mejoras de habilidad que enseña una pluma se aprenden en 5 min a 12 h (la mascota no combate mientras). Tocar el huevo
   o el reloj de arena de la pestaña Info del cajón deja acabarlas con diamantes.
   Mientras entrena, la mascota no combate ni juega al señuelo, pero su ánimo sube. Después se le

@@ -1,5 +1,12 @@
 package com.petbattle.features.biome.presentation.widgets
 
+import com.petbattle.design_system.components.TutorialTarget
+import com.petbattle.design_system.components.ArrowSide
+import com.petbattle.design_system.components.tutorialTarget
+import com.petbattle.design_system.components.LocalTutorialTargets
+import com.petbattle.design_system.components.tutorialPointer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -27,6 +34,9 @@ val ActionBarWidth: Dp = 90.dp
 private val CareButtonSize = 42.dp
 private val CareButtonMinSize = 30.dp
 private val CareSpacing = 5.dp
+
+/** Del borde de la tarjeta a sus botones: el marco del panel (3) y su relleno (6). */
+private val CardInset = 9.dp
 private val CombatButtonSize = 72.dp
 
 /**
@@ -65,7 +75,7 @@ fun ActionBar(
         val fixed = 30.dp + CombatButtonSize + CareSpacing * (count - 1)
         val size = if (constraints.hasBoundedHeight) ((maxHeight - fixed) / count).coerceIn(CareButtonMinSize, CareButtonSize) else CareButtonSize
         Column(Modifier.align(Alignment.BottomStart).padding(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            WoodPanel {
+            Box { WoodPanel {
                 Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(CareSpacing)) {
                     // Con comida en la mano, el botón muestra cuál es.
                     WoodIconButton(food?.icon ?: GameIcon.Feed, "Alimentar", onFeed, size = size, selected = food != null)
@@ -90,7 +100,14 @@ fun ActionBar(
                     }
                 }
             }
-            WoodIconButton(GameIcon.Combat, "Combatir", onFight, size = CombatButtonSize)
+                // Lo que señala el tutorial en la tarjeta va encima de ella, que recorta lo que se sale.
+                val targets = LocalTutorialTargets.current
+                val pointed = if (TutorialTarget.feed in targets) 0 else if (TutorialTarget.wake in targets) 1 else null
+                if (pointed != null) {
+                    Box(Modifier.offset(x = CardInset, y = CardInset + (size + CareSpacing) * pointed).size(size).tutorialPointer(true, ArrowSide.right))
+                }
+            }
+            WoodIconButton(GameIcon.Combat, "Combatir", onFight, Modifier.tutorialTarget(TutorialTarget.fight, ArrowSide.right), size = CombatButtonSize)
         }
     }
 }

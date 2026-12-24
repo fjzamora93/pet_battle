@@ -4,8 +4,6 @@ Como rasgos_especies.py (que pinta sobre el cernícalo), pero cada especie parte
 forma más parecida y la herramienta busca en ella las partes (cabeza, alas, cola, pico, patas)
 según cómo es esa base:
 
-- **Gaviota reidora**, sobre el **martín pescador** (cabeza grande, cola corta; sus azules, naranjas
-  y blancos separan bien alas, cuerpo y cuello). El pico se acorta y se pinta de rojo.
 - **Curruca cabecinegra**, sobre la **lavandera** (fina, de cola larga y pico fino; su negro, blanco
   y gris separan bien capucha, garganta, espalda y alas).
 - **Mito** y **ánade real**, sobre el **pájaro de referencia** (la bola de plumón): como es todo
@@ -17,7 +15,7 @@ Cada parte toma su color conservando el sombreado de la base (ver rasgos_especie
 
 Uso (desde la raíz del repositorio):
     python3 tools/bird_sprites/pintar_por_partes.py              # todas
-    python3 tools/bird_sprites/pintar_por_partes.py gaviota      # solo esas
+    python3 tools/bird_sprites/pintar_por_partes.py curruca      # solo esas
     PREVIEW=dir python3 tools/bird_sprites/pintar_por_partes.py  # además, vistas previas
 Ver docs/sprites-de-pajaros.md.
 """
@@ -31,7 +29,6 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from recolor_species import CELL, DRAWABLE  # noqa: E402
 from rasgos_especies import Canvas, lab_of, smoothstep, soft  # noqa: E402
-import garza_bueyera  # noqa: E402
 
 # Casillas dormidas: hacia dónde mira cada una (no se ven los ojos).
 SLEEP_VIEW = {0: 'profile', 1: 'profile', 6: 'profile', 2: 'front', 3: 'front', 4: 'front',
@@ -137,142 +134,6 @@ def ring_around_eyes(cells, shape, inner, outer, only_back=False):
             res = np.maximum(res, m)
         return res
     return per_cell(cells, shape, fn)
-
-
-# ---------------------------------------------------------------------------
-# Gaviota reidora (sobre el martín pescador)
-
-PESCADOR = {
-    'blue': [(46, 116, 174), (36, 73, 117), (75, 165, 216), (60, 100, 160)],
-    'orange': [(205, 108, 52), (232, 162, 104), (136, 74, 46)],
-    'white': [(223, 226, 219), (240, 240, 236)],
-    'dark': [(28, 29, 40)],
-}
-
-
-def cell_alpha(im, c):
-    return im[c.sl][..., 3]
-
-
-def shorten_beak(im, beak, cells, keep=0.62):
-    """De perfil, quita la punta del pico (lo más a la izquierda) y deja [keep] de su largo; la
-    punta nueva se redondea. Devuelve el pico que queda."""
-    out = beak.copy()
-    for c in cells:
-        if c.empty or c.view != 'profile':
-            continue
-        b = beak[c.sl]
-        ys, xs = np.nonzero(b)
-        if not len(xs):
-            continue
-        x_tip, x_base = xs.min(), xs.max()
-        cut = x_base - keep * (x_base - x_tip)
-        X, Y = c.grid()
-        # Punta redondeada: un semicírculo del grosor del pico donde se corta.
-        col = b[:, int(cut)] if 0 <= int(cut) < CELL else b[:, x_base]
-        yy = np.nonzero(col)[0]
-        cy = yy.mean() + 1 if len(yy) else ys.mean()
-        rr = max(2.5, (yy.max() - yy.min() + 1) / 2 if len(yy) else 3)
-        # Lo que se quita: todo lo de delante del corte junto al pico (también su borde gris).
-        band = (Y > ys.min() - 6) & (Y < ys.max() + 6) & (X > x_tip - 8)
-        gone = (cell_alpha(im, c) > 0) & band & (X < cut) & (np.hypot(X - cut, Y - cy) > rr)
-        cell = im[c.sl]
-        cell[gone, 3] = 0
-        im[c.sl] = cell
-        out[c.sl] = b & ~gone
-    return out
-
-
-def gaviota():
-    """Gaviota reidora (de verano): capucha marrón chocolate (cara, frente y garganta; la nuca,
-    blanca), media luna blanca detrás del ojo, cuerpo, cuello y cola blancos, manto y alas gris
-    perla con las puntas negras, y pico y patas rojos."""
-    im, lab, labb = load('pet_pescador.png')
-    beak, legs, eye_keep, _ = garza_bueyera.parts(im)
-    cells = cells_of(im, eye_keep)
-    beak = shorten_beak(im, beak, cells)
-    parts = classify(labb, im[..., 3], PESCADOR)
-    blue, orange, white = (soft(parts[k]) for k in ('blue', 'orange', 'white'))
-    lb = mean_l(labb, parts['blue'])
-    lo = mean_l(labb, parts['orange'])
-    shape = im.shape
-
-    def head_fn(c, X, Y):
-        """Capucha: la cabeza (círculo junto a los ojos) sin la nuca; baja hasta la garganta."""
-        ex, ey = c.eye_center()
-        R = 0.36 * c.h
-        if c.view == 'profile':
-            hx, hy = ex + 0.25 * R, ey - 0.05 * R
-            inside = smoothstep(R + 3, R - 3, np.hypot(X - hx, (Y - hy) * 0.95))
-            # La nuca (detrás del ojo y abajo) queda blanca: borde en diagonal.
-            back = smoothstep(0.55 * R, 0.4 * R, (X - ex) + 0.6 * (Y - ey))
-            low = smoothstep(ey + 0.75 * R, ey + 0.6 * R, Y)
-            return inside * back * low
-        if c.view == 'front':
-            hx, hy = ex, ey - 0.05 * R
-            inside = smoothstep(R * 1.05 + 3, R * 1.05 - 3, np.hypot(X - hx, Y - hy))
-            low = smoothstep(ey + 0.72 * R, ey + 0.58 * R, Y)
-            return inside * low
-        # De espaldas: solo la coronilla.
-        top = c.y0 + 0.22 * c.h
-        cx = (c.x0 + c.x1) / 2
-        return smoothstep(top + 4, top - 4, Y) * smoothstep(0.32 * c.w, 0.22 * c.w, np.abs(X - cx))
-    hood = per_cell(cells, shape, head_fn)
-
-    def nape_fn(c, X, Y):
-        """La cabeza entera (con la nuca): lo azul de ahí que no es capucha, blanco."""
-        if c.view != 'profile':
-            return np.zeros_like(X)
-        ex, ey = c.eye_center()
-        R = 0.36 * c.h
-        return smoothstep(R * 1.25 + 3, R * 1.25 - 3, np.hypot(X - (ex + 0.4 * R), Y - ey))
-    nape = per_cell(cells, shape, nape_fn)
-
-    def tips_fn(c, X, Y):
-        """Puntas de las alas (lo más lejano del cuerpo hacia atrás/abajo)."""
-        if c.view == 'profile':
-            # Mira a la izquierda: las puntas son lo de más a la derecha.
-            x = c.x0 + 0.82 * c.w
-            return smoothstep(x - 4, x + 6, X)
-        if c.view == 'back':
-            # Alas abiertas: los extremos; plegadas, lo de abajo (cruzadas sobre la cola).
-            cx = (c.x0 + c.x1) / 2
-            side = smoothstep(0.38 * c.w, 0.47 * c.w, np.abs(X - cx))
-            return side
-        cx = (c.x0 + c.x1) / 2
-        return smoothstep(0.38 * c.w, 0.47 * c.w, np.abs(X - cx))
-    tips = per_cell(cells, shape, tips_fn)
-
-    def tail_fn(c, X, Y):
-        """De espaldas, la cola (lo de abajo en el centro) es blanca."""
-        if c.view != 'back':
-            return np.zeros_like(X)
-        cx = (c.x0 + c.x1) / 2
-        return smoothstep(c.y0 + 0.62 * c.h, c.y0 + 0.72 * c.h, Y) * smoothstep(0.16 * c.w, 0.1 * c.w, np.abs(X - cx))
-    tail = per_cell(cells, shape, tail_fn)
-
-    cv = Canvas(im, lab, labb)
-    plumage = np.clip(blue + orange + white, 0, 1)
-    # Todo blanco (cuerpo, cuello, cola), con poco sombreado.
-    cv.shade(plumage, (246, 246, 243), lo, 0.55, 0.12)
-    # Manto y alas: lo azul, gris perla (la cola blanca); las puntas, negras.
-    wing = blue * (1 - tail) * (1 - nape)
-    cv.shade(wing, (178, 188, 200), lb, 0.75, 0.35)
-    cv.shade(wing * tips, (32, 32, 36), lb, 0.5, 0.35)
-    # Capucha marrón chocolate.
-    cv.shade(plumage * hood, (90, 58, 42), lb, 0.6, 0.3)
-    # Media luna blanca detrás del ojo.
-    cres = ring_around_eyes(cells, shape, 1.0, 3.0, only_back=True) * hood
-    cres *= per_cell(cells, shape, lambda c, X, Y: np.full_like(X, c.view == 'profile'))
-    cv.shade(cres, (250, 250, 248), 60, 0.3, 0.1)
-    # Pico y patas rojos.
-    lbk = mean_l(labb, beak)
-    cv.shade(soft(beak, 0.7), (190, 34, 40), lbk, 0.9, 0.5)
-    cv.shade(soft(legs, 0.7), (204, 56, 54), mean_l(labb, legs), 0.8, 0.5)
-    out = cv.result()
-    out[eye_keep] = im[eye_keep]
-    out[..., 3] = im[..., 3]
-    return out
 
 
 # ---------------------------------------------------------------------------
@@ -921,7 +782,6 @@ def anade():
 
 
 SPECIES = {
-    'gaviota': ('pet_gaviota.png', gaviota),
     'curruca': ('pet_curruca.png', curruca),
     'mito': ('pet_mito.png', mito),
     'anade': ('pet_anade.png', anade),

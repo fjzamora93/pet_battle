@@ -1,5 +1,6 @@
 package com.petbattle.features.biome.presentation.game
 
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Rect
@@ -53,10 +55,13 @@ import com.petbattle.core.ui.createWindPainter
 import com.petbattle.core.ui.drawSpriteFrame
 import com.petbattle.core.ui.hiddenPointer
 import com.petbattle.design_system.GameIcon
+import com.petbattle.design_system.GameUi
 import com.petbattle.design_system.components.drawTrainingSparkles
+import com.petbattle.design_system.components.formatDuration
 import com.petbattle.design_system.components.tierShield
 import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
 import com.petbattle.shared_features.pet_species.domain.isChick
+import com.petbattle.shared_features.pet_status.domain.GrowthRules
 import com.petbattle.resources.Res
 import com.petbattle.resources.pet_egg
 import com.petbattle.shared_features.biomes.domain.Biome
@@ -209,6 +214,8 @@ fun BiomeScene(
     val eggImage = imageResource(Res.drawable.pet_egg)
     val foodImages = Food.entries.associateWith { imageResource(it.icon.res) }
     val waterImage = imageResource(GameIcon.Wash.res)
+    val hourglassImage = imageResource(GameIcon.Hourglass.res)
+    val hungryImage = imageResource(GameIcon.Feed.res)
     // Iconos de los bocadillos: las comidas (antojos) y los de cada petición o deseo.
     val bubbleImages = (BubbleIcons + Food.entries.map { it.icon }).distinct().associateWith { imageResource(it.res) }
     // Los escudos de cada rareza, para el nivel de encima de cada mascota.
@@ -368,13 +375,16 @@ fun BiomeScene(
                 drawTrainingSparkles(r.center, r.width * 0.55f, state.time, seed = pet.id.hashCode() and 7)
             }
             drawZzz(textMeasurer, state, actor)
-            val label = if (pet.isEgg) "Huevo · ${timeLeft(pet.hatchesAt!! - now)}" else pet.name
+            val label = if (pet.isEgg) "Huevo" else pet.name
             // El escudo de su rareza con el nivel dentro (el polluelo, sin número; el huevo, sin escudo).
             val shield = if (pet.isEgg) null else shieldImages.getValue(pet.tier.coerceIn(SpeciesRarity.MIN, SpeciesRarity.MAX))
             val level = if (pet.isEgg || pet.species.isChick) null else pet.progression.level
             if (showNames) drawName(textMeasurer, actor, label, active = pet.id == activeId, heart = !pet.isEgg && wellCared(pet), shield = shield, level = level)
+            // Lo que falta para que se abra el huevo o crezca el polluelo, siempre a la vista.
+            val wait = waitLabel(pet, now)
+            if (wait != null) drawCountdown(textMeasurer, actor, if (wait.second) hungryImage else hourglassImage, wait.first, nameRoom = showNames)
             requestOf(pet)?.let { request ->
-                bubbleImages[request.icon]?.let { drawBubble(state, actor, request, it, nameRoom = showNames) }
+                bubbleImages[request.icon]?.let { drawBubble(state, actor, request, it, nameRoom = showNames, countdown = wait != null) }
             }
         }
         drawContext.transform.translate(cameraX, 0f)
@@ -957,12 +967,19 @@ private val DirtSplats = listOf(28 to 40, 36 to 37, 22 to 31, 32 to 45, 41 to 47
 private val SplatShape = listOf(1 to 0, 2 to 0, 0 to 1, 1 to 1, 2 to 1, 3 to 1, 1 to 2, 2 to 2, 3 to 2)
 private val SplatCore = listOf(1 to 1, 2 to 1, 2 to 2)
 
-/** Tiempo que falta para eclosionar, en horas y minutos ("3 h 20 min", "12 min"). */
-private fun timeLeft(ms: Long): String {
-    val minutes = (ms.coerceAtLeast(0) + 59_999) / 60_000
-    val h = minutes / 60
-    val m = minutes % 60
-    return if (h > 0) "$h h $m min" else "$m min"
+/**
+ * La cuenta atrás que va encima de [pet] en [now] (el huevo, lo que tarda en abrirse; el polluelo, en crecer) y
+ * si además le falta comer (GrowthRules.hasEaten); null, si no espera nada.
+ */
+private fun waitLabel(pet: PetEntity, now: Long): Pair<String, Boolean>? {
+    if (pet.isEgg) return "Se abre en ${formatDuration((pet.hatchesAt ?: now) - now)}" to false
+    if (!pet.species.isChick) return null
+    val left = GrowthRules.remainingMs(pet, now)
+    return when {
+        GrowthRules.hasEaten(pet) -> "Crece en ${formatDuration(left)}" to false
+        left > 0 -> "Crece en ${formatDuration(left)}, si come" to true
+        else -> "¡Solo le falta comer!" to true
+    }
 }
 
 /** Un huevo en su nido: quieto, y en su última hora se balancea porque va a eclosionar. */
@@ -1312,6 +1329,30 @@ private fun DrawScope.drawName(
     }
 }
 
+/**
+ * La cuenta atrás [text] de un huevo o un polluelo con su [icon], encima de él (y de su nombre, con [nameRoom]):
+ * con el mismo aspecto que la franja del tutorial (TutorialBanner).
+ */
+private fun DrawScope.drawCountdown(textMeasurer: TextMeasurer, a: Actor, icon: ImageBitmap, text: String, nameRoom: Boolean) {
+    if (a.rect.isEmpty) return
+    val layout = textMeasurer.measure(text, GameUi.text(15.sp))
+    val pad = 9.dp.toPx()
+    val gap = 6.dp.toPx()
+    val iconSide = 24.dp.toPx()
+    val plate = Size(iconSide + gap + layout.size.width + pad * 2, max(iconSide, layout.size.height.toFloat()) + 8.dp.toPx())
+    val bottom = a.rect.top + a.rect.height * 0.15f - (if (nameRoom) NAME_ROOM + 2.dp else 6.dp).toPx()
+    val topLeft = Offset(a.rect.center.x - plate.width / 2, bottom - plate.height)
+    val corner = CornerRadius(12.dp.toPx())
+    drawRoundRect(GameUi.Surface, topLeft, plate, corner)
+    drawRoundRect(GameUi.Gold, topLeft, plate, corner, style = Stroke(2.dp.toPx()))
+    drawImage(
+        icon, srcSize = IntSize(icon.width, icon.height),
+        dstOffset = IntOffset((topLeft.x + pad).roundToInt(), (topLeft.y + (plate.height - iconSide) / 2).roundToInt()),
+        dstSize = IntSize(iconSide.roundToInt(), iconSide.roundToInt()), filterQuality = FilterQuality.Medium,
+    )
+    drawText(layout, topLeft = Offset(topLeft.x + pad + iconSide + gap, topLeft.y + (plate.height - layout.size.height) / 2))
+}
+
 /** Un corazón de lado [s] con la esquina de arriba a la izquierda en [topLeft]. */
 private fun DrawScope.drawHeart(topLeft: Offset, s: Float, color: Color) {
     translate(topLeft.x, topLeft.y) {
@@ -1333,12 +1374,12 @@ private val BubbleIcons = listOf(GameIcon.Feed, GameIcon.Sleep, GameIcon.Wash, G
  * [nameRoom]), con un leve vaivén. El borde dice la urgencia de una necesidad (blanco, ámbar o rojo);
  * los deseos van en dorado.
  */
-private fun DrawScope.drawBubble(state: BiomeSceneState, a: Actor, request: CareRequest, icon: ImageBitmap, nameRoom: Boolean) {
+private fun DrawScope.drawBubble(state: BiomeSceneState, a: Actor, request: CareRequest, icon: ImageBitmap, nameRoom: Boolean, countdown: Boolean) {
     if (a.rect.isEmpty) return
     val r = 19.dp.toPx()
     val bob = sin(state.time * 2.4 + a.phase).toFloat() * 2.dp.toPx()
     val cx = a.rect.center.x + a.rect.width * 0.18f
-    val bottom = a.rect.top + a.rect.height * 0.15f - (if (nameRoom) NAME_ROOM.toPx() else 0f) - 6.dp.toPx() + bob
+    val bottom = a.rect.top + a.rect.height * 0.15f - (if (nameRoom) NAME_ROOM.toPx() else 0f) - (if (countdown) 44.dp else 6.dp).toPx() + bob
     val cy = bottom - r
     val (fill, edge) = when (request) {
         is CareRequest.Wish -> Color(0xFFFFF4C9) to Color(0xFFE0A21A)

@@ -15,7 +15,7 @@ cada especie decide el color de cada parte y dónde van sus marcas (capucha, lis
    base (el brillo suavizado) y algo del detalle fino (plumas); las motas de la base se borran
    bajando ese detalle.
 
-Hoy solo pinta la estrilda común; la gaviota reidora, la curruca, el mito y el ánade real se
+Hoy solo pinta la estrilda común; la curruca, el mito y el ánade real se
 pintan con pintar_por_partes.py, sobre bases de forma más parecida.
 
 Uso (desde la raíz del repositorio):

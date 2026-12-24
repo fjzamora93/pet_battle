@@ -14,7 +14,7 @@ data class CampaignNode(val index: Int, val level: Int, val isBoss: Boolean, val
 /**
  * La **campaña** de la partida normal: un jefe por cada habilidad de la cuadrícula ([levels]),
  * que enseña esa habilidad al vencerlo, y entre un jefe y el siguiente, **dos escenarios
- * intermedios** ([nodes]). Se juegan en orden: cada punto del recorrido se desbloquea al superar
+ * intermedios** ([nodes]; antes de los primeros, solo uno: [stagesBefore]). Se juegan en orden: cada punto del recorrido se desbloquea al superar
  * el anterior, y los ya superados se pueden repetir. Ver docs/reglas-de-combate.md, "Campaña".
  *
  * Dentro de un elemento se aprenden en este orden ([steps]): la **básica y la pasiva 1** (el mismo
@@ -68,10 +68,29 @@ object CampaignCatalog {
     /** Escenarios intermedios entre un jefe y el siguiente. */
     const val STAGES_BETWEEN_BOSSES = 2
 
-    /** El recorrido entero: el primer jefe y, antes de cada uno de los siguientes, sus dos intermedios. */
+    /** Los tres primeros jefes (los del tutorial) van más seguidos: el 2.º y el 3.º, con un solo intermedio delante. */
+    private const val EASY_BOSSES = 3
+
+    /** Cuántos escenarios intermedios hay antes del jefe del escenario [level] (el primero no tiene). */
+    fun stagesBefore(level: Int): Int = when {
+        level == 0 -> 0
+        level < EASY_BOSSES -> 1
+        else -> STAGES_BETWEEN_BOSSES
+    }
+
+    /** Si los intermedios de antes del jefe del escenario [level] son de un solo rival (los de los primeros jefes). */
+    fun isEasyStage(level: Int): Boolean = level < EASY_BOSSES
+
+    /**
+     * El progreso [old] (puntos superados) del recorrido de antes, con dos intermedios también antes del
+     * 2.º y del 3.er jefe, en el de ahora: esos segundos intermedios ya no cuentan.
+     */
+    fun fromOldProgress(old: Int): Int = old - (if (old >= 3) 1 else 0) - (if (old >= 6) 1 else 0)
+
+    /** El recorrido entero: el primer jefe y, antes de cada uno de los siguientes, sus intermedios ([stagesBefore]). */
     val nodes: List<CampaignNode> = buildList {
         for (level in levels.indices) {
-            if (level > 0) for (stage in 1..STAGES_BETWEEN_BOSSES) add(CampaignNode(size, level, isBoss = false, stage = stage))
+            for (stage in 1..stagesBefore(level)) add(CampaignNode(size, level, isBoss = false, stage = stage))
             add(CampaignNode(size, level, isBoss = true))
         }
     }

@@ -1,5 +1,8 @@
 package com.petbattle.features.combat.presentation.widgets
 
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ColorFilter
+import com.petbattle.design_system.components.DecoyKindPortrait
 import com.petbattle.features.combat.presentation.game.DuelGame
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
@@ -95,9 +98,11 @@ fun FighterCard(
     // Sin caja propia: va sobre la superficie oscura de la barra lateral (o del diálogo), a todo su ancho.
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BirdFrame(fighter.species, 32.dp, sheet = if (referenceModel) BirdSheet.sheet else fighter.species.sheet)
+            // Los rivales de los escenarios intermedios, con el señuelo con el que se dibujan.
+            fighter.look?.let { DecoyKindPortrait(it, 32.dp) }
+                ?: BirdFrame(fighter.species, 32.dp, sheet = if (referenceModel) BirdSheet.sheet else fighter.species.sheet)
             Spacer(Modifier.width(4.dp))
-            Text(fighter.name, style = GameUi.text(14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(fighter.name, style = GameUi.text(if (fighter.look == null) 14.sp else 12.sp), maxLines = if (fighter.look == null) 1 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(
                 "${if (isPlayer) "Tú" else "Rival"} · Nv.${fighter.level}",
                 style = GameUi.text(11.sp, if (isPlayer) GameUi.Gold else GameUi.Danger),
@@ -113,7 +118,7 @@ fun FighterCard(
                     height = 12.dp,
                 )
             }
-            Text(" ${ceil(flyer.health).toInt()}/${flyer.maxHealth.toInt()}", style = GameUi.text(12.sp))
+            Text(" ${ceil(flyer.health).toInt()}/${ceil(flyer.maxHealth).toInt()}", style = GameUi.text(12.sp))
         }
         // Stats de combate, dos por fila (icono y valor; el nombre, al leerlo en voz alta).
         // Todo con el valor de ahora: dorado si está por encima de lo normal y rojo si por debajo (p. ej. enfriado).
@@ -231,6 +236,22 @@ fun FrenzyBanner(game: DuelGame, frame: Long, modifier: Modifier = Modifier) {
             .padding(horizontal = 12.dp, vertical = 5.dp),
     ) {
         Text(text, style = GameUi.text(if (grace > 0.0) 14.sp else 18.sp, color))
+    }
+}
+
+/** Lo que lleva el combate, en tiempo real ("0:23"), arriba en el centro de la arena. */
+@Composable
+fun FightClock(game: DuelGame, frame: Long, modifier: Modifier = Modifier) {
+    frame // se vuelve a pintar en cada fotograma
+    val total = game.totalFightSeconds.toInt()
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        modifier.clip(shape).background(Color(0xCC2A1B10)).border(1.5.dp, GameUi.SurfaceEdge, shape).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        GameIconImage(GameIcon.Hourglass, 20.dp)
+        Text("${total / 60}:${(total % 60).toString().padStart(2, '0')}", style = GameUi.text(18.sp))
     }
 }
 
@@ -371,13 +392,15 @@ private fun StatsTable(mine: DuelSideStats, theirs: DuelSideStats, seconds: Doub
  * Barra de habilidades del jugador (en el combate, abajo en la pestaña Controles de la barra
  * lateral; en el señuelo, abajo en el centro de la arena): sus dos habilidades, siempre en el mismo
  * orden (las de sus huecos 1 y 2). La **manual** sale seleccionada (aro dorado y "Manual"; cuando
- * está lista, "¡Toca la pantalla!"); la otra, sin seleccionar ("Automática"). Cada una con un aro
+ * está lista, "¡Toca la pantalla!"); la otra, sin seleccionar ("Automática"), en gris y con un velo
+ * encima: no se lanza tocando. Cada una con un aro
  * que se llena mientras se recarga. Tocar la automática la hace manual (y la otra pasa a
  * automática); con una sola habilidad, tocarla la alterna entre manual y automática
- * ([onSelect], ver DuelFlyer.selectManual). [spacing]: separación entre las dos (menos en la barra lateral).
+ * ([onSelect], ver DuelFlyer.selectManual). Con el **ataque automático** ([autoAttack]) las dos salen como
+ * automáticas y no se tocan. [spacing]: separación entre las dos (menos en la barra lateral).
  */
 @Composable
-fun SkillBar(game: DuelGame, frame: Long, onSelect: (PetSkillEntity) -> Unit, modifier: Modifier = Modifier, spacing: Dp = 14.dp) {
+fun SkillBar(game: DuelGame, frame: Long, onSelect: (PetSkillEntity) -> Unit, modifier: Modifier = Modifier, spacing: Dp = 14.dp, autoAttack: Boolean = false) {
     frame // se vuelve a pintar en cada fotograma
     val f = game.player
     val order = listOfNotNull(f.fighter.autoSkill, f.fighter.manualSkill).distinct()
@@ -385,17 +408,17 @@ fun SkillBar(game: DuelGame, frame: Long, onSelect: (PetSkillEntity) -> Unit, mo
         for (skill in order) {
             val manual = skill == f.manualSkill
             val fraction = if (manual) game.manualReadyFraction(f) else game.autoReadyFraction(f)
-            SkillButton(skill, manual, fraction, onClick = { onSelect(skill) })
+            SkillButton(skill, manual && !autoAttack, fraction, onClick = if (autoAttack) null else ({ onSelect(skill) }))
         }
     }
 }
 
 /** Una habilidad de la barra: su icono con el aro de recarga y si es la manual o la automática. */
 @Composable
-private fun SkillButton(skill: PetSkillEntity, manual: Boolean, readyFraction: Double, onClick: () -> Unit) {
+private fun SkillButton(skill: PetSkillEntity, manual: Boolean, readyFraction: Double, onClick: (() -> Unit)?) {
     val ready = readyFraction >= 1.0
     Column(
-        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(1.dp),
+        Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = onClick != null) { onClick?.invoke() }.padding(1.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
@@ -405,8 +428,13 @@ private fun SkillButton(skill: PetSkillEntity, manual: Boolean, readyFraction: D
                 contentAlignment = Alignment.Center,
             ) {
                 skill.icon?.let {
-                    Image(painterResource(it), skill.name, Modifier.size(38.dp).alpha(if (ready || !manual) 1f else 0.45f))
+                    // La automática, en gris: se ve que no es la que se maneja.
+                    Image(
+                        painterResource(it), skill.name, Modifier.size(38.dp).alpha(if (ready || !manual) 1f else 0.45f),
+                        colorFilter = if (manual) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
+                    )
                 }
+                if (!manual) Box(Modifier.matchParentSize().background(Color(0x8C101010)))
             }
             if (!ready) {
                 Canvas(Modifier.size(62.dp)) {

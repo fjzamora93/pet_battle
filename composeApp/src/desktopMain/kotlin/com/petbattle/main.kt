@@ -32,6 +32,8 @@ fun main() {
     application {
         Window(
             onCloseRequest = {
+                // Si hay una partida del señuelo a medias, suma primero lo conseguido.
+                controller.beforeExit?.invoke()
                 // Asegura que los últimos cambios lleguen al disco antes de salir.
                 controller.gameState.value?.let { runBlocking { repository.save(it) } }
                 music.release()

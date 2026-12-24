@@ -1,5 +1,6 @@
 package com.petbattle.shared_features.pet_status.application
 
+import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
 import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
 import com.petbattle.shared_features.pet_skills.domain.FeatherResult
@@ -15,6 +16,9 @@ import com.petbattle.shared_features.pet_status.domain.GiftRules
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_status.domain.entities.DecoySettings
+import com.petbattle.features.decoy.domain.DecoyChest
+import com.petbattle.features.decoy.domain.DecoyRewards
+import com.petbattle.features.decoy.domain.DecoyRules
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_status.domain.ChestReward
 import com.petbattle.shared_features.pet_status.domain.DailyRules
@@ -102,12 +106,12 @@ class PetController(
         val now = clock.nowMillis()
         val saved = repository.load()
         if (saved == null) {
-            // Partida nueva: en la pradera, con el primer huevo gratis.
-            _gameState.value = GameStateEntity.newGame
+            // Partida nueva: en la pradera, con el tutorial.
+            _gameState.value = GameStateEntity.newGuidedGame
         } else {
             // Puesta al día offline de todas las mascotas (el tiempo es común para todas), y los
             // huevos que hayan eclosionado o las crías del día mientras la app estaba cerrada.
-            val (gameState, events) = live(advanceAll(GameRules.migrate(saved), now), now)
+            val (gameState, events) = live(advanceAll(TutorialRules.adopt(GameRules.migrate(saved)), now), now)
             repository.save(gameState)
             _gameState.value = gameState
             events.forEach { _events.trySend(it) }
@@ -172,6 +176,14 @@ class PetController(
         GameRules.validateName(gameState, name)?.let { return it }
         val now = clock.nowMillis()
         set(GameRules.buyEgg(advanceAll(gameState, now), name, now, chosen), saveNow = true)
+        return null
+    }
+
+    /** Cambia el nombre de [petId] (GameRules.renamePet). Devuelve por qué se rechazó, o null si vale. */
+    fun renamePet(petId: String, name: String): PetNameError? {
+        val gameState = _gameState.value ?: return null
+        GameRules.validateName(gameState, name, except = petId)?.let { return it }
+        set(GameRules.renamePet(gameState, petId, name), saveNow = true)
         return null
     }
 
@@ -240,6 +252,20 @@ class PetController(
         val gameState = _gameState.value ?: return
         val now = clock.nowMillis()
         set(GameRules.release(advanceAll(gameState, now), petId), saveNow = true)
+    }
+
+    /** Muda a la mascota [petId] a [biome] y viaja allí con ella (GameRules.migratePet); false si no se puede. */
+    fun migratePet(petId: String, biome: Biome): Boolean {
+        val gameState = _gameState.value ?: return false
+        if (!GameRules.canMigrate(gameState, petId, biome)) return false
+        set(GameRules.migratePet(advanceAll(gameState, clock.nowMillis()), petId, biome), saveNow = true)
+        return true
+    }
+
+    /** Deja el tutorial (TutorialRules.skip): en el reloj, que no tiene combates. */
+    fun skipTutorial() {
+        val gameState = _gameState.value ?: return
+        set(TutorialRules.skip(gameState), saveNow = true)
     }
 
     /** Viaja a [biome] si está comprado (vacío si nunca has criado allí). */
@@ -395,21 +421,46 @@ class PetController(
         set(GameRules.setDecoySettings(gameState, settings), saveNow = true)
     }
 
-    /** Día de hoy (días desde 1970, en UTC) para el reto diario del señuelo (DecoyRules.dailySeed). */
+    /** Día de hoy (días desde 1970, en UTC) para la semilla del reto diario del señuelo (DecoyRules.dailySeed). */
     fun decoyDay(): Long = clock.nowMillis() / 86_400_000L
 
-    /** Otra tanda de segundos jugando al señuelo: su ánimo (ver GameRules.playDecoy); se guarda al momento. */
-    fun playDecoy(petId: String) {
-        val gameState = _gameState.value ?: return
-        set(GameRules.playDecoy(advanceAll(gameState, clock.nowMillis()), petId), saveNow = true)
+    /** Empieza un reto diario del señuelo, gratis o con diamantes (ver GameRules.startDecoyDaily); false si no se puede. */
+    fun startDecoyDaily(): Boolean {
+        val gameState = _gameState.value ?: return false
+        set(GameRules.startDecoyDaily(gameState, clock.nowMillis()) ?: return false, saveNow = true)
+        return true
     }
 
-    /** Fin de una partida del señuelo (ver CareRules.finishDecoy); se guarda al momento. */
-    fun finishDecoy(petId: String, downed: Int) {
+    /** Otra tanda de segundos jugando al señuelo: ánimo para todas (ver GameRules.playDecoy); se guarda al momento. */
+    fun playDecoy() {
         val gameState = _gameState.value ?: return
-        val now = clock.nowMillis()
-        apply(CareRules.finishDecoy(advanceAll(gameState, now), petId, downed, now), saveNow = true)
+        set(GameRules.playDecoy(advanceAll(gameState, clock.nowMillis())), saveNow = true)
     }
+
+    /**
+     * Fin de una partida del señuelo, se acabe como se acabe (también al salir a mitad); se guarda al
+     * momento. [downedBy]: las que han jugado y los que ha derribado cada una (CareRules.finishDecoy);
+     * [wavesCleared], las oleadas superadas; [recordLevel], en el modo normal, el nivel de dificultad
+     * superado, para el récord de la mascota [petId]. Devuelve el cofre ganado (DecoyRewards), ya
+     * sumado a la partida, o null si no llega.
+     */
+    fun finishDecoy(petId: String, daily: Boolean, wavesCleared: Int, recordLevel: Int, downedBy: Map<String, Int>): DecoyChest? {
+        val gameState = _gameState.value ?: return null
+        val now = clock.nowMillis()
+        val outcome = CareRules.finishDecoy(advanceAll(gameState, now), downedBy, now)
+        var next = outcome.state
+        if (!daily) next = next.copy(decoySettings = DecoyRules.recordRun(next.decoySettings, petId, recordLevel))
+        val chest = DecoyRewards.chestFor(daily, wavesCleared, random)
+        if (chest != null) next = DecoyRewards.add(next, chest)
+        apply(outcome.copy(state = next), saveNow = true)
+        return chest
+    }
+
+    /**
+     * Lo que hay que guardar si se cierra el juego de golpe (una partida del señuelo a medias): lo pone
+     * la pantalla que lo necesite y lo llama la ventana antes de cerrarse.
+     */
+    var beforeExit: (() -> Unit)? = null
 
     /**
      * Después de un duelo (ver CareRules.afterDuel): gasta lo suyo a las que han luchado ([fought]),
@@ -457,7 +508,7 @@ class PetController(
     fun reset() {
         scope.launch {
             repository.clear()
-            _gameState.value = GameStateEntity.newGame
+            _gameState.value = GameStateEntity.newGuidedGame
         }
     }
 
@@ -503,7 +554,8 @@ class PetController(
 
     private fun set(state: GameStateEntity, saveNow: Boolean = false) {
         // En el modo de pruebas, las necesidades siempre al máximo (ver GameRules.withTestNeeds).
-        val next = GameRules.withTestNeeds(state)
+        // El tutorial pasa de etapa en cuanto se completa la de ahora.
+        val next = TutorialRules.advance(GameRules.withTestNeeds(state))
         val previous = _gameState.value
         if (next == previous) return
         _gameState.value = next

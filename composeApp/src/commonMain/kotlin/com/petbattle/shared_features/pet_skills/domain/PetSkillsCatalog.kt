@@ -52,7 +52,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameMode
  * desarrollar habilidades distintas según la especie).
  *
  * Toda mascota conoce desde que nace **solo** el ataque básico de su elemento ([basicAttackFor];
- * activa de nivel 1). Las pasivas no vienen de base: se aprenden en la campaña (la pasiva 1, en
+ * activa de nivel 1), y la lleva ya equipada ([withBasicEquipped]). Las pasivas no vienen de base: se aprenden en la campaña (la pasiva 1, en
  * los jefes de nivel 1: ver CampaignCatalog.teaches). Las tablas de tipo y de especie+tipo siguen vacías.
  */
 object PetSkillsCatalog {
@@ -634,6 +634,12 @@ object PetSkillsCatalog {
 
     /** La básica del elemento de la mascota: la automática si no tiene ninguna equipada en ese hueco. */
     fun basicAttackFor(skills: PetProgressionEntity): PetSkillEntity = byElement.getValue(skills.element).first()
+
+    /** [skills] con la básica de su elemento en el hueco automático si está vacío (y no la lleva en el manual). */
+    fun withBasicEquipped(skills: PetProgressionEntity): PetProgressionEntity {
+        val basic = basicAttackFor(skills).id
+        return if (skills.autoSkillId != null || skills.manualSkillId == basic) skills else skills.copy(autoSkillId = basic)
+    }
 
     /** Pasivas de nivel 1 (al chocar) de cada elemento. */
     val touchByElement: Map<PetElement, PetSkillEntity> = combatGrid.associate { row -> row.first().element!! to row.first() }

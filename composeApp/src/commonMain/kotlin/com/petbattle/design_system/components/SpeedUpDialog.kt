@@ -19,14 +19,14 @@ import com.petbattle.design_system.GameUi
 /**
  * Una **espera** en curso (la incubación de un huevo, el crecimiento de un polluelo, el entrenamiento
  * de una mejora), como la ventana de un edificio en obras de los juegos de estrategia: [picture] (con
- * las partículas de aprender si [training]), [description], la barra de lo que lleva ([progress]) con
+ * las partículas de aprender si [training]), [description] (si hace falta), la barra de lo que lleva ([progress]) con
  * lo que falta ([remainingMs]) y el botón para **terminar ya** pagando [cost] diamantes (de [diamonds] que
  * hay). Si ya ha terminado, solo se cierra.
  */
 @Composable
 fun SpeedUpDialog(
     title: String,
-    description: String,
+    description: String?,
     remainingMs: Long,
     progress: Float,
     cost: Int,
@@ -44,7 +44,7 @@ fun SpeedUpDialog(
                 picture()
                 if (training) TrainingAura(true, Modifier.size(110.dp))
             }
-            Text(description, style = GameUi.bodyText(14.sp), textAlign = TextAlign.Center)
+            if (description != null) Text(description, style = GameUi.bodyText(14.sp), textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 GameIconImage(GameIcon.Hourglass, 26.dp)
                 GameBar(progress, GameUi.Green, Modifier.weight(1f), height = 14.dp)

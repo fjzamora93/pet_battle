@@ -7,7 +7,7 @@ combate están en [reglas-de-combate.md](reglas-de-combate.md). Lo que comparten
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-23 (cada comida llena como poco un tercio de la barra de hambre; comer sin más y el baño ya no avisan; el señuelo da ánimo por tiempo jugado (+10 cada 10 s) y sus primeras oleadas solo traen señuelos que la mascota puede romper. Antes, el 2026-12-22: el señuelo pasa a ser incremental: vidas, capas, 12 tipos con debilidades y resistencias, reloj creciente, modificadores, cartas y virutas, cambio de habilidades y reto diario. Antes, el mismo día: la pestaña elegida lleva el borde dorado de acento; la tienda usa las mismas pestañas de carpeta laterales. Antes, el mismo día: combatir vuelve abajo a la izquierda, bajo los cuidados; la pestaña Combate lleva fijos abajo Libro de habilidades y Plumas; las pestañas del cajón se reparten todo el alto. Antes, el mismo día: las pestañas del cajón pasan a ser de carpeta; la pluma recogida enseña el nombre de su rareza y sus estrellas en el color de la rareza. Antes, el mismo día: el cajón lleva sus pestañas en vertical, con icono, a su izquierda y la flecha de plegarlo arriba; Liberar solo al fondo de Info; Combate trae los tres huecos de habilidades —tocarlos abre el libro— y los botones de combatir y de la bolsa de plumas, que dejan la columna de cuidados y la esquina; tocar una mascota abre su Info; tocar el suelo lleva allí a la seleccionada; la tienda va en el orden huevos, especies, diamantes y oro; la pluma recogida enseña su rareza en estrellas. Antes, el mismo día: sobre cada mascota, el escudo de su rareza con su nivel y su nombre, más grandes en la seleccionada; la barra de nivel de arriba desaparece y su ficha pasa al cajón, con tres pestañas: Necesidades —con la i de las explicaciones—, Combate e Info; la pluma del suelo es solo su sprite y al recogerla se ve en grande; volver desde el árbol lleva a la bolsa; todo gasto de diamantes se confirma en una ventana. Antes, el mismo día: las plumas pasan a ser un consumible: cada una es un elemento (8, con su sprite) y una rareza (5, el color del marco); la bolsa es una cuadrícula 8 × 5 con cuántas hay, y se gastan desde el árbol de mejoras; sin álbum. Antes, el mismo día: repaso de la interfaz: menús y diálogos a todo el alto de la pantalla; la tienda tiene cuatro pestañas (Diamantes, Oro, Huevos, Especies) en una sola fila con los saldos y la X, y los biomas van en su propio panel; solo el contador de diamantes lleva "+"; textos recortados. Antes, el mismo día: la pluma solo la recibe una mascota cuyo **elemento primario** sea el del ave que la soltó; el secundario no cuenta. Antes, el mismo día: el jugador elige la mejora que enseña cada pluma, en orden; regla: la pluma mejora la habilidad del **elemento primario del ave que la soltó** y del nivel de su rareza; en el modo de pruebas cada ave suelta una pluma cada minuto. Antes, el mismo día: las plumas ya no dan puntos de habilidad: una pluma de N estrellas **enseña** una mejora de una habilidad de nivel N, con su tiempo de entrenamiento; asignar o quitar el punto es al momento. Antes, el mismo día: especies en dos pasos: vencer a su jefe la pone a la venta y hay que comprarla (con oro según su rareza, o diamantes las de pago); a un huevo que ya tienes se le puede fijar la especie con diamantes; entrenar una mejora **sube** el ánimo (+10/h). Antes, el mismo día: la moneda de pago pasa a ser el **diamante**, con su propio documento, [diamantes-y-pagos.md](diamantes-y-pagos.md); la ficha de la urraca lleva un "¿Sabías que…?"; las especies de pago solo se desbloquean comprándolas; la que entrena una mejora no juega al señuelo, ni lo pide, ni desea pelear. Antes, el mismo día: **ámbar**, la moneda de pago: tienda unificada con pestañas, paquetes de pago simulado, oro y barras de energía con ámbar, un bioma (altiplano) y tres especies de pago, huevo a elegir; **esperas**: los huevos de la tienda se incuban (30 min, el primero 30 s), el polluelo crece por **tiempo** (1 h) y no por comidas, y las mejoras de habilidad se entrenan; todo se puede acelerar con ámbar; el cofre trae algo de ámbar; el modo de pruebas empieza con 1000. Antes, el 2026-12-21: elección del rival sin la lista de especies que pueden salir; el play de la elección del rival y de la del equipo, solo el icono, más grande y sin marco. Antes, el mismo día: en los entrenamientos del modo de pruebas, el doble toque quita la pasiva o la manual elegidas del rival. Antes, el mismo día: vida por nivel: 100 + 10 por nivel, y la satisfacción global da la parte con la que se empieza; el jefe, a tu nivel, con 12 por nivel; el daño ya no sube con el nivel (5 por golpe, lo suben las mejoras); dos activas del mismo nivel pueden ir equipadas (lanzar la manual sigue dejando la automática en enfriamiento completo); los jefes llevan una activa de las 1-3 y otra de las 4-6, como los demás rivales; libro: el botón del árbol enseña los puntos libres, las mejoras equipadas en una tarjeta, el efecto del elemento en una caja azul, un toque en un hueco lo selecciona y doble toque lo vacía, sin el modal del hueco, y el doble toque en una habilidad la pone en el hueco libre o en el seleccionado; aviso de especie desbloqueada al vencer a un jefe; huevo: fila de especies del bioma por rareza (siluetas para las bloqueadas; elegibles solo en el modo de pruebas), botón Crear mascota a todo el ancho y sin textos de ayuda. Antes, el mismo día: huecos del libro llamados Pasiva, Habilidad 1 y Habilidad 2; la habilidad 2 está bloqueada, con candado, hasta aprender el primer cono (en el modo de pruebas, abierta); doble toque en una equipada la quita; huecos vacíos en gris; el árbol de mejoras va a la derecha del nombre; descripción por párrafos con el efecto del elemento en una caja aparte; árbol de mejoras con los puntos siempre a la vista, sin botones de zoom y con fondo de cielo estrellado y constelaciones; especies bloqueadas hasta vencer a su jefe (al empezar, las comunes); el charco se deja aunque ninguna quiera bañarse. Antes, el mismo día: libro de habilidades simplificado: sin cabeceras P1, P2, 1…6, las pasivas sobre morado, iconos más grandes, los tres huecos en una fila con un modal para quitar la habilidad, pasarla al otro hueco o intercambiar automática y manual, y el detalle con el botón del árbol, los números y la descripción; cajón del bioma con pestañas Necesidades, Combate e i, dos stats por fila y plumas y libro siempre a la vista; el nivel del modo de pruebas se cambia en la ficha de la insignia; barra lateral del combate sin cajas, con los stats en dos columnas y las habilidades en iconos; menos márgenes en los diálogos. Antes, el mismo día: árbol de mejoras a pantalla completa, con arrastre en los dos ejes y zoom, flecha para volver al libro y, en la partida normal, «?» en las mejoras sin desbloquear; en el modo de pruebas, todas las mejoras se desbloquean en cualquier orden; ficha de la mascota en un modal al tocar la insignia de nivel, con los biomas de su especie, el sueño y la comida en iconos; diálogos de modo de partida y de combate solo con sus botones. Antes, el mismo día: modo de pruebas: nada cuesta oro, tampoco los huevos; cajón de la derecha de todo el alto, que se abre y cierra solo en horizontal, y cámara horizontal que sigue a la mascota seleccionada; icono del señuelo de acero con contorno; la ficha de la mascota se abre tocando su insignia de nivel, sin flecha. Antes, el mismo día: pantalla del bioma: cajón a la derecha, abierto de entrada y que se cierra con una flecha, con los estados de la mascota, el libro de habilidades y la bolsa de plumas; el señuelo, en la tarjeta de los cuidados, con botones más pequeños que no tapan la barra de arriba; modo de pruebas: todos los biomas abiertos. Antes, el mismo día: señuelos de acero (3 de vida), hierro oxidado (2) y madera (1), que cambian de material al perder cada vida. Antes, el mismo día: cinco biomas: pradera, bosque, costa, humedal y altiplano, todos ilustrados; fuera la montaña, el prado, el bosque de coníferas y la tundra, con las especies repartidas de nuevo y las partidas guardadas migradas. Antes, el mismo día: baño en el charco en lugar de la ducha: con el agua se deja un charco en el suelo, la mascota va sola a bañarse y queda con el aseo lleno; se seca a los 15 s. Antes, el mismo día: vínculo: con 3 corazones, trucos en el bioma (voltereta, giro y bailecito); con 5, el escudo de nivel va sobre un corazón. Antes, el mismo día: equilibrio de la comida: las caras sacian más por ración (20, 35, 50 y 60) y alimentar una mascota cuesta de 8 a 11 de oro al día; rutina diaria con 3 tareas, racha y cofres (oro, barras de energía, manjares y huevos gratis); barras de energía, que llenan la energía al momento. Antes, el mismo día: energía: dormida recupera 1 por minuto (30 min = 3 duelos) y despierta en su horario de sueño pierde 1 cada 10 s, pidiendo dormir en rojo y con aviso; con menos de 10 de energía no se puede luchar; el señuelo no gasta energía; fuera el pico y las garras: el duelo solo tiene el frenesí. Antes, el mismo día: horario de sueño por especie: se duermen y despiertan solas a sus horas, la energía no baja sola en su horario de estar despierta y la siesta recupera la energía en 30 min, con +1 de vínculo si se completa; dormida no pelea; de noche ya no descansan todas; el vínculo solo baja con alguna necesidad a 0, así que desde todo a 100 no se pierde en al menos 12 h; huevo gratis si no queda ninguna mascota; comida más barata gratis si no hay ninguna adulta y no alcanza el oro. Antes, el mismo día: 4 necesidades: hambre, energía, ánimo y aseo, con el ritmo nuevo (−8, −4, −6 y −5 por hora); fuera el plumaje, el pico y las garras como necesidad y los mimos; peticiones con bocadillo; antojos; deseos; vínculo en corazones, que baja por descuido; regalos completos (plumas, monedas y manjar) según el vínculo; álbum de plumas; la comida cuesta oro (se empieza con 30); el duelo gasta energía y aseo; indicadores de bien cuidada en el bioma, el panel y la elección de equipo; daño ← hambre ×2 + aseo, confianza ← ánimo ×2 + aseo). 2026-12-20 (cada pluma de colección da 1 punto de habilidad en vez de desbloquear mejoras; el pato mandarín pasa a ser el ánade real, con las mismas reglas; nombre por defecto: el nombre común de la especie; rareza en estrellas al elegir especie en el modo de pruebas; minijuego del señuelo, sección 2; las plumas regaladas caen al suelo del bioma y se quedan hasta que se recogen; mejoras sin árbol, con Tamaño y Enfriamiento en todas; las plumas de 1★ también mejoran la pasiva 1; regalos: las mascotas bien cuidadas regalan plumas de colección de su especie, con una bolsa para dárselas a una mascota y desbloquear mejoras; quitado el modo defensa: el combate ya no desgasta necesidades ni hay reserva; modo de pruebas: no se gana experiencia, el nivel se sube y baja a mano en el panel de la mascota; rareza por especie, ya no al azar por mascota, y el polluelo crece con más probabilidad a las comunes; todos los biomas se pueden comprar y visitar, con un botón de biomas arriba a la izquierda; bien cuidada: +50 % de oro en el duelo y experiencia proporcional al cuidado; modo de pruebas: al comprar un huevo se elige su especie, y las adultas salen ya crecidas; 3 especies nuevas: chotacabras, cárabo común y garza bueyera; 16 especies nuevas: milano real, alcaudón, gorrión, pájaro carpintero, mito, curruca, petirrojo, estrilda común, vencejo, jilguero, mosquitero, mirlo, flamenco, pato mandarín, focha común y gaviota reidora; comida nueva: pescado). 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
+Última actualización: 2026-12-24 (para crecer, el polluelo necesita que pase su tiempo y haber comido; huevos del tutorial de 10 s; cuentas atrás encima del huevo y del polluelo; cambiar el nombre desde Info; prácticas antes del primer combate. Antes, el mismo día: tutorial de los tres primeros pájaros; botón Migrar; el petirrojo y la gaviota reidora también viven en la pradera; el señuelo, rehecho: sin virutas, resistir es fallar la mitad, carta a elegir cada 5 oleadas, dificultad según la mascota, ánimo para todas y reto diario de 20 oleadas cada 20 h con cambio de mascota y cofre con pluma. Antes, el 2026-12-23: cada comida llena como poco un tercio de la barra de hambre; comer sin más y el baño ya no avisan; el señuelo da ánimo por tiempo jugado (+10 cada 10 s) y sus primeras oleadas solo traen señuelos que la mascota puede romper. Antes, el 2026-12-22: el señuelo pasa a ser incremental: vidas, capas, 12 tipos con debilidades y resistencias, reloj creciente, modificadores, cartas y virutas, cambio de habilidades y reto diario. Antes, el mismo día: la pestaña elegida lleva el borde dorado de acento; la tienda usa las mismas pestañas de carpeta laterales. Antes, el mismo día: combatir vuelve abajo a la izquierda, bajo los cuidados; la pestaña Combate lleva fijos abajo Libro de habilidades y Plumas; las pestañas del cajón se reparten todo el alto. Antes, el mismo día: las pestañas del cajón pasan a ser de carpeta; la pluma recogida enseña el nombre de su rareza y sus estrellas en el color de la rareza. Antes, el mismo día: el cajón lleva sus pestañas en vertical, con icono, a su izquierda y la flecha de plegarlo arriba; Liberar solo al fondo de Info; Combate trae los tres huecos de habilidades —tocarlos abre el libro— y los botones de combatir y de la bolsa de plumas, que dejan la columna de cuidados y la esquina; tocar una mascota abre su Info; tocar el suelo lleva allí a la seleccionada; la tienda va en el orden huevos, especies, diamantes y oro; la pluma recogida enseña su rareza en estrellas. Antes, el mismo día: sobre cada mascota, el escudo de su rareza con su nivel y su nombre, más grandes en la seleccionada; la barra de nivel de arriba desaparece y su ficha pasa al cajón, con tres pestañas: Necesidades —con la i de las explicaciones—, Combate e Info; la pluma del suelo es solo su sprite y al recogerla se ve en grande; volver desde el árbol lleva a la bolsa; todo gasto de diamantes se confirma en una ventana. Antes, el mismo día: las plumas pasan a ser un consumible: cada una es un elemento (8, con su sprite) y una rareza (5, el color del marco); la bolsa es una cuadrícula 8 × 5 con cuántas hay, y se gastan desde el árbol de mejoras; sin álbum. Antes, el mismo día: repaso de la interfaz: menús y diálogos a todo el alto de la pantalla; la tienda tiene cuatro pestañas (Diamantes, Oro, Huevos, Especies) en una sola fila con los saldos y la X, y los biomas van en su propio panel; solo el contador de diamantes lleva "+"; textos recortados. Antes, el mismo día: la pluma solo la recibe una mascota cuyo **elemento primario** sea el del ave que la soltó; el secundario no cuenta. Antes, el mismo día: el jugador elige la mejora que enseña cada pluma, en orden; regla: la pluma mejora la habilidad del **elemento primario del ave que la soltó** y del nivel de su rareza; en el modo de pruebas cada ave suelta una pluma cada minuto. Antes, el mismo día: las plumas ya no dan puntos de habilidad: una pluma de N estrellas **enseña** una mejora de una habilidad de nivel N, con su tiempo de entrenamiento; asignar o quitar el punto es al momento. Antes, el mismo día: especies en dos pasos: vencer a su jefe la pone a la venta y hay que comprarla (con oro según su rareza, o diamantes las de pago); a un huevo que ya tienes se le puede fijar la especie con diamantes; entrenar una mejora **sube** el ánimo (+10/h). Antes, el mismo día: la moneda de pago pasa a ser el **diamante**, con su propio documento, [diamantes-y-pagos.md](diamantes-y-pagos.md); la ficha de la urraca lleva un "¿Sabías que…?"; las especies de pago solo se desbloquean comprándolas; la que entrena una mejora no juega al señuelo, ni lo pide, ni desea pelear. Antes, el mismo día: **ámbar**, la moneda de pago: tienda unificada con pestañas, paquetes de pago simulado, oro y barras de energía con ámbar, un bioma (altiplano) y tres especies de pago, huevo a elegir; **esperas**: los huevos de la tienda se incuban (30 min, el primero 30 s), el polluelo crece por **tiempo** (1 h) y no por comidas, y las mejoras de habilidad se entrenan; todo se puede acelerar con ámbar; el cofre trae algo de ámbar; el modo de pruebas empieza con 1000. Antes, el 2026-12-21: elección del rival sin la lista de especies que pueden salir; el play de la elección del rival y de la del equipo, solo el icono, más grande y sin marco. Antes, el mismo día: en los entrenamientos del modo de pruebas, el doble toque quita la pasiva o la manual elegidas del rival. Antes, el mismo día: vida por nivel: 100 + 10 por nivel, y la satisfacción global da la parte con la que se empieza; el jefe, a tu nivel, con 12 por nivel; el daño ya no sube con el nivel (5 por golpe, lo suben las mejoras); dos activas del mismo nivel pueden ir equipadas (lanzar la manual sigue dejando la automática en enfriamiento completo); los jefes llevan una activa de las 1-3 y otra de las 4-6, como los demás rivales; libro: el botón del árbol enseña los puntos libres, las mejoras equipadas en una tarjeta, el efecto del elemento en una caja azul, un toque en un hueco lo selecciona y doble toque lo vacía, sin el modal del hueco, y el doble toque en una habilidad la pone en el hueco libre o en el seleccionado; aviso de especie desbloqueada al vencer a un jefe; huevo: fila de especies del bioma por rareza (siluetas para las bloqueadas; elegibles solo en el modo de pruebas), botón Crear mascota a todo el ancho y sin textos de ayuda. Antes, el mismo día: huecos del libro llamados Pasiva, Habilidad 1 y Habilidad 2; la habilidad 2 está bloqueada, con candado, hasta aprender el primer cono (en el modo de pruebas, abierta); doble toque en una equipada la quita; huecos vacíos en gris; el árbol de mejoras va a la derecha del nombre; descripción por párrafos con el efecto del elemento en una caja aparte; árbol de mejoras con los puntos siempre a la vista, sin botones de zoom y con fondo de cielo estrellado y constelaciones; especies bloqueadas hasta vencer a su jefe (al empezar, las comunes); el charco se deja aunque ninguna quiera bañarse. Antes, el mismo día: libro de habilidades simplificado: sin cabeceras P1, P2, 1…6, las pasivas sobre morado, iconos más grandes, los tres huecos en una fila con un modal para quitar la habilidad, pasarla al otro hueco o intercambiar automática y manual, y el detalle con el botón del árbol, los números y la descripción; cajón del bioma con pestañas Necesidades, Combate e i, dos stats por fila y plumas y libro siempre a la vista; el nivel del modo de pruebas se cambia en la ficha de la insignia; barra lateral del combate sin cajas, con los stats en dos columnas y las habilidades en iconos; menos márgenes en los diálogos. Antes, el mismo día: árbol de mejoras a pantalla completa, con arrastre en los dos ejes y zoom, flecha para volver al libro y, en la partida normal, «?» en las mejoras sin desbloquear; en el modo de pruebas, todas las mejoras se desbloquean en cualquier orden; ficha de la mascota en un modal al tocar la insignia de nivel, con los biomas de su especie, el sueño y la comida en iconos; diálogos de modo de partida y de combate solo con sus botones. Antes, el mismo día: modo de pruebas: nada cuesta oro, tampoco los huevos; cajón de la derecha de todo el alto, que se abre y cierra solo en horizontal, y cámara horizontal que sigue a la mascota seleccionada; icono del señuelo de acero con contorno; la ficha de la mascota se abre tocando su insignia de nivel, sin flecha. Antes, el mismo día: pantalla del bioma: cajón a la derecha, abierto de entrada y que se cierra con una flecha, con los estados de la mascota, el libro de habilidades y la bolsa de plumas; el señuelo, en la tarjeta de los cuidados, con botones más pequeños que no tapan la barra de arriba; modo de pruebas: todos los biomas abiertos. Antes, el mismo día: señuelos de acero (3 de vida), hierro oxidado (2) y madera (1), que cambian de material al perder cada vida. Antes, el mismo día: cinco biomas: pradera, bosque, costa, humedal y altiplano, todos ilustrados; fuera la montaña, el prado, el bosque de coníferas y la tundra, con las especies repartidas de nuevo y las partidas guardadas migradas. Antes, el mismo día: baño en el charco en lugar de la ducha: con el agua se deja un charco en el suelo, la mascota va sola a bañarse y queda con el aseo lleno; se seca a los 15 s. Antes, el mismo día: vínculo: con 3 corazones, trucos en el bioma (voltereta, giro y bailecito); con 5, el escudo de nivel va sobre un corazón. Antes, el mismo día: equilibrio de la comida: las caras sacian más por ración (20, 35, 50 y 60) y alimentar una mascota cuesta de 8 a 11 de oro al día; rutina diaria con 3 tareas, racha y cofres (oro, barras de energía, manjares y huevos gratis); barras de energía, que llenan la energía al momento. Antes, el mismo día: energía: dormida recupera 1 por minuto (30 min = 3 duelos) y despierta en su horario de sueño pierde 1 cada 10 s, pidiendo dormir en rojo y con aviso; con menos de 10 de energía no se puede luchar; el señuelo no gasta energía; fuera el pico y las garras: el duelo solo tiene el frenesí. Antes, el mismo día: horario de sueño por especie: se duermen y despiertan solas a sus horas, la energía no baja sola en su horario de estar despierta y la siesta recupera la energía en 30 min, con +1 de vínculo si se completa; dormida no pelea; de noche ya no descansan todas; el vínculo solo baja con alguna necesidad a 0, así que desde todo a 100 no se pierde en al menos 12 h; huevo gratis si no queda ninguna mascota; comida más barata gratis si no hay ninguna adulta y no alcanza el oro. Antes, el mismo día: 4 necesidades: hambre, energía, ánimo y aseo, con el ritmo nuevo (−8, −4, −6 y −5 por hora); fuera el plumaje, el pico y las garras como necesidad y los mimos; peticiones con bocadillo; antojos; deseos; vínculo en corazones, que baja por descuido; regalos completos (plumas, monedas y manjar) según el vínculo; álbum de plumas; la comida cuesta oro (se empieza con 30); el duelo gasta energía y aseo; indicadores de bien cuidada en el bioma, el panel y la elección de equipo; daño ← hambre ×2 + aseo, confianza ← ánimo ×2 + aseo). 2026-12-20 (cada pluma de colección da 1 punto de habilidad en vez de desbloquear mejoras; el pato mandarín pasa a ser el ánade real, con las mismas reglas; nombre por defecto: el nombre común de la especie; rareza en estrellas al elegir especie en el modo de pruebas; minijuego del señuelo, sección 2; las plumas regaladas caen al suelo del bioma y se quedan hasta que se recogen; mejoras sin árbol, con Tamaño y Enfriamiento en todas; las plumas de 1★ también mejoran la pasiva 1; regalos: las mascotas bien cuidadas regalan plumas de colección de su especie, con una bolsa para dárselas a una mascota y desbloquear mejoras; quitado el modo defensa: el combate ya no desgasta necesidades ni hay reserva; modo de pruebas: no se gana experiencia, el nivel se sube y baja a mano en el panel de la mascota; rareza por especie, ya no al azar por mascota, y el polluelo crece con más probabilidad a las comunes; todos los biomas se pueden comprar y visitar, con un botón de biomas arriba a la izquierda; bien cuidada: +50 % de oro en el duelo y experiencia proporcional al cuidado; modo de pruebas: al comprar un huevo se elige su especie, y las adultas salen ya crecidas; 3 especies nuevas: chotacabras, cárabo común y garza bueyera; 16 especies nuevas: milano real, alcaudón, gorrión, pájaro carpintero, mito, curruca, petirrojo, estrilda común, vencejo, jilguero, mosquitero, mirlo, flamenco, pato mandarín, focha común y gaviota reidora; comida nueva: pescado). 2026-12-19 (sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; pantalla principal: cuidados juntos en una tarjeta, botón de combatir más grande con espadas sobre escudo, huevo junto al engranaje y el libro solo abajo a la derecha). 2026-12-15 (modo de pruebas: necesidades siempre al máximo).
 
 Fuentes en el código:
 - Necesidades de la mascota: `shared_features/pet_status/domain/PetNeedsBalance.kt`,
@@ -42,7 +42,7 @@ ambientales. El plumaje y el pico y las garras ya no existen.
 |---|---|---|---|
 | **Hambre** (saciedad) | −8/h | Comida de su dieta (sección 5; con su antojo, más) | Daño (peso 2) |
 | **Energía** | **No baja sola** en su horario de estar despierta; **−1 cada 10 s** si está despierta en su horario de sueño. La gasta el duelo (−10); con menos de 10 no puede luchar | Dormir: **+1 por minuto** (sola en su horario de sueño, o una siesta) | Velocidad |
-| **Ánimo** | −6/h (+50 % por cada necesidad descuidada); **entrenando una mejora no baja: sube +10/h** | El señuelo (+10 cada 10 s jugando), las peticiones o deseos cumplidos (+5) y entrenar una mejora | Confianza (peso 2) |
+| **Ánimo** | −6/h (+50 % por cada necesidad descuidada); **entrenando una mejora no baja: sube +10/h** | El señuelo (+10 cada 10 s jugando, a **todas** las mascotas), las peticiones o deseos cumplidos (+5) y entrenar una mejora | Confianza (peso 2) |
 | **Aseo** | −5/h | Baño en el charco: aseo lleno | Daño y confianza (peso 1 en cada uno) |
 | Social *(ambiental)* | No (se calcula) | Otra de su especie en el bioma: 100 · solo otras especies: 50 · sola: 0 | Ninguno (sí cuenta en la satisfacción) |
 | Clima *(ambiental)* | No (se calcula) | — (siempre 100, pendiente de reglas) | Velocidad |
@@ -227,7 +227,7 @@ dorado). Solo en la partida normal.
 | Antojo dado (con hambre) | +2 |
 | Deseo cumplido | +2 |
 | Duelo ganado (la ganadora) | +1 |
-| Señuelo: 10 / 25 derribados (una vez por mascota cada 4 h) | +2 / +3 |
+| Señuelo: 10 / 25 derribados en la partida (solo las que han jugado; una vez por mascota cada 4 h) | +2 / +3 |
 
 - **Baja por descuido:** **−1 por cada hora** en que alguna de sus 4 necesidades está **a 0**
   (`PetNeedsBalance.BOND_LOSS_THRESHOLD`; también con la app cerrada). Nunca baja de 0. Así,
@@ -307,7 +307,7 @@ qué baja cada necesidad, el vínculo y cómo se calcula cada stat, y otro toque
 Habilidad 2, con el icono de la equipada, gris si está vacío y con **candado** si aún está bloqueado;
 tocar cualquiera abre el libro de habilidades en esa— y, **fijos abajo** (no se desplazan con lo
 demás), dos botones rectangulares en una fila de todo el ancho: **Libro de habilidades** y **Plumas**,
-la bolsa) e **Info** (su ficha, abajo, y al fondo de todo el botón de **liberarla**: solo ahí).
+la bolsa) e **Info** (su ficha, abajo, y al fondo de todo los botones de **migrar** y **liberarla**: solo ahí). Sin ninguna mascota, el cajón no sale.
 
 En el bioma, junto al nombre de cada mascota **bien cuidada** sale un **corazón rosa** (solo en la
 partida normal).
@@ -316,11 +316,16 @@ La pestaña **Info** es la ficha de la mascota (`PetSheet`; en el modo de prueba
 + para cambiar su nivel a mano): arriba, el escudo de su rareza con su **nivel** y la barra de
 **experiencia** ("XP actual / la del siguiente nivel"; el polluelo, "Crece en …", y la que entrena una
 mejora, "Entrenando · …", las dos con un **reloj de arena** que abre la espera para acelerarla con
-diamantes); debajo, especie, rareza,
+diamantes); debajo, su **nombre** (con un **lápiz**: abre una ventana para cambiarlo, con las mismas reglas
+que al ponerlo: ni vacío, ni muy largo, ni repetido; `GameRules.renamePet`), especie, rareza,
 su **elemento primario** y su **secundario** (las habilidades están en el libro), **Bioma** (los
 biomas en los que puede vivir su especie, `PetSpecies.biomes`), **Sueño** (su horario de sueño) y,
-con sus iconos, las comidas que come. La de la **urraca** lleva además un **"¿Sabías que…?"**: que les
-atraen los objetos brillantes es un mito (`BirdFacts`; ver [diamantes-y-pagos.md](diamantes-y-pagos.md)).
+con sus iconos, las comidas que come. Al fondo, juntos, **Migrar** y **Liberar**.
+
+**Migrar** (`GameRules.migratePet`, `MigrateDialog`): muda a la mascota a otro bioma en el que pueda
+vivir su especie (`PetSpecies.biomes`; un polluelo, a cualquiera). Es **gratis** y al momento. Los
+biomas que aún no se han comprado salen con candado y su precio, y tocarlos abre el panel de Biomas. Los
+pájaros del tutorial no se mudan ni se liberan hasta que acaba.
 
 ## 2. Cuidados y combate (compartido con reglas-de-combate.md)
 
@@ -359,8 +364,8 @@ bajar de 0.
 - **Bien cuidada** (`PetCare`): sus 4 necesidades (hambre, energía, ánimo y aseo; no social ni
   clima) **todas por encima de 70**. Si todo el equipo que entra a un duelo lo está, el duelo da un
   **50 % más de oro** (10 → 15, 5 → 8). Solo en la partida normal. Se ve con el corazón junto al
-  nombre en el bioma, en el panel de la mascota y en la **elección de equipo** (cada mascota dice si
-  está bien cuidada o qué le falta, y una nota dice si el equipo se lleva el +50 %). Es también la
+  nombre en el bioma, en el panel de la mascota y en la **elección de equipo** (una nota dice si el
+  equipo se lleva el +50 %; de cada mascota se ven su especie, su nivel y sus elementos). Es también la
   condición de los regalos.
 - **Experiencia según el cuidado:** la experiencia del duelo se multiplica por **1,5 × el nivel
   de cuidado** de la ganadora (la media de sus 4 necesidades, de 0 a 1): con todo lleno, × 1,5; a
@@ -390,8 +395,8 @@ bajar de 0.
 Los totales de cada stat, el rango por especie y el resto del combate están en
 [reglas-de-combate.md](reglas-de-combate.md).
 
-**El señuelo (minijuego)** (`DecoyRules`, `DecoyScreen`; compartido con reglas-de-cuidado.md y
-reglas-de-combate.md). Oleadas sin fin de señuelos por capas, con debilidades y resistencias por elemento, en la arena del duelo
+**El señuelo (minijuego)** (`DecoyRules`, `DecoyRewards`, `DecoyScreen`; compartido con reglas-de-cuidado.md y
+reglas-de-combate.md). Oleadas de señuelos por capas, con debilidades y resistencias por elemento, en la arena del duelo
 (`DuelGame` con `DecoyRun`). Se abre con el botón del señuelo de la barra de acciones del bioma
 (no con un polluelo ni dormida). Mientras la seleccionada **entrena una mejora**
 ([reglas-de-combate.md](reglas-de-combate.md), sección 1) el botón sale **apagado**, con un reloj de
@@ -400,72 +405,89 @@ sube mientras tanto (abajo).
 - **Entrenando una mejora** (compartido con reglas-de-combate.md; `GameRules.advanceAll`): el ánimo no
   baja con el tiempo, **sube +10 por hora** entrenada (`PetNeedsBalance.TRAINING_HAPPINESS_PER_HOUR`),
   y con él su **confianza** en el combate. Al acabar, vuelve a bajar como siempre.
-- **Antes de empezar** se elige el modo, **Normal** o **Reto diario** (la misma serie de oleadas y
-  modificadores para todos ese día: `DecoyRules.dailySeed`), y las habilidades: la **pasiva**, la
-  **automática** y la **manual**, de entre todas las que **conoce** la mascota (en el modo de
-  pruebas, todas), no solo las equipadas. Se recuerdan por mascota (`GameStateEntity.decoySettings`,
-  `DecoyLoadout`).
+- **Dos modos**, que se eligen con dos botones grandes:
+
+  | | Normal | Reto diario |
+  |---|---|---|
+  | Mascota | La seleccionada, toda la partida | La que se quiera; se puede **cambiar entre oleadas** |
+  | Habilidades | De entre todas las que **conoce** (en el modo de pruebas, todas); se pueden **cambiar entre oleadas** y se recuerdan por mascota (`DecoyLoadout`) | Las que lleva **equipadas** cada una; no se cambian |
+  | Oleadas | Sin final | **20** (`DAILY_WAVES`), las mismas para todos ese día (`dailySeed`) |
+  | Empieza en | El nivel de dificultad que toca a la mascota (abajo) | El nivel 1 |
+  | Cofre | Desde **10** oleadas (`NORMAL_GOAL`), y se puede seguir | Desde **5** oleadas, mejor cuantas más |
+  | Pluma en el cofre | No | **Siempre una** |
+  | Récord | El nivel más alto superado, por mascota (`DecoyRules.recordRun`) | No tiene |
+  | Cuántas veces | Las que se quiera | Una gratis cada **20 h** (con cuenta atrás en su botón); antes, por **2 diamantes** cada vez |
+
+  Las 20 h (`DAILY_COOLDOWN_MS`) cuentan desde que se **empieza** el reto gratis; los pagados no tocan
+  la espera.
+- **Dificultad del modo normal** (`DecoyRules.startLevel`): empieza **10 niveles** (`WARMUP_LEVELS`) por
+  debajo del que le toca a la mascota, para calentar, y como poco en el 1. El que le toca es el mayor
+  entre su **récord** y el que se espera por su **puntuación** (`expectedLevel`: 9 + puntuación / 6; la
+  puntuación, `scoreOf`, son sus puntos de dificultad de la campaña —sus mejores habilidades y
+  mejoras— más su nivel). Cada oleada sube un nivel. Los números salen de una simulación
+  ([simulaciones](simulaciones/README.md), paso 97).
 - **Vidas:** se empieza con **20**. Al acabarse el tiempo de una oleada, los señuelos que siguen en
   pie **huyen** (1,2 s) y cada uno quita **tantas vidas como capas le quedan** (el gran señuelo,
   como mucho 10; `DecoyRules.escapeCost`). Con vidas, se sigue; con 0, se acaba la partida.
-- **Oleadas** (`DecoyRules.wave`), sin final. El **reloj** crece por tramos, más despacio que las
-  capas: 1–5, 10 s + 1 s por oleada; 6–10, 15 s + 0,5 s; 11–20, 18 s + 0,5 s; desde la 21, 23 s +
+- **Reloj**: baja a la vista en el marcador. En los últimos **3 segundos** el número sale en grande y en
+  rojo en la arena, **late** como un corazón y crece con cada segundo (`DecoyHeartbeat`).
+- **Oleadas** (`DecoyRules.wave`; lo que sigue va por **nivel de dificultad**, que en el reto diario es
+  el número de oleada). El reloj crece por tramos, más despacio que las
+  capas: 1–5, 10 s + 1 s por nivel; 6–10, 15 s + 0,5 s; 11–20, 18 s + 0,5 s; desde el 21, 23 s +
   0,25 s (tope 30 s). Las oleadas se **generan** con un presupuesto de capas que crece poco a poco
-  (`DecoyRules.layerBudget`: 3 en la 1, 15 en la 10, 31 en la 20). Cada tipo sale a partir de una
-  oleada (madera 1, hierro 3, acero 5, hielo 6, fuego 7, piedra 9, sombra 11, papel 12, plomo 14,
-  nido 15, espejo 16), **una antes por cada nivel de la mascota** (más variedad desde el principio),
-  pero nunca antes de la 3 (`DecoyRules.unlockWave`); la primera vez sale en cantidad (la mitad de
-  las capas), con su aviso. **Las primeras oleadas siempre se pueden superar**: hasta la **11** solo
-  salen tipos que la mascota **puede romper** con alguna de sus activas elegidas (que no lo resistan
-  ni le beneficien; `DecoyProfile`), y la oleada elemental y la noche también respetan eso. Desde la
-  12, una parte creciente de los señuelos puede ser de tipos que no rompe (3 % más por oleada, hasta
-  el 40 %): ahí compensa cambiar de habilidades. Si se cambian, las oleadas que faltan por preparar
-  se ajustan. Cada **10 oleadas**, el **gran señuelo** (10 capas en la 10, 20 en la 20 y 5 más cada
-  10). Desde la 21 los señuelos vuelan un 2 % más rápido por oleada (hasta +40 %).
+  (`DecoyRules.layerBudget`: 3 en el 1, 15 en el 10, 31 en el 20). Cada tipo sale a partir de un
+  nivel (madera 1, hierro 3, acero 5, hielo 6, fuego 7, piedra 9, sombra 11, papel 12, plomo 14,
+  nido 15, espejo 16), **uno antes por cada nivel de la mascota**,
+  pero nunca antes del 3 (`DecoyRules.unlockWave`); la primera vez sale en cantidad (la mitad de
+  las capas), con su aviso. Hasta el **11** solo salen tipos que **no resisten** alguna de las activas
+  de la mascota (`DecoyProfile`), y la oleada elemental y la noche también respetan eso. Desde el
+  12, una parte creciente puede ser de tipos que la resisten (3 % más por nivel, hasta
+  el 40 %): ahí compensa cambiar de habilidades o de mascota. Si se cambian, las oleadas que faltan
+  por preparar se ajustan. Cada **10 niveles**, el **gran señuelo** (10 capas en el 10, 20 en el 20 y
+  5 más cada 10). Desde el 21 los señuelos vuelan un 2 % más rápido por nivel (hasta +40 %).
 - **Capas y elementos** (`DecoyKind`): cada golpe quita **1 capa**, sea cual sea su daño; si el
-  señuelo es **débil** al elemento del golpe, **2** («¡Eficaz!»); si lo **resiste**, **ninguna**
-  («Resiste»); y algunos además se **curan** 1 capa o se **aceleran**. Tras un golpe no pierde otra
+  señuelo es **débil** al elemento del golpe, **2** («¡Eficaz!»); si lo **resiste**, el golpe solo
+  acierta el **50 %** de las veces (`RESISTED_HIT_CHANCE`; si falla, «Resiste») y quita 1. Ninguno es
+  inmune a nada. Tras un golpe no pierde otra
   capa en 0,3 s (`HIT_GRACE_SECONDS`). Las quemaduras, sangrados y demás efectos que duran no le
   quitan capas. Sin frenesí. El elemento del golpe es el de la habilidad (o el de la mascota, si no
-  tiene).
+  tiene). Su **zona de golpe** es **1,8 veces** la de un pájaro de su tamaño (`HITBOX_FACTOR`).
 
   | Señuelo | Capas | Débil a | Resiste | Otras |
   |---|---|---|---|---|
   | Madera | 1 | Fuego, Tierra | Agua | El más rápido de los de material (× 1,15) |
   | Hierro | 2 | Agua, Electricidad | Aire, Tierra | Con 1 capa se ve y reacciona como madera |
   | Acero | 3 | Electricidad | Fuego, Sangre, Oscuridad | Se oxida: con 2 capas es hierro y con 1, madera (× 0,9) |
-  | Hielo | 2 | Fuego, Luz | Aire; el **agua lo cura** | Al romperse deja una **placa de hielo** 3 s: tu pájaro, al pisarla, vuela un 40 % más lento (hasta 1 s después de salir) |
-  | Fuego | 2 | Agua, Tierra | El **fuego lo cura**; el **aire lo acelera** (× 1,6, 3 s) | Deja **brasas** (una cada 0,45 s, 2,5 s): al pisarlas, tus recargas van un 20 % más lentas 2 s |
+  | Hielo | 2 | Fuego, Luz | Aire, Agua | Al romperse deja una **placa de hielo** 3 s: tu pájaro, al pisarla, vuela un 40 % más lento (hasta 1 s después de salir) |
+  | Fuego | 2 | Agua, Tierra | Fuego, Aire (si el de aire falla, además lo **acelera**: × 1,6, 3 s) | Deja **brasas** (una cada 0,45 s, 2,5 s): al pisarlas, tus recargas van un 20 % más lentas 2 s |
   | Piedra | 4 | Tierra, Agua | Aire, Electricidad | Lenta (× 0,6) |
   | Sombra | 2 | Luz | Oscuridad | **Invisible 2 s de cada 4**: entonces no se le puede dar (los ataques la atraviesan); un golpe de luz la deja a la vista para siempre |
   | Papel | 1 | Aire, Fuego | — | Muy rápido (× 1,6) y en zigzag (gira al azar cada 0,5 s) |
-  | Plomo | 3 | — | Las **activas 1 y 2** (básicas y cortas), sean del elemento que sean | Lento (× 0,8); las pasivas sí le hacen |
+  | Plomo | 3 | — | Las **activas 1 y 2** (básicas y cortas), sean del elemento que sean | Lento (× 0,8) |
   | Nido | 2 | Fuego | — | Al romperse suelta **3 de madera pequeños** (1 capa, × 0,7 de tamaño) |
   | Espejo | 2 | Tierra | Luz | — |
-  | Gran señuelo | 12–20+ | — | — | Doble de grande y lento (× 0,5); cada 5 capas que pierde suelta 2 señuelos de los tipos de la oleada |
+  | Gran señuelo | 10–20+ | — | — | Doble de grande y lento (× 0,5); cada 5 capas que pierde suelta 2 señuelos de los tipos de la oleada |
 
-  Ningún elemento vale para todo: cada uno es resistido (o le beneficia) a algún tipo. Se ven sus
-  capas debajo (bolitas; el gran señuelo, una barra).
-- **Modificadores** (`DecoyModifier`): desde la oleada 11, una de cada tres (no las del gran
+  Se ven sus capas debajo (bolitas; el gran señuelo, una barra).
+- **Modificadores** (`DecoyModifier`): desde el nivel 11, uno de cada tres (no los del gran
   señuelo) lleva uno, avisado en la pausa: **Viento** (todo deriva hacia un lado, también tus
   ataques), **Niebla** (solo se ve cerca de tu pájaro), **Noche** (salen el doble de sombras, al
   menos 2 más), **Estampida** (el doble de señuelos con la mitad de capas), **Oleada elemental**
   (todos del mismo tipo) y **Contrarreloj** (la mitad de tiempo; derribarlos todos devuelve 2 vidas).
 - **Pausa entre oleadas**: tras superarla (o aguantarla con vidas) la partida espera al jugador
-  («Siguiente oleada»), con el aviso de la siguiente (sus tipos, los nuevos explicados, y su
-  modificador). Superar las del gran señuelo devuelve **1 vida**.
-- **Cambiar de habilidades**: en la pausa, **gratis** (también la pasiva); en plena oleada, desde el
-  botón Habilidades, solo las activas y **empiezan con la recarga entera** (`DuelGame.decoySwapPlayer`).
-- **Virutas y cartas** (solo valen dentro de la partida): cada capa quitada da **1 viruta**. Cada
-  **5 oleadas** se elige **1 carta de 3** al azar, que dura toda la partida (`DecoyCard`):
+  («Siguiente oleada»), con lo que falta para el cofre y el aviso de la siguiente (sus tipos, con los
+  elementos que les hacen más y los que resisten, y su modificador). Ahí se cambian las habilidades
+  (normal) o la mascota (diario). Superar las del gran señuelo devuelve **1 vida**.
+- **Cartas** (solo valen dentro de la partida): cada **5 oleadas** se elige **1 carta**, la que se
+  quiera de todas las que quedan (`DecoyRules.cardChoices`); se marca y se confirma. Dura toda la
+  partida (`DecoyCard`):
   **Perforar** (cada proyectil atraviesa 1 señuelo más; hasta 2), **Afilado** (los golpes eficaces
   quitan 3), **Fragmentación** (al derribar uno, quita 1 capa a los que estén cerca), **Reloj de
-  arena** (+3 s por oleada; hasta 3), **Corazón de madera** (+3 vidas), **Doble filo** (+50 % de
-  velocidad de ataque, pero cada huida quita 1 vida más), **Imán de virutas** (+50 % de virutas) y
-  **Plumas veloces** (+25 % de velocidad de vuelo). En la pausa, con virutas se compra **1 vida
-  (15)** o **otra tanda de cartas (40)**.
-- Tu mascota sale como al duelo (sus stats según sus cuidados; en el modo de pruebas, al máximo)
-  con las habilidades elegidas: la automática dispara sola al señuelo más cercano, la manual se
+  arena** (+3 s por oleada; hasta 3), **Corazón de madera** (+3 vidas, sin límite), **Doble filo**
+  (+50 % de velocidad de ataque, pero cada huida quita 1 vida más) y
+  **Plumas veloces** (+25 % de velocidad de vuelo).
+- La mascota sale como al duelo (sus stats según sus cuidados; en el modo de pruebas, al máximo)
+  con sus habilidades: la automática dispara sola al señuelo más cercano, la manual se
   lanza tocando la pantalla y la pasiva actúa al chocar. **La confianza cuenta** (falla igual que en
   el duelo). Los señuelos vuelan como un rival (con los stats de tu mascota y la velocidad de su
   tipo) pero **no atacan**.
@@ -473,33 +495,82 @@ sube mientras tanto (abajo).
   acero; `decoy_ice`, `decoy_fire`, `decoy_stone`, `decoy_shadow`, `decoy_paper`, `decoy_lead`,
   `decoy_nest`, `decoy_mirror` y `decoy_boss`; `tools/decoy_sprites/generate_decoy.py`). Las
   placas de hielo y las brasas se dibujan en el suelo de la arena.
-- **Al acabar**: oleadas superadas, derribados (los pequeños del nido y los que suelta el gran
-  señuelo cuentan) y la **mejor oleada** de la mascota (la normal y la del reto del día;
-  `DecoyRules.recordRun`); `PetEntity.decoyRecord` sigue guardando los más derribados en una
-  partida. El **ánimo** se gana **jugando**: **+10 cada 10 s de oleada** (no en las
-  pausas), al momento y con aviso en el marcador (sin pasar de 100; no gasta energía;
-  `GameRules.playDecoy`). Si pedía **practicar** y derriba al menos
-  uno, cuenta como petición cumplida; y con **10 / 25 derribados** gana **+2 / +3 de vínculo**, una
-  vez por mascota cada 4 h (`CareRules.finishDecoy`). No da oro ni experiencia. Es la forma de
-  probar las habilidades equipadas (el libro no tiene botón para probarlas).
+- **Al acabar**, sea sin vidas, superando el reto o **saliendo con la X** (en cualquier momento), se
+  guarda **todo lo conseguido** hasta entonces, cofre incluido:
+  - **Ánimo**: **+10 cada 10 s de oleada** (no en las pausas), al momento y para **todas** las
+    mascotas, jueguen o no (sin pasar de 100; `GameRules.playDecoy`). No gasta energía ni da experiencia.
+  - **Vínculo**: con **10 / 25 derribados** en la partida, **+2 / +3**, solo a las que **han jugado**
+    y una vez por mascota cada 4 h (`CareRules.finishDecoy`). Si alguna pedía **practicar** y ha
+    derribado al menos uno, cuenta como petición cumplida.
+  - **Cofre normal** (`DecoyRewards`): **15 de oro** y un extra: barra de energía (40 %), manjar (20 %)
+    o 5 de oro más (40 %).
+  - **Cofre del reto diario**: 5 de oro + 1 por cada 2 oleadas, el mismo extra y **una pluma** de un
+    elemento al azar. Su rareza depende de las oleadas superadas (entre medias, en línea recta):
+
+    | Oleadas | ★ | ★★ | ★★★ | ★★★★ | ★★★★★ |
+    |---|---|---|---|---|---|
+    | 5 | 55 % | 36 % | 8 % | 0,9 % | 0,1 % |
+    | 10 | 30 % | 46 % | 20 % | 3,6 % | 0,4 % |
+    | 15 | 12 % | 44 % | 34 % | 9 % | 1 % |
+    | 20 | 0 % | 32 % | 50 % | 16 % | 2 % |
 
 ## 3. Especies y cría
 
+### Tutorial (compartido con reglas-de-combate.md)
+
+Una **partida normal nueva** empieza guiada (`TutorialRules`, `GameStateEntity.tutorialStage`): los **tres
+primeros pájaros** se crían del elemento de uno de los tres primeros jefes de la campaña, para que cada
+uno aprenda su habilidad. Las partidas ya empezadas, el modo de pruebas y el reloj no lo tienen; una
+guardada sin empezar (sin mascotas), sí.
+
+| Etapa | Come | Crece a | Elemento |
+|---|---|---|---|
+| 1 | Fruta | Petirrojo | Fuego |
+| 2 | Semillas | Lavandera | Aire |
+| 3 | Pescado | Gaviota reidora | Agua |
+
+- **Pasos** de cada etapa (`TutorialStep`): coger el huevo (**gratis**), esperar a que se abra
+  (**10 s**), darle su comida (**gratis**), esperar a que crezca (**30 s** desde que nace, y haber comido),
+  despertarlo si duerme, superar el escenario de antes del jefe (el primero no tiene), vencer al jefe con
+  él y equipar lo aprendido.
+- **Qué lo indica**: una franja con lo que toca, una **flecha** en el botón que hay que tocar y, la
+  primera vez que se llega a cada paso, un aviso. Las esperas no llevan franja arriba: su cuenta atrás va
+  encima del huevo o del polluelo. Para equipar, la flecha del libro señala primero la **habilidad**
+  aprendida (no se abre ya elegida) y, al tocarla, el botón **Equipar**.
+- **Prácticas** antes del primer combate (`CombatLessonStep`; una sola vez, sin contar para nada: nadie
+  pierde vida ni corre el tiempo), paso a paso: **movimiento automático** (el joystick, apagado),
+  **manual** (hay que apagar el interruptor y mover 1,5 s con el joystick), **ataque automático** y
+  **manual** (hay que apagar el interruptor y disparar dos veces tocando la pantalla). Solo responde lo que
+  toca en cada paso. Al acabar empieza el combate de verdad.
+- **Lo que no se puede** mientras dura: dar al polluelo otra comida que la de su etapa (y no crece hasta
+  que come), comprar nada en la tienda (solo está el huevo sorpresa gratis) ni liberar o mudar a los guiados. Los guiados no bajan de **60 de
+  energía**, para no tener que parar a dormir.
+- **Combate**: solo se abre la campaña y, en ella, el punto que toca. Contra los dos primeros
+  jefes lucha solo el pájaro guiado; contra el **tercero** pueden ir varios (el guiado no se puede quitar) y
+  una flecha señala a otro que añadir antes de empezar. Los rivales salen con menos vida y daño: los de los escenarios intermedios, la **mitad** de
+  los dos; los jefes, el **30 %** de la vida y el **20 %** del daño. Un pájaro recién crecido casi nunca
+  les ganaría si no (≈1 %); así gana entre el 94 y el 100 % ([simulaciones](simulaciones/README.md),
+  paso 98).
+- Las tres especies ya se pueden **elegir y consultar** en el panel de comprar huevos desde el principio:
+  son comunes y no hay que vencer a su jefe para tenerlas.
+
 ### Especies
 
-Toda mascota nace **polluelo** (come de todo, vive en cualquier bioma y no combate). Crece **con el
-tiempo**, no con las comidas: a la **hora** de nacer (`GrowthRules.GROWTH_MS`; la cuenta atrás sale en
-la pestaña Info de su panel, "Crece en …") crece a una especie adulta **desbloqueada** de su bioma cuya dieta incluya su comida favorita (la
+Toda mascota nace **polluelo** (come de todo, vive en cualquier bioma y no combate). Para crecer
+hacen falta **dos cosas**: que pase su **tiempo** (una **hora**, que corre desde que nace; `GrowthRules.GROWTH_MS`) y que
+haya **comido** al menos una vez (`GrowthRules.hasEaten`). La cuenta atrás sale encima de él ("Crece en …", y "si come" o
+"¡Solo le falta comer!" mientras no ha comido) y en la pestaña Info de su panel. Cumplidas las dos, crece a una especie adulta **desbloqueada** de su bioma cuya dieta incluya su comida favorita (la
 que más veces ha comido); con empate, o si encajan varias, se sortea entre ellas; si ninguna de
 su bioma la come, entre todas las del bioma. **El sorteo pesa la rareza** de cada especie
 (sección 4; `SpeciesRarity.growthWeight`): común 100, poco común 50, rara 25, épica 10 y
 legendaria 4. Así, entre una común y una legendaria que encajen, la común sale 25 veces más.
 
-- Lo que come solo decide **a qué especie** crece (su comida favorita), no **cuándo**. Comer sigue
-  siendo necesario para su hambre.
+- Lo que come decide **a qué especie** crece (su comida favorita). Con una comida basta para poder crecer;
+  comer más no lo adelanta.
 - **Acelerar el crecimiento**: el reloj de arena de la pestaña Info de su panel (tocar al polluelo
   abre su Info) abre la espera, con una barra, lo que falta y el botón **Terminar ya** que cuesta diamantes
-  según lo que falte (sección 5, "Acelerar esperas"). Crece al momento.
+  según lo que falte (sección 5, "Acelerar esperas"). Acelera el tiempo: si ya ha comido, crece al momento; si
+  no, en cuanto coma.
 - Partidas guardadas de antes de este cambio: al cargar, al polluelo le queda la parte de la hora
   proporcional a las comidas que le faltaban de las 10 de antes.
 
@@ -543,7 +614,7 @@ guardadas que ya habían vencido a un jefe tienen su especie a la venta, no comp
 | Pájaro carpintero | Bosque | Insectos, frutos secos | Electricidad | ★★★★★ |
 | Mito | Bosque | Insectos | Aire | ★★★ |
 | Curruca | Humedal, bosque | Insectos, fruta | Oscuridad | ★★ |
-| Petirrojo | Bosque | Insectos, gusanos, fruta | Fuego | ★ |
+| Petirrojo | Bosque, pradera | Insectos, gusanos, fruta | Fuego | ★ |
 | Estrilda común | Humedal, pradera | Semillas | Fuego | ★★★★★ |
 | Vencejo | Altiplano, costa | Insectos | Electricidad | ★★★ |
 | Jilguero | Pradera, bosque | Semillas | Luz | ★ |
@@ -552,7 +623,7 @@ guardadas que ya habían vencido a un jefe tienen su especie a la venta, no comp
 | Flamenco | Humedal, costa | Pescado | Agua | ★★★★★ |
 | Ánade real | Humedal, bosque | Semillas, frutos secos, insectos | Agua | ★★★★ |
 | Focha común | Humedal | Semillas, insectos | Agua | ★ |
-| Gaviota reidora | Costa, humedal | Pescado, carroña, gusanos | Agua | ★ |
+| Gaviota reidora | Costa, humedal, pradera | Pescado, carroña, gusanos | Agua | ★ |
 | Chotacabras | Bosque, pradera | Insectos | Oscuridad | ★★★★★ |
 | Cárabo común | Bosque | Carroña, gusanos, insectos | Oscuridad | ★★★★ |
 | Garza bueyera | Humedal, pradera | Insectos, gusanos, pescado | Luz | ★★★ |
@@ -560,7 +631,7 @@ guardadas que ya habían vencido a un jefe tienen su especie a la venta, no comp
 Hay **cinco biomas**: pradera, bosque, costa, humedal y altiplano. Todos se pueden jugar
 (sección 5) y cada especie vive en al menos uno, así que todas salen en los suyos. El primero de
 cada fila es su bioma por defecto. Especies propias: el **abejaruco y la abubilla** solo viven en la
-pradera; el **arrendajo, el pájaro carpintero, el mito, el petirrojo y el cárabo**, en el bosque; y
+pradera; el **arrendajo, el pájaro carpintero, el mito y el cárabo**, en el bosque; y
 la **focha**, en el humedal. La costa y el altiplano comparten las suyas con otros biomas; en el
 altiplano nacen por defecto la paloma blanca, el cernícalo, el milano real y el vencejo.
 
@@ -720,7 +791,7 @@ punto de habilidad). Ya no hay colección ni álbum.
   pestaña vista (de entrada, Huevos). Detalle en [diamantes-y-pagos.md](diamantes-y-pagos.md).
 - **Huevos** (pestaña Huevos, o el diálogo del huevo, sección 1; su botón dice lo que tarda y lo que cuesta). Nacen en el **bioma actual** y no
   salen al momento: se **incuban** (`GameRules.incubationMs`) **30 minutos**; el primero de la partida
-  (sin mascotas aún) solo **30 segundos**, para empezar a jugar enseguida. Luego eclosionan en un
+  (sin mascotas aún) solo **30 segundos**, para empezar a jugar enseguida, y los del **tutorial**, **10 segundos**. Luego eclosionan en un
   polluelo (sección 3) y la espera se puede acelerar con diamantes.
   - **Huevo sorpresa**: **10 de oro** (el primero es gratis, y también **si no queda ninguna
     mascota**, ni huevos: quien las libera todas sin oro puede volver a empezar; los huevos gratis de
@@ -759,10 +830,9 @@ pequeña) que lo cierra y lo vuelve a abrir en horizontal, y debajo **Necesidade
 cajón abierto, la elegida, con el **borde dorado** de acento, es del color de la página y se funde con ella (el borde de la página se corta ahí); las demás quedan más
 oscuras y metidas, detrás. Tocar una con el cajón cerrado lo abre en ella. En
 Necesidades, el vínculo, la satisfacción global, si está bien cuidada y las necesidades **dos por
-fila** (hambre y energía, ánimo y aseo, social y clima), con la **i** que explica necesidades y
-stats; en Combate, sus stats también dos por fila, debajo sus **tres huecos de habilidades** (tocar
+fila** (hambre y energía, ánimo y aseo, social y clima); en Combate, sus stats también dos por fila, debajo sus **tres huecos de habilidades** (tocar
 uno abre el libro) y, fijos abajo, **Libro de habilidades** y **Plumas**; en Info, su nivel y
-experiencia, su ficha (sección 2) y, al fondo, **Liberar**. **Tocar una mascota** la selecciona y
+experiencia, su ficha (sección 1) y, al fondo, **Migrar** y **Liberar**. **Tocar una mascota** la selecciona y
 abre su **Info**. **Tocar el suelo** (sin nada en la mano y sin tocar a ninguna; el cielo y el fondo
 no cuentan) lleva allí volando a la seleccionada, que se posa y se queda un rato: solo el movimiento
 (dormida, comiendo o bañándose no va). Las mascotas pasean
@@ -776,9 +846,10 @@ encogen para no tapar la barra de arriba. Arriba a la izquierda:
 engranaje, **tienda**, biomas, rutina diaria y los contadores de **oro** y **diamantes** (tocarlos abre la
 tienda en su pestaña; solo el de diamantes lleva "+"). Ya no hay barra de nivel arriba: **encima de
 cada mascota**, en la escena, va el **escudo de su rareza con su nivel dentro** (el polluelo, sin
-número; el huevo, sin escudo, con lo que le falta) y, al lado, su **nombre** (con el corazón si está
-bien cuidada); los de la **seleccionada**, algo más grandes y el nombre en dorado. Si en el
-bioma solo hay huevos, una tarjeta dice cuánto les falta.
+número; el huevo, sin escudo) y, al lado, su **nombre** (con el corazón si está
+bien cuidada); los de la **seleccionada**, algo más grandes y el nombre en dorado. Encima de
+cada huevo y de cada polluelo, su **cuenta atrás**, con el aspecto de la franja del tutorial; tocar un huevo abre su
+espera.
 
 En el flavor de **reloj** hay una sola pantalla (`WatchScreen`): el **bioma con una sola
 mascota visible**, la seleccionada, sin ampliar el fondo (a la resolución de su hoja, para que no

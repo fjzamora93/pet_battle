@@ -23,7 +23,8 @@ Fuentes en el código:
 - Diamantes del cofre: `DailyRules.CHEST_DIAMONDS` y `DailyRules.streakPrize`.
 - Interfaz: la tienda (`features/biome/presentation/widgets/ShopDrawer.kt`), el botón que gasta
   diamantes (`design_system/components/DiamondButton.kt`), la ventana de las esperas
-  (`SpeedUpDialog.kt`) y el "¿Sabías que…?" (`DidYouKnow.kt`).
+  (`SpeedUpDialog.kt`).
+- Repetir el reto diario del señuelo: `GameRules.startDecoyDaily` y `DecoyRules.DAILY_RETRY_DIAMONDS`.
 
 ---
 
@@ -36,9 +37,8 @@ Fuentes en el código:
 - **"¿Sabías que…?"**: que a las urracas les atraen los objetos brillantes es un **mito**. En un
   experimento de la Universidad de Exeter (Shephard, Lea y Hempel de Ibarra, 2014, *Animal
   Cognition*) las urracas no se acercaban más a los objetos brillantes, sino que los evitaban
-  (desconfían de lo nuevo). El juego lo cuenta en el banner de la tienda y en la ficha de cualquier
-  urraca (`BirdFacts.MAGPIES_AND_SHINY_THINGS`), con un guiño: "las de este juego hacen una excepción
-  con los diamantes".
+  (desconfían de lo nuevo). El juego **ya no lo cuenta** en ninguna pantalla (se quitó con los textos que
+  sobraban); el componente y el texto siguen en `DidYouKnow.kt` (`BirdFacts`), sin usar.
 - **Arte definitivo** (pendiente): el diamante, acompañado de vez en cuando por una urraca en los
   banners. El icono de ahora es provisional, dibujado con el generador de iconos.
 
@@ -85,6 +85,7 @@ simulado"). En la partida normal se guardan con la partida; en la de pruebas, no
 | **Especies de pago**: martín pescador, mochuelo, vencejo (★★★) | 120 cada una | Tienda, Especies |
 | **Huevo a elegir** (la especie, en vez de sorpresa) | ★ 10 · ★★ 20 · ★★★ 40 · ★★★★ 80 · ★★★★★ 150 | Tienda, Huevos, o el diálogo del huevo |
 | **Especie de un huevo que ya tienes** | El mismo que el huevo a elegir | Tocando el huevo (ventana de su espera) |
+| **Repetir el reto diario del señuelo** antes de que pasen las 20 h | 2 cada vez | El señuelo, Reto diario |
 
 - **Especies** (regla, para todas las no comunes; `SpeciesShopRules`): **vencer a su jefe** en la
   campaña la pone **a la venta** en la tienda (hasta entonces sale en silueta negra, "???") y
@@ -97,6 +98,8 @@ simulado"). En la partida normal se guardan con la partida; en la de pruebas, no
   pruebas todos están abiertos salvo este. Las partidas que ya lo tenían lo conservan.
 - **Huevo a elegir**: solo entre las especies **desbloqueadas** del bioma actual; el polluelo crecerá
   seguro a esa especie. Se incuba igual que el sorpresa. No gasta el huevo gratis.
+- **Repetir el reto diario del señuelo**: sin límite de veces y sin tocar la espera del gratis. Su cofre
+  no da diamantes, así que no se puede jugar en bucle.
 - **Especie de un huevo que ya tienes**: tocar un huevo (de la tienda o de una pareja) abre su espera y,
   debajo, la fila de especies de su bioma; elegir una **desbloqueada** y pagar su precio hace que sea
   exactamente de esa especie. No cambia lo que le falta de incubar.
@@ -122,7 +125,7 @@ Esperas del juego (los tiempos, en [reglas-de-cuidado.md](reglas-de-cuidado.md) 
 [reglas-de-combate.md](reglas-de-combate.md)):
 - **Huevo de la tienda**: 30 min (el primero, 30 s) → recién comprado, 11.
 - **Huevo de una pareja**: 8 h → 94.
-- **Polluelo**: 1 h → 20.
+- **Polluelo**: 1 h → 20. Solo se acelera el tiempo: si no ha comido, no crece hasta que coma.
 - **Aprender una mejora de habilidad** (lo que enseña una pluma): 5 min, 30 min, 2 h, 6 h o 12 h
   según su rango → 3, 11, 31, 73 o 135. Una rama entera, del centro al rango 4, cuesta 253 si se
   termina todo al momento. Solo aprender lleva tiempo: asignar o quitar el punto de habilidad es al
@@ -160,8 +163,7 @@ diamantes que se tienen. El botón de la
 tienda abre la última vista (de entrada, Huevos). El contador de oro abre directamente la pestaña Oro
 (se toca el contador, sin "+"); el de diamantes, que sí lleva **"+"** (es dinero real), la de
 Diamantes; en la tienda, el "+" del saldo de diamantes salta a esa pestaña. La pestaña Diamantes
-empieza por los **paquetes** y la cantidad libre; debajo, la urraca con el "¿Sabías que…?" plegado
-(se despliega tocándolo) y la nota del pago simulado. Las especies aún sin desbloquear salen en
+empieza por los **paquetes** y la cantidad libre; debajo, la nota del pago simulado. Las especies aún sin desbloquear salen en
 silueta con un candado y una sola pista arriba ("Vence a su jefe para ponerla a la venta"). Los
 **biomas** van en su propio panel (botón de biomas), con el mismo encabezado. En el reloj no hay tienda (sí se puede
 terminar ya una mejora desde el libro, y elegir la especie del huevo).

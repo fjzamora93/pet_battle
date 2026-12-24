@@ -1,5 +1,6 @@
 package com.petbattle.shared_features.pet_status.domain.entities
 
+import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
@@ -49,7 +50,12 @@ data class GameStateEntity(
      * escenarios intermedios) se han superado. Se puede jugar cualquiera hasta el siguiente al
      * último superado (índice [campaignProgress], empezando en 0).
      */
-    val campaignProgress: Int = 0,
+    @SerialName("campaignNodes") val campaignProgress: Int = 0,
+    /**
+     * Obsoleto: el progreso de cuando los primeros jefes tenían dos escenarios intermedios. Solo se lee al
+     * cargar (GameRules.migrate lo pasa a [campaignProgress]); siempre se guarda null.
+     */
+    @SerialName("campaignProgress") val oldCampaignProgress: Int? = null,
     /**
      * Las últimas habilidades elegidas para el rival en los modos que lo permiten (ids de la
      * pasiva, la automática y la manual; null si no llevaba). Se recuerdan de un combate a otro.
@@ -87,6 +93,8 @@ data class GameStateEntity(
     val diamonds: Int = 0,
     /** Especies de pago desbloqueadas con diamantes (DiamondRules.premiumSpecies). */
     val purchasedSpecies: List<PetSpecies> = emptyList(),
+    /** Etapa del tutorial (TutorialRules), desde 0; TutorialRules.DONE si no hay (las partidas de antes de que existiera). */
+    val tutorialStage: Int = TutorialRules.DONE,
 ) {
     val active: PetEntity? get() = pets.firstOrNull { it.id == activeId }
 
@@ -119,6 +127,9 @@ data class GameStateEntity(
             unlockedBiomes = listOf(Biome.grassland),
             gold = FoodBalance.STARTING_GOLD,
         )
+
+        /** Una partida nueva de un jugador nuevo: empieza con el tutorial (TutorialRules). */
+        val newGuidedGame = newGame.copy(tutorialStage = 0)
     }
 }
 
@@ -129,22 +140,23 @@ data class RivalSkillIds(val passive: String? = null, val auto: String? = null, 
 /**
  * Preferencias de los controles del combate (pestaña Controles de la barra lateral):
  * [manualMovement], si tu pájaro se mueve con el joystick en vez de volar solo (por defecto, solo);
- * [firstSlotManual], si la habilidad 1 va como manual y la 2 como automática (por defecto, al revés).
+ * [firstSlotManual], si la habilidad 1 va como manual y la 2 como automática (por defecto, al revés);
+ * [autoAttack], si las dos habilidades se lanzan solas (por defecto, la manual se lanza tocando).
  */
 @Serializable
-data class CombatControls(val manualMovement: Boolean = false, val firstSlotManual: Boolean = false)
+data class CombatControls(val manualMovement: Boolean = false, val firstSlotManual: Boolean = false, val autoAttack: Boolean = false)
 
 /**
  * Lo que recuerda el minijuego del señuelo (ver DecoyRules): las habilidades con que juega cada
- * mascota ([loadouts], por id de mascota), su mejor oleada ([bestWave]) y la mejor oleada del reto
- * diario del día [dailyDay] (días desde 1970; [dailyBest], por mascota).
+ * mascota en el modo normal ([loadouts], por id de mascota), el nivel de dificultad más alto que ha
+ * superado en él ([bestWave]) y cuándo se empezó el último reto diario gratis ([dailyStartedAt], ms
+ * epoch; 0, nunca): el siguiente, a las 20 h.
  */
 @Serializable
 data class DecoySettings(
     val loadouts: Map<String, DecoyLoadout> = emptyMap(),
     val bestWave: Map<String, Int> = emptyMap(),
-    val dailyDay: Long = -1,
-    val dailyBest: Map<String, Int> = emptyMap(),
+    val dailyStartedAt: Long = 0,
 )
 
 /** Las habilidades elegidas para el señuelo (ids; null, hueco vacío): pasiva, automática y manual. */

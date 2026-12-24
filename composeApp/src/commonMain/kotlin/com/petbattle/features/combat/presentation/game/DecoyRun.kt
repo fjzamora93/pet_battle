@@ -11,15 +11,18 @@ import kotlin.random.Random
 
 /**
  * Estado de una partida del señuelo dentro del duelo (DuelGame con [DuelGame.decoyRun]): la oleada
- * de ahora, las vidas, las virutas, las cartas, lo que lleva cada señuelo y las placas de hielo y
- * brasas de la arena. Las reglas, en DecoyRules y DecoyKind.
+ * de ahora, las vidas, las cartas, lo que lleva cada señuelo y las placas de hielo y brasas de la
+ * arena. Las reglas, en DecoyRules y DecoyKind.
  * [decoyFor] crea el luchador de un señuelo (con la velocidad de la oleada); [random] decide las
- * oleadas (con la semilla del día en el reto diario: [dailyDay]).
+ * oleadas (con la semilla del día en el reto diario).
  */
 class DecoyRun(
     val decoyFor: (spec: DecoySpec, speed: Double) -> DuelFighter,
     val random: Random = Random.Default,
-    val dailyDay: Long? = null,
+    /** Reto diario: acaba al superar su última oleada ([goal]). En el modo normal se sigue sin fin. */
+    val daily: Boolean = false,
+    /** Nivel de dificultad de la primera oleada (DecoyRules.startLevel; 1 en el reto diario). */
+    val startLevel: Int = 1,
     /** Lo que sabe hacer la mascota al empezar: decide qué tipos salen y cuándo (DecoyRules.wave). */
     profile: DecoyProfile = DecoyProfile(),
 ) {
@@ -34,10 +37,10 @@ class DecoyRun(
         /** Se acabó el tiempo: los que quedan salen de la pantalla (y quitan vidas). */
         Escaping,
 
-        /** Entre oleadas: se eligen cartas, se compra y se cambian habilidades; sigue al pulsar [next]. */
+        /** Entre oleadas: se elige carta y se cambian habilidades (o de mascota); sigue al pulsar [next]. */
         Pause,
 
-        /** Sin vidas: partida terminada. */
+        /** Partida terminada: sin vidas, reto superado o porque el jugador lo ha dejado. */
         Over,
     }
 
@@ -80,6 +83,16 @@ class DecoyRun(
     var waveIndex = 0
         internal set
 
+    /** La oleada de ahora, contando desde 1, y su nivel de dificultad (DecoyRules.wave). */
+    val round: Int get() = waveIndex + 1
+    val level: Int get() = startLevel + waveIndex
+
+    /** Oleadas que hay que superar para el cofre (en el reto diario, además, son todas las que tiene). */
+    val goal: Int get() = if (daily) DecoyRules.DAILY_WAVES else DecoyRules.NORMAL_GOAL
+
+    /** Nivel de dificultad más alto que se ha superado en esta partida (0: ninguno). */
+    val levelReached: Int get() = if (wavesCleared == 0) 0 else startLevel + wavesCleared - 1
+
     /** Oleadas superadas (o aguantadas: las que se acaban con vidas). */
     var wavesCleared = 0
         internal set
@@ -88,11 +101,10 @@ class DecoyRun(
     var downed = 0
         internal set
 
-    var lives = DecoyRules.START_LIVES
-        internal set
+    /** Las mascotas que han jugado alguna oleada (por id) y los señuelos que ha derribado cada una. */
+    val downedBy = LinkedHashMap<String, Int>()
 
-    /** Virutas (con decimales por el Imán; se muestran redondeadas hacia abajo). */
-    var shavings = 0.0
+    var lives = DecoyRules.START_LIVES
         internal set
 
     /** Cartas cogidas en la partida (con repeticiones). */
@@ -139,7 +151,7 @@ class DecoyRun(
     val seen: MutableSet<DecoyKind> = wave.kinds.toMutableSet()
 
     private fun waveFor(index: Int): DecoyWave =
-        DecoyRules.wave(index + 1, random, profile, bonusSeconds = DecoyRules.HOURGLASS_SECONDS * count(DecoyCard.hourglass))
+        DecoyRules.wave(startLevel + index, random, profile, bonusSeconds = DecoyRules.HOURGLASS_SECONDS * count(DecoyCard.hourglass))
 
     /** Copias de [card] que lleva. */
     fun count(card: DecoyCard): Int = cards.count { it == card }
@@ -154,7 +166,7 @@ class DecoyRun(
     val flightBonus: Double get() = if (has(DecoyCard.swiftFeathers)) 1.25 else 1.0
 
     /**
-     * Las habilidades han cambiado: las oleadas que faltan se preparan con [profile] (en la pausa,
+     * Han cambiado las habilidades o la mascota: las oleadas que faltan se preparan con [profile] (en la pausa,
      * también la siguiente, que aún no ha salido).
      */
     fun reprofile(profile: DecoyProfile) {
@@ -173,11 +185,6 @@ class DecoyRun(
     /** Los señuelos de la oleada de ahora. */
     fun fighters(): List<Pair<DecoySpec, DuelFighter>> = wave.decoys.map { it to decoyFor(it, wave.speed) }
 
-    /** Suma virutas por [layers] capas quitadas (con el Imán, la mitad más). */
-    internal fun earn(layers: Int) {
-        shavings += layers * (if (has(DecoyCard.magnet)) 1.5 else 1.0)
-    }
-
     /** Coge [card] de las que se ofrecen (Corazón de madera da sus vidas al momento). */
     fun pick(card: DecoyCard) {
         if (phase != Phase.Pause || card !in cardChoices) return
@@ -188,33 +195,12 @@ class DecoyRun(
         nextWave = nextWave.copy(seconds = nextWave.seconds + if (card == DecoyCard.hourglass) DecoyRules.HOURGLASS_SECONDS else 0.0)
     }
 
-    /** Compra 1 vida con virutas (en la pausa). */
-    fun buyLife(): Boolean {
-        if (phase != Phase.Pause || shavings < DecoyRules.LIFE_PRICE) return false
-        shavings -= DecoyRules.LIFE_PRICE
-        lives++
-        return true
-    }
-
-    /** Compra una tanda más de cartas (en la pausa, sin otra pendiente). */
-    fun buyCards(): Boolean {
-        if (phase != Phase.Pause || cardChoices.isNotEmpty() || shavings < DecoyRules.CARD_PRICE) return false
-        val choices = DecoyRules.cardChoices(cards, random)
-        if (choices.isEmpty()) return false
-        shavings -= DecoyRules.CARD_PRICE
-        cardChoices = choices
-        return true
-    }
-
-    /** El jugador pide la siguiente oleada (en la pausa; si hay cartas pendientes, se renuncia a ellas). */
+    /** El jugador pide la siguiente oleada (en la pausa, después de elegir la carta si toca). */
     var wantsNext = false
         internal set
 
     fun next() {
-        if (phase == Phase.Pause) {
-            cardChoices = emptyList()
-            wantsNext = true
-        }
+        if (phase == Phase.Pause && cardChoices.isEmpty()) wantsNext = true
     }
 
     companion object {

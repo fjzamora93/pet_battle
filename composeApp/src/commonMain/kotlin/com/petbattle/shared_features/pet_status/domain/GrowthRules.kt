@@ -1,5 +1,6 @@
 package com.petbattle.shared_features.pet_status.domain
 
+import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_food.domain.Food
@@ -15,20 +16,27 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlin.random.Random
 
 /**
- * Cómo crece un polluelo. Crece **con el tiempo**, no con la comida: a las [GROWTH_MS] de nacer
- * (PetEntity.growsAt) se convierte en una especie adulta; con diamantes se puede acelerar
- * ([finishNow]). Lo que come sí decide **en qué especie** crece: una de su bioma cuya dieta incluya su
+ * Cómo crece un polluelo. Hacen falta **dos cosas**: que pase su tiempo ([growthMs], que corre desde que
+ * nace: PetEntity.growsAt) y que **haya comido** al menos una vez ([hasEaten]). En cuanto se cumplen las
+ * dos ([step]) se convierte en una especie adulta; con diamantes se puede acelerar el tiempo ([finishNow]),
+ * pero no saltarse la comida. Lo que come decide **en qué especie** crece: una de su bioma cuya dieta incluya su
  * comida favorita (la que más veces ha comido):
  * - si hay empate entre varias comidas o varias especies encajan, se sortea entre ellas;
- * - si ninguna especie de ese bioma come eso (o aún no ha comido nada), se sortea entre todas las del bioma.
+ * - si ninguna especie de ese bioma come eso, se sortea entre todas las del bioma.
  * El sorteo pesa la rareza de cada especie (SpeciesRarity.growthWeight): las comunes salen mucho
  * más que las raras. Solo entran las especies **desbloqueadas** (GameRules.unlockedSpecies: en la
  * partida normal, las comunes, las de los jefes de la campaña ya vencidos y las compradas con diamantes).
  * Los polluelos con la especie ya decidida (de una pareja o de un huevo elegido) crecen a esa.
  */
 object GrowthRules {
-    /** Lo que tarda un polluelo en crecer desde que nace. */
+    /** Lo que tarda un polluelo en crecer desde que nace (los del tutorial, TutorialRules.GROWTH_MS). */
     const val GROWTH_MS = 60L * 60_000
+
+    /** Lo que tarda en crecer [pet]: los del tutorial, mucho menos. */
+    fun growthMs(pet: PetEntity) = if (pet.tutorialStage != null) TutorialRules.GROWTH_MS else GROWTH_MS
+
+    /** Si [pet] ya ha comido algo: sin comer no crece, por mucho tiempo que pase. */
+    fun hasEaten(pet: PetEntity) = mealsEaten(pet) > 0
 
     /**
      * Comidas con las que crecía antes de que el crecimiento fuera por tiempo: solo para poner al día
@@ -46,20 +54,20 @@ object GrowthRules {
     /** Lo que le falta a [pet] para crecer en [now] (0 si no es un polluelo o ya le toca). */
     fun remainingMs(pet: PetEntity, now: Long): Long {
         if (!pet.species.isChick || pet.isEgg) return 0
-        return ((pet.growsAt ?: (now + GROWTH_MS)) - now).coerceAtLeast(0)
+        return ((pet.growsAt ?: (now + growthMs(pet))) - now).coerceAtLeast(0)
     }
 
     /** Cuánto ha crecido [pet] en [now], de 0 a 1. */
     fun progress(pet: PetEntity, now: Long): Float =
-        (1f - remainingMs(pet, now).toFloat() / GROWTH_MS).coerceIn(0f, 1f)
+        (1f - remainingMs(pet, now).toFloat() / growthMs(pet)).coerceIn(0f, 1f)
 
     /** Diamantes que cuesta que [pet] crezca ya (DiamondRules.speedUpCost). */
     fun speedUpCost(pet: PetEntity, now: Long) = DiamondRules.speedUpCost(remainingMs(pet, now))
 
     /**
      * Un paso del crecimiento en [now]: a los polluelos sin hora de crecer se les pone (al nacer:
-     * [GROWTH_MS]; los de partidas antiguas, lo que les faltaba por comer) y los que ya les toca,
-     * crecen. Devuelve la partida y los avisos (LifeEvent.Grew).
+     * [growthMs]; los de partidas antiguas, lo que les faltaba por comer) y los que ya les toca y han
+     * comido ([hasEaten]), crecen. Devuelve la partida y los avisos (LifeEvent.Grew).
      */
     fun step(gameState: GameStateEntity, now: Long, random: Random): Pair<GameStateEntity, List<LifeEvent>> {
         var state = gameState
@@ -68,8 +76,8 @@ object GrowthRules {
             val growsAt = pet.growsAt
             if (growsAt == null) {
                 val eaten = mealsEaten(pet).coerceAtMost(LEGACY_MEALS_TO_GROW)
-                state = state.replace(pet.copy(growsAt = now + GROWTH_MS * (LEGACY_MEALS_TO_GROW - eaten) / LEGACY_MEALS_TO_GROW))
-            } else if (growsAt <= now) {
+                state = state.replace(pet.copy(growsAt = now + growthMs(pet) * (LEGACY_MEALS_TO_GROW - eaten) / LEGACY_MEALS_TO_GROW))
+            } else if (growsAt <= now && hasEaten(pet)) {
                 val adult = grow(pet, random, GameRules.unlockedSpecies(state))
                 state = state.replace(adult)
                 events += LifeEvent.Grew(adult.id, adult.name, adult.species)
@@ -79,11 +87,12 @@ object GrowthRules {
     }
 
     /**
-     * Hace crecer ya al polluelo [petId] pagando su aceleración en diamantes ([speedUpCost]); crece en el
-     * siguiente [step]. null si no es un polluelo o no alcanzan los diamantes.
+     * Termina ya el tiempo de crecer del polluelo [petId] pagándolo en diamantes ([speedUpCost]); crece en el
+     * siguiente [step] si ya ha comido. null si no es un polluelo, si su tiempo ya ha pasado (solo le falta
+     * comer) o si no alcanzan los diamantes.
      */
     fun finishNow(gameState: GameStateEntity, petId: String, now: Long): GameStateEntity? {
-        val pet = gameState.byId(petId)?.takeIf { it.species.isChick && !it.isEgg } ?: return null
+        val pet = gameState.byId(petId)?.takeIf { it.species.isChick && !it.isEgg && remainingMs(it, now) > 0 } ?: return null
         val paid = DiamondRules.spend(gameState, speedUpCost(pet, now)) ?: return null
         return paid.replace(pet.copy(growsAt = now))
     }

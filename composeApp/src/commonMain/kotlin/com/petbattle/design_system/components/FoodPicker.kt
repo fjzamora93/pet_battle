@@ -1,5 +1,6 @@
 package com.petbattle.design_system.components
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,7 +50,7 @@ private val TileGap = 10.dp
  * filas. La elegida se queda en la mano para dejarla en el suelo. Muestra todas: averiguar qué
  * le gusta a cada especie forma parte del juego. Cada casilla lleva lo que cuesta cada ración
  * ([price]; null o 0: gratis, sin precio) y, si hay manjares guardados ([rareTreats]), sale también
- * el manjar con cuántos quedan.
+ * el manjar con cuántos quedan. Con [only] (el tutorial), solo se puede elegir esa comida.
  */
 @Composable
 fun FoodPickerSheet(
@@ -57,6 +58,7 @@ fun FoodPickerSheet(
     onDismiss: () -> Unit,
     price: (Food) -> Int? = { null },
     rareTreats: Int = 0,
+    only: Food? = null,
 ) {
     // Sin el ancho máximo por defecto de los diálogos, que recortaría la primera fila.
     Dialog(onDismissRequest = onDismiss, properties = gameDialogProperties()) {
@@ -73,7 +75,7 @@ fun FoodPickerSheet(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedText(
-                            if (narrow) "¿Qué comida?" else "¿Qué comida dejas en el suelo?",
+                            "¿Qué comida?",
                             GameUi.title(if (narrow) 16.sp else 20.sp),
                             Modifier.padding(end = 12.dp),
                         )
@@ -84,7 +86,10 @@ fun FoodPickerSheet(
                         Row(Modifier.padding(top = TileGap), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                             row.forEach { food ->
                                 val note = if (food == Food.rareTreat) "× $rareTreats" else price(food)?.let { if (it > 0) "$it oro" else "Gratis" }
-                                FoodTile(food, side, note) { onPicked(food) }
+                                FoodTile(
+                                    food, side, note, enabled = only == null || food == only,
+                                    modifier = if (food == only) Modifier.tutorialTarget(TutorialTarget.food, ArrowSide.right) else Modifier,
+                                ) { onPicked(food) }
                             }
                         }
                     }
@@ -96,15 +101,16 @@ fun FoodPickerSheet(
 
 /** Casilla cuadrada: icono grande, el nombre y [note] (el precio) debajo, sobre una superficie oscura (se lee bien). */
 @Composable
-private fun FoodTile(food: Food, side: Dp, note: String?, onClick: () -> Unit) {
+private fun FoodTile(food: Food, side: Dp, note: String?, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Box(
-        Modifier
+        modifier
+            .alpha(if (enabled) 1f else 0.35f)
             .size(side)
             .clip(shape)
             .background(GameUi.Surface)
             .border(3.dp, GameUi.Outline, shape)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(6.dp),
         contentAlignment = Alignment.Center,
     ) {

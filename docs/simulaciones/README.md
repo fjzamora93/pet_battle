@@ -1,6 +1,6 @@
 # Simulaciones de equilibrio del duelo 1v1
 
-Última actualización: 2026-12-20.
+Última actualización: 2026-12-24.
 
 Este documento explica cómo se simulan los duelos para medir el equilibrio entre elementos, qué
 genera cada herramienta y el **historial de ajustes** de balance que se han hecho a partir de las
@@ -2117,6 +2117,53 @@ Mismo elemento (`P2_2v3_5`), % del combo con la activa 2 / con la 3:
 El agua se queda muy abajo en las tres (10–27 %). Fuego, aire y electricidad salen altos en las tres.
 La tierra sube mucho con una automática (del 28 a casi el 60 %). En el espejo de la tierra, 469 de
 los 600 duelos acaban por tiempo.
+
+### 97. El señuelo: zona de golpe y dificultad inicial (2026-12-24)
+
+`DecoySimulation` (disparador `RUN_DECOY`): mascotas de cinco etapas × 8 elementos × 3 partidas, con la
+manual lanzada por la IA y cartas al azar. Dos medidas, media (mediana): el **nivel** al que llegan
+empezando en el 1, y las **oleadas** que aguantan empezando donde les toca (`DecoyRules.startLevel`).
+
+| Etapa (puntuación, nivel inicial) | Zona × 1,0: nivel | oleadas | Zona × 1,8: nivel | oleadas |
+|---|---|---|---|---|
+| Inicio (1, 1) | 7,2 (6,7) | 7,1 (6,8) | 8,9 (8,8) | 9,1 (8,8) |
+| Nivel 3 (7, 1) | 9,8 (9,5) | 9,8 (9,8) | 13,1 (12,3) | 14,8 (12,7) |
+| Nivel 6 (15, 1) | 8,0 (7,8) | 8,8 (8,2) | 9,8 (9,5) | 9,4 (8,8) |
+| Nivel 10 (25, 3) | 13,0 (13,0) | 10,4 (10,7) | 19,9 (15,7) | 20,5 (14,5) |
+| Nivel 15 (36, 5) | 11,5 (10,7) | 10,2 (7,5) | 21,5 (13,3) | 12,2 (8,5) |
+
+- **Elegido**: zona de golpe **× 1,8**, nivel esperado **9 + puntuación / 6** y **10** de calentamiento: la
+  mediana aguanta entre 8 y 15 oleadas, alrededor de las 10 del cofre.
+- **Descartado**: 5 + puntuación / 2 con 5 de calentamiento: muchas mascotas solo duraban de 1 a 5 oleadas.
+
+### 98. Rivales del tutorial (2026-12-24)
+
+`TutorialSimulation` (disparador `RUN_TUTORIAL`): los pájaros guiados, de nivel 0 y en automático, 200
+combates por caso. % de victorias según la vida y el daño del rival respecto a los normales.
+
+| Vida × daño | Jefe 1 | Jefe 2 | Jefe 3 |
+|---|---|---|---|
+| 1,0 × 1,0 | 1,5 | 0 | 0,5 |
+| 0,6 × 0,6 | 32,5 | 20 | 11,5 |
+| 0,5 × 0,5 | 55,5 | 45,5 | 29,5 |
+| 0,4 × 0,4 | 80 | 78,5 | 51,5 |
+| 0,4 × 0,3 | 90,5 | 90 | 68 |
+| 0,4 × 0,2 | 96 | 99 | 87,5 |
+| 0,3 × 0,3 | 96 | 97 | 79 |
+| **0,3 × 0,2** (elegido) | **99** | **100** | **94** |
+| 0,25 × 0,2 | 99,5 | 100 | 95,5 |
+
+| Vida × daño | Intermedios de la etapa 2 | Etapa 3 |
+|---|---|---|
+| 1,0 × 1,0 | 49,5 | 76,5 |
+| 0,6 × 0,6 | 84 | 97,5 |
+| **0,5 × 0,5** (elegido) | **93,5** | **99,5** |
+| 0,5 × 0,4 | 96 | 100 |
+
+Fuera del tutorial los rivales no cambian: un pájaro de nivel 0 sigue sin poder con un jefe.
+
+El mismo día, los intermedios de las etapas 2 y 3 pasan de dos escenarios a **uno, con una sola oleada de un rival**
+(antes, cualquier tipo de oleada): con × 0,5 se ganan el **99,5 %** (etapa 2) y el **100 %** (etapa 3) de las veces y, sin rebajar, el 78 y el 90 %. Los jefes no cambian.
 
 ## Pendiente
 

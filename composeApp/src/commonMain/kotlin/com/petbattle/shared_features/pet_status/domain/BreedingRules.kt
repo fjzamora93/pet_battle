@@ -37,8 +37,9 @@ object BreedingRules {
     private fun hatchDueEggs(gameState: GameStateEntity, now: Long, events: MutableList<LifeEvent>): GameStateEntity {
         var state = gameState
         for (egg in gameState.pets.filter { it.isEgg && it.hatchesAt!! <= now }) {
-            // Al eclosionar empieza a crecer (GrowthRules).
-            state = state.replace(egg.copy(hatchesAt = null, needs = PetNeedsEntity.initial(now), growsAt = now + GrowthRules.GROWTH_MS))
+            // Al eclosionar empieza a correr su tiempo de crecer (GrowthRules).
+            val growsAt = now + GrowthRules.growthMs(egg)
+            state = state.replace(egg.copy(hatchesAt = null, needs = PetNeedsEntity.initial(now), growsAt = growsAt))
             // Si nace en el bioma que se está viendo y no hay ninguna seleccionada, se selecciona.
             if (state.activeId == null && state.currentBiome == egg.biome) state = state.copy(activeId = egg.id)
             events += LifeEvent.Hatched(egg.name)

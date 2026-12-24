@@ -1,5 +1,7 @@
 package com.petbattle.shared_features.pet_skills.domain.entities
 
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.element
@@ -56,8 +58,8 @@ data class PetProgressionEntity(
      */
     val passiveSkillId: String? = null,
     /**
-     * Hueco 2, **automático**: se lanza sola en el duelo. Cualquier activa puede ir aquí. Null:
-     * ataca con la básica de su elemento.
+     * Hueco 2, **automático**: se lanza sola en el duelo. Cualquier activa puede ir aquí; de entrada, la
+     * básica de su elemento (PetSkillsCatalog.withBasicEquipped). Null: ataca con ella igualmente.
      */
     val autoSkillId: String? = null,
     /**
@@ -77,8 +79,9 @@ data class PetProgressionEntity(
     val equippedSkillId: String? = null,
 ) {
     companion object {
-    /** Nivel 0 con los rasgos naturales de [species]. */
+        /** Nivel 0 con los rasgos naturales de [species] y, si es adulta, la básica de su elemento ya equipada. */
         fun forSpecies(species: PetSpecies) =
             PetProgressionEntity(element = species.element, secondaryElements = species.secondaryElements)
+                .let { if (species.isChick) it else PetSkillsCatalog.withBasicEquipped(it) }
     }
 }

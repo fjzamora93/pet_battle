@@ -1,5 +1,7 @@
 package com.petbattle.features.combat.presentation.widgets
 
+import com.petbattle.design_system.components.ArrowSide
+import com.petbattle.design_system.components.tutorialPointer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -103,9 +105,10 @@ private fun zigzag(nodes: List<CampaignNode>, width: Dp): List<Pair<Dp, Dp>> {
  * enseña) y los **escenarios intermedios**, con marcadores pequeños; un trazado los une (dorado lo
  * recorrido). Los superados (hasta [progress]) se pueden repetir, el siguiente está disponible y
  * el resto, bloqueados. Tocar uno disponible lo elige ([onPick], con su índice); la X vuelve ([onBack]).
+ * Con [only] (el tutorial), solo se puede elegir ese punto, señalado con una flecha.
  */
 @Composable
-fun CampaignMap(progress: Int, onPick: (Int) -> Unit, onBack: () -> Unit) {
+fun CampaignMap(progress: Int, onPick: (Int) -> Unit, onBack: () -> Unit, only: Int? = null) {
     PlatformBackHandler(onBack)
     val nodes = CampaignCatalog.nodes
     val scroll = rememberScrollState()
@@ -124,7 +127,7 @@ fun CampaignMap(progress: Int, onPick: (Int) -> Unit, onBack: () -> Unit) {
             val totalHeight = points.last().second + RowHeight
             LaunchedEffect(width) {
                 // Empieza mostrando el punto en el que vas.
-                val current = points[progress.coerceIn(0, nodes.lastIndex)].second
+                val current = points[(only ?: progress).coerceIn(0, nodes.lastIndex)].second
                 scroll.scrollTo(with(density) { (current - viewport / 2).roundToPx() }.coerceAtLeast(0))
             }
             Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
@@ -157,9 +160,9 @@ fun CampaignMap(progress: Int, onPick: (Int) -> Unit, onBack: () -> Unit) {
                     }
                     for (node in nodes) {
                         val size = if (node.isBoss) BossSize else StageSize
-                        val open = node.index <= progress
+                        val open = if (only != null) node.index == only else node.index <= progress
                         val (x, y) = points[node.index]
-                        Box(Modifier.offset(x - size / 2, y - size / 2)) {
+                        Box(Modifier.offset(x - size / 2, y - size / 2).tutorialPointer(node.index == only, if (node.isBoss) ArrowSide.right else ArrowSide.below)) {
                             if (node.isBoss) BossMarker(node, size, cleared = node.index < progress, current = node.index == progress, open = open) { onPick(node.index) }
                             else StageMarker(node, size, cleared = node.index < progress, current = node.index == progress, open = open) { onPick(node.index) }
                         }

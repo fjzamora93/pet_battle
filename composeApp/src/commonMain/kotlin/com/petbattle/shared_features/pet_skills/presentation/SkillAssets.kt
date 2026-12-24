@@ -298,15 +298,3 @@ val SkillRange.label: String
         SkillRange.special -> "Especial"
     }
 
-/** Explicación de cada alcance (el botón "i" de la cuadrícula). */
-val SkillRange.explanation: String
-    get() = when (this) {
-        SkillRange.touch -> "Pasiva: al chocar con el enemigo, le golpea con su elemento."
-        SkillRange.defensive -> "Pasiva: anillo alrededor del lanzador. Al tocar al enemigo, lo golpea; al tocar un ataque, aplica su segundo efecto. Tras activarse, se desactiva durante el enfriamiento."
-        SkillRange.basic -> "Disparo de su elemento. Si el hueco automático está vacío, se lanza esta."
-        SkillRange.short -> "Disparo de corto alcance que recarga rápido."
-        SkillRange.cone -> "Cono hacia el punto elegido. Según el elemento, se canaliza antes de lanzarlo."
-        SkillRange.long -> "Disparo que cruza la pantalla."
-        SkillRange.area -> "Golpe en el punto elegido."
-        SkillRange.special -> "Única de cada elemento."
-    }

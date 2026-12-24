@@ -1,5 +1,6 @@
 package com.petbattle.shared_features
 
+import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
 import com.petbattle.shared_features.pet_status.domain.SpeciesPrice
 import com.petbattle.shared_features.diamonds.domain.DiamondOffer
@@ -143,11 +144,17 @@ class DiamondsAndTimersTest {
         assertFalse(bought.freeEggUsed, "el gratis sigue sin usar")
         val egg = bought.pets.single()
         assertEquals(sparrow, egg.destinedSpecies)
-        // Coma lo que coma, crece a esa.
-        val hatched = BreedingRules.step(bought, egg.hatchesAt!!, 1, Random(1)).first
+        // Coma lo que coma, crece a esa (pero algo tiene que comer).
+        val newborn = BreedingRules.step(bought, egg.hatchesAt!!, 1, Random(1)).first
+        assertTrue(GrowthRules.step(newborn, egg.hatchesAt!! + GrowthRules.GROWTH_MS, Random(1)).first.byId(egg.id)!!.species.isChick)
+        val hatched = fed(newborn, egg.id)
         val grown = GrowthRules.step(hatched, egg.hatchesAt!! + GrowthRules.GROWTH_MS, Random(1)).first
         assertEquals(sparrow, grown.byId(egg.id)!!.species)
     }
+
+    /** Con la mascota [id] ya comida una vez. */
+    private fun fed(state: GameStateEntity, id: String) =
+        state.copy(pets = state.pets.map { if (it.id == id) GrowthRules.recordMeal(it, Food.seeds) else it })
 
     @Test fun eggsAndChicksCanBeFinishedWithDiamonds() {
         val laid = GameRules.buyEgg(GameRules.buyEgg(normal, "Kai", now), "Luz", now)
@@ -159,13 +166,16 @@ class DiamondsAndTimersTest {
         assertEquals(0, paid.diamonds)
         val hatched = BreedingRules.step(paid, now, 1, Random(1)).first.byId(egg.id)!!
         assertFalse(hatched.isEgg)
-        // El polluelo, igual: crece en el siguiente paso.
-        val state = BreedingRules.step(paid, now, 1, Random(1)).first
+        // El polluelo, igual: si ha comido, crece en el siguiente paso.
+        val state = fed(BreedingRules.step(paid, now, 1, Random(1)).first, egg.id)
         val growCost = GrowthRules.speedUpCost(hatched, now)
         val grownNow = GrowthRules.finishNow(state.copy(diamonds = growCost), hatched.id, now)!!
         val (grown, events) = GrowthRules.step(grownNow, now, Random(1))
         assertFalse(grown.byId(hatched.id)!!.species.isChick)
         assertTrue(events.single() is LifeEvent.Grew)
+        // Pasado su tiempo sin haber comido, no hay nada que acelerar: solo le falta comer.
+        val hungry = BreedingRules.step(paid, now, 1, Random(1)).first.copy(diamonds = 1_000)
+        assertNull(GrowthRules.finishNow(hungry, hatched.id, now + GrowthRules.GROWTH_MS))
     }
 
     /** Da a "fuego" una pluma de fuego de 1 estrella para que aprenda [upgrade] de su básica. */

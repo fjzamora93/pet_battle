@@ -1,5 +1,6 @@
 package com.petbattle.features.watch.presentation
 
+import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import androidx.compose.foundation.layout.Arrangement
@@ -107,6 +108,8 @@ fun WatchScreen(
     val groundFood = remember { mutableStateListOf<GroundFood>() }
     var nextFoodId by remember { mutableStateOf(0L) }
 
+    // El reloj no tiene combates: aquí no hay tutorial.
+    LaunchedEffect(gameState?.tutorialStage) { if (gameState?.let(TutorialRules::isActive) == true) controller.skipTutorial() }
     LaunchedEffect(controller) {
         controller.events.collect { event -> feedback = lifeEventMessage(event) }
     }
@@ -301,6 +304,7 @@ fun WatchScreen(
                 feathers = current.feathers,
                 onLearnUpgrade = { skillId, upgrade -> controller.learnUpgrade(skillsPet.id, skillId, upgrade) },
                 reset = SkillResetInfo.of(current, skillsPet),
+                familySkills = GameRules.knownByAnyPet(current).takeIf { current.gameMode == GameMode.normal },
                 onDismiss = { showingSkills = false },
                 // Con los números reales de la mascota (sus stats de combate y sus mejoras de ahora).
                 info = { skill ->

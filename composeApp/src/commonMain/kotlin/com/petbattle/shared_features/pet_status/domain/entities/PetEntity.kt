@@ -16,7 +16,7 @@ import kotlinx.serialization.Serializable
  * Una mascota criada: quién es ([id], [name], [species]), dónde vive ([biome]), cómo está
  * ([needs]) y cómo ha progresado ([progression]). Necesidades y progresión son
  * entidades separadas con sus propias reglas. Mientras es polluelo, [meals] cuenta lo que
- * ha comido para decidir en qué especie se convierte (crece con el tiempo: [growsAt]).
+ * ha comido para decidir en qué especie se convierte (crece pasado su tiempo, [growsAt], si ha comido).
  */
 @Serializable
 data class PetEntity(
@@ -38,7 +38,7 @@ data class PetEntity(
     /** Si no es `null`, aún es un huevo: eclosiona en este instante (ms epoch). */
     val hatchesAt: Long? = null,
     /**
-     * Polluelo: instante (ms epoch) en que crece a su especie adulta (GrowthRules). `null` hasta que
+     * Polluelo: instante (ms epoch) desde el que puede crecer a su especie adulta, si ha comido (GrowthRules). `null` hasta que
      * se fija, al nacer (o al cargar una partida de antes de que el crecimiento fuera por tiempo).
      */
     val growsAt: Long? = null,
@@ -71,6 +71,8 @@ data class PetEntity(
     val napPending: Boolean = false,
     /** Última vez (ms epoch) que se despertó descansada de una siesta completa; 0 = aún nunca. */
     val lastRestedAt: Long = 0,
+    /** Etapa del tutorial en la que se crió (TutorialRules), guiada; null si no es de las guiadas. */
+    val tutorialStage: Int? = null,
 ) {
     /**
      * Rareza, de 1 a 5 estrellas: la de su especie (PetSpecies.rarity); en un huevo o polluelo de

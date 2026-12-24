@@ -138,7 +138,8 @@ val PetSpecies.biomes: List<Biome>
         PetSpecies.woodpecker -> listOf(Biome.woodland)
         PetSpecies.longTailedTit -> listOf(Biome.woodland)
         PetSpecies.warbler -> listOf(Biome.wetland, Biome.woodland)
-        PetSpecies.robin -> listOf(Biome.woodland)
+        // En la pradera también: es el pájaro del primer jefe y se cría en el tutorial.
+        PetSpecies.robin -> listOf(Biome.woodland, Biome.grassland)
         PetSpecies.waxbill -> listOf(Biome.wetland, Biome.grassland)
         PetSpecies.swift -> listOf(Biome.highlands, Biome.coast)
         PetSpecies.goldfinch -> listOf(Biome.grassland, Biome.woodland)
@@ -147,7 +148,8 @@ val PetSpecies.biomes: List<Biome>
         PetSpecies.flamingo -> listOf(Biome.wetland, Biome.coast)
         PetSpecies.mallard -> listOf(Biome.wetland, Biome.woodland)
         PetSpecies.coot -> listOf(Biome.wetland)
-        PetSpecies.blackHeadedGull -> listOf(Biome.coast, Biome.wetland)
+        // Y en la pradera (sigue a los tractores en los campos): el pájaro del tercer jefe, del tutorial.
+        PetSpecies.blackHeadedGull -> listOf(Biome.coast, Biome.wetland, Biome.grassland)
         PetSpecies.nightjar -> listOf(Biome.woodland, Biome.grassland)
         PetSpecies.tawnyOwl -> listOf(Biome.woodland)
         PetSpecies.cattleEgret -> listOf(Biome.wetland, Biome.grassland)

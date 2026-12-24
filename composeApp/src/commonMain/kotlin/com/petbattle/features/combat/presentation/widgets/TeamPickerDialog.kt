@@ -1,5 +1,13 @@
 package com.petbattle.features.combat.presentation.widgets
 
+import com.petbattle.design_system.components.TutorialTarget
+import com.petbattle.design_system.components.ArrowSide
+import com.petbattle.design_system.components.tutorialPointer
+import com.petbattle.design_system.components.LocalTutorialTargets
+import com.petbattle.design_system.components.GameIconImage
+import com.petbattle.design_system.components.gameIcon
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.presentation.label
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,7 +58,6 @@ import com.petbattle.design_system.components.upgradeName
 import com.petbattle.shared_features.pet_species.presentation.label
 import com.petbattle.shared_features.pet_status.domain.PetCare
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
-import com.petbattle.shared_features.pet_status.presentation.label
 
 /**
  * Antes del combate, en una misma pantalla: a la izquierda, **tu rival** ([rivalFor]: su ficha, la
@@ -59,8 +66,10 @@ import com.petbattle.shared_features.pet_status.presentation.label
  * tocar una elegida la quita (y las de detrás suben un puesto). Empieza con [initial] elegidas
  * (en el combate, ninguna: la seleccionada en el bioma no tiene por qué luchar).
  * El play empieza con las elegidas, en orden ([onStart]); la X vuelve ([onBack]).
- * Con [showCare] (partida normal), cada mascota dice si está **bien cuidada** (con un corazón) o qué
- * le falta, y arriba se avisa de si el equipo elegido se lleva el 50 % de oro de más.
+ * Cada mascota lleva debajo de su especie y su nivel los **elementos** que tiene. Con [showCare] (partida
+ * normal), arriba se avisa si el equipo elegido se lleva el 50 % de oro de más.
+ * [required] (tutorial): una mascota que no se puede quitar. [teamLesson] (tutorial): se enseña que pueden
+ * luchar varias, señalando con una flecha otra que añadir antes de empezar.
  */
 @Composable
 fun TeamPickerDialog(
@@ -72,10 +81,14 @@ fun TeamPickerDialog(
     /** Si hay oleadas, cuántas y de cuántos rivales (se ve debajo de la ficha del rival). */
     waveNote: String? = null,
     showCare: Boolean = false,
+    required: String? = null,
+    teamLesson: Boolean = false,
     onStart: (List<PetEntity>) -> Unit,
     onBack: () -> Unit,
 ) {
     val team = remember { mutableStateListOf<PetEntity>().apply { addAll(initial.take(DuelSetup.MAX_TEAM)) } }
+    // La siguiente que señala el tutorial, hasta que haya más de una (null: ya se puede empezar).
+    val suggested = if (teamLesson && team.size < 2) pets.firstOrNull { it !in team && GameRules.canFight(it) } else null
     // Cambia (de nivel) si cambia el equipo.
     val rival = rivalFor(team.toList())
     // Para la ficha (no lucha: es solo para verlo).
@@ -105,7 +118,7 @@ fun TeamPickerDialog(
                         waveNote?.let { Text(it, style = GameUi.bodyText(13.sp, GameUi.Gold)) }
                         for (skill in upgraded) {
                             Text(
-                                "${skill.name}: " + rival.upgrades[skill.id].orEmpty().joinToString(", ") { upgradeName(it, skill).lowercase() },
+                                "${skill.name}: " + rival.upgrades[skill.id].orEmpty().joinToString(", ") { upgradeName(it, skill).replaceFirstChar(Char::lowercase) },
                                 style = GameUi.noteText(13.sp),
                             )
                         }
@@ -115,39 +128,35 @@ fun TeamPickerDialog(
             // Tu equipo.
             Column(Modifier.widthIn(max = 360.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.fillMaxWidth()) {
-                    OutlinedText("Tu equipo", GameUi.title(20.sp), Modifier.align(Alignment.CenterStart))
+                    OutlinedText("Tu equipo (${team.size}/${DuelSetup.MAX_TEAM})", GameUi.title(20.sp), Modifier.align(Alignment.CenterStart))
                     WoodIconButton(GameIcon.Close, "Volver", onBack, Modifier.align(Alignment.CenterEnd), size = 36.dp)
                 }
                 Spacer(Modifier.height(6.dp))
                 InsetPanel(Modifier.weight(1f, fill = false)) {
-                    Text(
-                        "Toca tus mascotas en el orden en que lucharán (hasta ${DuelSetup.MAX_TEAM}). Cuando una cae, sale la siguiente.",
-                        style = GameUi.noteText(13.sp),
-                    )
+                    if (teamLesson) Text("Pueden luchar varios: si uno cae, sale el siguiente. ¡Añade a otro!", style = GameUi.bodyText(14.sp, GameUi.Gold))
                     if (showCare && team.isNotEmpty()) {
-                        val careless = team.filter { !PetCare.isWellCared(it.needs) }
-                        Text(
-                            if (careless.isEmpty()) "♥ Todo el equipo está bien cuidado: +50 % de oro"
-                            else "Sin el 50 % de oro de más: " + careless.joinToString(", ") { it.name } + " no está bien cuidada",
-                            style = GameUi.noteText(13.sp, if (careless.isEmpty()) Color(0xFFFF7FA0) else GameUi.Danger),
-                        )
+                        // Solo se avisa si hay premio; a quién le falta algo ya se ve en su fila.
+                        if (team.all { PetCare.isWellCared(it.needs) }) {
+                            Text("♥ Equipo bien cuidado: +50 % de oro", style = GameUi.noteText(13.sp, Color(0xFFFF7FA0)))
+                        }
                     }
                   Column(
-                    Modifier.verticalScroll(rememberScrollState()),
+                    // En el tutorial, sitio a la derecha para la flecha (el desplazamiento recorta lo que sale).
+                    Modifier.verticalScroll(rememberScrollState()).then(if (teamLesson) Modifier.padding(top = 6.dp, bottom = 6.dp, start = 6.dp, end = 60.dp) else Modifier),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                   ) {
                     for (pet in pets) {
                         val place = team.indexOf(pet)
                         // Dormida o sin energía no pelea: sale apagada, con el motivo (GameRules.canFight).
                         val fit = GameRules.canFight(pet)
-                        PetRow(pet, place.takeIf { it >= 0 }?.plus(1), enabled = fit && (place >= 0 || team.size < DuelSetup.MAX_TEAM), showCare = showCare) {
-                            if (place >= 0) team.removeAt(place) else if (team.size < DuelSetup.MAX_TEAM) team.add(pet)
+                        PetRow(pet, place.takeIf { it >= 0 }?.plus(1), enabled = fit && (place >= 0 || team.size < DuelSetup.MAX_TEAM), Modifier.tutorialPointer(pet == suggested, ArrowSide.right)) {
+                            if (place >= 0) { if (pet.id != required) team.removeAt(place) } else if (team.size < DuelSetup.MAX_TEAM) team.add(pet)
                         }
                     }
                   }
                 }
                 Spacer(Modifier.height(10.dp))
-                PlayButton(if (team.isEmpty()) null else ({ onStart(team.toList()) }), size = 96.dp)
+                PlayButton(if (team.isEmpty()) null else ({ onStart(team.toList()) }), Modifier.tutorialPointer(TutorialTarget.play in LocalTutorialTargets.current && suggested == null, ArrowSide.left), size = 96.dp)
             }
           }
         }
@@ -155,14 +164,14 @@ fun TeamPickerDialog(
 }
 
 /**
- * Una mascota de la lista: su nombre, especie y nivel; si está en el equipo, su puesto ([place]); con
- * [showCare], si está bien cuidada o qué le falta.
+ * Una mascota de la lista: su nombre, especie y nivel y, debajo, sus elementos; si está en el equipo, su
+ * puesto ([place]); si no puede luchar ahora, por qué.
  */
 @Composable
-private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, showCare: Boolean, onClick: () -> Unit) {
+private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Row(
-        Modifier
+        modifier
             .widthIn(min = 260.dp)
             .clip(shape)
             .background(GameUi.Raised)
@@ -181,16 +190,14 @@ private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, showCare: Bool
         Column {
             Text(pet.name, style = GameUi.text(15.sp, if (enabled) GameUi.TextLight else GameUi.TextMuted))
             Text("${pet.species.label} · nivel ${pet.progression.level}", style = GameUi.noteText(13.sp))
-            val cantFight = GameRules.whyCantFight(pet)
-            if (cantFight != null) {
-                Text(cantFight, style = GameUi.noteText(12.sp, GameUi.TextMuted))
-            } else if (showCare) {
-                val missing = PetCare.missing(pet.needs)
-                Text(
-                    if (missing.isEmpty()) "♥ Bien cuidada" else "Le falta: " + missing.joinToString(", ") { it.label.lowercase() },
-                    style = GameUi.noteText(12.sp, if (missing.isEmpty()) Color(0xFFFF7FA0) else GameUi.Danger),
-                )
+            // Sus elementos: el primario y el secundario.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (element in PetSkillsCatalog.typesOf(pet.progression)) {
+                    GameIconImage(element.gameIcon, 20.dp)
+                    Text(element.label, style = GameUi.noteText(13.sp), modifier = Modifier.padding(end = 6.dp))
+                }
             }
+            GameRules.whyCantFight(pet)?.let { Text(it, style = GameUi.noteText(12.sp, GameUi.TextMuted)) }
         }
     }
 }

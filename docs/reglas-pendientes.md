@@ -5,7 +5,7 @@ Ideas y sistemas **aún no implementados**. A diferencia de
 que describen lo que hace el código, aquí se apunta lo planeado. Cuando algo se implemente,
 se pasa al documento que corresponda y se quita de aquí.
 
-Última actualización: 2026-12-22 (el señuelo incremental, hecho; queda lo que falta de él. Antes, el mismo día: añadido el señuelo incremental, sección 6. Antes, el mismo día: añadido cómo se aprenderán las mejoras de las habilidades de nivel 6, sección 5. Antes, el mismo día: el pago real de los diamantes pasa a [diamantes-y-pagos.md](diamantes-y-pagos.md); antes, el mismo día, añadido el pago real del ámbar, sección 4). 2026-12-21 (el equilibrio de la comida ya está hecho: pasa a reglas-de-cuidado.md, sección 5). 2026-12-20 (quitado el modo defensa, y con él la rotación de mascotas en la reserva y las especiales en defensa).
+Última actualización: 2026-12-24 (el señuelo ya da un cofre; quitado de los hitos. Antes, el 2026-12-22: el señuelo incremental, hecho; queda lo que falta de él. Antes, el mismo día: añadido el señuelo incremental, sección 6. Antes, el mismo día: añadido cómo se aprenderán las mejoras de las habilidades de nivel 6, sección 5. Antes, el mismo día: el pago real de los diamantes pasa a [diamantes-y-pagos.md](diamantes-y-pagos.md); antes, el mismo día, añadido el pago real del ámbar, sección 4). 2026-12-21 (el equilibrio de la comida ya está hecho: pasa a reglas-de-cuidado.md, sección 5). 2026-12-20 (quitado el modo defensa, y con él la rotación de mascotas en la reserva y las especiales en defensa).
 
 ---
 
@@ -85,6 +85,5 @@ puede leer pero no aprender (en el modo de pruebas se asignan igual, gratis).
 ## 6. Lo que falta del señuelo incremental
 
 Hecho y descrito en [reglas-de-cuidado.md](reglas-de-cuidado.md) («El señuelo»). Falta, de la
-[propuesta](propuesta-senuelos.md): el señuelo de **goma** (devuelve los proyectiles), los **hitos**
-de las oleadas 10, 20 y 30 (un cofre una vez por mascota), el reto diario **como tarea de la rutina
-diaria** y enseñar la mejor oleada en la ficha de la mascota (tocan otras partes del juego).
+[propuesta](propuesta-senuelos.md): el señuelo de **goma** (devuelve los proyectiles), el reto diario **como
+tarea de la rutina diaria** y enseñar el récord en la ficha de la mascota (tocan otras partes del juego).

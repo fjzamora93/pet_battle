@@ -57,7 +57,6 @@ fun duelSkillStats(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<
     val hit = DuelBalance.HIT_DAMAGE * damageRatio
     val speed = if (stats.maxAttacksPerSecond <= 0.0) 0.0 else stats.attacksPerSecond / stats.maxAttacksPerSecond
     val range = skill.range
-    val projectile = SkillUpgrades.isProjectile(skill)
 
     // Golpes que hace cada impacto (null: no hace daño).
     val hits: Double? = when (skill.special) {
@@ -89,7 +88,7 @@ fun duelSkillStats(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<
             range != SkillRange.touch && speed > 0.0 ->
                 add(SkillStat("Enfriamiento", (DuelBalance.cooldownFor(range) / speed).fmt() + " s"))
         }
-        if (projectile) add(SkillStat("Velocidad", "${(SkillUpgrades.speedFactor(upgrades) * 100).toInt()} %"))
+        projectileSpeed(skill, upgrades)?.let { add(SkillStat("Vel. proyectil", "$it")) }
         val reach = when {
             skill.special != null && skill.special !is ShotSpecial -> null
             range == SkillRange.short -> "corto"
@@ -102,6 +101,22 @@ fun duelSkillStats(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<
         }
         reach?.let { add(SkillStat("Rango", it)) }
     }
+}
+
+/**
+ * A qué velocidad va el proyectil de [skill] con sus [upgrades], en unidades de la arena por segundo (la
+ * arena mide DuelBalance.ARENA_HEIGHT de alto): la normal, por la de la habilidad y la de sus mejoras. Null si
+ * no lanza ninguno. Los especiales que sí lanzan algo (virotes y el orbe de relámpagos) también la tienen.
+ */
+fun projectileSpeed(skill: PetSkillEntity, upgrades: List<SkillUpgrade> = emptyList()): Int? {
+    val factor = when {
+        skill.special is MegasparkSkill -> DuelBalance.MEGASPARK_SPEED_FACTOR
+        skill.special is VampirismSkill -> DuelBalance.VAMPIRISM_BOLT_SPEED_FACTOR
+        skill.special is FrostTouchSkill || skill.special is ChainLightningSkill || SkillUpgrades.isProjectile(skill) -> 1.0
+        else -> return null
+    }
+    val upgraded = if (SkillUpgrades.isProjectile(skill)) SkillUpgrades.speedFactor(upgrades) * skill.speedFactor else 1.0
+    return round(DuelBalance.PROJECTILE_SPEED * factor * upgraded).toInt()
 }
 
 /** Lo que enseña el libro de habilidades de [skill]: descripción técnica, números clave y texto de su mejora de aura. */
@@ -233,7 +248,7 @@ private fun elementEffectText(element: PetElement, projectile: Boolean): String 
     return when (element) {
         PetElement.fire ->
             "Quemadura: el daño se inflige en $dot s (+$tick s y +$perTick de daño por cada acierto de fuego anterior).\n" +
-                "Combustión: si el objetivo ya arde, el daño que le queda por quemar y el del nuevo golpe se infligen de inmediato, de golpe."
+                "Combustión: si ya arde, todo el daño que queda se inflige de golpe."
         PetElement.water ->
             "Enfriado: −${pct(1 - WATER_SLOW)} de velocidad de vuelo y de ataque, que se disipa en $dot s. Acumulable hasta −${pct(DuelBalance.WATER_MAX_SLOW)}."
         PetElement.air ->
@@ -243,13 +258,11 @@ private fun elementEffectText(element: PetElement, projectile: Boolean): String 
         PetElement.earth ->
             "Por acierto: +${pct(DuelBalance.RESISTANCE_PER_EARTH_HIT)} de resistencia (máx. ${pct(DuelBalance.MAX_RESISTANCE)})."
         PetElement.light ->
-            "Cada acierto de luz aumenta la confianza: +${DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN.fmt()} la primera vez, después " +
+            "Cada acierto de luz sube la confianza, cada vez más (+${DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN.fmt()}, " +
                 "+${(DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN + DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP).fmt()}, " +
-                "+${(DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN + 2 * DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP).fmt()}… " +
-                "Lo que supere el máximo es el extra de luz: el siguiente golpe de luz inflige ese porcentaje de daño adicional " +
-                "(crítico) y la confianza vuelve al máximo." +
-                if (projectile) " Los proyectiles de luz pueden absorber el ataque enemigo que tocan (probabilidad: el extra de luz, que se consume): " +
-                    "su golpe suma el ${pct(DuelBalance.LIGHT_ABSORB_DAMAGE_FRACTION)} del daño absorbido y es ${DuelBalance.LIGHT_ABSORB_SIZE_FACTOR.fmt()} veces más ancho." else ""
+                "+${(DuelBalance.LIGHT_CONFIDENCE_FIRST_GAIN + 2 * DuelBalance.LIGHT_CONFIDENCE_GAIN_STEP).fmt()}…). " +
+                "Lo que pase del máximo es daño de más en el siguiente golpe de luz." +
+                if (projectile) "\nY es también la probabilidad de absorber el ataque enemigo que toque." else ""
         PetElement.darkness ->
             "−${CONFIDENCE_LOSS.fmt()} de confianza (probabilidad de acierto; máx. −${pct(1 - DuelBalance.MIN_CONFIDENCE_FRACTION)}). " +
                 "+${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s a sus recargas en curso."

@@ -1,5 +1,8 @@
 package com.petbattle.design_system.components
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +30,6 @@ import com.petbattle.shared_features.pet_food.presentation.label
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_skills.presentation.label
-import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.SleepRhythm
 import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
 import com.petbattle.shared_features.pet_species.domain.biomes
@@ -42,10 +44,10 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 /**
  * Ficha de la mascota (pestaña Info del panel de estados, StatsPanel): arriba su nivel y la barra de
  * experiencia (un polluelo, lo que le falta para crecer; una que entrena, lo que le falta a la mejora,
- * con el reloj de arena para terminar ya con diamantes si hay [onSpeedUp]); debajo, especie, rareza,
+ * con el reloj de arena para terminar ya con diamantes si hay [onSpeedUp]); debajo, el nombre (con un lápiz
+ * para cambiarlo, si hay [onRename]), especie, rareza,
  * elementos primario y secundarios (las habilidades están en el libro), los biomas de su especie, su
- * horario de sueño y, con iconos, lo que come (o, si es polluelo, cómo va a crecer). La de la urraca
- * lleva además una curiosidad ("¿Sabías que…?").
+ * horario de sueño y, con iconos, lo que come (o, si es polluelo, cómo va a crecer).
  */
 @Composable
 fun PetSheet(
@@ -54,6 +56,8 @@ fun PetSheet(
     onChangeLevel: ((Int) -> Unit)? = null,
     /** Abre la ventana de acelerar el crecimiento (polluelo) o el entrenamiento; null: sin reloj de arena. */
     onSpeedUp: (() -> Unit)? = null,
+    /** Abre la ventana de cambiarle el nombre; null: sin lápiz. */
+    onRename: (() -> Unit)? = null,
 ) {
     // Ya va sobre una superficie oscura: sin más cajas.
     Column {
@@ -66,6 +70,13 @@ fun PetSheet(
                 WoodButton("+", if (pet.progression.level < PetProgression.MAX_LEVEL) ({ onChangeLevel(1) }) else null)
             }
         }
+        Row(
+            (if (onRename != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Cambiar el nombre", onClick = onRename) else Modifier),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SheetLine(null, "Nombre", pet.name)
+            if (onRename != null) GameIconImage(GameIcon.Pencil, 24.dp, Modifier.padding(start = 6.dp), "Cambiar el nombre")
+        }
         SheetLine(null, "Especie", pet.species.label)
         TierLine(pet.tier)
         if (pet.species.isChick) {
@@ -76,7 +87,7 @@ fun PetSheet(
                 val favourites = pet.meals.filterValues { it > 0 && it == pet.meals.values.maxOrNull() }.keys
                 SheetLine(null, "Favorita", favourites.joinToString { it.label.lowercase() }.ifEmpty { "todavía ninguna" })
             }
-            SheetLine(null, "Comidas", "${GrowthRules.mealsEaten(pet)} (la favorita decide su especie)")
+            SheetLine(null, "Comidas", "${GrowthRules.mealsEaten(pet)}")
         } else {
             val skills = pet.progression
             SheetLine(skills.element.gameIcon, "Elemento primario", skills.element.label)
@@ -97,8 +108,6 @@ fun PetSheet(
             GameIconImage(GameIcon.Feed, 22.dp, Modifier.padding(end = 2.dp))
             for (food in foods) GameIconImage(food.icon, 26.dp, contentDescription = food.label)
         }
-        // La urraca trae los diamantes del juego: en su ficha, la verdad sobre ella y los objetos brillantes.
-        if (pet.species == PetSpecies.magpie) DidYouKnow(BirdFacts.MAGPIES_AND_SHINY_THINGS, Modifier.padding(top = 6.dp))
     }
 }
 
@@ -130,7 +139,13 @@ private fun LevelLine(pet: PetEntity, onSpeedUp: (() -> Unit)?) {
     val progression = pet.progression
     val now = rememberNowMillis()
     val (fraction, caption) = if (chick) {
-        GrowthRules.progress(pet, now) to "Crece en ${formatDuration(GrowthRules.remainingMs(pet, now))}"
+        val left = GrowthRules.remainingMs(pet, now)
+        // Hacen falta las dos cosas: el tiempo y haber comido.
+        GrowthRules.progress(pet, now) to when {
+            GrowthRules.hasEaten(pet) -> "Crece en ${formatDuration(left)}"
+            left > 0 -> "Crece en ${formatDuration(left)}, si come"
+            else -> "Solo le falta comer"
+        }
     } else if (pet.isTraining) {
         TrainingRules.progress(pet, now) to "Entrenando · ${formatDuration(TrainingRules.remainingMs(pet, now))}"
     } else if (PetProgression.isMaxLevel(progression)) {
@@ -144,7 +159,7 @@ private fun LevelLine(pet: PetEntity, onSpeedUp: (() -> Unit)?) {
             GameBar(fraction, if (chick || pet.isTraining) GameUi.Green else GameUi.Purple, Modifier.fillMaxWidth(), height = 12.dp)
             Text(caption, style = GameUi.text(12.sp), modifier = Modifier.padding(top = 1.dp))
         }
-        if (onSpeedUp != null && (chick || pet.isTraining)) {
+        if (onSpeedUp != null && (chick && GrowthRules.remainingMs(pet, now) > 0 || pet.isTraining)) {
             WoodIconButton(GameIcon.Hourglass, "Terminar ya", onSpeedUp, Modifier.padding(start = 4.dp), size = 36.dp, badge = GameIcon.Diamond)
         }
     }

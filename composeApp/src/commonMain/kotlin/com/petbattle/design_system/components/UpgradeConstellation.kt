@@ -266,8 +266,7 @@ private const val MAX_ZOOM = 3f
  * Se mueve arrastrando (en vertical y en horizontal) y se acerca o aleja pellizcando o con la rueda
  * del ratón; empieza entera a la vista. Detrás, un cielo nocturno fijo (NightSky) que se mueve un poco
  * al arrastrar. Arriba solo están la flecha para volver al libro ([onClose]), los puntos ([pointsText],
- * null para no enseñarlos) con una "i" que despliega cómo funcionan ([pointsInfo], párrafos separados
- * por saltos de línea; null sin "i") y **Reset** ([onReset]): sale si la mascota tiene alguna mejora
+ * null para no enseñarlos) y **Reset** ([onReset]): sale si la mascota tiene alguna mejora
  * ([canReset], de cualquier habilidad) y, tras confirmar, quita las de **todas** sus habilidades y le
  * devuelve sus [resetPoints] puntos pagando [resetPrice] de oro (de [gold]; GameRules.resetSkillPoints).
  * Tocar una estrella enseña abajo qué hace y, si se puede, el botón para **asignarle un punto**
@@ -293,7 +292,6 @@ fun UpgradeConstellation(
     free: Boolean,
     canAfford: Boolean,
     pointsText: String?,
-    pointsInfo: String? = null,
     onUnlock: (SkillUpgrade) -> Unit,
     onReset: () -> Unit,
     onClose: () -> Unit,
@@ -332,13 +330,8 @@ fun UpgradeConstellation(
         ConfirmDialog(
             title = "Recuperar mejora",
             message = buildString {
-                append("Quita el punto de ${upgradeName(r, skill)} (sigue aprendida) y se lo devuelve para asignarlo a otra. Es al momento.")
-                if (refundPrice > 0) {
-                    append(" Cuesta $refundPrice de oro (tienes $gold).")
-                    if (missing > 0) append("\nTe faltan $missing de oro: puedes conseguirlo con diamantes en la tienda.")
-                } else {
-                    append(" En el modo de pruebas es gratis.")
-                }
+                append("Recuperas el punto de ${upgradeName(r, skill)}.")
+                if (missing > 0) append("\nTe faltan $missing de oro.")
             },
             confirmLabel = if (refundPrice > 0) "Recuperar · $refundPrice de oro" else "Recuperar",
             onConfirm = if (missing == 0) ({ confirmingRefund = null; onRefund?.invoke(r) }) else null,
@@ -352,16 +345,9 @@ fun UpgradeConstellation(
         ConfirmDialog(
             title = "Resetear mejoras",
             message = buildString {
-                append("Quita los puntos de las mejoras de todas sus habilidades")
-                append(if (resetPoints > 0) " y le devuelve sus $resetPoints puntos de habilidad para repartirlos de nuevo." else ".")
-                append(" Las mejoras siguen aprendidas.")
-                append("\n\nLos puntos gastados solo se recuperan pagando: uno a uno (tocando cada mejora) o todos a la vez.")
-                if (resetPrice > 0) {
-                    append(" Cuesta $resetPrice de oro (tienes $gold).")
-                    if (missing > 0) append("\nTe faltan $missing de oro: puedes conseguirlo con diamantes en la tienda.")
-                } else {
-                    append(" En el modo de pruebas es gratis.")
-                }
+                append("Quita los puntos de todas sus habilidades")
+                append(if (resetPoints > 0) " y recuperas $resetPoints." else ".")
+                if (missing > 0) append("\nTe faltan $missing de oro.")
             },
             confirmLabel = if (resetPrice > 0) "Resetear · $resetPrice de oro" else "Resetear",
             onConfirm = if (missing == 0) ({ confirmingReset = false; onReset() }) else null,
@@ -387,8 +373,6 @@ fun UpgradeConstellation(
     // Las que ya se pueden aprender con una pluma (en orden, siguiendo las ramas).
     val learnable = if (free) emptyList() else SkillUpgrades.learnable(skill, (learned + chosen).distinct())
     var focused by remember(skill.id) { mutableStateOf<SkillUpgrade?>(null) }
-    // Si se ve la explicación de los puntos (la "i").
-    var showPointsInfo by remember { mutableStateOf(false) }
     val pulse by rememberInfiniteTransition().animateFloat(
         0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse),
     )
@@ -570,34 +554,10 @@ fun UpgradeConstellation(
                 ) {
                     GameIconImage(GameIcon.Star, 20.dp)
                     Text(" $it", style = GameUi.text(15.sp, GameUi.Gold))
-                    if (pointsInfo != null) {
-                        Spacer(Modifier.width(6.dp))
-                        GameIconImage(
-                            GameIcon.Info, 20.dp,
-                            Modifier.clip(CircleShape).clickable { showPointsInfo = !showPointsInfo },
-                            "Cómo funcionan los puntos de habilidad",
-                        )
-                    }
                 }
             }
             if (canReset) WoodButton("Reset", { confirmingReset = true }, icon = GameIcon.Coin.takeIf { resetPrice > 0 })
         }
-        // La explicación de los puntos, debajo de la fila de arriba (un toque la cierra).
-        if (showPointsInfo && pointsInfo != null) {
-            Column(
-                Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 66.dp, end = 10.dp, start = 10.dp)
-                    .widthIn(max = 420.dp)
-                    .clip(RoundedCornerShape(10.dp)).background(GameUi.Surface)
-                    .border(1.dp, GameUi.SurfaceEdge, RoundedCornerShape(10.dp))
-                    .clickable { showPointsInfo = false }
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text("Puntos de habilidad", style = GameUi.text(14.sp, GameUi.Gold))
-                for (paragraph in pointsInfo.split("\n")) Text(paragraph, style = GameUi.bodyText(13.sp))
-            }
-        }
-
         // Sin ninguna tocada, la pista de cómo se usa.
         if (focused?.takeIf { it in options } == null) {
             Text(

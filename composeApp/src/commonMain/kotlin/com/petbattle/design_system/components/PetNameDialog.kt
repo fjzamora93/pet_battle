@@ -68,6 +68,8 @@ import com.petbattle.shared_features.diamonds.domain.DiamondRules
  * tarda [incubationMs] en eclosionar. [submit] lo compra (con la especie elegida, o null) y devuelve
  * el motivo del fallo, o `null` si tiene éxito. [initialChoice]: especie elegida al abrir.
  *
+ * Con [guided] (el tutorial) solo está el huevo sorpresa, gratis: ni especies ni precios.
+ *
  * Con [testTools] (modo de pruebas) hay además un interruptor **Adulta al instante**: con él, se elige
  * cualquier especie (o el polluelo) y sale ya, sin incubar ni pagar ([submit] con instant = true).
  */
@@ -84,13 +86,14 @@ fun PetNameDialog(
     diamonds: Int = 0,
     incubationMs: Long = 0,
     initialChoice: PetSpecies? = null,
+    guided: Boolean = false,
     lockedHint: (PetSpecies) -> String = { "Bloqueada: vence a su jefe en la campaña y cómprala en la tienda." },
 ) {
     var name by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<PetNameError?>(null) }
     // Especie elegida para el huevo (null: sorpresa).
     var chosen by remember { mutableStateOf(initialChoice?.takeIf { it in unlocked }) }
-    // Especie bloqueada tocada (solo para ver por qué no se puede elegir).
+    // Especie bloqueada que se ha tocado: se dice por qué no se puede elegir.
     var inspected by remember { mutableStateOf<PetSpecies?>(null) }
     // Modo de pruebas: sacar una adulta (o el polluelo) al momento.
     var instant by remember { mutableStateOf(false) }
@@ -124,10 +127,12 @@ fun PetNameDialog(
                     selected = instantSpecies, onTap = { instantSpecies = it }, grid = true,
                 )
                 instantSpecies.takeIf { it != PetSpecies.chick }?.let { SpeciesInfo(it) }
+            } else if (guided) {
+                GameIconImage(GameIcon.Egg, 84.dp)
             } else {
                 BiomeSpeciesRow(
                     biome = biome, unlocked = unlocked, withChick = false, withSurprise = true,
-                    selected = chosen ?: inspected?.takeIf { it !in unlocked },
+                    selected = chosen ?: inspected,
                     surpriseSelected = chosen == null && inspected == null,
                     onTap = { tapped ->
                         if (tapped in unlocked) {
@@ -146,13 +151,7 @@ fun PetNameDialog(
                 when {
                     locked != null -> Text(lockedHint(locked), style = GameUi.bodyText(14.sp, GameUi.TextMuted), textAlign = TextAlign.Center)
                     chosen != null -> SpeciesInfo(chosen!!)
-                    else -> {
-                        BirdFrame(PetSpecies.chick, 64.dp)
-                        Text(
-                            "Lo que coma decidirá la especie. O toca una para elegirla.",
-                            style = GameUi.noteText(13.sp), textAlign = TextAlign.Center,
-                        )
-                    }
+                    else -> BirdFrame(PetSpecies.chick, 64.dp)
                 }
             }
             GameTextField(
@@ -179,7 +178,7 @@ fun PetNameDialog(
                     WoodButton(
                         if (price > 0) "Incubar · ${formatDuration(incubationMs)} · $price" else "Incubar gratis · ${formatDuration(incubationMs)}",
                         if (gold >= price) ::trySubmit else null,
-                        Modifier.fillMaxWidth(), icon = if (price > 0) GameIcon.Coin else GameIcon.Egg,
+                        Modifier.tutorialTarget(TutorialTarget.hatch, ArrowSide.above).fillMaxWidth(), icon = if (price > 0) GameIcon.Coin else GameIcon.Egg,
                     )
                     if (gold < price) Text("Te faltan ${price - gold} de oro", style = GameUi.noteText(12.sp, GameUi.Danger))
                 }

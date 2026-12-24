@@ -1,5 +1,7 @@
 package com.petbattle.shared_features.pet_status.domain
 
+import com.petbattle.shared_features.tutorial.domain.TutorialRules
+import com.petbattle.shared_features.tutorial.domain.TutorialStep
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.secondaryElements
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
@@ -96,6 +98,8 @@ object GameRules {
      */
     fun foodPrice(gameState: GameStateEntity, food: Food): Int {
         if (gameState.gameMode == GameMode.test || food == Food.rareTreat) return 0
+        // Tutorial: la comida que le toca al polluelo es gratis.
+        if (TutorialRules.stepOf(gameState) == TutorialStep.feed && food == TutorialRules.stageOf(gameState)?.food) return 0
         val price = FoodBalance.price(food)
         val cheapest = Food.shop.minOf { FoodBalance.price(it) }
         if (price == cheapest && gameState.gold < price && !canEarnGold(gameState)) return 0
@@ -137,10 +141,12 @@ object GameRules {
     /**
      * Lo que cuesta el próximo huevo: 0 si aún no se ha usado el gratis, si no tiene ninguna mascota
      * (ni huevos: quien las libera todas y se queda sin oro puede volver a empezar) o si tiene un huevo
-     * gratis de la racha (GameStateEntity.freeEggs). En el modo de pruebas nada cuesta oro: siempre 0.
+     * gratis de la racha (GameStateEntity.freeEggs). Los del tutorial también son gratis. En el modo de pruebas nada cuesta oro: siempre 0.
      */
     fun eggPrice(gameState: GameStateEntity) =
-        if (gameState.gameMode == GameMode.test || !gameState.freeEggUsed || gameState.pets.isEmpty() || gameState.freeEggs > 0) 0 else EGG_PRICE
+        if (gameState.gameMode == GameMode.test || !gameState.freeEggUsed || gameState.pets.isEmpty() || gameState.freeEggs > 0 ||
+            TutorialRules.isActive(gameState)
+        ) 0 else EGG_PRICE
 
     /** Oro que falta para el próximo huevo (0 si alcanza). */
     fun goldMissingForEgg(gameState: GameStateEntity) = (eggPrice(gameState) - gameState.gold).coerceAtLeast(0)
@@ -169,13 +175,28 @@ object GameRules {
     fun normalizeName(raw: String) = raw.trim().replace(Regex("\\s+"), " ")
 
     /** `null` si [raw] es un nombre válido para una mascota nueva en [gameState]. */
-    fun validateName(gameState: GameStateEntity, raw: String): PetNameError? {
+    fun validateName(gameState: GameStateEntity, raw: String, except: String? = null): PetNameError? {
         val name = normalizeName(raw)
         if (name.isEmpty()) return PetNameError.empty
         if (name.length > MAX_NAME_LENGTH) return PetNameError.tooLong
-        if (gameState.pets.any { it.name.equals(name, ignoreCase = true) }) return PetNameError.taken
+        if (gameState.pets.any { it.id != except && it.name.equals(name, ignoreCase = true) }) return PetNameError.taken
         return null
     }
+
+    /** Cambia el nombre de [petId] por [raw]. Si no vale ([validateName]; el suyo de ahora sí vale), no cambia nada. */
+    fun renamePet(gameState: GameStateEntity, petId: String, raw: String): GameStateEntity {
+        val pet = gameState.byId(petId) ?: return gameState
+        if (validateName(gameState, raw, except = petId) != null) return gameState
+        return gameState.replace(pet.copy(name = normalizeName(raw)))
+    }
+
+    /**
+     * Las habilidades que conoce alguna de tus mascotas (en la partida normal, el libro solo enseña estas:
+     * las demás salen como un signo de interrogación).
+     */
+    fun knownByAnyPet(gameState: GameStateEntity): Set<PetSkillEntity> =
+        gameState.pets.filter { !it.isEgg && !it.species.isChick }
+            .flatMap { pet -> PetSkillsCatalog.combatSkills.filter { PetSkillsCatalog.knows(pet.progression, it) } }.toSet()
 
     /**
      * Nombre por defecto de una mascota nueva si no se escribe ninguno: [base] (el nombre común de
@@ -205,15 +226,18 @@ object GameRules {
 
     /** Lo que se incubará el próximo huevo que se compre. */
     fun incubationMs(gameState: GameStateEntity) =
-        if (!gameState.freeEggUsed && gameState.pets.isEmpty()) FIRST_EGG_INCUBATION_MS else EGG_INCUBATION_MS
+        if (TutorialRules.isActive(gameState)) TutorialRules.EGG_MS
+        else if (!gameState.freeEggUsed && gameState.pets.isEmpty()) FIRST_EGG_INCUBATION_MS else EGG_INCUBATION_MS
 
     /**
      * Si se puede comprar un huevo en el bioma actual: sitio libre y, de sorpresa ([chosen] null), oro
      * para él ([eggPrice]); de una especie elegida, que sea de este bioma y esté desbloqueada
-     * ([unlockedSpecies]) y alcancen los diamantes (DiamondRules.chosenEggPrice).
+     * ([unlockedSpecies]) y alcancen los diamantes (DiamondRules.chosenEggPrice). Durante el tutorial,
+     * solo el huevo gratis de cada etapa (TutorialRules.canTakeEgg).
      */
     fun canBuyEgg(gameState: GameStateEntity, chosen: PetSpecies? = null): Boolean {
         val biome = gameState.currentBiome ?: return false
+        if (TutorialRules.isActive(gameState)) return chosen == null && TutorialRules.canTakeEgg(gameState)
         if (isFull(gameState)) return false
         if (chosen == null) return goldMissingForEgg(gameState) == 0
         return biome in chosen.biomes && chosen in unlockedSpecies(gameState) &&
@@ -236,6 +260,10 @@ object GameRules {
             name = normalizeName(name), parents = chosen, biome = biome, now = now,
             hatchesAt = now + incubationMs(gameState), id = "egg-$now-${gameState.pets.size}",
         )
+        // El del tutorial: gratis, sin gastar los huevos gratis de la racha.
+        TutorialRules.stageOf(gameState)?.let { stage ->
+            return gameState.copy(pets = gameState.pets + egg.copy(tutorialStage = stage.index), freeEggUsed = true)
+        }
         val withEgg = gameState.copy(pets = gameState.pets + egg)
         if (chosen != null) return withEgg.copy(diamonds = gameState.diamonds - DiamondRules.chosenEggPrice(chosen))
         return withEgg.copy(
@@ -265,7 +293,7 @@ object GameRules {
      * suya y alcanzan los diamantes (DiamondRules.chosenEggPrice).
      */
     fun canChooseEggSpecies(gameState: GameStateEntity, eggId: String, species: PetSpecies): Boolean {
-        val egg = gameState.byId(eggId)?.takeIf { it.isEgg } ?: return false
+        val egg = gameState.byId(eggId)?.takeIf { it.isEgg && !TutorialRules.isGuided(gameState, it) } ?: return false
         return species in unlockedSpecies(gameState) && egg.biome in species.biomes &&
             egg.destinedSpecies != species && gameState.diamonds >= DiamondRules.chosenEggPrice(species)
     }
@@ -335,11 +363,28 @@ object GameRules {
      * Si era la activa, pasa a serlo otra del mismo bioma, o ninguna.
      */
     fun release(gameState: GameStateEntity, petId: String): GameStateEntity {
-        val pet = gameState.byId(petId) ?: return gameState
+        // Los pájaros guiados no se liberan durante el tutorial.
+        val pet = gameState.byId(petId)?.takeIf { !TutorialRules.isGuided(gameState, it) } ?: return gameState
         val rest = gameState.copy(pets = gameState.pets - pet)
         if (petId != gameState.activeId) return rest
         val next = rest.petsIn(pet.biome).firstOrNull { !it.isEgg } ?: return rest.copy(activeId = null)
         return switchTo(rest.copy(activeId = null), next.id)
+    }
+
+    /** Biomas aptos para [pet]: los de su especie (o los de la especie a la que crecerá, si ya se sabe). */
+    fun habitatsOf(pet: PetEntity): List<Biome> = (pet.destinedSpecies ?: pet.species).biomes
+
+    /** Si [petId] se puede mudar a [biome]: apto para su especie, comprado y distinto del suyo (y no es un huevo). */
+    fun canMigrate(gameState: GameStateEntity, petId: String, biome: Biome): Boolean {
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg && !TutorialRules.isGuided(gameState, it) } ?: return false
+        return biome != pet.biome && biome in habitatsOf(pet) && gameState.isUnlocked(biome)
+    }
+
+    /** Muda a [petId] a [biome], gratis, y viaja allí con ella. Si no se puede ([canMigrate]), no cambia nada. */
+    fun migratePet(gameState: GameStateEntity, petId: String, biome: Biome): GameStateEntity {
+        if (!canMigrate(gameState, petId, biome)) return gameState
+        val pet = gameState.byId(petId)!!
+        return gameState.replace(pet.copy(biome = biome)).copy(activeId = petId, currentBiome = biome)
     }
 
     /** Selecciona [petId] (y viaja a su bioma). Su tiempo ya corría: no se toca. */
@@ -365,12 +410,14 @@ object GameRules {
     fun feedPet(gameState: GameStateEntity, petId: String, food: Food, random: Random): Pair<GameStateEntity, FeedResult?> {
         val pet = gameState.byId(petId) ?: return gameState to null
         if (pet.isEgg || !PetNeedsRules.canFeed(pet.needs)) return gameState to null
+        // Tutorial: el polluelo solo acepta la comida de su etapa.
+        if (!TutorialRules.accepts(gameState, pet, food)) return gameState to null
         val (needs, result) = PetNeedsRules.offerFood(pet.needs, food, pet.diet, pet.craving)
         if (result == null) return gameState to null
         val craving = pet.craving.takeIf { needs.satiety < CareRequests.THRESHOLD }
         // Siempre se la come: el polluelo cuenta cualquier comida (su favorita decide su especie).
         val fed = GrowthRules.recordMeal(pet.copy(needs = needs, craving = craving), food)
-        return gameState.replace(fed) to result
+        return gameState.replace(TutorialRules.fed(gameState, fed, food)) to result
     }
 
     /**
@@ -408,7 +455,9 @@ object GameRules {
      * biomas donde ya vive alguna mascota, y si ya había mascotas el huevo gratis se considera usado. Las adultas toman el elemento actual
      * de su especie (el cuervo pasó a oscuridad y la paloma blanca a luz); si su habilidad
      * equipada ya no es de su elemento, se desequipa. En la partida normal, se quita la pasiva
-     * equipada que no conozca ([withoutUnknownPassive]).
+     * equipada que no conozca ([withoutUnknownPassive]). Las adultas llevan siempre su básica equipada si
+     * no llevan otra ([withBasic]). El progreso de la campaña de cuando los primeros jefes tenían dos
+     * escenarios intermedios pasa al recorrido de ahora (CampaignCatalog.fromOldProgress).
      */
     fun migrate(gameState: GameStateEntity): GameStateEntity {
         val pets = gameState.pets
@@ -416,6 +465,7 @@ object GameRules {
             .map(::withSpeciesElement)
             .map(::withValidEquipped)
             .map { if (gameState.gameMode == GameMode.normal) withoutUnknownPassive(it) else it }
+            .map(::withBasic)
         val wanted = gameState.currentBiome ?: (gameState.active ?: gameState.pets.firstOrNull())?.biome ?: Biome.grassland
         val current = wanted
         val unlocked = (gameState.unlockedBiomes + Biome.grassland + current + pets.map { it.biome }).distinct()
@@ -424,8 +474,14 @@ object GameRules {
             currentBiome = current,
             unlockedBiomes = unlocked,
             freeEggUsed = gameState.freeEggUsed || gameState.pets.isNotEmpty(),
+            campaignProgress = gameState.oldCampaignProgress?.let(CampaignCatalog::fromOldProgress) ?: gameState.campaignProgress,
+            oldCampaignProgress = null,
         )
     }
+
+    /** [pet] con la básica de su elemento equipada si no lleva otra activa en su hueco (PetSkillsCatalog.withBasicEquipped). */
+    private fun withBasic(pet: PetEntity): PetEntity =
+        if (pet.isEgg || pet.species.isChick) pet else pet.copy(progression = PetSkillsCatalog.withBasicEquipped(pet.progression))
 
     /** La mascota en un bioma de su especie: si el suyo ya no lo es, en el primero de los suyos. */
     private fun inOwnBiome(pet: PetEntity): PetEntity =
@@ -590,14 +646,27 @@ object GameRules {
     }
 
     /**
-     * [petId] lleva DecoyRules.HAPPINESS_TICK_SECONDS s más jugando al señuelo: +DecoyRules.HAPPINESS_PER_TICK
-     * de ánimo, al momento (sin pasar de 100; no gasta energía).
+     * DecoyRules.HAPPINESS_TICK_SECONDS s más jugando al señuelo: +DecoyRules.HAPPINESS_PER_TICK de ánimo
+     * para **todas** las mascotas (jueguen o no), al momento (sin pasar de 100; no gasta energía).
      */
-    fun playDecoy(gameState: GameStateEntity, petId: String): GameStateEntity {
-        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
-        val needs = pet.needs.copy(happiness = DecoyRules.happinessFor(pet.needs.happiness, 1, PetNeedsBalance.MAX_STAT))
-        return gameState.replace(pet.copy(needs = needs))
-    }
+    fun playDecoy(gameState: GameStateEntity): GameStateEntity = gameState.copy(
+        pets = gameState.pets.map { pet ->
+            if (pet.isEgg) pet
+            else pet.copy(needs = pet.needs.copy(happiness = DecoyRules.happinessFor(pet.needs.happiness, 1, PetNeedsBalance.MAX_STAT)))
+        },
+    )
+
+    /**
+     * Empieza un reto diario del señuelo en [now]: gratis si han pasado las 20 h (y vuelven a contar
+     * desde ahora) o pagando DecoyRules.DAILY_RETRY_DIAMONDS diamantes (sin tocar la espera). null si
+     * no alcanzan.
+     */
+    fun startDecoyDaily(gameState: GameStateEntity, now: Long): GameStateEntity? =
+        if (DecoyRules.dailyRemainingMs(gameState.decoySettings, now) == 0L) {
+            gameState.copy(decoySettings = gameState.decoySettings.copy(dailyStartedAt = now))
+        } else {
+            DiamondRules.spend(gameState, DecoyRules.DAILY_RETRY_DIAMONDS)
+        }
 
     /**
      * **Modo de pruebas:** sube ([delta] > 0) o baja ([delta] < 0) a mano el nivel de la mascota
@@ -654,7 +723,7 @@ object GameRules {
             PetSkillsCatalog.PASSIVE_SLOT -> p.copy(passiveSkillId = skill.id)
             PetSkillsCatalog.AUTO_SLOT -> p.copy(autoSkillId = skill.id, manualSkillId = keep(p.manualSkillId))
             else -> p.copy(manualSkillId = skill.id, autoSkillId = keep(p.autoSkillId))
-        }
+        }.let(PetSkillsCatalog::withBasicEquipped)
         return if (next == p) gameState else gameState.replace(pet.copy(progression = next))
     }
 
@@ -669,7 +738,7 @@ object GameRules {
         return gameState.replace(pet.copy(progression = p.copy(autoSkillId = p.manualSkillId, manualSkillId = p.autoSkillId)))
     }
 
-    /** Vacía el hueco [slot] de la mascota [petId] (el pasivo vuelve a la pasiva de nivel 1 y el automático, a la básica). */
+    /** Vacía el hueco [slot] de la mascota [petId] (el automático nunca se queda vacío: vuelve a la básica de su elemento). */
     fun unequipSlot(gameState: GameStateEntity, petId: String, slot: Int): GameStateEntity {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return gameState
         val p = pet.progression
@@ -677,7 +746,7 @@ object GameRules {
             PetSkillsCatalog.PASSIVE_SLOT -> p.copy(passiveSkillId = null)
             PetSkillsCatalog.AUTO_SLOT -> p.copy(autoSkillId = null)
             else -> p.copy(manualSkillId = null)
-        }
+        }.let(PetSkillsCatalog::withBasicEquipped)
         return if (next == p) gameState else gameState.replace(pet.copy(progression = next))
     }
 
@@ -702,7 +771,7 @@ object GameRules {
 
     /**
      * Elige el modo de la partida (el de pruebas, con DiamondRules.TEST_MODE_DIAMONDS diamantes). Al pasar a la normal, cada mascota se queda solo con las
-     * equipadas que conoce (las demás se desequipan: ataca con la básica). Las mejoras de cada
+     * equipadas que conoce (las demás se desequipan; sin otra, lleva la básica). Las mejoras de cada
      * modo van aparte (ver upgradesFor): cambiar de modo no las toca.
      */
     fun setGameMode(gameState: GameStateEntity, mode: GameMode): GameStateEntity {
@@ -713,11 +782,13 @@ object GameRules {
                 pets = next.pets.map { pet ->
                     val p = pet.progression
                     fun known(id: String?) = id?.takeIf { s -> PetSkillsCatalog.combatSkill(s)?.let { PetSkillsCatalog.knows(p, it) } == true }
-                    pet.copy(
-                        progression = p.copy(
-                            passiveSkillId = known(p.passiveSkillId),
-                            autoSkillId = known(p.autoSkillId),
-                            manualSkillId = known(p.manualSkillId),
+                    withBasic(
+                        pet.copy(
+                            progression = p.copy(
+                                passiveSkillId = known(p.passiveSkillId),
+                                autoSkillId = known(p.autoSkillId),
+                                manualSkillId = known(p.manualSkillId),
+                            ),
                         ),
                     )
                 },
@@ -762,6 +833,8 @@ object GameRules {
      *   puede aprender alguna y si no, la primera que pueda (que sea de sus elementos y aún no la
      *   conozca). Si puede aprender varias, una al azar ([random]): sin ninguna de las dos de un
      *   jefe de nivel 1, cualquiera; con una, la que le falta.
+     * En el **tutorial**, la habilidad del jefe de la etapa es para el pájaro guiado, si va en el equipo
+     * (aunque no haya llegado a salir): si la aprendiera otro, la etapa no acabaría.
      * Devuelve la partida y quién ha aprendido qué (null si nadie, o si no era un jefe).
      */
     fun campaignOutcome(
@@ -782,8 +855,9 @@ object GameRules {
         fun learnable(pet: PetEntity): List<PetSkillEntity> =
             if (pet.isEgg || pet.species.isChick) emptyList()
             else skills.filter { PetSkillsCatalog.isOfItsTypes(pet.progression, it) && !PetSkillsCatalog.knows(pet.progression, it) }
+        val guided = TutorialRules.petOf(gameState)?.takeIf { point.level == it.tutorialStage && it.id in team && learnable(it).isNotEmpty() }
         val candidates = fought.distinct().mapNotNull { progressed.byId(it) }.filter { learnable(it).isNotEmpty() }
-        val learner = candidates.firstOrNull { it.id == winnerId } ?: candidates.firstOrNull() ?: return progressed to null
+        val learner = guided?.let { progressed.byId(it.id) } ?: candidates.firstOrNull { it.id == winnerId } ?: candidates.firstOrNull() ?: return progressed to null
         val skill = learnable(learner).random(random)
         val learned = learner.copy(
             progression = learner.progression.copy(learnedSkillIds = (learner.progression.learnedSkillIds + skill.id).distinct()),

@@ -584,6 +584,14 @@ def shop(c):
     paint(c, rrect(8, 14, 92, 24, 5), RED)
 
 
+def pencil(c):
+    # Lápiz: editar (el nombre de la mascota).
+    paint(c, poly((64, 14), (86, 36), (77, 45), (55, 23)), (236, 120, 130))
+    paint(c, poly((55, 23), (77, 45), (36, 86), (14, 64)), GOLD)
+    paint(c, poly((14, 64), (36, 86), (8, 92)), CREAM)
+    detail(c, poly((11, 78), (22, 89), (8, 92)), OUTLINE)
+
+
 def hourglass(c):
     # Reloj de arena: el tiempo de espera (huevos, crecimiento y entrenamientos).
     paint(c, rrect(20, 8, 80, 18, 4), WOOD)
@@ -743,7 +751,7 @@ ICONS = {
     "food_seeds": food_seeds, "food_nuts": food_nuts, "food_fruit": food_fruit,
     "food_insects": food_insects, "food_worms": food_worms, "food_nectar": food_nectar,
     "food_carrion": food_carrion, "food_fish": food_fish, "pet_egg": pet_egg, "star": star_icon, "constellation": constellation, "lock": lock,
-    "diamond": diamond, "shop": shop, "hourglass": hourglass,
+    "diamond": diamond, "shop": shop, "hourglass": hourglass, "pencil": pencil,
     **{f"tier_{t}": tier_shield(t) for t in TIER_COLORS},
     **{f"feather_{e}": fn for e, fn in FEATHERS.items()},
 }

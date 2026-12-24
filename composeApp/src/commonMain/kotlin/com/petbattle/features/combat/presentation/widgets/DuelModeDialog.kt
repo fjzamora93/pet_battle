@@ -1,5 +1,8 @@
 package com.petbattle.features.combat.presentation.widgets
 
+import com.petbattle.design_system.components.TutorialTarget
+import com.petbattle.design_system.components.ArrowSide
+import com.petbattle.design_system.components.tutorialTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,10 +34,11 @@ import com.petbattle.features.combat.domain.DuelMode
  * Al entrar al combate, elige el modo ([onPick]): solo sus botones, sin explicaciones (ver
  * DuelMode). En la partida normal ([normalGame]): **entrenamiento** o **campaña**; en el modo de
  * pruebas: **combate rápido**, **entrenamiento** o **campaña**. La X de arriba sale del
- * combate sin luchar ([onBack]). Se pinta encima del fondo de la arena.
+ * combate sin luchar ([onBack]). En el tutorial ([onlyCampaign]), solo se puede elegir la campaña. Se
+ * pinta encima del fondo de la arena.
  */
 @Composable
-fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit, normalGame: Boolean = false) {
+fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit, normalGame: Boolean = false, onlyCampaign: Boolean = false) {
     GameDialog(onDismiss = onBack, title = "Modo de combate", maxWidth = 380.dp) {
         val modes = if (normalGame) listOf("Entrenamiento" to DuelMode.Normal, "Campaña" to DuelMode.Campaign)
         else listOf(
@@ -43,7 +47,11 @@ fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit, normalGame: B
             "Campaña" to DuelMode.Campaign,
         )
         for ((title, mode) in modes) {
-            WoodButton(title, { onPick(mode) }, Modifier.fillMaxWidth(), icon = GameIcon.Defend)
+            val campaign = mode == DuelMode.Campaign
+            WoodButton(
+                title, if (campaign || !onlyCampaign) ({ onPick(mode) }) else null,
+                (if (campaign) Modifier.tutorialTarget(TutorialTarget.campaign, ArrowSide.above) else Modifier).fillMaxWidth(), icon = GameIcon.Defend,
+            )
         }
     }
 }

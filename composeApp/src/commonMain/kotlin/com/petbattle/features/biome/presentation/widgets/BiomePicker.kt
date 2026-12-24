@@ -1,5 +1,8 @@
 package com.petbattle.features.biome.presentation.widgets
 
+import com.petbattle.design_system.components.GameDialog
+import androidx.compose.foundation.layout.width
+import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -63,6 +66,40 @@ fun BiomeGrid(gameState: GameStateEntity, onPicked: (Biome) -> Unit, modifier: M
                 affordable = GameRules.canBuyBiome(gameState, biome),
                 onClick = { onPicked(biome) },
             )
+        }
+    }
+}
+
+/**
+ * **Migrar**: elegir a qué otro bioma se muda [pet], gratis (GameRules.migratePet). Salen los aptos para su
+ * especie: tocar uno comprado la muda ([onPick]); uno sin comprar, con su candado y su precio, lleva a
+ * comprarlo ([onLocked]).
+ */
+@Composable
+fun MigrateDialog(pet: PetEntity, gameState: GameStateEntity, onPick: (Biome) -> Unit, onLocked: () -> Unit, onDismiss: () -> Unit) {
+    val biomes = GameRules.habitatsOf(pet).filter { it != pet.biome }.sortedBy { !gameState.isUnlocked(it) }
+    GameDialog(onDismiss = onDismiss, title = "¿A dónde migra ${pet.name}?", maxWidth = 540.dp) {
+        if (biomes.isEmpty()) {
+            Text("Su especie solo vive en ${pet.biome.label.lowercase()}.", style = GameUi.bodyText(15.sp))
+        } else {
+            for (row in biomes.chunked(3)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (biome in row) {
+                        val unlocked = gameState.isUnlocked(biome)
+                        Box(Modifier.width(150.dp)) {
+                            BiomeTile(
+                                biome = biome,
+                                petCount = gameState.petsIn(biome).size,
+                                selected = false,
+                                unlocked = unlocked,
+                                diamondPrice = GameRules.biomeDiamondPrice(biome),
+                                affordable = GameRules.canBuyBiome(gameState, biome),
+                                onClick = { if (unlocked) onPick(biome) else onLocked() },
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

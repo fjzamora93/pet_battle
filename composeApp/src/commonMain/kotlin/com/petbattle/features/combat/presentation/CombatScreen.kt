@@ -1,5 +1,18 @@
 package com.petbattle.features.combat.presentation
 
+import com.petbattle.features.combat.presentation.widgets.FightClock
+import com.petbattle.features.combat.presentation.widgets.CombatLessonCard
+import com.petbattle.features.combat.presentation.widgets.CombatLessonStep
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.key
+import com.petbattle.design_system.components.image
+import com.petbattle.features.decoy.domain.DecoyKind
+import com.petbattle.shared_features.tutorial.domain.TutorialRules
+import com.petbattle.shared_features.tutorial.domain.TutorialStep
+import androidx.compose.runtime.CompositionLocalProvider
+import com.petbattle.design_system.components.LocalTutorialTargets
+import com.petbattle.design_system.components.TutorialTarget
+import com.petbattle.design_system.components.TutorialArrow
 import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
 import com.petbattle.core.audio.SoundEffect
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
@@ -68,18 +81,6 @@ import com.petbattle.features.combat.presentation.widgets.DuelModeDialog
 import com.petbattle.features.combat.presentation.game.drawCover
 import com.petbattle.features.combat.domain.DuelMode
 import com.petbattle.resources.Res
-import com.petbattle.resources.decoy_1
-import com.petbattle.resources.decoy_2
-import com.petbattle.resources.decoy_3
-import com.petbattle.resources.decoy_boss
-import com.petbattle.resources.decoy_fire
-import com.petbattle.resources.decoy_ice
-import com.petbattle.resources.decoy_lead
-import com.petbattle.resources.decoy_mirror
-import com.petbattle.resources.decoy_nest
-import com.petbattle.resources.decoy_paper
-import com.petbattle.resources.decoy_shadow
-import com.petbattle.resources.decoy_stone
 import com.petbattle.resources.upgrade_dark_mist
 import com.petbattle.resources.upgrade_lightning
 import com.petbattle.resources.upgrade_mist
@@ -117,8 +118,9 @@ import kotlin.math.min
  * por turnos, en el orden elegido (TeamPickerDialog): cuando una cae, sale la siguiente. Los
  * pájaros vuelan y lanzan su habilidad automática solos (DuelGame); el jugador lanza la activa
  * (si la tiene equipada) tocando la pantalla, hacia el punto tocado. En la pestaña Controles de la
- * barra lateral puede pasar a mover su pájaro con un joystick y elegir cuál de sus dos habilidades
- * es la manual (las dos cosas se recuerdan de un combate a otro). Puede salir en cualquier
+ * barra lateral puede poner en automático el ataque, el movimiento, los dos o ninguno (el movimiento
+ * manual, con un joystick) y elegir cuál de sus dos habilidades es la manual (todo se recuerda de un
+ * combate a otro). Puede salir en cualquier
  * momento con el botón de cerrar o el de atrás.
  *
  * Antes de empezar, encima del fondo de la arena: en el modo de pruebas, el modo de combate
@@ -131,9 +133,19 @@ import kotlin.math.min
  * vida al rival); además, el oro (con el 50 % de más si todo el equipo está bien cuidado) y, para
  * las que han luchado, lo que gasta el duelo (energía y aseo), su deseo de pelear cumplido y, la
  * ganadora, vínculo (CareRules.afterDuel).
+ *
+ * Durante el **tutorial** (TutorialRules) solo se puede jugar el punto de la campaña que toca, contra el
+ * jefe sale solo el pájaro de la etapa (contra el 3.º se anima a llevar a varios), los rivales tienen menos
+ * vida y daño y, antes del primer combate, hay uno de **prácticas** ([CombatLessonStep]) que enseña los
+ * dos modos automáticos y obliga a mover y a atacar a mano. [tutorialSeen] recuerda que ya se ha hecho.
  */
 @Composable
-fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEffect) -> Unit = {}) {
+fun CombatScreen(
+    controller: PetController,
+    onExit: () -> Unit,
+    onSound: (SoundEffect) -> Unit = {},
+    tutorialSeen: MutableList<String> = remember { mutableStateListOf() },
+) {
     PlatformBackHandler(onExit)
 
     val gameState by controller.gameState.collectAsState()
@@ -156,11 +168,17 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
     var rivalSkills by remember(pet.id) { mutableStateOf<DuelLoadout?>(null) }
     // El equipo, en orden (null: aún no elegido).
     var team by remember(pet.id) { mutableStateOf<List<PetEntity>?>(null) }
+    // El tutorial al entrar: lo que se gane luchando no cambia este combate.
+    val lesson = remember { TutorialRules.stageOf(state)?.let { it to TutorialRules.stepOf(state) } }
+    val lessonPet = remember { TutorialRules.petOf(state)?.id }
+    val lessonNode = lesson?.let { (stage, step) -> if (step == TutorialStep.boss) TutorialRules.bossNode(stage) else state.campaignProgress }
     val chosen = mode
     if (chosen == null) {
         // El modal, encima del fondo de la arena.
         DuelBackdrop(pet.biome.background)
-        DuelModeDialog(onPick = { mode = it }, onBack = onExit, normalGame = normalGame)
+        CompositionLocalProvider(LocalTutorialTargets provides if (lesson != null) setOf(TutorialTarget.campaign) else emptySet()) {
+            DuelModeDialog(onPick = { mode = it }, onBack = onExit, normalGame = normalGame, onlyCampaign = lesson != null)
+        }
         return
     }
     val node = campaignNode?.let { CampaignCatalog.nodes[it] }
@@ -170,6 +188,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
             progress = if (normalGame) state.campaignProgress else CampaignCatalog.nodes.size,
             onPick = { campaignNode = it },
             onBack = { mode = null },
+            only = lessonNode,
         )
         return
     }
@@ -219,6 +238,13 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
             normalGame -> listOf(listOf(DuelSetup.normalOpponent(strongest.map { it to fighterOf(it) }, nameOf = { it.label })))
             chosen == DuelMode.Quick -> listOf(listOf(DuelSetup.opponent(pet, nameOf = { it.label })))
             else -> listOf(listOf(DuelSetup.opponent(strongest.first(), nameOf = { it.label }, skills = rivalSkills)))
+        }.map { wave ->
+            // En el tutorial, los rivales tienen menos vida y hacen menos daño.
+            val boss = node?.isBoss == true
+            val health = if (boss) TutorialRules.BOSS_HEALTH_FACTOR else TutorialRules.STAGE_HEALTH_FACTOR
+            val damage = if (boss) TutorialRules.BOSS_DAMAGE_FACTOR else TutorialRules.STAGE_DAMAGE_FACTOR
+            if (lesson == null) wave
+            else wave.map { it.copy(health = it.health * health, stats = it.stats.copy(damage = it.stats.damage * damage)) }
         }
     }
     val rival = waves.first().first()
@@ -235,21 +261,28 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
     // Combate rápido: sin elegir equipo, la mascota seleccionada sola.
     val members = team ?: listOf(pet).takeIf { chosen == DuelMode.Quick }
     if (members == null) {
-        // El equipo y, a la vez, quién es el rival.
+        // El equipo y, a la vez, quién es el rival. En el tutorial, contra el jefe, solo el pájaro de la etapa:
+        // es el que tiene que aprender su habilidad.
         DuelBackdrop(arena)
-        TeamPickerDialog(
-            pets = fighters,
+        // Contra el último jefe del tutorial, el equipo que se quiera (con el guiado): se enseña que pueden ir varios.
+        val teamLesson = lesson?.second == TutorialStep.boss && lesson.first == TutorialRules.stages.last()
+        val eligible = if (lesson?.second == TutorialStep.boss && !teamLesson) fighters.filter { it.id == lessonPet } else fighters
+        val first = lessonPet ?: pet.id
+        CompositionLocalProvider(LocalTutorialTargets provides if (lesson != null) setOf(TutorialTarget.play) else emptySet()) { TeamPickerDialog(
+            pets = eligible,
             // La mascota seleccionada ya viene en el equipo, la primera (se puede quitar).
-            initial = fighters.filter { it.id == pet.id && GameRules.canFight(it) },
+            initial = eligible.filter { it.id == first && GameRules.canFight(it) },
             rivalFor = ::rivalFor,
             waveNote = if (waves.size > 1 || waves.first().size > 1) {
-                "${waves.size} oleadas: ${waves.joinToString(" · ") { "${it.size} ${if (it.size == 1) "rival" else "rivales"}" }}. Este es uno de la primera."
+                if (waves.size == 1) "1 oleada" else "${waves.size} oleadas"
             } else {
                 null
             },
             referenceModel = chosen.maxStats,
-            // En la partida normal, cuáles están bien cuidadas y qué les falta (el oro de más depende de ello).
+            // En la partida normal, si el equipo está bien cuidado (se lleva oro de más).
             showCare = normalGame,
+            required = lessonPet.takeIf { teamLesson },
+            teamLesson = teamLesson,
             onStart = { team = it },
             onBack = {
                 when {
@@ -258,12 +291,14 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
                     else -> mode = null
                 }
             },
-        )
+        ) }
         return
     }
 
     // Los luchadores se fijan al empezar: lo que cambie después en la partida no afecta al duelo.
-    val game = remember(members.map { it.id }, rival) {
+    // Antes del primer combate del tutorial, uno de prácticas; al acabarlo, empieza el de verdad.
+    var practicing by remember { mutableStateOf(lesson?.first?.index == 0 && PRACTICE_SEEN !in tutorialSeen) }
+    val game = remember(members.map { it.id }, rival, practicing) {
         val players = members.map(::fighterOf)
         // En el entrenamiento de pruebas, el rival al nivel del equipo que lucha.
         val opponent = rivalFor(members)
@@ -273,12 +308,20 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
             // Los controles como los dejó el jugador la última vez.
             manualMovement = state.combatControls.manualMovement
             firstSlotManual = state.combatControls.firstSlotManual
+            autoAttack = state.combatControls.autoAttack
+            // Las prácticas empiezan con todo en automático.
+            if (practicing) {
+                practice = true
+                manualMovement = false
+                autoAttack = true
+            }
         }
     }
-    DuelContent(
+    key(game) { DuelContent(
         game, arena, members, onExit,
         // Cada cambio de los controles se guarda para el siguiente combate.
-        onControls = { controller.rememberCombatControls(it) },
+        // Lo que se toca en las prácticas no se guarda: el combate de verdad empieza como estaba.
+        onControls = { if (!practicing) controller.rememberCombatControls(it) },
         onFinished = { won ->
             // La ganadora (la que lucha al acabar) se lleva la experiencia de todo el equipo, según
             // lo bien cuidada que esté (y los puntos de habilidad si sube de nivel). En la campaña,
@@ -305,7 +348,7 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
                     else -> "¡Ups! Parece que ninguno de tus pájaros podía aprender $taught"
                 }
                 val unlockedText = newSpecies.takeIf { it.isNotEmpty() }
-                    ?.let { "¡${it.joinToString { sp -> sp.label }} ya está a la venta en la tienda (Especies)! Cómprala para que salga en tus biomas." }
+                    ?.let { "¡${it.joinToString { sp -> sp.label }} ya está a la venta en la tienda!" }
                 val message = listOfNotNull(learned, unlockedText).joinToString("\n").ifEmpty { null }
                 DuelRewards(message, award.skillPoints, award.xp, GameRules.duelGold(won, wellCared), wellCared)
             } else {
@@ -315,10 +358,20 @@ fun CombatScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundE
         },
         // En los entrenamientos, el rival con el modelo de referencia (tu mascota, con el suyo).
         referenceModel = chosen.maxStats,
-    )
+        onPracticeDone = {
+            tutorialSeen += PRACTICE_SEEN
+            practicing = false
+        },
+    ) }
 }
 
-/** El duelo en marcha; al acabar avisa una sola vez con [onFinished] (si ha ganado tu equipo). */
+/** Lo que se apunta en los avisos ya vistos del tutorial al acabar el combate de prácticas. */
+private const val PRACTICE_SEEN = "combat-practice"
+
+/**
+ * El duelo en marcha; al acabar avisa una sola vez con [onFinished] (si ha ganado tu equipo). Si es de
+ * prácticas (DuelGame.practice), va por los pasos de [CombatLessonStep] y al acabarlos avisa con [onPracticeDone].
+ */
 @Composable
 private fun DuelContent(
     game: DuelGame,
@@ -328,11 +381,21 @@ private fun DuelContent(
     onFinished: (won: Boolean) -> DuelRewards,
     referenceModel: Boolean,
     onControls: (CombatControls) -> Unit,
+    onPracticeDone: () -> Unit = {},
 ) {
+    // El paso de las prácticas (null: un combate de verdad), lo que se ha movido el joystick y los disparos.
+    var lesson by remember { mutableStateOf(CombatLessonStep.entries.first().takeIf { game.practice }) }
+    var steered by remember { mutableStateOf(0.0) }
+    var shots by remember { mutableStateOf(0) }
+    fun nextLesson() {
+        val next = lesson?.next
+        if (next == null) onPracticeDone() else lesson = next
+    }
     var frame by remember { mutableLongStateOf(0L) }
     // La pestaña de la barra lateral: los controles, de entrada.
     var tab by remember { mutableStateOf(SidebarTab.controls) }
     var automatic by remember(game) { mutableStateOf(!game.manualMovement) }
+    var autoAttack by remember(game) { mutableStateOf(game.autoAttack) }
     var winner by remember { mutableStateOf<DuelSide?>(null) }
     var rewards by remember { mutableStateOf(DuelRewards(null, 0, 0, 0, false)) }
 
@@ -343,6 +406,10 @@ private fun DuelContent(
                 val dt = if (last == 0L) 0.0 else (now - last) / 1e9
                 last = now
                 game.update(min(dt, 0.05))
+                if (lesson == CombatLessonStep.steer && game.isSteering) {
+                    steered += min(dt, 0.05)
+                    if (steered >= CombatLessonStep.STEER_SECONDS) nextLesson()
+                }
                 winner = game.winner
                 frame++
             }
@@ -367,7 +434,8 @@ private fun DuelContent(
                     detectTapGestures(onPress = { at ->
                         if (size.height > 0) {
                             val unitsPerPixel = DuelBalance.ARENA_HEIGHT / size.height
-                            game.tapManual(at.x * unitsPerPixel, at.y * unitsPerPixel)
+                            val fired = game.tapManual(at.x * unitsPerPixel, at.y * unitsPerPixel)
+                            if (fired && lesson == CombatLessonStep.shoot && ++shots >= CombatLessonStep.SHOTS) nextLesson()
                         }
                     })
                 },
@@ -384,8 +452,20 @@ private fun DuelContent(
 
             Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
                 WoodIconButton(GameIcon.Close, "Salir del combate", onExit, Modifier.align(Alignment.TopStart))
-                // Arriba, en el centro: la gracia que queda o el frenesí de ahora.
-                FrenzyBanner(game, frame, Modifier.align(Alignment.TopCenter))
+                // Arriba, en el centro: lo que lleva el combate y la gracia que queda o el frenesí de ahora.
+                if (!game.practice) Row(
+                    Modifier.align(Alignment.TopCenter),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FightClock(game, frame)
+                    FrenzyBanner(game, frame)
+                }
+                // Las prácticas del tutorial: lo que toca ahora.
+                lesson?.let { step ->
+                    CombatLessonCard(step, ::nextLesson, Modifier.align(Alignment.TopCenter).padding(start = 52.dp))
+                    if (step == CombatLessonStep.shoot) TutorialArrow(Modifier.align(Alignment.Center))
+                }
                 winner?.let { side ->
                     val fighter: DuelFighter = if (side == DuelSide.Player) game.player.fighter else game.opponent.fighter
                     val won = side == DuelSide.Player
@@ -409,7 +489,7 @@ private fun DuelContent(
         ) {
             frame // el tiempo y las fichas cambian en cada fotograma
             // El tiempo que queda (al acabarse, gana el que más vida tenga); en rojo los últimos 10 s.
-            if (winner == null) {
+            if (winner == null && !game.practice) {
                 val left = ceil(game.timeLeft).toInt()
                 Text(
                     "Tiempo ${left / 60}:${(left % 60).toString().padStart(2, '0')}",
@@ -435,20 +515,32 @@ private fun DuelContent(
                         onAutomatic = { on ->
                             automatic = on
                             game.manualMovement = !on
+                            if (lesson == CombatLessonStep.moveOff && !on) nextLesson()
                             // Al pasar a manual, quieto hasta que se toque el joystick.
                             game.steer(0.0, 0.0)
-                            onControls(CombatControls(manualMovement = !on, firstSlotManual = game.firstSlotManual))
+                            onControls(controlsOf(game))
+                        },
+                        // Con una sola habilidad sin poner en manual, se lanza sola aunque esté apagado: se ve encendido.
+                        autoAttack = autoAttack || game.player.manualSkill == null,
+                        onAutoAttack = { on ->
+                            autoAttack = on
+                            game.autoAttack = on
+                            // Apagarlo con una sola habilidad: pasa a lanzarse tocando.
+                            if (!on && game.player.manualSkill == null) game.player.autoSkill?.let(game.player::selectManual)
+                            if (lesson == CombatLessonStep.attackOff && !on) nextLesson()
+                            onControls(controlsOf(game))
                         },
                         onSelectSkill = { skill ->
                             game.player.selectManual(skill)
                             // Con las dos habilidades, se recuerda cuál (la 1 o la 2) quedó como manual.
                             if (game.player.autoSkill != null && game.player.manualSkill != null) {
                                 game.firstSlotManual = game.playerFirstSlotManual
-                                onControls(CombatControls(manualMovement = game.manualMovement, firstSlotManual = game.firstSlotManual))
+                                onControls(controlsOf(game))
                             }
                         },
                         // Sin scroll: el joystick no compite con el desplazamiento de la barra.
                         modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp),
+                        lesson = lesson,
                     )
                     SidebarTab.stats -> Column(
                         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
@@ -470,6 +562,10 @@ private fun DuelContent(
         }
     }
 }
+
+/** Los controles de ahora, para recordarlos en el siguiente combate. */
+private fun controlsOf(game: DuelGame) =
+    CombatControls(manualMovement = game.manualMovement, firstSlotManual = game.firstSlotManual, autoAttack = game.autoAttack)
 
 /** Las pestañas de la barra lateral del duelo. */
 private enum class SidebarTab { controls, stats }
@@ -525,26 +621,9 @@ internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, t
             "static" to imageResource(Res.drawable.upgrade_static),
             "lightning" to imageResource(Res.drawable.upgrade_lightning),
         ),
-        // El señuelo, una hoja por tipo (DecoyKind): madera, hierro oxidado, acero, hielo, fuego…
-        decoys = if (decoys) {
-            mapOf(
-                // Por el nombre del fichero (DecoyKind.sheet).
-                "decoy_1" to imageResource(Res.drawable.decoy_1),
-                "decoy_2" to imageResource(Res.drawable.decoy_2),
-                "decoy_3" to imageResource(Res.drawable.decoy_3),
-                "decoy_ice" to imageResource(Res.drawable.decoy_ice),
-                "decoy_fire" to imageResource(Res.drawable.decoy_fire),
-                "decoy_stone" to imageResource(Res.drawable.decoy_stone),
-                "decoy_shadow" to imageResource(Res.drawable.decoy_shadow),
-                "decoy_paper" to imageResource(Res.drawable.decoy_paper),
-                "decoy_lead" to imageResource(Res.drawable.decoy_lead),
-                "decoy_nest" to imageResource(Res.drawable.decoy_nest),
-                "decoy_mirror" to imageResource(Res.drawable.decoy_mirror),
-                "decoy_boss" to imageResource(Res.drawable.decoy_boss),
-            )
-        } else {
-            emptyMap()
-        },
+        // Los señuelos: todos en el minijuego; en la campaña, los de los rivales que se dibujan así.
+        decoys = (if (decoys) DecoyKind.entries else rivals.mapNotNull { it.look }.distinct())
+            .associate { it.sheet to imageResource(it.image) },
     )
 }
 

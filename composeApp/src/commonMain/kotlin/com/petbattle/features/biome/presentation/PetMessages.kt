@@ -26,8 +26,7 @@ fun lifeEventMessage(event: LifeEvent): String = when (event) {
     is LifeEvent.Grew -> "¡${event.name} ha crecido! Ahora es: ${event.species.label}"
     is LifeEvent.TrainingDone -> {
         val skill = PetSkillsCatalog.combatSkill(event.skillId)
-        "¡${event.name} ha aprendido ${upgradeName(event.upgrade, skill)}" +
-            (skill?.let { " (${it.name})" } ?: "") + "! Asígnale un punto en su árbol de mejoras. Ya puede volver a combatir"
+        "¡${event.name} ha aprendido ${upgradeName(event.upgrade, skill)}" + (skill?.let { " (${it.name})" } ?: "") + "!"
     }
     is LifeEvent.NeedFulfilled -> when (event.need) {
         NeedRequest.hunger -> if (event.craved) "¡Era el antojo de ${event.name}! Está encantada" else "¡${event.name} ya no tiene hambre!"
@@ -38,11 +37,11 @@ fun lifeEventMessage(event: LifeEvent): String = when (event) {
     is LifeEvent.WishFulfilled -> "¡Deseo cumplido! ${event.name} está feliz (+${event.gold} de oro)" +
         if (event.kind == WishKind.companion) ": ya no está sola" else ""
     is LifeEvent.DailyTaskDone -> "Tarea del día cumplida: ${event.kind.label.substringBefore(" (")}"
-    is LifeEvent.DailyChestReady -> "¡Rutina del día completa! Tienes un cofre por abrir (racha: ${event.streak} ${if (event.streak == 1) "día" else "días"})"
+    is LifeEvent.DailyChestReady -> "¡Rutina del día completa! Tienes un cofre por abrir"
     is LifeEvent.Rested -> "¡${event.name} se ha despertado descansada! Su vínculo sube"
     is LifeEvent.HeartsChanged ->
         if (event.gained) "¡Tu vínculo con ${event.name} sube a ${event.hearts} ${hearts(event.hearts)}!"
-        else "Tu vínculo con ${event.name} baja a ${event.hearts} ${hearts(event.hearts)}: la tienes descuidada"
+        else "Tu vínculo con ${event.name} baja a ${event.hearts} ${hearts(event.hearts)}"
 }
 
 private fun hearts(n: Int) = if (n == 1) "corazón" else "corazones"
@@ -51,7 +50,7 @@ private fun hearts(n: Int) = if (n == 1) "corazón" else "corazones"
 fun giftMessage(gift: GroundGift): String = when {
     gift.feather != null -> "¡${gift.giver} te ha regalado una ${featherLabel(gift.feather)}!"
     gift.coins > 0 -> "¡${gift.giver} te ha regalado ${gift.coins} monedas de oro!"
-    else -> "¡${gift.giver} te ha regalado un manjar! Lo tienes en el menú de comida"
+    else -> "¡${gift.giver} te ha regalado un manjar!"
 }
 
 /** Nombre de una pluma con su rareza: "pluma de fuego ★3". */
@@ -79,7 +78,7 @@ fun feedAndDescribe(controller: PetController, eater: PetEntity, food: Food): St
  */
 fun sleepHoursWarning(pet: PetEntity): String? =
     if (pet.needs.isSleeping || !pet.needs.inSleepHours) null
-    else "${pet.name} está en su horario de sueño: despierta pierde energía muy rápido. Necesita dormir"
+    else "Es la hora de dormir de ${pet.name}: despierta se cansa muy rápido"
 
 /** [pet] ha terminado de bañarse en un charco: aseo lleno con el controlador. Sin aviso (se ve): null. */
 fun batheAndDescribe(controller: PetController, pet: PetEntity): String? {

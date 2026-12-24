@@ -1,5 +1,7 @@
 package com.petbattle.features.combat.domain
 
+import com.petbattle.features.decoy.domain.DecoyKind
+import com.petbattle.features.decoy.domain.decoyLabel
 import com.petbattle.shared_features.pet_combat.domain.PetCombatStatsRules
 import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
@@ -51,7 +53,8 @@ import kotlin.random.Random
  * tipo al azar ([WaveKind]): un rival, dos o tres a la vez (más pequeños y con menos vida) o uno
  * gigante. Cada rival se monta como el jefe (pasos 2 a 4) con **la mitad de los puntos**
  * ([STAGE_POINTS_FACTOR]), una especie al azar y lo ya enseñado antes de ese jefe, sin conos ni
- * especiales (activas de niveles 4 y 6). Su vida es una parte de la tuya (la de tu mascota con más vida).
+ * especiales (activas de niveles 4 y 6) y **solo de su elemento primario**: se dibujan como el señuelo de
+ * ese elemento (DecoyKind.lookOf), para que se vea con qué atacan. Su vida es una parte de la tuya (la de tu mascota con más vida).
  *
  * Su nivel es el de tu mascota de más nivel, con todas sus necesidades al máximo; el jefe, con
  * 100 de vida y 12 más por nivel (DuelBalance.BOSS_HEALTH_PER_LEVEL; tus mascotas suman 10).
@@ -110,7 +113,8 @@ object CampaignBoss {
      */
     fun stage(level: Int, pets: List<PetEntity>, nameOf: (PetSpecies) -> String, random: Random = Random.Default): DuelFighter {
         val points = (difficultyPoints(pets) * STAGE_POINTS_FACTOR).toInt()
-        return build(PetSpecies.adults.random(random), emptyList(), taughtBefore(level), points, pets, nameOf, random, simple = true)
+        val rival = build(PetSpecies.adults.random(random), emptyList(), taughtBefore(level), points, pets, nameOf, random, simple = true)
+        return rival.copy(name = "Señuelo de ${rival.element.decoyLabel()}", look = DecoyKind.lookOf(rival.element))
     }
 
     /** Número de oleadas del escenario intermedio antes del jefe del escenario [level]: el nivel de su habilidad. */
@@ -118,7 +122,8 @@ object CampaignBoss {
 
     /**
      * Las oleadas de un escenario intermedio antes del jefe del escenario [level] ([waveCount]),
-     * cada una de un tipo al azar ([WaveKind]); [playerHealth] es tu vida (la de tu mascota con más).
+     * cada una de un tipo al azar ([WaveKind]; antes de los primeros jefes, siempre un solo rival:
+     * CampaignCatalog.isEasyStage); [playerHealth] es tu vida (la de tu mascota con más).
      */
     fun stageWaves(
         level: Int,
@@ -127,7 +132,7 @@ object CampaignBoss {
         nameOf: (PetSpecies) -> String,
         random: Random = Random.Default,
     ): List<List<DuelFighter>> = List(waveCount(level)) {
-        val kind = WaveKind.entries.random(random)
+        val kind = if (CampaignCatalog.isEasyStage(level)) WaveKind.single else WaveKind.entries.random(random)
         List(kind.count) {
             val rival = stage(level, pets, nameOf, random)
             rival.copy(
@@ -154,9 +159,10 @@ object CampaignBoss {
         random: Random,
         simple: Boolean = false,
     ): DuelFighter {
-        // Los de las oleadas, sin conos ni especiales (activas de niveles 4 y 6): solo disparos, halos y áreas.
+        // Los de las oleadas, sin conos ni especiales (activas de niveles 4 y 6): solo disparos, halos y
+        // áreas, y de su elemento primario (el del señuelo con el que se dibujan).
         val own = DuelSetup.rowsOf(species).flatten().filter {
-            it in taught && (!simple || (it.range != SkillRange.cone && it.range != SkillRange.special))
+            it in taught && (!simple || (it.element == species.element && it.range != SkillRange.cone && it.range != SkillRange.special))
         }
         val (ownPassives, ownActives) = own.partition { PetSkillsCatalog.isPassive(it) }
         var left = points

@@ -1,5 +1,6 @@
 package com.petbattle
 
+import androidx.compose.runtime.mutableStateListOf
 import com.petbattle.features.decoy.presentation.DecoyScreen
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,6 +52,8 @@ private val AppColors = darkColorScheme(
 fun App(controller: PetController, music: MusicController, variant: AppVariant = AppVariant.normal) {
     var screen by remember { mutableStateOf(Screen.Biome) }
     var optionsOpen by remember { mutableStateOf(false) }
+    // Los avisos del tutorial ya leídos: no se repiten al volver de un combate.
+    val tutorialSeen = remember { mutableStateListOf<String>() }
     val soundEnabled by music.soundEnabled.collectAsState()
 
     LaunchedEffect(screen) {
@@ -68,16 +71,17 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                         onFight = { screen = Screen.Combat },
                         onOptions = { optionsOpen = true },
                         onDecoy = { screen = Screen.Decoy },
+                        tutorialSeen = tutorialSeen,
                     )
                     Screen.Decoy -> DecoyScreen(controller, onExit = { screen = Screen.Biome }, onSound = music::playEffect)
-                    Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome }, onSound = music::playEffect)
+                    Screen.Combat -> CombatScreen(controller, onExit = { screen = Screen.Biome }, onSound = music::playEffect, tutorialSeen = tutorialSeen)
                 }
             }
             // Cada vez que se abre el juego se pregunta el modo (se puede cambiar en cada sesión).
             val loaded by controller.gameState.collectAsState()
             var modePicked by remember { mutableStateOf(false) }
             if (loaded != null && !modePicked) {
-                GameModeDialog(current = loaded?.gameMode, onPick = { mode ->
+                GameModeDialog(onPick = { mode ->
                     controller.setGameMode(mode)
                     modePicked = true
                 })

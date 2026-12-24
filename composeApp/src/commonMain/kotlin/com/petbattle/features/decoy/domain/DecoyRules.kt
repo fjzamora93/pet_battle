@@ -1,6 +1,9 @@
 package com.petbattle.features.decoy.domain
 
+import com.petbattle.features.combat.domain.CampaignBoss
+import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.domain.entities.DecoySettings
+import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -29,8 +32,8 @@ data class DecoyWave(
 }
 
 /**
- * Lo que sabe hacer la mascota que juega: su [level] y los tipos que puede romper ([breakable]: los
- * que alguna de sus activas daña, ver [of]). Decide qué tipos salen y cuándo (DecoyRules.wave).
+ * Lo que sabe hacer la mascota que juega: su [level] y los tipos que rompe bien ([breakable]: los
+ * que no resisten alguna de sus activas, ver [of]). Decide qué tipos salen y cuándo (DecoyRules.wave).
  */
 data class DecoyProfile(val level: Int = 0, val breakable: Set<DecoyKind> = DecoyKind.entries.toSet()) {
     fun canBreak(kind: DecoyKind): Boolean = kind in breakable
@@ -38,18 +41,18 @@ data class DecoyProfile(val level: Int = 0, val breakable: Set<DecoyKind> = Deco
     companion object {
         /**
          * El de una mascota de nivel [level] con estas activas ([actives]: elemento y alcance de cada
-         * una): rompe un tipo si alguna le quita capas (no lo resiste ni le beneficia).
+         * una): rompe bien un tipo si no resiste alguna de ellas.
          */
         fun of(level: Int, actives: List<Pair<PetElement, SkillRange?>>): DecoyProfile = DecoyProfile(
             level,
             DecoyKind.entries.filter { k ->
-                actives.any { (e, r) -> k.reactionTo(e, r) in setOf(DecoyReaction.Normal, DecoyReaction.Weak) }
+                actives.any { (e, r) -> !k.reactionTo(e, r).resists }
             }.toSet(),
         )
     }
 }
 
-/** Modificador de una oleada (desde la 11, una de cada tres; ver DecoyRules.modifierFor). */
+/** Modificador de una oleada (desde el nivel 11, una de cada tres; ver DecoyRules.modifierFor). */
 enum class DecoyModifier(val label: String, val hint: String) {
     wind("Viento", "Todo deriva hacia un lado, también tus ataques."),
     fog("Niebla", "Solo ves los señuelos que están cerca de tu pájaro."),
@@ -59,7 +62,7 @@ enum class DecoyModifier(val label: String, val hint: String) {
     countdown("Contrarreloj", "La mitad de tiempo, pero si los derribas todos recuperas 2 vidas."),
 }
 
-/** Carta de mejora de la partida (se elige una de tres cada 5 oleadas; ver DecoyRules.cardChoices). */
+/** Carta de mejora de la partida (cada 5 oleadas se elige una, la que se quiera; ver DecoyRules.cardChoices). */
 enum class DecoyCard(val label: String, val text: String, val maxCopies: Int = 1) {
     pierce("Perforar", "Cada proyectil atraviesa 1 señuelo más.", maxCopies = 2),
     sharpen("Afilado", "Los golpes eficaces quitan 3 capas en vez de 2."),
@@ -67,28 +70,35 @@ enum class DecoyCard(val label: String, val text: String, val maxCopies: Int = 1
     hourglass("Reloj de arena", "+3 s en cada oleada.", maxCopies = 3),
     heart("Corazón de madera", "+3 vidas ahora.", maxCopies = 99),
     doubleEdge("Doble filo", "+50 % de velocidad de ataque, pero cada señuelo que huye quita 1 vida más."),
-    magnet("Imán de virutas", "+50 % de virutas."),
     swiftFeathers("Plumas veloces", "+25 % de velocidad de vuelo."),
 }
 
 /**
- * Minijuego del señuelo (ver docs/reglas-de-cuidado.md, «El señuelo»): oleadas sin fin de señuelos
- * por capas, con debilidades y resistencias por elemento (DecoyKind); se acaba al quedarse sin vidas.
+ * Minijuego del señuelo (ver docs/reglas-de-cuidado.md, «El señuelo»): oleadas de señuelos por capas,
+ * con debilidades y resistencias por elemento (DecoyKind). Dos modos:
+ * - **Normal**: con una sola mascota, tantas oleadas como aguante; entre ellas se le pueden cambiar las
+ *   habilidades. Empieza en el nivel de dificultad que le toca a la mascota ([startLevel]: por su
+ *   puntuación, [scoreOf], o su récord), [WARMUP_LEVELS] niveles por debajo, para calentar. Superar
+ *   [NORMAL_GOAL] oleadas da un cofre, y se puede seguir.
+ * - **Reto diario**: [DAILY_WAVES] oleadas desde el nivel 1; entre ellas se puede cambiar de mascota (cada
+ *   una con sus habilidades equipadas). Uno gratis cada 20 h ([DAILY_COOLDOWN_MS]) y, antes, pagando
+ *   [DAILY_RETRY_DIAMONDS] diamantes. Su cofre trae siempre una pluma (DecoyRewards).
+ *
+ * En los dos:
  * - Empiezas con [START_LIVES] vidas. Los que siguen en pie al acabarse el tiempo huyen y quitan
- *   tantas vidas como capas les quedan ([escapeCost]).
+ *   tantas vidas como capas les quedan ([escapeCost]). Se acaba sin vidas, o al salir: todo lo
+ *   conseguido hasta entonces se guarda.
  * - El reloj de cada oleada crece por tramos ([secondsFor]), más despacio que las capas que entran.
  * - Las oleadas se generan con un presupuesto de capas que crece poco a poco ([layerBudget]). Cada
- *   tipo aparece a partir de una oleada (antes cuanto más nivel tiene la mascota: [unlockWave]), y la
- *   primera vez sale en cantidad, para presentarlo. **Hasta la [UNFAIR_FROM] solo salen tipos que la
- *   mascota puede romper con alguna de sus activas** ([DecoyProfile]); después, cada vez más de los que
- *   no. Cada [BOSS_EVERY] oleadas sale el gran señuelo.
- * - Cada golpe quita 1 capa; si es débil, [WEAK_LAYERS] (con Afilado, 3); si resiste, ninguna. Tras
- *   un golpe el señuelo no pierde otra capa en [HIT_GRACE_SECONDS].
- * - Cada capa quitada da 1 viruta (con el Imán, 1,5); en la pausa se compran vidas
- *   ([LIFE_PRICE]) o una tanda más de cartas ([CARD_PRICE]). Cada [CARD_EVERY] oleadas se elige una
- *   carta de tres.
- * - Premio: **ánimo por tiempo jugado**, [HAPPINESS_PER_TICK] cada [HAPPINESS_TICK_SECONDS] s de
- *   oleada (no en las pausas), al momento. No gasta energía ni da oro ni XP.
+ *   tipo aparece a partir de un nivel (antes cuanto más nivel tiene la mascota: [unlockWave]), y la
+ *   primera vez sale en cantidad, para presentarlo. **Hasta el [UNFAIR_FROM] solo salen tipos que no
+ *   resisten alguna de las activas de la mascota** ([DecoyProfile]); después, cada vez más de los que
+ *   sí. Cada [BOSS_EVERY] niveles sale el gran señuelo.
+ * - Cada golpe quita 1 capa; si es débil, [WEAK_LAYERS] (con Afilado, 3); si resiste, 1, pero solo
+ *   acierta con [RESISTED_HIT_CHANCE]. Tras un golpe el señuelo no pierde otra capa en [HIT_GRACE_SECONDS].
+ * - Cada [CARD_EVERY] oleadas aguantadas se elige una carta, la que se quiera de las que quedan.
+ * - Premio: **ánimo por tiempo jugado para todas las mascotas**, [HAPPINESS_PER_TICK] cada
+ *   [HAPPINESS_TICK_SECONDS] s de oleada (no en las pausas), al momento. No gasta energía ni da XP.
  */
 object DecoyRules {
     /** Vidas al empezar. */
@@ -100,6 +110,23 @@ object DecoyRules {
     /** Segundos tras un golpe en que el señuelo no puede volver a perder una capa. */
     const val HIT_GRACE_SECONDS = 0.3
 
+    /** Probabilidad de que acierte un golpe de un elemento (o un alcance) que el señuelo resiste. */
+    const val RESISTED_HIT_CHANCE = 0.5
+
+    /** Radio de golpe de los señuelos respecto al de un pájaro de su tamaño: más fáciles de acertar. */
+    const val HITBOX_FACTOR = 1.8
+
+    /** Reto diario: oleadas que tiene, espera entre uno gratis y el siguiente (20 h) y diamantes por jugarlo antes. */
+    const val DAILY_WAVES = 20
+    const val DAILY_COOLDOWN_MS = 20L * 3_600_000
+    const val DAILY_RETRY_DIAMONDS = 2
+
+    /** Modo normal: oleadas que hay que aguantar para el cofre. */
+    const val NORMAL_GOAL = 10
+
+    /** Modo normal: niveles de calentamiento, por debajo del que le toca a la mascota. */
+    const val WARMUP_LEVELS = 10
+
     /** Capas que quita un golpe eficaz (débil), y con la carta Afilado. */
     const val WEAK_LAYERS = 2
     const val SHARP_WEAK_LAYERS = 3
@@ -107,10 +134,10 @@ object DecoyRules {
     /** Lo más que quita en vidas el gran señuelo al huir (no acaba la partida de golpe). */
     const val BOSS_ESCAPE_MAX = 10
 
-    /** Hasta esta oleada (sin incluirla) solo salen tipos que la mascota puede romper. */
+    /** Hasta esta oleada (sin incluirla) solo salen tipos que no resisten a la mascota. */
     const val UNFAIR_FROM = 12
 
-    /** Parte de los que no puede romper desde [UNFAIR_FROM]: sube esto por oleada, hasta [UNFAIR_MAX]. */
+    /** Parte de los que la resisten desde [UNFAIR_FROM]: sube esto por oleada, hasta [UNFAIR_MAX]. */
     const val UNFAIR_PER_WAVE = 0.03
     const val UNFAIR_MAX = 0.4
 
@@ -126,10 +153,6 @@ object DecoyRules {
 
     /** Segundos de más por cada Reloj de arena. */
     const val HOURGLASS_SECONDS = 3.0
-
-    /** Precio en virutas de 1 vida y de una tanda más de cartas. */
-    const val LIFE_PRICE = 15
-    const val CARD_PRICE = 40
 
     /** Capas que pierde el gran señuelo entre cada par de señuelos que suelta, y cuántos suelta. */
     const val BOSS_DROP_EVERY = 5
@@ -195,7 +218,7 @@ object DecoyRules {
 
     private fun many(kind: DecoyKind, n: Int) = List(n) { DecoySpec(kind) }
 
-    /** Parte de los señuelos de la oleada [number] que pueden ser de tipos que la mascota no rompe. */
+    /** Parte de los señuelos de la oleada [number] que pueden ser de tipos que resisten a la mascota. */
     fun unfairShare(number: Int): Double =
         if (number < UNFAIR_FROM) 0.0 else min(UNFAIR_MAX, UNFAIR_PER_WAVE * (number - UNFAIR_FROM + 1))
 
@@ -205,7 +228,7 @@ object DecoyRules {
         var left = budget
         while (left > 0) {
             val pool = if (unfair.isNotEmpty() && random.nextDouble() < unfairShare) unfair else fair
-            // Si no cabe ninguno, el más pequeño que puede romper (se pasa un poco del presupuesto).
+            // Si no cabe ninguno, el más pequeño que puede romper bien (se pasa un poco del presupuesto).
             val fits = pool.filter { it.layers <= left }.ifEmpty { fair.filter { it.layers <= left } }
                 .ifEmpty { listOf(fair.minBy { it.layers }) }
             val k = fits[random.nextInt(fits.size)]
@@ -216,7 +239,7 @@ object DecoyRules {
     }
 
     /**
-     * La oleada número [number] (desde 1) para una mascota como [profile]. [random] decide las mezclas
+     * La oleada de nivel [number] (desde 1) para una mascota como [profile]. [random] decide las mezclas
      * y los modificadores (en el reto diario, con la semilla del día). [bonusSeconds]: lo que añaden
      * las cartas.
      */
@@ -267,11 +290,10 @@ object DecoyRules {
     fun escapeCost(kind: DecoyKind, layersLeft: Int, doubleEdge: Boolean): Int =
         (if (kind == DecoyKind.boss) min(BOSS_ESCAPE_MAX, layersLeft) else layersLeft) + (if (doubleEdge) 1 else 0)
 
-    /** Capas que quita un golpe con esta reacción (con o sin Afilado). */
+    /** Capas que quita un golpe **que acierta** con esta reacción (con o sin Afilado). */
     fun layersFor(reaction: DecoyReaction, sharpened: Boolean): Int = when (reaction) {
-        DecoyReaction.Normal -> 1
         DecoyReaction.Weak -> if (sharpened) SHARP_WEAK_LAYERS else WEAK_LAYERS
-        else -> 0
+        else -> 1
     }
 
     /** Vidas que devuelve superar la oleada [number] (las del gran señuelo, 1; la Contrarreloj, 2). */
@@ -281,30 +303,50 @@ object DecoyRules {
     /** Si tras superar la oleada [number] toca elegir carta. */
     fun cardAfter(number: Int): Boolean = number % CARD_EVERY == 0
 
-    /** Tres cartas al azar (distintas) de las que aún se pueden coger con [owned]. */
-    fun cardChoices(owned: List<DecoyCard>, random: Random): List<DecoyCard> =
-        DecoyCard.entries.filter { c -> owned.count { it == c } < c.maxCopies }.shuffled(random).take(3)
+    /** Las cartas que aún se pueden coger con [owned]: se elige una de ellas, la que se quiera. */
+    fun cardChoices(owned: List<DecoyCard>): List<DecoyCard> =
+        DecoyCard.entries.filter { c -> owned.count { it == c } < c.maxCopies }
 
-    /** Semilla del reto diario del día [day] (días desde 1970): la misma para todos ese día. */
+    /** Semilla del reto diario del día [day] (días desde 1970). */
     fun dailySeed(day: Long): Int = (day * 2654435761L xor 0x5DEECE66DL).toInt()
 
-    /** [settings] saneadas: sin récords negativos. */
-    fun clamp(settings: DecoySettings) = settings.copy(
-        bestWave = settings.bestWave.mapValues { max(0, it.value) },
-        dailyBest = settings.dailyBest.mapValues { max(0, it.value) },
-    )
+    // --- Dificultad del modo normal ---------------------------------------------------------
 
     /**
-     * [settings] tras una partida de [petId] que ha llegado a superar [wavesCleared] oleadas: guarda
-     * la mejor (la del reto diario [dailyDay], si lo era; un día nuevo empieza de cero).
+     * Puntuación de [pet] para la dificultad: los puntos de dificultad de la campaña de esa mascota
+     * (CampaignBoss.difficultyPoints: su mejor pasiva, sus 2 mejores activas y las mejoras de sus 2
+     * habilidades más mejoradas) más su nivel.
      */
-    fun recordRun(settings: DecoySettings, petId: String, wavesCleared: Int, dailyDay: Long?): DecoySettings =
-        if (dailyDay == null) {
-            settings.copy(bestWave = settings.bestWave + (petId to max(settings.bestWave[petId] ?: 0, wavesCleared)))
-        } else {
-            val best = if (settings.dailyDay == dailyDay) settings.dailyBest else emptyMap()
-            settings.copy(dailyDay = dailyDay, dailyBest = best + (petId to max(best[petId] ?: 0, wavesCleared)))
-        }
+    fun scoreOf(pet: PetEntity): Int = CampaignBoss.difficultyPoints(listOf(pet)) + pet.progression.level
+
+    /**
+     * Nivel de dificultad que se espera que aguante una mascota de puntuación [score] sin récord. A la
+     * baja a propósito, según la simulación de docs/simulaciones/README.md (DecoySimulation).
+     */
+    fun expectedLevel(score: Int): Int = 9 + score / 6
+
+    /**
+     * Nivel con el que empieza una partida normal: el mayor entre su récord [best] y [expectedLevel],
+     * menos [WARMUP_LEVELS] de calentamiento (como poco, el 1).
+     */
+    fun startLevel(score: Int, best: Int): Int = max(1, max(best, expectedLevel(score)) - WARMUP_LEVELS)
+
+    // --- Quién juega y cuándo ------------------------------------------------------------------
+
+    /** Si [pet] puede jugar al señuelo: adulta, despierta y sin estar entrenando una mejora. */
+    fun canPlay(pet: PetEntity): Boolean = !pet.isEgg && !pet.species.isChick && !pet.isTraining && !pet.needs.isSleeping
+
+    /** Lo que falta en [now] para el próximo reto diario gratis (0: ya se puede). */
+    fun dailyRemainingMs(settings: DecoySettings, now: Long): Long =
+        if (settings.dailyStartedAt <= 0L) 0L
+        else (settings.dailyStartedAt + DAILY_COOLDOWN_MS - now).coerceIn(0L, DAILY_COOLDOWN_MS)
+
+    /** [settings] saneadas: sin récords negativos. */
+    fun clamp(settings: DecoySettings) = settings.copy(bestWave = settings.bestWave.mapValues { max(0, it.value) })
+
+    /** [settings] con el récord de [petId]: el nivel de dificultad más alto que ha superado en el modo normal. */
+    fun recordRun(settings: DecoySettings, petId: String, level: Int): DecoySettings =
+        settings.copy(bestWave = settings.bestWave + (petId to max(settings.bestWave[petId] ?: 0, level)))
 
     /** Ánimo tras [ticks] tandas de [HAPPINESS_TICK_SECONDS] s jugadas sobre [happiness] (sin pasar de [max]). */
     fun happinessFor(happiness: Double, ticks: Int, max: Double): Double =
