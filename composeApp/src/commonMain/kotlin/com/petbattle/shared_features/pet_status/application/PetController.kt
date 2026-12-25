@@ -27,6 +27,7 @@ import com.petbattle.core.time.Clock
 import com.petbattle.core.time.DayCycle
 import com.petbattle.core.time.DayPhase
 import com.petbattle.shared_features.biomes.domain.Biome
+import com.petbattle.shared_features.biomes.domain.BiomeDecor
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_status.domain.BreedingRules
 import com.petbattle.shared_features.pet_status.domain.FeedResult
@@ -465,6 +466,13 @@ class PetController(
     fun awardGold(amount: Int) {
         val gameState = _gameState.value ?: return
         set(GameRules.awardGold(gameState, amount))
+    }
+
+    /** Pone, quita o cambia los elementos de [biome] (solo si es suyo). */
+    fun decorateBiome(biome: Biome, decor: BiomeDecor) {
+        val gameState = _gameState.value ?: return
+        if (!gameState.isUnlocked(biome)) return
+        set(gameState.copy(biomeDecor = gameState.biomeDecor + (biome to decor)), saveNow = true)
     }
 
     /** Compra [biome] y viaja a él; `false` si no alcanza el oro (o ya estaba comprado). */

@@ -34,6 +34,8 @@ data class GroundPuddle(
     val depth: Double,
     val createdAt: Long = 0L,
     val dryAt: Long = Long.MAX_VALUE,
+    /** Un sitio del agua natural del bioma (estanque o riachuelo): no se dibuja, ya está el agua. */
+    val natural: Boolean = false,
 ) {
     /** Tamaño (0..1) en el instante [now]: crece al aparecer y encoge al secarse. */
     fun sizeAt(now: Long): Float {

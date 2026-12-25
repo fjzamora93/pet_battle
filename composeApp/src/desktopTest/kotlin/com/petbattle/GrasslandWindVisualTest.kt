@@ -25,12 +25,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Prueba visual del fondo por capas de la pradera (cielo y viento comunes, fondo y suelo plano):
- * renderiza dos instantes en build/visual/grassland-*.png y comprueba que el viento ondea la hierba
- * del suelo, mece los árboles del fondo y riza el lago, y que las montañas no se mueven. Lo mismo
- * con la costa (sus pinos se mecen y el mar se riza), el bosque atlántico (se mecen los árboles) y el
- * humedal (el agua se riza y los juncos ondean) y la alta montaña (ondea la hierba de la ladera; las
- * cumbres, quietas): build/visual/<bioma>-*.png.
+ * Prueba visual del fondo por capas (cielo y terreno comunes, fondo de cada bioma): renderiza dos instantes en
+ * build/visual/<bioma>-*.png y comprueba que ondea la hierba del suelo, que se riza el agua de los fondos que la
+ * tienen (y ondean los juncos del humedal), y que las montañas y lo demás no se mueven.
  */
 class GrasslandWindVisualTest {
     private companion object {
@@ -43,10 +40,12 @@ class GrasslandWindVisualTest {
         Image.makeFromEncoded(File(res, "$name.png").readBytes()).toComposeImageBitmap()
 
     private fun layers(biome: String = "grassland"): BackdropLayers {
-        val terrain = img("biome_${biome}_terrain")
+        val terrain = img("biome_terrain")
         val wind = assertNotNull(createWindPainter(terrain, img("biome_wind")), "el shader de viento compila en escritorio")
         val background = img("biome_${biome}_background")
-        val backWind = assertNotNull(createWindPainter(background, img("biome_${biome}_background_wind"), water = true))
+        // Los fondos en los que no se mueve nada no tienen mapa.
+        val backWind = File(res, "biome_${biome}_background_wind.png").takeIf { it.exists() }
+            ?.let { assertNotNull(createWindPainter(background, img("biome_${biome}_background_wind"), water = true)) }
         return BackdropLayers(
             img("biome_sky"), background, terrain, solidRowFraction(terrain), wind, backWind,
         )
@@ -99,70 +98,35 @@ class GrasslandWindVisualTest {
     }
 
     @Test
-    fun windMovesTheGrassTheTreesAndTheLakeButNotTheMountains() {
-        val diff = motion("grassland")
-        val grass = diff(0.0, 0.9, 1.0, 0.98)
-        // Copas de los árboles de la izquierda (sin cielo detrás, que también avanza).
-        val trees = diff(0.25, 0.3, 0.45, 0.45)
-        val lake = diff(0.62, 0.6, 0.82, 0.67)
-        val mountains = diff(0.72, 0.4, 0.95, 0.52)
-        assertTrue(grass > 3, "la hierba ondea ($grass)")
-        assertTrue(trees > 3, "los árboles se mecen ($trees)")
-        assertTrue(lake > 1, "el lago se riza ($lake)")
-        assertTrue(mountains < 0.5, "las montañas no se mueven ($mountains)")
+    fun theGroundGrassWavesInEveryBiomeAndTheLandscapeStaysStill() {
+        // Una zona del fondo sin agua ni cielo de cada uno (montañas, bosque lejano, casas...).
+        val still = mapOf(
+            "grassland" to listOf(0.1, 0.47, 0.4, 0.52), "highlands" to listOf(0.23, 0.36, 0.47, 0.48), "woodland" to listOf(0.1, 0.52, 0.9, 0.6),
+            "mediterranean_forest" to listOf(0.6, 0.48, 0.9, 0.56), "dehesa" to listOf(0.1, 0.48, 0.9, 0.56), "steppe" to listOf(0.1, 0.48, 0.9, 0.54),
+            "urban" to listOf(0.1, 0.54, 0.9, 0.58), "riverside" to listOf(0.1, 0.46, 0.9, 0.5),
+        )
+        for ((biome, zone) in still) {
+            val diff = motion(biome)
+            val grass = diff(0.0, 0.9, 1.0, 0.98)
+            val land = diff(zone[0], zone[1], zone[2], zone[3])
+            assertTrue(grass > 3, "$biome: la hierba ondea ($grass)")
+            assertTrue(land < 0.5, "$biome: el paisaje no se mueve ($land)")
+        }
     }
 
     @Test
-    fun onTheCoastThePinesSwayAndTheSeaRipplesButNotTheHills() {
-        val diff = motion("coast")
-        val grass = diff(0.0, 0.9, 1.0, 0.98)
-        // Copas de los pinos de la derecha.
-        val trees = diff(0.55, 0.12, 0.72, 0.25)
-        val sea = diff(0.03, 0.45, 0.25, 0.6)
-        // Las colinas lejanas, sobre el horizonte del mar.
-        val hills = diff(0.36, 0.325, 0.43, 0.345)
-        assertTrue(grass > 3, "la hierba ondea ($grass)")
-        assertTrue(trees > 3, "los pinos se mecen ($trees)")
-        assertTrue(sea > 1, "el mar se riza ($sea)")
-        assertTrue(hills < 0.5, "las colinas no se mueven ($hills)")
-    }
-
-    @Test
-    fun inTheWoodlandTheTreesSway() {
-        val diff = motion("woodland")
-        val grass = diff(0.0, 0.9, 1.0, 0.98)
-        // Copas de arriba a la izquierda y a la derecha (sin el cielo del claro, que avanza).
-        val leftCrowns = diff(0.05, 0.05, 0.3, 0.25)
-        val rightCrowns = diff(0.7, 0.05, 0.95, 0.25)
-        assertTrue(grass > 3, "la hierba ondea ($grass)")
-        assertTrue(leftCrowns > 3, "los árboles de la izquierda se mecen ($leftCrowns)")
-        assertTrue(rightCrowns > 3, "los árboles de la derecha se mecen ($rightCrowns)")
-    }
-
-    @Test
-    fun inTheWetlandTheWaterRipplesAndTheReedsSwayButNotTheDistantHills() {
-        val diff = motion("wetland")
-        val grass = diff(0.0, 0.9, 1.0, 0.98)
-        // El canal de la izquierda y los juncos que lo bordean.
-        val water = diff(0.17, 0.58, 0.3, 0.64)
-        val reeds = diff(0.0, 0.53, 0.25, 0.58)
-        val hills = diff(0.02, 0.345, 0.2, 0.36)
-        assertTrue(grass > 3, "la hierba ondea ($grass)")
-        assertTrue(water > 1, "el agua se riza ($water)")
-        assertTrue(reeds > 1, "los juncos ondean ($reeds)")
-        assertTrue(hills < 0.5, "las colinas lejanas no se mueven ($hills)")
-    }
-
-    @Test
-    fun inTheHighlandsTheSlopeGrassWavesButNotTheMountains() {
-        val diff = motion("highlands")
-        val grass = diff(0.0, 0.9, 1.0, 0.98)
-        // La hierba de la ladera de la derecha, por encima del suelo.
-        val slope = diff(0.75, 0.6, 0.98, 0.68)
-        val mountains = diff(0.23, 0.36, 0.47, 0.48)
-        assertTrue(grass > 3, "la hierba ondea ($grass)")
-        assertTrue(slope > 0.5, "la hierba de la ladera ondea ($slope)")
-        assertTrue(mountains < 0.5, "las montañas no se mueven ($mountains)")
+    fun theWaterOfTheBackgroundsRipplesAndTheReedsSway() {
+        val lake = motion("grassland")(0.6, 0.545, 0.75, 0.57)
+        val river = motion("riverside")(0.1, 0.555, 0.9, 0.585)
+        val sea = motion("coast")(0.05, 0.47, 0.35, 0.56)
+        val marsh = motion("wetland")
+        val channel = marsh(0.5, 0.52, 0.65, 0.56)
+        val reeds = marsh(0.02, 0.53, 0.2, 0.58)
+        assertTrue(lake > 0.8, "el lago se riza ($lake)")
+        assertTrue(river > 0.8, "el río se riza ($river)")
+        assertTrue(sea > 0.8, "el mar se riza ($sea)")
+        assertTrue(channel > 0.8, "los canales se rizan ($channel)")
+        assertTrue(reeds > 0.8, "los juncos ondean ($reeds)")
     }
 
     /**

@@ -65,8 +65,10 @@ import com.petbattle.shared_features.pet_status.domain.GrowthRules
 import com.petbattle.resources.Res
 import com.petbattle.resources.pet_egg
 import com.petbattle.shared_features.biomes.domain.Biome
+import com.petbattle.shared_features.biomes.domain.BiomeDecor
 import com.petbattle.shared_features.biomes.presentation.BiomeSky
 import com.petbattle.shared_features.biomes.presentation.BiomeWind
+import com.petbattle.shared_features.biomes.presentation.BiomeTerrain
 import com.petbattle.shared_features.biomes.presentation.backgroundLayers
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_food.presentation.icon
@@ -133,6 +135,7 @@ private const val DEPTH_GAP = 0.35
  *
  * Sin nada en la mano, tocar una mascota la selecciona ([onPetTapped]) y tocar el **suelo** (sin
  * tocar a ninguna; el cielo y el fondo no cuentan) lleva allí volando a la seleccionada, que se posa
+ * (tocar el **agua natural** del bioma, [decor], avisa con [onWaterTapped]: es un charco que siempre está)
  * y se queda un rato (solo el movimiento: dormida, comiendo o bañándose no va).
  *
  * Con una herramienta en la mano ([handTool]) el cursor se convierte en ella y los toques
@@ -175,6 +178,10 @@ fun BiomeScene(
     wantsFood: (PetEntity, Food) -> Boolean = { _, _ -> false },
     /** Con el agua en la mano se ha tocado el suelo en (x, profundidad): el sitio de un charco. */
     onPuddleDropped: (x: Double, depth: Double) -> Unit = { _, _ -> },
+    /** Se ha tocado el agua natural del bioma en (x, profundidad): a bañarse allí la que quiera. */
+    onWaterTapped: (x: Double, depth: Double) -> Unit = { _, _ -> },
+    /** Los elementos del bioma (arboleda, agua y forraje). */
+    decor: BiomeDecor = BiomeDecor(),
     /** Si la mascota irá a bañarse a un charco. */
     wantsBath: (PetEntity) -> Boolean = { false },
     /** Una mascota empieza o termina de bañarse en el charco (id): vuelve a contar su secado. */
@@ -199,17 +206,9 @@ fun BiomeScene(
     /** Lo que tapa la escena por la derecha (todo el alto): hasta ahí puede desplazarse la cámara. */
     viewportEndInset: Dp = 0.dp,
 ) {
-    val layers = biome.backgroundLayers.let {
-        val terrain = imageResource(it.terrain)
-        // Dónde empieza el suelo continuo de la capa de terreno (se mide una vez por imagen).
-        val solid = remember(terrain) { solidRowFraction(terrain) }
-        val windMap = imageResource(BiomeWind)
-        val wind = remember(terrain, windMap) { createWindPainter(terrain, windMap) }
-        val background = imageResource(it.background)
-        val backMap = imageResource(it.backgroundWind)
-        val backWind = remember(background, backMap) { createWindPainter(background, backMap, water = true) }
-        BackdropLayers(imageResource(BiomeSky), background, terrain, solid, wind, backWind)
-    }
+    val layers = rememberBackdropLayers(biome)
+    val decorImages = rememberDecorImages(decor)
+    val currentDecor by rememberUpdatedState(decorImages)
     val birdSheets = PetSpecies.entries.associateWith { imageResource(it.sheet) }
     val eggImage = imageResource(Res.drawable.pet_egg)
     val foodImages = Food.entries.associateWith { imageResource(it.icon.res) }
@@ -235,6 +234,7 @@ fun BiomeScene(
     val currentPuddles by rememberUpdatedState(puddles)
     val currentWantsBath by rememberUpdatedState(wantsBath)
     val onPuddleDrop by rememberUpdatedState(onPuddleDropped)
+    val onWaterTap by rememberUpdatedState(onWaterTapped)
     val onPuddleUse by rememberUpdatedState(onPuddleUsed)
     val onBath by rememberUpdatedState(onBathed)
     val onDropped by rememberUpdatedState(onFoodDropped)
@@ -300,7 +300,8 @@ fun BiomeScene(
                         // Con el agua, un charco donde se toque el suelo.
                         HandTool.Water -> {
                             val (x, depth) = state.groundSpotAt(pos)
-                            onPuddleDrop(x, depth)
+                            // En el agua natural no hace falta charco.
+                            if (state.isInWater(currentDecor, pos.x, pos.y)) onWaterTap(x, depth) else onPuddleDrop(x, depth)
                         }
                         is HandTool.FoodItem -> {
                             val (x, depth) = state.groundSpotAt(pos)
@@ -310,6 +311,12 @@ fun BiomeScene(
                             // Tocar el suelo (sin tocar a ninguna) lleva allí a la seleccionada.
                             val id = state.petAt(pos, currentActive) ?: run {
                                 val active = currentActive?.let { a -> currentPets.firstOrNull { it.id == a } }
+                                if (state.isInWater(currentDecor, pos.x, pos.y)) {
+                                    // El agua natural: va a bañarse si le falta aseo (y las que lo pidan); si no, solo se mete.
+                                    val (x, depth) = state.groundSpotAt(pos)
+                                    onWaterTap(x, depth)
+                                    if (active != null && currentWantsBath(active)) return@detectTapGestures
+                                }
                                 if (active != null) state.goToGround(active, pos)
                                 return@detectTapGestures
                             }
@@ -343,9 +350,16 @@ fun BiomeScene(
         val crop = layerCrop(layers.terrain)
         // De atrás adelante: las que están más cerca tapan a las del fondo.
         val ordered = pets.sortedByDescending { state.actors[it.id]?.depth ?: 0.0 }
+        // Los elementos del bioma: la arboleda y el agua, detrás de todas; las matas se intercalan por profundidad.
+        val decorGround = state.decorGround(size)
+        drawDecorBehind(decorImages, decorGround, state.time)
+        val tufts = (if (decorImages.forage != null) Tufts else emptyList()).toMutableList()
+        fun drawTuftsBehind(depth: Double) {
+            while (tufts.isNotEmpty() && tufts.first().depth >= depth) decorImages.forage?.let { drawTuft(it, tufts.removeAt(0), decorGround, state.time) }
+        }
         // Los charcos van pegados al suelo: debajo de todo lo demás.
         val now = systemNowMillis()
-        for (puddle in puddles.sortedByDescending { it.depth }) drawPuddle(state, puddle, layers, ordered, birdSheets, now)
+        for (puddle in puddles.filter { !it.natural }.sortedByDescending { it.depth }) drawPuddle(state, puddle, layers, ordered, birdSheets, now)
         // La comida del suelo se intercala por profundidad con las mascotas.
         val foods = groundFood.sortedByDescending { it.depth }.toMutableList()
         fun drawFoodsBehind(depth: Double) {
@@ -356,14 +370,20 @@ fun BiomeScene(
         }
         for (pet in ordered) {
             val actor = state.actors[pet.id] ?: continue
+            drawTuftsBehind(actor.depth)
             drawFoodsBehind(actor.depth)
             if (pet.isEgg) drawEgg(state, actor, pet, eggImage, now)
             else drawActor(state, actor, pet, birdSheets.getValue(pet.species))
             // La hierba que nace por delante de ella la tapa (y deja ver entre las briznas).
             // Dentro de un charco no hay hierba delante que la tape (taparía el agua).
             val inPuddle = puddles.any { puddleShape(state, it, now).reach(state.centerXAt(actor.x), actor.groundY) < 1.1 }
-            if (wind != null && crop != null && !inPuddle) drawGrassInFront(wind, crop, state.time, actor.grassRect(), actor.groundY)
+            val inWater = decorImages.water?.rect(decorGround)?.contains(Offset(state.centerXAt(actor.x), actor.groundY)) == true
+            if (!actor.moving && state.isInWater(decorImages, state.centerXAt(actor.x), actor.groundY)) {
+                drawWading(state.centerXAt(actor.x), actor.groundY, actor.rect.width, state.time)
+            }
+            if (wind != null && crop != null && !inPuddle && !inWater) drawGrassInFront(wind, crop, state.time, actor.grassRect(), actor.groundY)
         }
+        drawTuftsBehind(Double.NEGATIVE_INFINITY)
         drawFoodsBehind(Double.NEGATIVE_INFINITY)
         for (pet in ordered) {
             val actor = state.actors[pet.id] ?: continue
@@ -516,6 +536,13 @@ private class BiomeSceneState {
      * delante y el borde del terreno (plano: igual en cualquier x).
      */
     fun groundYAt(depth: Double) = frontY + (backY - frontY) * depth.toFloat()
+
+    /** El suelo de este fotograma, para colocar los elementos del bioma. */
+    fun decorGround(size: Size) = DecorGround(size, backY, frontY, slotSide, ::scaleAt)
+
+    /** Si el punto ([x], [y]) del mundo cae en el agua natural del bioma. */
+    fun isInWater(decor: DecorImages, x: Float, y: Float): Boolean =
+        decor.water?.contains(decorGround(Size(canvasWidth, canvasHeight)), x, y) == true
 
     /** Escala por perspectiva a la profundidad [depth]: más lejos, más pequeño. */
     fun scaleAt(depth: Double) = (1f - (frontY - backY) * depth.toFloat() / canvasHeight * PERSPECTIVE).coerceAtLeast(0.6f)
@@ -1418,6 +1445,28 @@ private fun DrawScope.drawBubble(state: BiomeSceneState, a: Actor, request: Care
 fun DrawScope.drawBiomeBackdrop(image: ImageBitmap, look: DayLook = DayLook.Midday) {
     drawBackdropLayer(image, look)
     drawDayGradient(look)
+}
+
+/** Carga las capas de [biome], con su viento. */
+@Composable
+internal fun rememberBackdropLayers(biome: Biome): BackdropLayers {
+    val terrain = imageResource(BiomeTerrain)
+    // Dónde empieza el suelo continuo de la capa de terreno (se mide una vez por imagen).
+    val solid = remember(terrain) { solidRowFraction(terrain) }
+    val windMap = imageResource(BiomeWind)
+    val wind = remember(terrain, windMap) { createWindPainter(terrain, windMap) }
+    val background = imageResource(biome.backgroundLayers.background)
+    // Los fondos en los que no se mueve nada no tienen mapa.
+    val backMap = biome.backgroundLayers.wind?.let { imageResource(it) }
+    val backWind = remember(background, backMap) { backMap?.let { createWindPainter(background, it, water = true) } }
+    return BackdropLayers(imageResource(BiomeSky), background, terrain, solid, wind, backWind)
+}
+
+/** El suelo de una escena quieta sin mascotas (la vista previa de los elementos), con las medidas de BiomeSceneState.layout. */
+internal fun DrawScope.previewGround(layers: BackdropLayers): DecorGround {
+    val state = BiomeSceneState()
+    state.layout(size, 0f, 0f, layers.terrainSolid, layers.terrain.width, layers.terrain.height)
+    return state.decorGround(size)
 }
 
 /** Imágenes de un fondo por capas (ver BiomeLayers), de atrás adelante. */

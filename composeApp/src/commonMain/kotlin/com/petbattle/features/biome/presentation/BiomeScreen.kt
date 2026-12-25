@@ -381,6 +381,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 // El charco se deja siempre; van a bañarse las que lo quieran (GameRules.wantsBath).
                 puddles.drop(x, depth)
             },
+            onWaterTapped = { x, depth -> puddles.callToWater(x, depth) },
+            decor = current.decorOf(biome),
             onPuddleUsed = puddles::used,
             onBathed = { _, petId ->
                 val bather = current.byId(petId) ?: return@BiomeScene
@@ -594,6 +596,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 showingShop = false
                 requestEgg(choose)
             },
+            onDecorate = { controller.decorateBiome(biome, it) },
             onPickBiome = { picked ->
                 val diamondPrice = GameRules.biomeDiamondPrice(picked)
                 if (current.isUnlocked(picked)) {

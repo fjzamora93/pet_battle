@@ -79,6 +79,7 @@ import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.design_system.components.formatDuration
 import com.petbattle.design_system.components.tierLabel
 import com.petbattle.shared_features.biomes.domain.Biome
+import com.petbattle.shared_features.biomes.domain.BiomeDecor
 import com.petbattle.shared_features.biomes.presentation.label
 import com.petbattle.shared_features.diamonds.domain.DiamondOffer
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
@@ -93,7 +94,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 
 /**
  * Lo que abre el panel de la derecha ([ShopDrawer]): las pestañas de la **tienda** ([inShop]) y,
- * aparte, los **biomas** (su propio botón en la barra de arriba: viajar o comprar uno).
+ * aparte, los **biomas** (su propio botón en la barra de arriba): viajar o comprar uno, y decorar el actual.
  */
 /** Ancho de la columna de pestañas de la tienda (como la del cajón de la mascota). */
 private val ShopRailWidth = 54.dp
@@ -106,13 +107,14 @@ enum class ShopTab(val label: String, val icon: GameIcon, val inShop: Boolean = 
     diamonds("Diamantes", GameIcon.Diamond),
     resources("Oro", GameIcon.Coin),
     biomes("Biomas", GameIcon.Biome, inShop = false),
+    decor("Decorar", GameIcon.Pencil, inShop = false),
 }
 
 /**
  * El panel de la derecha, **de todo el alto**, que entra como un cajón: la **tienda** o los **biomas**.
  * Con el mismo sistema de pestañas de carpeta laterales que el cajón de la mascota (SideFolderRail):
- * a la izquierda, arriba la X y debajo las pestañas de la tienda, que se reparten el alto (en los
- * biomas, solo la X). En la página, una cabecera con el nombre de la pestaña y lo que tienes (el oro,
+ * a la izquierda, arriba la X y debajo las pestañas de la tienda (o las de los biomas), que se reparten
+ * el alto. En la página, una cabecera con el nombre de la pestaña y lo que tienes (el oro,
  * sin más; los diamantes, con su "+", que lleva a comprarlos). Debajo, directamente lo que se compra:
  * - **Huevos**: sorpresa (oro) y a elegir (diamantes), para el bioma actual.
  *   Debajo, las especies que viven en él (las bloqueadas, en silueta o translúcidas); al tocar una, su información.
@@ -121,6 +123,7 @@ enum class ShopTab(val label: String, val icon: GameIcon, val inShop: Boolean = 
  * - **Diamantes**: los paquetes (pago simulado: se dan al momento) y otra cantidad.
  * - **Oro**: oro y barras de energía, con diamantes (DiamondOffer).
  * - **Biomas** (fuera de la tienda): viajar a uno comprado o comprar otro.
+ * - **Decorar** (junto a los biomas): la arboleda, el agua y el forraje del bioma actual (DecorPanel).
  * Tocar fuera del panel lo cierra. Con [guided] (el tutorial), solo está el huevo sorpresa gratis: ni otras pestañas ni nada que comprar. Textos, los justos: los precios y los iconos ya dicen casi todo.
  */
 @Composable
@@ -139,6 +142,8 @@ fun ShopDrawer(
     guided: Boolean = false,
     onBuyPack: (CardPack) -> Unit = {},
     onOpenPack: (CardPack) -> Unit = {},
+    /** Cambiar los elementos del bioma actual. */
+    onDecorate: (BiomeDecor) -> Unit = {},
 ) {
     AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
         Box(
@@ -160,7 +165,8 @@ fun ShopDrawer(
             // de carpeta (arriba la X, que ocupa solo lo suyo; las pestañas se reparten el resto del alto)
             // y a la derecha la página. Los márgenes del sistema, por dentro.
             val folder = rememberSideFolderState()
-            val shopTabs = ShopTab.entries.filter { it.inShop && (!guided || it == ShopTab.eggs) }
+            // Las pestañas de su grupo: las de la tienda o las de los biomas.
+            val tabs = ShopTab.entries.filter { it.inShop == tab.inShop && (!guided || it == ShopTab.eggs) }
             Row(
                 Modifier
                     .fillMaxHeight()
@@ -168,24 +174,23 @@ fun ShopDrawer(
                     .clickable(remember { MutableInteractionSource() }, indication = null) {},
             ) {
                 SideFolderRail(
-                    // En los biomas (fuera de la tienda), sin pestañas: solo la X.
-                    count = if (tab.inShop) shopTabs.size else 0,
-                    selected = shopTabs.indexOf(tab),
-                    merged = tab.inShop,
+                    count = tabs.size,
+                    selected = tabs.indexOf(tab),
+                    merged = true,
                     state = folder,
-                    onSelect = { onTab(shopTabs[it]) },
+                    onSelect = { onTab(tabs[it]) },
                     modifier = Modifier.width(ShopRailWidth)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
                         .padding(top = 8.dp, bottom = 8.dp),
                     top = { WoodIconButton(GameIcon.Close, "Cerrar", onClose, Modifier.padding(bottom = 6.dp), size = 34.dp) },
                 ) { i, merged ->
-                    GameIconImage(shopTabs[i].icon, 30.dp, Modifier.alpha(if (merged) 1f else 0.7f), shopTabs[i].label)
+                    GameIconImage(tabs[i].icon, 30.dp, Modifier.alpha(if (merged) 1f else 0.7f), tabs[i].label)
                 }
                 Column(
                     Modifier
                         .fillMaxHeight()
                         .width(pageWidth)
-                        .sideFolderPage(folder, merged = tab.inShop)
+                        .sideFolderPage(folder, merged = true)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
                         .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -205,6 +210,9 @@ fun ShopDrawer(
                             ShopTab.cards -> CardShop(gameState, onBuyPack, onOpenPack)
                             ShopTab.species -> SpeciesShop(gameState, onBuySpecies)
                             ShopTab.biomes -> BiomeGrid(gameState, onPickBiome, Modifier.fillMaxSize())
+                            ShopTab.decor -> gameState.currentBiome?.let { biome ->
+                                DecorPanel(biome, gameState.decorOf(biome), onDecorate, Modifier.fillMaxSize())
+                            }
                         }
                     }
                 }

@@ -6,33 +6,33 @@ package com.petbattle.shared_features.biomes.domain
  * LocalPetRepository: los biomas retirados pasan a uno de estos).
  */
 enum class Biome {
-    /** Bosque atlántico, el del norte: robles, hayas y castaños, húmedo y con un sendero. */
+    /** Bosque atlántico, el del norte: robles, hayas y castaños, húmedo y con niebla entre los montes. */
     woodland,
 
-    /** Bosque mediterráneo cerrado: encinas, alcornoques y pinos, con jaras y romero. De momento, con el fondo del atlántico. */
+    /** Bosque mediterráneo cerrado: encinas, alcornoques y pinos, con jaras y romero. */
     mediterraneanForest,
 
     /** Pradera abierta de colinas suaves, con un lago al fondo. Hace también de campiña: setos, huertas y cultivos. */
     grassland,
 
-    /** Dehesa: pasto con encinas sueltas. De momento, con el fondo de la pradera. */
+    /** Dehesa: pasto con encinas sueltas. */
     dehesa,
 
-    /** Estepa cerealista: llanura seca y sin árboles. De momento, con el fondo del humedal. */
+    /** Estepa cerealista: llanura seca y sin árboles. */
     steppe,
 
-    /** Ribera: un río con chopos y sauces. De momento, con el fondo de la pradera. */
+    /** Ribera: un río con chopos y sauces. */
     riverside,
 
     /** Humedal: marisma con canales, charcas y juncos. */
     wetland,
 
-    /** Costa: prado sobre una cala, con el mar y pinos. */
+    /** Costa: prado sobre una cala, con el mar y acantilados. */
     coast,
 
     /** Alta montaña: prado alpino entre cumbres nevadas y paredes de roca. */
     highlands,
 
-    /** Urbano: pueblos, parques y jardines. De momento, con el fondo del bosque atlántico. */
+    /** Urbano: pueblos, parques y jardines. */
     urban,
 }

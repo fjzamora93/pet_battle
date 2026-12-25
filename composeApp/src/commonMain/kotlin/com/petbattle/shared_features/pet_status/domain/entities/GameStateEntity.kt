@@ -3,6 +3,7 @@ package com.petbattle.shared_features.pet_status.domain.entities
 import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.biomes.domain.Biome
+import com.petbattle.shared_features.biomes.domain.BiomeDecor
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_skills.domain.FeatherStack
 import com.petbattle.shared_features.pet_skills.domain.GroundGift
@@ -103,10 +104,15 @@ data class GameStateEntity(
     val speciesCardsReady: Boolean = false,
     /** Etapa del tutorial (TutorialRules), desde 0; TutorialRules.DONE si no hay (las partidas de antes de que existiera). */
     val tutorialStage: Int = TutorialRules.DONE,
+    /** Los elementos que el jugador ha elegido en cada bioma; los que no están llevan los suyos (BiomeDecor.defaultFor). */
+    val biomeDecor: Map<Biome, BiomeDecor> = emptyMap(),
 ) {
     val active: PetEntity? get() = pets.firstOrNull { it.id == activeId }
 
     fun byId(id: String) = pets.firstOrNull { it.id == id }
+
+    /** Los elementos (arboleda, agua y forraje) que tiene [biome]. */
+    fun decorOf(biome: Biome): BiomeDecor = biomeDecor[biome] ?: BiomeDecor.defaultFor(biome)
 
     fun petsIn(biome: Biome) = pets.filter { it.biome == biome }
 

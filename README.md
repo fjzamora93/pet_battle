@@ -53,9 +53,9 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   **humedal**, **costa**, **alta montaña** y **urbano**. Empiezas en la pradera, que viene gratis; los demás
   cuestan 20 de oro, y la alta montaña,
   150 **diamantes**. El polluelo crece a una especie del bioma donde vive (salvo que pagues con
-  diamantes un huevo de una especie elegida). Como mucho puedes tener **5 mascotas**. Cada bioma tiene el
-  fondo por capas: el cielo (el mismo en todos) avanza sin parar, el paisaje queda detrás con sus
-  árboles meciéndose y su agua rizándose, y la hierba del suelo, que es plano, ondea con el viento. Varias mascotas conviven en un bioma y puedes
+  diamantes un huevo de una especie elegida). Como mucho puedes tener **5 mascotas**. Cada bioma tiene su
+  paisaje, con el cielo y el terreno comunes, y se **decora** a gusto: arboleda (pinar o atlántica), agua
+  (estanque o riachuelo, para bañarse) y forraje (gramíneas o trébol). Varias mascotas conviven en un bioma y puedes
   volver a cualquiera de los comprados cuando quieras.
 - **Oro**: se empieza con **30**. Cada combate da oro (**10** si ganas, **5** si pierdes); también
   los deseos cumplidos y los regalos. Un huevo sorpresa cuesta **10 de oro** (el primero es gratis, y también si no te queda ninguna mascota) y

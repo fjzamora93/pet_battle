@@ -21,8 +21,18 @@ class GroundPuddles {
     private var nextId = 1L
 
     fun drop(x: Double, depth: Double, now: Long = systemNowMillis()) {
-        while (items.size >= GameRules.MAX_PUDDLES) items.removeAt(0)
+        while (items.count { !it.natural } >= GameRules.MAX_PUDDLES) items.remove(items.first { !it.natural })
         items += GroundPuddle(nextId++, x, depth, createdAt = now, dryAt = now + GameRules.PUDDLE_DRY_MS)
+    }
+
+    /**
+     * Se ha tocado el agua natural del bioma: durante lo que dura un charco, a bañarse allí la que quiera. Si ya
+     * hay un sitio así, solo se alarga (puede haber una bañándose).
+     */
+    fun callToWater(x: Double, depth: Double, now: Long = systemNowMillis()) {
+        val i = items.indexOfFirst { it.natural }
+        if (i >= 0) used(items[i].id, now)
+        else items += GroundPuddle(nextId++, x, depth, createdAt = now, dryAt = now + GameRules.PUDDLE_DRY_MS, natural = true)
     }
 
     /** Alguna empieza o termina de bañarse en el charco [id]: vuelve a contar su secado. */
