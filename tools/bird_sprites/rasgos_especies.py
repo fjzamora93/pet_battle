@@ -374,9 +374,9 @@ def estrilda():
     return out
 
 
-SPECIES = {
-    'estrilda': ('pet_estrilda.png', estrilda),
-}
+# La estrilda ya tiene hoja propia de Meshy (hoja_nitida.py): no se pinta, para no pisarla. Las funciones de este fichero
+# las sigue usando pintar_por_partes.py.
+SPECIES = {}
 
 
 def preview(sheet, path):

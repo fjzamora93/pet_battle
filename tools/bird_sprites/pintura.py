@@ -1,4 +1,4 @@
-"""Funciones comunes de las herramientas que pintan una especie sobre la hoja de otra (esbeltas.py, treparriscos.py,
+"""Funciones comunes de las herramientas que pintan una especie sobre la hoja de otra (esbeltas.py,
 retoques.py): vistas de cada casilla, ojos, máscaras, detalle del plumaje y picos dibujados. Ver docs/sprites-de-pajaros.md.
 """
 import cv2

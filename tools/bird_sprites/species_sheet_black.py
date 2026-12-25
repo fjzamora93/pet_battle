@@ -4,11 +4,14 @@ fondo negro con la misma disposición que la del pájaro de referencia (8 filas:
 8, 3 y 4 frames; las filas 6 y 7, con las patas recogidas, ya vienen hechas).
 
 Uso:
-    python3 tools/bird_sprites/species_sheet_black.py <fuente.png> <salida.png> [solid]
+    python3 tools/bird_sprites/species_sheet_black.py <fuente.png> <salida.png> [solid] [alto]
 
 [solid] cambia SOLID para esa fuente: si el fondo trae manchas más claras de lo normal que se
 pegan a algún pájaro, se sube (el arrendajo usa 26). Bajarlo solo hace falta para pájaros
 muy oscuros (el cuervo, con el valor por defecto).
+Las fuentes de hoja_nitida.py tienen el fondo limpio y van con 5 (CLEAN o menos): ahí también se cierran los cortes finos
+de lo casi negro (gargantas, patas) y se vacía el hueco que queda entre las patas cuando los dedos se tocan.
+[alto] cambia REF_HEIGHT: para las especies con cresta, que si no saldrían pequeñas.
 
 1. Quita el fondo negro. No vale un umbral de brillo, porque hay pájaros casi negros (el
    cuervo): se toma como pájaro todo lo que pasa de SOLID y está unido a algo claro
@@ -41,6 +44,9 @@ SEED = 40  # brillo (máximo de los canales) a partir del cual es pájaro seguro
 SOLID = 14  # brillo a partir del cual es pájaro si está unido a algo claro (las sombras no llegan)
 EDGE = 2  # px del contorno donde la opacidad se calcula (mezcla con el negro)
 MIN_PIECE = 400  # px: piezas claras más pequeñas son motas, no pájaros
+CLEAN = 8  # hasta este SOLID, la fuente tiene el fondo limpio (hoja_nitida.py)
+DARK_PIECE = 60  # px: manchas casi negras más pequeñas son restos del contorno, no plumaje
+LEGS = 0.72  # parte del alto del pájaro por debajo de la cual un hueco negro es el de entre las patas
 REF_HEIGHT = 115  # mediana del alto de los pájaros en pet_reference.png (px)
 CELL = 176  # lado de cada casilla (igual que BirdSheet.FRAME_SIZE)
 BOTTOM = 8  # px entre lo más bajo del pájaro y el borde de abajo de la casilla
@@ -56,10 +62,16 @@ def black_key(rgb, solid=SOLID):
     sizes = ndimage.sum(seed, labels, range(1, n + 1))
     seed = np.isin(labels, [i + 1 for i, s in enumerate(sizes) if s >= MIN_PIECE])
     # Lo oscuro (pero no negro) unido a una pieza clara es pájaro.
-    labels, n = ndimage.label(m > solid)
+    dark = m > solid
+    if solid <= CLEAN:
+        dark = ndimage.binary_closing(dark, iterations=3)
+    labels, n = ndimage.label(dark)
     keep = np.unique(labels[seed])
     body = np.isin(labels, keep[keep > 0])
+    drawn = body
     body = ndimage.binary_fill_holes(body)
+    if solid <= CLEAN:
+        body = open_legs(trim_fringe(body, m), drawn)
     inner = ndimage.binary_erosion(body, iterations=EDGE)
     band = ndimage.binary_dilation(body, iterations=EDGE) & ~inner
     # Color del pájaro en el contorno: el del píxel de dentro más cercano.
@@ -74,7 +86,48 @@ def black_key(rgb, solid=SOLID):
     return out
 
 
-def frame_scale(alpha):
+def trim_fringe(body, m):
+    """[body] sin la franja casi negra de fuera del contorno (motas entre las plumas): de lo más oscuro que SOLID solo se
+    quedan las manchas con cuerpo (capuchas, gargantas) y, abajo, lo que une las patas."""
+    clear = ndimage.binary_fill_holes(body & (m > SOLID))
+    extra = body & ~clear
+    # Plumaje oscuro: casi negro, pero no negro del todo como el fondo, y más grueso que la franja del contorno.
+    dark = ndimage.binary_closing(extra & (m > 4), iterations=2) & extra
+    core, n = ndimage.label(ndimage.binary_opening(dark, iterations=2))
+    big = 1 + np.flatnonzero(ndimage.sum(core > 0, core, range(1, n + 1)) >= DARK_PIECE)
+    thick = ndimage.binary_dilation(np.isin(core, big), iterations=2) & extra
+    # Negro del todo, pero metido dentro del pájaro: rodeado casi entero por él (una muesca entre plumas no lo está).
+    labels, _ = ndimage.label(extra & ~thick)
+    for i, (ys, xs) in enumerate(ndimage.find_objects(labels), 1):
+        box = np.s_[max(0, ys.start - 1):ys.stop + 1, max(0, xs.start - 1):xs.stop + 1]
+        piece = labels[box] == i
+        rim = ndimage.binary_dilation(piece) & ~piece
+        if (clear | thick)[box][rim].mean() > 0.8:
+            thick[box] |= piece
+    legs = np.zeros_like(body)
+    for ys, xs in ndimage.find_objects(ndimage.label(body)[0]):
+        legs[ys.start + int(0.8 * (ys.stop - ys.start)):ys.stop, xs] = True
+    # Entre las patas, lo negro del todo es fondo.
+    gap = legs & (m <= 4) & ~clear
+    legs &= extra & (m > 5) & ndimage.binary_dilation(clear, iterations=2)
+    return (ndimage.binary_closing(clear | thick, iterations=1) & body & ~gap) | legs
+
+
+def open_legs(body, drawn):
+    """[body] sin los huecos de fondo que encierran las patas cuando los dedos se tocan."""
+    birds, _ = ndimage.label(body)
+    boxes = ndimage.find_objects(birds)
+    holes, _ = ndimage.label(body & ~drawn)
+    body = body.copy()
+    for i, (ys, xs) in enumerate(ndimage.find_objects(holes), 1):
+        hole = holes[ys, xs] == i
+        bird = boxes[birds[ys, xs][hole][0] - 1][0]
+        if hole.sum() >= 12 and ys.start > bird.start + LEGS * (bird.stop - bird.start):
+            body[ys, xs] &= ~hole
+    return body
+
+
+def frame_scale(alpha, height=REF_HEIGHT):
     """Escala para que la mediana del alto de los pájaros sea REF_HEIGHT, sin que el más ancho
     o el más alto se salga de la casilla (el abejaruco, con su cola larga, la limita)."""
     rs.MANUAL_CUTS = []
@@ -83,12 +136,12 @@ def frame_scale(alpha):
     heights = [y1 - y0 for _, y0, _, y1, _ in boxes]
     widest = max(x1 - x0 for x0, _, x1, _, _ in boxes) + 2
     fit = min((CELL - 2) / widest, (CELL - BOTTOM - 2) / (max(heights) + 2))
-    return min(REF_HEIGHT / np.median(heights), fit)
+    return min(height / np.median(heights), fit)
 
 
-def main(src, out_png, solid=SOLID):
+def main(src, out_png, solid=SOLID, height=REF_HEIGHT):
     rgba = black_key(np.asarray(Image.open(src).convert("RGB")), int(solid))
-    scale = frame_scale(rgba[..., 3])
+    scale = frame_scale(rgba[..., 3], float(height))
     img = Image.fromarray(rgba, "RGBA")
     img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
     rgba = np.asarray(img).copy()
@@ -115,6 +168,6 @@ def main(src, out_png, solid=SOLID):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (3, 4):
+    if len(sys.argv) not in (3, 4, 5):
         sys.exit(__doc__)
     main(*sys.argv[1:])

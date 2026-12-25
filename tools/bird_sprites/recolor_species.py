@@ -152,18 +152,6 @@ SPECIES = {
         zone((226, 121, 20), (246, 156, 16)),
         zone((35, 27, 30)),
     ]),
-    # Chotacabras, de la golondrina (alas y cola largas): pardo grisáceo críptico, como la
-    # corteza, con la garganta algo más clara.
-    'chotacabras': dict(base='pet_golondrina.png', out='pet_chotacabras.png', zones=[
-        zone((180, 74, 53), (168, 150, 124), chroma=0.2),
-        zone((103, 62, 63), (96, 80, 64), chroma=0.2),
-        zone((32, 43, 89), (74, 64, 54), chroma=0.15),
-        zone((54, 74, 138), (110, 98, 82), chroma=0.15),
-        zone((96, 114, 168), (148, 134, 112), chroma=0.15),
-        zone((19, 18, 38), (40, 34, 28), chroma=0.15),
-        zone((236, 216, 197), (176, 160, 136), chroma=0.3),
-        zone((200, 157, 136), (136, 118, 96), chroma=0.3),
-    ]),
     # Cárabo común, del mochuelo: pardo rojizo y ojos negros (el mochuelo los tiene amarillos).
     'carabo': dict(base='pet_mochuelo.png', out='pet_carabo.png', zones=[
         zone((119, 87, 72), (128, 78, 44)),

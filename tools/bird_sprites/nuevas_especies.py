@@ -2,18 +2,16 @@
 
 La forma es la de su modelo; cambian los colores, las marcas y, si acaso, una cresta dibujada:
 
-- sobre la **golondrina** (el modelo del petirrojo), sin las cintas de la cola: colirrojo tizón, carbonero, herrerillo,
-  herrerillo capuchino (con su cresta), oropéndola, gaviota reidora, mosquitero y ánade real (con su pico de pato);
-- sobre la **lavandera**: alondra, con una crestita;
-- sobre el **cernícalo**: halcón peregrino, camachuelo y quebrantahuesos;
+- sobre la **golondrina** (el modelo del petirrojo), sin las cintas de la cola: herrerillo, oropéndola, gaviota reidora, mosquitero y ánade real (con su pico de pato);
+- sobre el **cernícalo**: halcón peregrino y quebrantahuesos;
 - sobre la **paloma**: perdiz roja.
 
-El treparriscos tiene la suya (treparriscos.py), y la cigüeña y la avutarda salen de esbeltas.py. Volando, todas llevan las
+La cigüeña y la avutarda salen de esbeltas.py. Volando, todas llevan las
 patas recogidas.
 
 Uso (desde la raíz del repositorio), después de completar_vuelo.py y retoques.py:
     python3 tools/bird_sprites/nuevas_especies.py                 # todas
-    python3 tools/bird_sprites/nuevas_especies.py carbonero       # solo esas
+    python3 tools/bird_sprites/nuevas_especies.py herrerillo      # solo esas
     OUT=dir python3 tools/bird_sprites/nuevas_especies.py         # a otra carpeta, para probar
 Ver docs/sprites-de-pajaros.md.
 """
@@ -1048,18 +1046,15 @@ def swallow_sheet(painter):
 
 
 # Hoja -> modelo del que sale, cómo se pinta una casilla y, si el vuelo de perfil se monta, con qué modelo de ala.
+# El colirrojo, el carbonero, el capuchino, la alondra y el camachuelo ya no se pintan aquí: tienen hoja propia de Meshy
+# (hoja_nitida.py y species_sheet_black.py). Sus funciones quedan solo como referencia, para no pisar esas hojas.
 SPECIES = {
-    'colirrojo': swallow_sheet(colirrojo),
-    'carbonero': swallow_sheet(carbonero),
     'herrerillo': swallow_sheet(herrerillo),
-    'capuchino': swallow_sheet(capuchino),
     'oropendola': swallow_sheet(oropendola),
     'gaviota': swallow_sheet(gaviota),
     'mosquitero': swallow_sheet(mosquitero),
     'anade': swallow_sheet(anade),
-    'alondra': ('lavandera', alondra, 'lavandera'),
     'halcon': ('kestrel', lambda cell, r, c: halcon(Kestrel(cell, r, c)), None),
-    'camachuelo': ('kestrel', lambda cell, r, c: camachuelo(Kestrel(cell, r, c)), None),
     'quebrantahuesos': ('kestrel', lambda cell, r, c: quebrantahuesos(Kestrel(cell, r, c)), None),
     'perdiz': ('white_dove', perdiz, None),
 }

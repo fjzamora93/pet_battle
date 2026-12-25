@@ -65,10 +65,14 @@ object CampaignStart {
         val beaten = CampaignCatalog.nodes.take(progress).filter { it.isBoss }.map { it.level }
         val random = Random(progress)
 
-        // Cartas: las de los jefes vencidos y los paquetes ganados hasta aquí.
-        var state = beaten.map(CampaignCatalog::bossSpecies).fold(saved) { s, species -> SpeciesCardRules.addCards(s, species, SpeciesCardRules.bossCards(species)) }
-        repeat(beaten.size / BOSSES_PER_PACK) {
-            state = SpeciesCardRules.openPack(SpeciesCardRules.addPacks(state, CardPack.normal), CardPack.normal, random)!!.first
+        // Cartas: las de los jefes vencidos y los paquetes ganados hasta aquí, en orden y siempre con los mismos
+        // sorteos: en un punto posterior se tiene al menos lo del anterior.
+        val packs = Random(0)
+        var state = saved
+        for ((i, level) in beaten.withIndex()) {
+            val species = CampaignCatalog.bossSpecies(level)
+            state = SpeciesCardRules.addCards(state, species, SpeciesCardRules.bossCards(species))
+            if ((i + 1) % BOSSES_PER_PACK == 0) state = SpeciesCardRules.openPack(SpeciesCardRules.addPacks(state, CardPack.normal), CardPack.normal, packs)!!.first
         }
         val complete = SpeciesShopRules.shopSpecies.filter { SpeciesCardRules.isComplete(state, it) }
         val species = (state.purchasedSpecies + complete).distinct()

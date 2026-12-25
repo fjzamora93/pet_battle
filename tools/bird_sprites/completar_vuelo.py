@@ -51,7 +51,7 @@ MODELS = {
 }
 # Hoja -> modelo del que tiene la forma.
 SPECIES = {
-    'golondrina': 'golondrina', 'petirrojo': 'golondrina', 'jilguero': 'golondrina', 'vencejo': 'golondrina', 'chotacabras': 'golondrina',
+    'golondrina': 'golondrina', 'petirrojo': 'golondrina', 'jilguero': 'golondrina', 'vencejo': 'golondrina',
     'abubilla': 'abubilla', 'carpintero': 'abubilla',
     'lavandera': 'lavandera', 'curruca': 'lavandera',
     'pescador': 'pescador',

@@ -43,6 +43,7 @@ class TestModeTest {
     @Test fun everyPointOfTheCampaignGivesAConsistentGame() {
         var levels = 0
         var known = 0
+        var species = emptySet<PetSpecies>()
         for (point in CampaignStart.points.map { it.index } + CampaignCatalog.nodes.size) {
             val state = CampaignStart.at(GameStateEntity.newGuidedGame, point, now) { it.name }
             val bosses = CampaignCatalog.nodes.take(point).count { it.isBoss }
@@ -77,6 +78,8 @@ class TestModeTest {
             val totalLevels = state.pets.sumOf { it.progression.level }
             val totalKnown = state.pets.sumOf { it.progression.learnedSkillIds.size }
             assertTrue(totalLevels >= levels && totalKnown >= known, "en $point: $totalLevels niveles y $totalKnown habilidades (antes $levels y $known)")
+            assertTrue(GameRules.unlockedSpecies(state).containsAll(species), "en $point faltan especies de antes")
+            species = GameRules.unlockedSpecies(state)
             levels = totalLevels
             known = totalKnown
             println("jefe ${bosses + 1}: niveles ${state.pets.map { it.progression.level }}, habilidades ${state.pets.map { it.progression.learnedSkillIds.size }}, especies ${GameRules.unlockedSpecies(state).size}")
@@ -100,6 +103,8 @@ class TestModeTest {
         controller.skipTutorial()
         controller.buyEgg("Kai")
         controller.awardGold(7)
+        // Al día (con las tareas de hoy ya sorteadas), como la deja el juego a cada segundo.
+        controller.tick()
         val real = controller.gameState.value!!
         for (node in listOf(CampaignStart.points[5].index, null)) {
             controller.startTestMode(node)
