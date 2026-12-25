@@ -13,6 +13,7 @@ import kotlin.random.Random
  * guarda ([PetEntity.craving]) hasta que deja de tener hambre.
  * - Sale al azar de su dieta, con [FAVORITE_WEIGHT] veces más peso para su comida favorita
  *   (la primera de su dieta).
+ * - El polluelo con la especie ya decidida lo tiene desde que nace hasta que come, para poder crecer.
  * - En el polluelo es una pista de en qué se convertirá: si viene de cría, de la dieta de la especie
  *   destinada; si no, entre todas, con más peso para la que más ha comido.
  * - Darle el antojo sacia más (FoodBalance.CRAVING_MULTIPLIER) y da más vínculo (CareRules).
@@ -53,7 +54,8 @@ object CravingRules {
         var state = gameState
         for (pet in gameState.pets) {
             if (pet.isEgg) continue
-            val hungry = pet.needs.satiety < CareRequests.THRESHOLD
+            // El polluelo con la especie decidida que aún no ha comido la pide aunque esté lleno (GrowthRules.requestedMeal).
+            val hungry = pet.needs.satiety < CareRequests.THRESHOLD || GrowthRules.awaitsKnownMeal(pet)
             val next = when {
                 hungry && pet.craving == null -> pet.copy(craving = roll(pet, random))
                 !hungry && pet.craving != null -> pet.copy(craving = null)

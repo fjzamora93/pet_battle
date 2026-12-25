@@ -2,6 +2,7 @@ package com.petbattle.design_system.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -84,7 +85,7 @@ fun RarityStars(tier: Int, size: Dp) {
 
 /**
  * La información de una especie, la tenga o no el jugador: su nombre (si ya se ha descubierto) y su rareza, sus
- * elementos **primario y secundario**, lo que come, dónde vive, cómo van sus cartas y, si está bloqueada, cómo se
+ * elementos **primario y secundarios**, lo que come, dónde vive, cómo van sus cartas y, si está bloqueada, cómo se
  * desbloquea. Con [perks], también lo que da cada nivel de la especie en combate.
  */
 @Composable
@@ -94,9 +95,9 @@ fun SpeciesInfo(species: PetSpecies, gameState: GameStateEntity, modifier: Modif
             Text("${speciesName(gameState, species)} · ${tierLabel(species.rarity)} ", style = GameUi.text(14.sp, GameUi.Gold))
             RarityStars(species.rarity, 14.dp)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ElementLabel("Primario", species.element)
-            species.secondaryElements.firstOrNull()?.let { ElementLabel("Secundario", it) }
+            for (element in species.secondaryElements) ElementLabel("Secundario", element)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             GameIconImage(GameIcon.Feed, 20.dp)

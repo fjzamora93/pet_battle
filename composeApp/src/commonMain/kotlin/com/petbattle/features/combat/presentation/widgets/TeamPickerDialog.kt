@@ -194,7 +194,7 @@ private fun PetRow(pet: PetEntity, place: Int?, enabled: Boolean, modifier: Modi
         Column {
             Text(pet.name, style = GameUi.text(15.sp, if (enabled) GameUi.TextLight else GameUi.TextMuted))
             Text("${pet.species.label} · nivel ${pet.progression.level}", style = GameUi.noteText(13.sp))
-            // Sus elementos: el primario y el secundario.
+            // Sus elementos: el primario y los secundarios.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (element in PetSkillsCatalog.typesOf(pet.progression)) {
                     GameIconImage(element.gameIcon, 20.dp)

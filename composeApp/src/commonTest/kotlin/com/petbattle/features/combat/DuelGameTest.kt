@@ -203,7 +203,7 @@ class DuelGameTest {
         game.opponent.paralyzedLeft = 1e9
         while (game.shots.none { it.owner == DuelSide.Player }) game.update(1.0 / 60)
         val shot = game.shots.first { it.owner == DuelSide.Player }
-        assertEquals(DuelBalance.PROJECTILE_SPEED * 1.2, hypot(shot.vx, shot.vy), 1e-6)
+        assertEquals(DuelBalance.SHOT_SPEED * 1.2, hypot(shot.vx, shot.vy), 1e-6)
         assertEquals(1 + SkillUpgrades.AREA_SIZE + SkillUpgrades.HITBOX_SIZE, shot.sizeFactor, 1e-9)
     }
 
@@ -520,11 +520,11 @@ class DuelGameTest {
             assertEquals(rival.stats.maxDamage, rival.stats.damage, 1e-9)
             assertEquals(PetNeedsBalance.MAX_STAT, rival.stats.confidence, 1e-9)
             assertTrue(rival.species in DuelSetup.opponentSpecies && rival.species != PetSpecies.chick)
-            // Una pasiva, una automática (activas 1, 2 y 3) y una manual (4, 5 y 6), de una misma fila de sus tipos.
+            // Una pasiva, una automática (activas 1, 2 y 3) y una manual (4, 5 y 6), solo de las que puede usar su especie.
             assertTrue(rival.passiveSkill?.range?.isPassive == true, rival.passiveSkill?.id)
             assertTrue(rival.autoSkill?.range?.let { !it.isManual && !it.isPassive } == true, rival.autoSkill?.id)
             assertTrue(rival.manualSkill?.range?.isManual == true, rival.manualSkill?.id)
-            assertTrue(DuelSetup.rowsOf(rival.species).any { row -> row.containsAll(rival.skills + rival.passiveSkill!!) })
+            assertTrue((rival.skills + rival.passiveSkill!!).all { DuelSetup.canUse(rival.species, it) }, rival.species.name)
         }
     }
 
@@ -537,19 +537,19 @@ class DuelGameTest {
         val light = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.light }
         val water = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.water }
         val skills = DuelLoadout(passive = null, auto = PetSkillsCatalog.skillAt(light, SkillRange.basic), manual = water.first { it.range?.isManual == true })
-        // La paloma y la garza bueyera (luz y agua) y el flamenco (agua y luz).
-        val lightAndWater = setOf(PetSpecies.whiteDove, PetSpecies.flamingo, PetSpecies.cattleEgret)
+        // La manual es la activa 4 de agua: de secundario, solo desde las épicas (la paloma, común, no llega).
+        val lightAndWater = setOf(PetSpecies.flamingo, PetSpecies.cattleEgret, PetSpecies.whiteStork, PetSpecies.goldenOriole)
         assertEquals(lightAndWater, DuelSetup.speciesUsing(skills.skills).toSet())
         repeat(10) { seed ->
             assertTrue(DuelSetup.opponent(pet, nameOf = { it.name }, random = Random(seed), skills = skills).species in lightAndWater)
         }
         // Electricidad: la golondrina, el herrerillo, el arrendajo, el vencejo, la oropéndola y el carpintero
-        // (primario) y, como secundario, el abejaruco, el carbonero y el herrerillo capuchino.
+        // (primario) y, como secundario, el abejaruco, el carbonero, el capuchino, el halcón y el martín pescador.
         val electric = PetSkillsCatalog.combatGrid.first { it.first().element == PetElement.electric }
         assertEquals(
             setOf(
                 PetSpecies.swallow, PetSpecies.blueTit, PetSpecies.blueJay, PetSpecies.swift, PetSpecies.goldenOriole, PetSpecies.woodpecker,
-                PetSpecies.beeEater, PetSpecies.greatTit, PetSpecies.crestedTit,
+                PetSpecies.beeEater, PetSpecies.greatTit, PetSpecies.crestedTit, PetSpecies.peregrineFalcon, PetSpecies.kingfisher,
             ),
             DuelSetup.speciesUsing(listOf(electric[0])).toSet(),
         )
@@ -1053,7 +1053,7 @@ class DuelGameTest {
     }
 
     /** Segundos que tarda un proyectil normal en recorrer el alcance corto. */
-    private fun DuelGame.shortRangeSeconds() = birdSize * DuelBalance.SHORT_RANGE_FRACTION / DuelBalance.PROJECTILE_SPEED
+    private fun DuelGame.shortRangeSeconds() = birdSize * DuelBalance.SHORT_RANGE_FRACTION / DuelBalance.SHOT_SPEED
 
     @Test
     fun theHelixShootsTwoShotsThatBraidTowardsTheRivalAndBothHit() {
@@ -1151,7 +1151,7 @@ class DuelGameTest {
         assertEquals(ShortPath.Phase.Drain, shot.path!!.phase)
         assertTrue(shot in game.shots)
         assertEquals(1, shot.beamStruck.size)
-        game.update(rules.trailBirds * game.birdSize / DuelBalance.PROJECTILE_SPEED + 0.05)
+        game.update(rules.trailBirds * game.birdSize / DuelBalance.SHOT_SPEED + 0.05)
         assertFalse(shot in game.shots, "la cola ha llegado")
     }
 
@@ -1499,7 +1499,7 @@ class DuelGameTest {
         assertTrue(laser.leaving)
         game.update(1.0 / 60)
         assertEquals(1, game.fireZones.size)
-        game.run(game.birdSize * DuelBalance.HEAT_LASER_TRAIL_BIRDS / 600.0 + 0.1)
+        game.run(game.birdSize * DuelBalance.HEAT_LASER_TRAIL_BIRDS / DuelBalance.SHOT_SPEED + 0.1)
         assertTrue(laser !in game.shots)
         // El rival entra en ella: se quema (y no vuelve a quemarle hasta pasado su intervalo).
         game.opponent.x = zone.x - game.birdSize * 0.3; game.opponent.y = zone.y
@@ -1947,7 +1947,7 @@ class DuelGameTest {
         // velocidad de un proyectil.
         assertTrue(r.startX > game.width - 5.0, "sale del borde: ${r.startX}")
         assertTrue(r.vx < 0.0)
-        assertEquals(DuelBalance.PROJECTILE_SPEED * DuelBalance.MEGASPARK_SPEED_FACTOR, hypot(r.vx, r.vy), 1e-6)
+        assertEquals(DuelBalance.SHOT_SPEED * DuelBalance.MEGASPARK_SPEED_FACTOR, hypot(r.vx, r.vy), 1e-6)
         var steps = 0
         while (rival.health >= 100.0 && steps++ < 200) game.update(1.0 / 60)
         assertTrue(rival.health < 100.0, "le golpea")
@@ -2097,7 +2097,7 @@ class DuelGameTest {
         game.player.cooldown = 0.0
         game.update(1e-4)
         val air = game.shots.first { it.owner == DuelSide.Player }
-        assertEquals(DuelBalance.PROJECTILE_SPEED * 1.2, hypot(air.vx, air.vy), 1e-6)
+        assertEquals(DuelBalance.SHOT_SPEED * 1.2, hypot(air.vx, air.vy), 1e-6)
     }
 
     @Test

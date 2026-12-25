@@ -4,6 +4,7 @@ import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import com.petbattle.shared_features.tutorial.domain.TutorialStep
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.secondaryElements
+import com.petbattle.shared_features.pet_skills.domain.secondaryMaxLevel
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.features.decoy.domain.DecoyRules
@@ -454,7 +455,7 @@ object GameRules {
      * biomas donde ya vive alguna mascota, y si ya había mascotas el huevo gratis se considera usado. Las adultas toman el elemento actual
      * de su especie (el cuervo pasó a oscuridad y la paloma blanca a luz); si su habilidad
      * equipada ya no es de su elemento, se desequipa. En la partida normal, se quita la pasiva
-     * equipada que no conozca ([withoutUnknownPassive]). Las adultas llevan siempre su básica equipada si
+     * equipada que no conozca ([withoutUnknownPassive]) y las activas que ya no pueda usar ([withoutUnusable]). Las adultas llevan siempre su básica equipada si
      * no llevan otra ([withBasic]). El progreso de la campaña de cuando los primeros jefes tenían dos
      * escenarios intermedios pasa al recorrido de ahora (CampaignCatalog.fromOldProgress). Las partidas de
      * antes de las cartas de especies conservan las que ya tenían (SpeciesCardRules.adopt).
@@ -464,7 +465,7 @@ object GameRules {
             .map(::inOwnBiome)
             .map(::withSpeciesElement)
             .map(::withValidEquipped)
-            .map { if (gameState.gameMode == GameMode.normal) withoutUnknownPassive(it) else it }
+            .map { if (gameState.gameMode == GameMode.normal) withoutUnusable(withoutUnknownPassive(it)) else it }
             .map(::withBasic)
         val wanted = gameState.currentBiome ?: (gameState.active ?: gameState.pets.firstOrNull())?.biome ?: Biome.grassland
         val current = wanted
@@ -504,8 +505,28 @@ object GameRules {
     private fun withSpeciesElement(pet: PetEntity): PetEntity {
         if (pet.isEgg || pet.species == PetSpecies.chick) return pet
         val p = pet.progression
-        if (p.element == pet.species.element && p.secondaryElements == pet.species.secondaryElements) return pet
-        return pet.copy(progression = p.copy(element = pet.species.element, secondaryElements = pet.species.secondaryElements))
+        val next = p.copy(
+            element = pet.species.element, secondaryElements = pet.species.secondaryElements,
+            secondaryMaxLevel = pet.species.secondaryMaxLevel,
+        )
+        return if (next == p) pet else pet.copy(progression = next)
+    }
+
+    /**
+     * Partida normal: quita de sus huecos las activas que ya no puede usar (PetSkillsCatalog.canEverUse: de un
+     * secundario, por encima de su tope) y le devuelve los puntos que tuviera asignados en ellas. No las olvida.
+     */
+    private fun withoutUnusable(pet: PetEntity): PetEntity {
+        if (pet.isEgg || pet.species.isChick) return pet
+        val p = pet.progression
+        fun usable(id: String?) = PetSkillsCatalog.combatSkill(id)?.let { PetSkillsCatalog.canEverUse(p, it) } == true
+        val kept = p.upgrades.filterKeys(::usable)
+        val points = (p.upgrades - kept.keys).values.sumOf { it.size } * SkillUpgrades.UPGRADE_COST
+        val next = p.copy(
+            autoSkillId = p.autoSkillId?.takeIf(::usable), manualSkillId = p.manualSkillId?.takeIf(::usable),
+            upgrades = kept, skillPoints = p.skillPoints + points,
+        )
+        return if (next == p) pet else pet.copy(progression = next)
     }
 
     /**
@@ -854,7 +875,7 @@ object GameRules {
         val skills = CampaignCatalog.teaches(point.level)
         fun learnable(pet: PetEntity): List<PetSkillEntity> =
             if (pet.isEgg || pet.species.isChick) emptyList()
-            else skills.filter { PetSkillsCatalog.isOfItsTypes(pet.progression, it) && !PetSkillsCatalog.knows(pet.progression, it) }
+            else skills.filter { PetSkillsCatalog.canEverUse(pet.progression, it) && !PetSkillsCatalog.knows(pet.progression, it) }
         val guided = TutorialRules.petOf(gameState)?.takeIf { point.level == it.tutorialStage && it.id in team && learnable(it).isNotEmpty() }
         val candidates = fought.distinct().mapNotNull { progressed.byId(it) }.filter { learnable(it).isNotEmpty() }
         val learner = guided?.let { progressed.byId(it.id) } ?: candidates.firstOrNull { it.id == winnerId } ?: candidates.firstOrNull() ?: return progressed to null

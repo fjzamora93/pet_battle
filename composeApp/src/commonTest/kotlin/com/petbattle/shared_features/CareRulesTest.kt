@@ -1,5 +1,6 @@
 package com.petbattle.shared_features
 
+import com.petbattle.shared_features.pet_status.domain.GrowthRules
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_food.domain.FoodBalance
@@ -327,5 +328,25 @@ class CareRulesTest {
         assertTrue(asleep.events.isEmpty())
         assertFalse(asleep.state.kai.napPending)
         assertEquals(woken.kai.bond, asleep.state.kai.bond, 1e-9)
+    }
+
+    @Test fun aChickWithItsSpeciesDecidedAsksForAMealOfItsDietUntilItEats() {
+        val chick = PetEntity.hatch("Pío", Biome.grassland, now, id = "pio")
+        // Sin especie decidida, llena, no pide nada.
+        assertNull(GrowthRules.requestedMeal(chick))
+        // La del abejaruco: insectos o néctar, aunque no tenga hambre.
+        val destined = chick.copy(destinedSpecies = PetSpecies.beeEater)
+        val state = CravingRules.step(GameStateEntity.newGame.copy(pets = listOf(destined), activeId = "pio"), Random(1))
+        val asking = state.byId("pio")!!
+        val food = GrowthRules.requestedMeal(asking)!!
+        assertTrue(food in PetSpecies.beeEater.diet)
+        val request = CareRequests.current(asking)
+        assertIs<CareRequest.Need>(request)
+        assertEquals(NeedRequest.hunger, request.need)
+        assertEquals(food, request.craving)
+        // Al comer, deja de pedirla.
+        val fed = GrowthRules.recordMeal(asking, food)
+        assertNull(GrowthRules.requestedMeal(fed))
+        assertNull(CravingRules.step(state.replace(fed), Random(1)).byId("pio")!!.craving)
     }
 }

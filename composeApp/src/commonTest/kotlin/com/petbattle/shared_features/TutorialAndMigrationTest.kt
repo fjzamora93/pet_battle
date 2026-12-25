@@ -211,7 +211,7 @@ class TutorialAndMigrationTest {
 
     @Test
     fun everyProjectileSkillShowsItsSpeed() {
-        assertEquals(600, projectileSpeed(basicOf(PetSpecies.robin)))
+        assertEquals(800, projectileSpeed(basicOf(PetSpecies.robin)))
         for (skill in PetSkillsCatalog.combatSkills) {
             val speed = duelSkillStats(skill, PetCombatStatsRules.statsFor(PetEntity.newborn("Rojo", PetSpecies.robin, now, id = "rojo")), emptyList())
                 .firstOrNull { it.label == "Vel. proyectil" }

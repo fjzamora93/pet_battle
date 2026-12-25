@@ -10,6 +10,7 @@ import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.secondaryElements
+import com.petbattle.shared_features.pet_skills.domain.secondaryMaxLevel
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
@@ -117,7 +118,7 @@ data class DuelLoadout(val passive: PetSkillEntity?, val auto: PetSkillEntity?, 
  *   agua). Es un pájaro de una especie al azar de [opponentSpecies], del mismo nivel, con todas
  *   sus necesidades al máximo (vida llena, stats completos) y, como tus huecos, una pasiva al
  *   azar, una automática al azar de las automáticas (niveles 1, 2 y 3) y una manual al azar (4, 5
- *   y 6), las tres de una misma fila (uno de sus tipos) de la cuadrícula.
+ *   y 6), las tres de una misma fila (uno de sus tipos) de la cuadrícula, hasta donde le deja su rareza ([canUse]).
  */
 object DuelSetup {
     /** Especies con las que puede tocar el rival: las adultas (todas tienen su hoja de frames). */
@@ -126,13 +127,24 @@ object DuelSetup {
     /** Los tipos de [species]: su elemento (primario) y sus secundarios. */
     fun typesOf(species: PetSpecies): List<PetElement> = listOf(species.element) + species.secondaryElements
 
-    /** Filas de la cuadrícula de los tipos de [species]: las únicas que puede usar como rival. */
-    fun rowsOf(species: PetSpecies): List<List<PetSkillEntity>> =
-        PetSkillsCatalog.combatGrid.filter { it.first().element in typesOf(species) }
+    /** Si [species] puede usar [skill]: la misma regla que tus mascotas (PetSkillsCatalog.canEverUse). */
+    fun canUse(species: PetSpecies, skill: PetSkillEntity): Boolean =
+        PetSkillsCatalog.canEverUse(species.element, species.secondaryElements, species.secondaryMaxLevel, skill)
 
-    /** Especies rivales que pueden usar todas estas [skills] (todas de sus tipos). */
+    /**
+     * Filas de la cuadrícula de los tipos de [species], solo con lo que puede usar ([canUse]: las de sus secundarios
+     * llegan hasta el tope de su rareza): lo único que puede llevar como rival.
+     */
+    fun rowsOf(species: PetSpecies): List<List<PetSkillEntity>> =
+        PetSkillsCatalog.combatGrid.filter { it.first().element in typesOf(species) }.map { row -> row.filter { canUse(species, it) } }
+
+    /** La fila entera de su elemento primario: de donde sale lo que la de un secundario no puede dar. */
+    private fun primaryRow(species: PetSpecies): List<PetSkillEntity> =
+        PetSkillsCatalog.combatGrid.first { it.first().element == species.element }
+
+    /** Especies rivales que pueden usar todas estas [skills] ([canUse]). */
     fun speciesUsing(skills: List<PetSkillEntity>): List<PetSpecies> =
-        opponentSpecies.filter { sp -> skills.all { it.element in typesOf(sp) } }
+        opponentSpecies.filter { sp -> skills.all { canUse(sp, it) } }
 
     fun player(pet: PetEntity, gameState: GameStateEntity, testMode: Boolean = false): DuelFighter {
         if (testMode) {
@@ -215,7 +227,7 @@ object DuelSetup {
      * - **Mejoras** de su automática: tantas como las más que lleve una automática de tu equipo,
      *   más los niveles de arriba, más una con un [RIVAL_EXTRA_UPGRADE_CHANCE]; elegidas al azar
      *   de su árbol, respetando las ramas (SkillUpgrades.randomPath).
-     * Si a su fila le faltara esa columna (hoy están todas llenas), usaría la anterior del mismo hueco.
+     * Lo que la fila de un secundario no le da, por el tope de su rareza ([canUse]), lo lleva de su primario.
      */
     fun normalOpponent(
         team: List<Pair<PetEntity, DuelFighter>>,
@@ -229,9 +241,14 @@ object DuelSetup {
             .ifEmpty { opponentSpecies }.random(random)
         val row = rowsOf(species).random(random)
 
-        /** La de [columns] en el puesto [index] o, si a la fila le falta, la anterior de la lista. */
+        // Lo que su secundario no le da (por el tope de su rareza) lo lleva de su primario: no sale más débil.
+        val primary = primaryRow(species)
+
+        /** La de [columns] en el puesto [index]: de su fila o de la de su primario; si faltara en las dos, la anterior de la lista. */
         fun pick(columns: List<SkillRange>, index: Int): PetSkillEntity? =
-            (index.coerceIn(0, columns.lastIndex) downTo 0).firstNotNullOfOrNull { PetSkillsCatalog.skillAt(row, columns[it]) }
+            (index.coerceIn(0, columns.lastIndex) downTo 0).firstNotNullOfOrNull {
+                PetSkillsCatalog.skillAt(row, columns[it]) ?: PetSkillsCatalog.skillAt(primary, columns[it])
+            }
 
         val steps = rollRivalSteps(random)
         val autoColumns = SkillRange.auto
@@ -316,14 +333,17 @@ object DuelSetup {
 
     /**
      * Habilidades al azar para un rival de [species]: una pasiva, una automática y una manual de
-     * una misma fila de sus tipos (sin especie, la de una especie rival al azar).
+     * una misma fila de sus tipos (sin especie, la de una especie rival al azar); el hueco para el que su
+     * secundario no tenga ninguna que pueda usar, de la de su primario.
      */
     fun randomOpponentSkills(
         species: PetSpecies? = null,
         random: Random = Random.Default,
     ): DuelLoadout {
-        val row = rowsOf(species ?: opponentSpecies.random(random)).random(random)
-        fun inSlot(slot: Int) = row.filter { PetSkillsCatalog.slotOf(it) == slot }.random(random)
+        val bird = species ?: opponentSpecies.random(random)
+        val row = rowsOf(bird).random(random)
+        fun inSlot(slot: Int) = row.filter { PetSkillsCatalog.slotOf(it) == slot }
+            .ifEmpty { primaryRow(bird).filter { PetSkillsCatalog.slotOf(it) == slot } }.random(random)
         return DuelLoadout(
             passive = inSlot(PetSkillsCatalog.PASSIVE_SLOT),
             auto = inSlot(PetSkillsCatalog.AUTO_SLOT),

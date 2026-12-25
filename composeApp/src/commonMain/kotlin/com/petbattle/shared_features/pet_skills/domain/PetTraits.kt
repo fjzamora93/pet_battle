@@ -1,6 +1,7 @@
 package com.petbattle.shared_features.pet_skills.domain
 
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
+import com.petbattle.shared_features.pet_species.domain.rarity
 
 /** Elemento clásico de una mascota. Determina las habilidades propias del elemento. */
 enum class PetElement { fire, air, electric, water, earth, light, darkness, blood }
@@ -61,57 +62,64 @@ val PetSpecies.element: PetElement
 
 /**
  * Elementos secundarios de cada especie (además del primario, [element]): en la partida normal,
- * una mascota solo puede aprender y usar habilidades de su elemento primario y de los secundarios. Es una
- * lista porque más adelante podrá tener varios; de momento, uno. Todo elemento es el primario de
- * al menos una especie (lo necesitan los jefes de la campaña: CampaignRules).
+ * una mascota solo puede aprender y usar habilidades de su elemento primario y de los secundarios, y de estos
+ * solo hasta [secondaryMaxLevel]. Las épicas y las legendarias tienen **dos**; las demás, uno. El orden importa:
+ * el primero es el principal (decide la mejora de nivel 5 de la especie: SpeciesLevels). Todo elemento es el
+ * primario de al menos una especie (lo necesitan los jefes de la campaña: CampaignRules).
  */
 val PetSpecies.secondaryElements: List<PetElement>
     get() = when (this) {
         PetSpecies.chick -> emptyList()
         PetSpecies.kestrel -> listOf(PetElement.air)
         // El agua fue su elemento primario: así las que ya la sabían la conservan.
-        PetSpecies.blueJay -> listOf(PetElement.water)
+        PetSpecies.blueJay -> listOf(PetElement.water, PetElement.earth)
         PetSpecies.magpie -> listOf(PetElement.blood)
-        PetSpecies.beeEater -> listOf(PetElement.electric)
+        PetSpecies.beeEater -> listOf(PetElement.electric, PetElement.fire)
         PetSpecies.crow -> listOf(PetElement.darkness)
         PetSpecies.whiteDove -> listOf(PetElement.water)
-        PetSpecies.kingfisher -> listOf(PetElement.air)
+        PetSpecies.kingfisher -> listOf(PetElement.air, PetElement.electric)
         PetSpecies.littleOwl -> listOf(PetElement.earth)
         PetSpecies.swallow -> listOf(PetElement.air)
         PetSpecies.wagtail -> listOf(PetElement.water)
-        PetSpecies.hoopoe -> listOf(PetElement.fire)
-        PetSpecies.redKite -> listOf(PetElement.air)
+        PetSpecies.hoopoe -> listOf(PetElement.fire, PetElement.light)
+        PetSpecies.redKite -> listOf(PetElement.air, PetElement.darkness)
         PetSpecies.shrike -> listOf(PetElement.earth)
         PetSpecies.sparrow -> listOf(PetElement.air)
-        PetSpecies.woodpecker -> listOf(PetElement.earth)
+        PetSpecies.woodpecker -> listOf(PetElement.earth, PetElement.darkness)
         PetSpecies.longTailedTit -> listOf(PetElement.light)
         PetSpecies.warbler -> listOf(PetElement.air)
         PetSpecies.robin -> listOf(PetElement.earth)
-        PetSpecies.waxbill -> listOf(PetElement.light)
+        PetSpecies.waxbill -> listOf(PetElement.light, PetElement.blood)
         PetSpecies.swift -> listOf(PetElement.air)
         PetSpecies.goldfinch -> listOf(PetElement.fire)
         PetSpecies.chiffchaff -> listOf(PetElement.air)
         PetSpecies.blackbird -> listOf(PetElement.earth)
-        PetSpecies.flamingo -> listOf(PetElement.light)
+        PetSpecies.flamingo -> listOf(PetElement.light, PetElement.fire)
         PetSpecies.curlew -> listOf(PetElement.fire)
         PetSpecies.coot -> listOf(PetElement.darkness)
         PetSpecies.blackHeadedGull -> listOf(PetElement.air)
-        PetSpecies.nightjar -> listOf(PetElement.air)
-        PetSpecies.tawnyOwl -> listOf(PetElement.blood)
-        PetSpecies.cattleEgret -> listOf(PetElement.water)
+        PetSpecies.nightjar -> listOf(PetElement.air, PetElement.blood)
+        PetSpecies.tawnyOwl -> listOf(PetElement.blood, PetElement.air)
+        PetSpecies.cattleEgret -> listOf(PetElement.water, PetElement.earth)
         PetSpecies.blackRedstart -> listOf(PetElement.darkness)
-        PetSpecies.wallcreeper -> listOf(PetElement.earth)
+        PetSpecies.wallcreeper -> listOf(PetElement.earth, PetElement.air)
         PetSpecies.skylark -> listOf(PetElement.light)
-        PetSpecies.peregrineFalcon -> listOf(PetElement.blood)
-        PetSpecies.goldenOriole -> listOf(PetElement.light)
+        PetSpecies.peregrineFalcon -> listOf(PetElement.blood, PetElement.electric)
+        PetSpecies.goldenOriole -> listOf(PetElement.light, PetElement.water)
         PetSpecies.redLeggedPartridge -> listOf(PetElement.fire)
-        PetSpecies.greatBustard -> listOf(PetElement.light)
-        PetSpecies.whiteStork -> listOf(PetElement.air)
+        PetSpecies.greatBustard -> listOf(PetElement.light, PetElement.air)
+        PetSpecies.whiteStork -> listOf(PetElement.air, PetElement.water)
         PetSpecies.bullfinch -> listOf(PetElement.light)
-        PetSpecies.beardedVulture -> listOf(PetElement.fire)
+        PetSpecies.beardedVulture -> listOf(PetElement.fire, PetElement.earth)
         PetSpecies.greatTit -> listOf(PetElement.electric)
         PetSpecies.blueTit -> listOf(PetElement.water)
         PetSpecies.crestedTit -> listOf(PetElement.electric)
         PetSpecies.houseMartin -> listOf(PetElement.water)
         PetSpecies.blackcap -> listOf(PetElement.light)
     }
+
+/**
+ * Hasta qué nivel de habilidad **activa** puede usar de sus elementos secundarios: el de su rareza (común, la 1; legendaria,
+ * la 5). La de nivel 6 es solo del elemento primario. Las pasivas no tienen tope (PetSkillsCatalog.canEverUse).
+ */
+val PetSpecies.secondaryMaxLevel: Int get() = rarity.coerceAtMost(PetSkillsCatalog.MAX_SECONDARY_LEVEL)

@@ -913,7 +913,8 @@ private fun WaitDialog(
             title = "${pet.name} está creciendo",
             description = listOfNotNull(
                 pet.destinedSpecies?.let { "Será ${it.label.lowercase()}." },
-                "Además del tiempo, tiene que comer.".takeIf { !GrowthRules.hasEaten(pet) },
+                if (GrowthRules.hasEaten(pet)) null
+                else GrowthRules.requestedMeal(pet)?.let { "Pide ${it.label.lowercase()}." } ?: "Además del tiempo, tiene que comer.",
             ).joinToString(" ").ifEmpty { null },
             remainingMs = GrowthRules.remainingMs(pet, now),
             progress = GrowthRules.progress(pet, now),

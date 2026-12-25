@@ -149,7 +149,7 @@ object CampaignStart {
     /** La habilidad del jefe del escenario [level], para la de [fighters] que pueda aprenderla y menos sepa. */
     private fun teach(level: Int, skills: MutableList<PetProgressionEntity>, fighters: List<Int>) {
         val taught = CampaignCatalog.teaches(level)
-        fun learnable(p: PetProgressionEntity) = taught.firstOrNull { PetSkillsCatalog.isOfItsTypes(p, it) && !PetSkillsCatalog.knows(p, it) }
+        fun learnable(p: PetProgressionEntity) = taught.firstOrNull { PetSkillsCatalog.canEverUse(p, it) && !PetSkillsCatalog.knows(p, it) }
         val i = fighters.filter { learnable(skills[it]) != null }.minByOrNull { skills[it].learnedSkillIds.size } ?: return
         val p = skills[i]
         skills[i] = p.copy(learnedSkillIds = p.learnedSkillIds + learnable(p)!!.id)

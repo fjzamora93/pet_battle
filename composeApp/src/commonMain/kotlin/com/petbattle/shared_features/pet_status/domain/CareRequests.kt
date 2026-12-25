@@ -36,7 +36,8 @@ sealed interface CareRequest {
  * Peticiones: la mascota pide lo que necesita en un bocadillo. Las de necesidad se calculan (no se
  * guardan): una por cada necesidad por debajo de [THRESHOLD]. Los deseos sí se guardan (WishRules).
  * - Enseña **como mucho un bocadillo a la vez** ([current]): la necesidad más baja y, si no pide
- *   ninguna, su deseo.
+ *   ninguna, su deseo. Antes que nada, el polluelo con la especie ya decidida pide la comida que le falta para
+ *   crecer (GrowthRules.requestedMeal), aunque no tenga hambre.
  * - La urgencia cambia el color: por debajo de [THRESHOLD], [HIGH] y [CRITICAL].
  * - Despierta en su **horario de sueño** pide dormir siempre, en rojo (SleepRules).
  * - **Dormida no pide.** Los huevos tampoco. El polluelo no pide practicar (no sabe usar el
@@ -75,6 +76,8 @@ object CareRequests {
     /** El bocadillo de [pet]: su necesidad más urgente o, si no pide ninguna, su deseo. Dormida, nada. */
     fun current(pet: PetEntity): CareRequest? {
         if (pet.isEgg || pet.needs.isSleeping) return null
+        // Lo primero, la comida que le falta para crecer.
+        GrowthRules.requestedMeal(pet)?.let { return CareRequest.Need(NeedRequest.hunger, pet.needs.satiety, it) }
         return needRequests(pet).firstOrNull() ?: pet.wish?.let { CareRequest.Wish(it) }
     }
 }

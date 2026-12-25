@@ -67,6 +67,9 @@ import com.petbattle.design_system.GameUi
 import com.petbattle.core.ui.PlatformBackHandler
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.SkillRange
+import com.petbattle.shared_features.pet_skills.domain.SkillStatus
+import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.presentation.icon
 import com.petbattle.shared_features.pet_skills.presentation.label
@@ -203,8 +206,8 @@ fun SkillsBook(
     lessonUpgrade: PetSkillEntity? = null,
 ) {
     val p = pet.progression
-    /** Una que ninguna mascota conoce aún (partida normal): no se enseña cuál es. */
-    fun isHidden(skill: PetSkillEntity) = familySkills != null && gameMode == GameMode.normal && skill !in familySkills && !PetSkillsCatalog.knows(p, skill)
+    /** El estado de cada habilidad para esta mascota: decide cómo se ve su casilla y qué dice su detalle. */
+    fun statusOf(skill: PetSkillEntity) = PetSkillsCatalog.statusFor(p, skill, gameMode, familySkills)
     val lesson = lessonSkill?.takeIf { PetSkillsCatalog.equippedSlot(p, it) == null }
     val now = rememberNowMillis()
     val training = pet.training
@@ -289,7 +292,6 @@ fun SkillsBook(
             SkillGrid(
                 tile = tile,
                 selected = selected,
-                enabled = { PetSkillsCatalog.canEquip(p, it, gameMode) },
                 slotOf = { skill -> PetSkillsCatalog.equippedSlot(p, skill) },
                 onSelect = { selected = it },
                 // Doble toque: la equipa o, si ya lo está, la quita.
@@ -300,8 +302,7 @@ fun SkillsBook(
                         onUnequip(inSlot)
                     } else tryEquip(skill)
                 },
-                hidden = ::isHidden,
-                locked = { gameMode == GameMode.normal && !PetSkillsCatalog.isOfItsTypes(p, it) },
+                statusOf = ::statusOf,
                 pointed = (lesson ?: lessonUpgrade?.takeIf { training == null })?.takeIf { selected != it },
             )
         }
@@ -338,7 +339,7 @@ fun SkillsBook(
             }
         }
         val detail = @Composable {
-            DetailPanel(pet, selected, { skill -> tryEquip(skill) }, Modifier.fillMaxWidth(), info, gameMode, onOpenTree = { treeFor = it }, hidden = selected?.let(::isHidden) == true, pointEquip = lesson != null && selected == lesson, pointTree = lessonUpgrade != null && training == null && selected == lessonUpgrade)
+            DetailPanel(pet, selected, { skill -> tryEquip(skill) }, Modifier.fillMaxWidth(), info, gameMode, onOpenTree = { treeFor = it }, status = selected?.let(::statusOf) ?: SkillStatus.unlocked, pointEquip = lesson != null && selected == lesson, pointTree = lessonUpgrade != null && training == null && selected == lessonUpgrade)
         }
         if (wide) {
             Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -400,7 +401,7 @@ private fun TrainingBanner(
 }
 
 /** La habilidad equipada en [slot] (null si el hueco está vacío). */
-private fun equippedIn(p: com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity, slot: Int): PetSkillEntity? = when (slot) {
+private fun equippedIn(p: PetProgressionEntity, slot: Int): PetSkillEntity? = when (slot) {
     PetSkillsCatalog.PASSIVE_SLOT -> PetSkillsCatalog.combatSkill(p.passiveSkillId)
     PetSkillsCatalog.AUTO_SLOT -> PetSkillsCatalog.combatSkill(p.autoSkillId)
     else -> PetSkillsCatalog.manualSkillFor(p)
@@ -556,7 +557,7 @@ private fun DetailPanel(
     info: ((PetSkillEntity) -> SkillInfo)?,
     gameMode: GameMode?,
     onOpenTree: (PetSkillEntity) -> Unit,
-    hidden: Boolean = false,
+    status: SkillStatus,
     pointEquip: Boolean = false,
     pointTree: Boolean = false,
 ) {
@@ -567,12 +568,13 @@ private fun DetailPanel(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // Un misterio: ni nombre ni descripción.
-        if (hidden) {
+        if (status.isHidden) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 selected.element?.let { GameIconImage(it.gameIcon, 40.dp) }
                 Text("Habilidad desconocida", style = GameUi.text(17.sp), modifier = Modifier.padding(start = 8.dp))
             }
             Text("Aún no la conoce ninguna de tus mascotas.", style = GameUi.bodyText(14.sp))
+            if (status.isDisabled) Text(whyDisabled(pet.progression, selected), style = GameUi.bodyText(14.sp, GameUi.Danger))
             return@Column
         }
         val p = pet.progression
@@ -597,13 +599,10 @@ private fun DetailPanel(
             }
             // Sitio para la flecha del tutorial, que no tape la descripción.
             if (pointEquip || pointTree) Spacer(Modifier.height(40.dp))
-        } else {
-            Text(
-                if (PetSkillsCatalog.isOfItsTypes(p, selected)) "Se aprende en la campaña."
-                else "No es de sus elementos.",
-                style = GameUi.bodyText(14.sp, GameUi.Danger),
-            )
         }
+        // En el modo de pruebas se puede equipar todo, pero se avisa de lo que nunca podría usar.
+        if (status.isDisabled) Text(whyDisabled(p, selected), style = GameUi.bodyText(14.sp, GameUi.Danger))
+        else if (!canEquip) Text("Se aprende en la campaña.", style = GameUi.bodyText(14.sp))
         val details = info?.invoke(selected)
         details?.let { SkillStatsGrid(it.stats) }
         // Cada párrafo, separado; el efecto del elemento (común a las de su elemento), aparte, en otra caja.
@@ -645,6 +644,13 @@ private fun DetailPanel(
             }
         }
     }
+}
+
+/** Por qué la mascota no podrá usar nunca [skill]: no es de sus elementos o pasa del tope de los secundarios. */
+private fun whyDisabled(p: PetProgressionEntity, skill: PetSkillEntity): String = when {
+    !PetSkillsCatalog.isOfItsTypes(p, skill) -> "No es de sus elementos: nunca podrá usarla."
+    skill.range == SkillRange.special -> "La de nivel 6 es solo para quien tiene este elemento de primario."
+    else -> "Es de un elemento secundario: por su rareza, solo llega a la activa de nivel ${p.secondaryMaxLevel}."
 }
 
 /** "1 punto de habilidad", "3 puntos de habilidad". */

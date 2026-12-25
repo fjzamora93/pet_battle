@@ -37,6 +37,7 @@ import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.entities.ShotSpecial
 import com.petbattle.shared_features.pet_skills.domain.entities.ConeSpecial
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
+import com.petbattle.shared_features.pet_skills.domain.SkillStatus
 import com.petbattle.shared_features.pet_skills.domain.FeatherRefusal
 import com.petbattle.shared_features.pet_skills.domain.learnedFor
 import com.petbattle.shared_features.pet_skills.domain.learnedOf
@@ -1187,11 +1188,65 @@ class GameStateAndSkillsTest {
         assertEquals(45, PetSpecies.adults.size)
     }
 
-    @Test fun speciesTraits() {
-        // Cada adulta: un elemento primario y, de momento, un secundario distinto.
+    @Test fun secondaryElementsReachOnlyTheActiveOfItsRarityAndNeverLevelSix() {
         for (s in PetSpecies.adults) {
-            assertEquals(1, s.secondaryElements.size, s.name)
-            assertFalse(s.element in s.secondaryElements, s.name)
+            val p = PetProgressionEntity.forSpecies(s)
+            for (skill in PetSkillsCatalog.combatSkills) {
+                val level = skill.range!!.level
+                val expected = when {
+                    skill.element == s.element -> true
+                    skill.element !in s.secondaryElements -> false
+                    PetSkillsCatalog.isPassive(skill) -> true
+                    else -> level <= s.rarity && level < 6
+                }
+                assertEquals(expected, PetSkillsCatalog.canEverUse(p, skill), "${s.name} ${skill.id}")
+                // Aunque la tuviera aprendida, si pasa del tope no la conoce.
+                if (!expected) assertFalse(PetSkillsCatalog.knows(p.copy(learnedSkillIds = listOf(skill.id)), skill))
+                assertEquals(expected, DuelSetup.canUse(s, skill), "los rivales, con la misma regla")
+            }
+        }
+    }
+
+    @Test fun everySkillOfTheBookHasAStatusForEachPet() {
+        // Gorrión: tierra y, de aire (secundario), solo hasta la activa 1.
+        val sparrow = PetProgressionEntity.forSpecies(PetSpecies.sparrow)
+        fun status(skill: PetSkillEntity, discovered: Set<PetSkillEntity>, mode: GameMode = GameMode.normal) = PetSkillsCatalog.statusFor(sparrow, skill, mode, discovered)
+        val all = PetSkillsCatalog.combatSkills.toSet()
+        assertEquals(SkillStatus.unlocked, status(PetSkillsCatalog.earthRock, emptySet()), "su básica")
+        assertEquals(SkillStatus.undiscovered, status(PetSkillsCatalog.airGust, emptySet()))
+        assertEquals(SkillStatus.locked, status(PetSkillsCatalog.airGust, all))
+        assertEquals(SkillStatus.undiscoveredDisabled, status(PetSkillsCatalog.blizzard, emptySet()), "de su secundario, por encima de su tope")
+        assertEquals(SkillStatus.disabled, status(PetSkillsCatalog.blizzard, all))
+        assertEquals(SkillStatus.disabled, status(PetSkillsCatalog.fireBurn, all), "de otro elemento")
+        // En el modo de pruebas, todas a la vista: apagadas las que nunca podría usar, pero se pueden equipar.
+        assertEquals(SkillStatus.unlocked, status(PetSkillsCatalog.meteorShower, emptySet(), GameMode.test))
+        assertEquals(SkillStatus.disabled, status(PetSkillsCatalog.tornado, emptySet(), GameMode.test))
+        assertTrue(PetSkillsCatalog.canEquip(sparrow, PetSkillsCatalog.tornado, GameMode.test))
+    }
+
+    @Test fun savesLoseTheSecondarySkillsAboveTheirCapAndGetTheirPointsBack() {
+        val sparrow = PetEntity.newborn("Pardo", PetSpecies.sparrow, now, id = "g").let {
+            it.copy(
+                progression = it.progression.copy(
+                    learnedSkillIds = listOf(PetSkillsCatalog.airGust.id, PetSkillsCatalog.airCone.id),
+                    autoSkillId = PetSkillsCatalog.airGust.id, manualSkillId = PetSkillsCatalog.airCone.id,
+                    upgrades = mapOf(PetSkillsCatalog.airCone.id to listOf(SkillUpgrade.areaOfEffect)),
+                ),
+            )
+        }
+        val p = GameRules.migrate(inGrassland.copy(pets = listOf(sparrow), gameMode = GameMode.normal)).byId("g")!!.progression
+        assertEquals(1, p.secondaryMaxLevel)
+        assertEquals(PetSkillsCatalog.airGust.id, p.autoSkillId)
+        assertNull(p.manualSkillId)
+        assertEquals(1, p.skillPoints)
+        assertTrue(p.upgrades.isEmpty())
+    }
+
+    @Test fun speciesTraits() {
+        // Cada adulta: un elemento primario y uno secundario distinto; las épicas y las legendarias, dos.
+        for (s in PetSpecies.adults) {
+            assertEquals(if (s.rarity >= 4) 2 else 1, s.secondaryElements.size, s.name)
+            assertEquals(s.secondaryElements.size + 1, (s.secondaryElements + s.element).toSet().size, s.name)
         }
         assertEquals(PetElement.fire, PetSpecies.kestrel.element)
         assertEquals(PetElement.electric, PetSpecies.blueJay.element)

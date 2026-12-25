@@ -6,6 +6,7 @@ import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.secondaryElements
+import com.petbattle.shared_features.pet_skills.domain.secondaryMaxLevel
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import kotlinx.serialization.Serializable
 
@@ -20,8 +21,10 @@ import kotlinx.serialization.Serializable
 data class PetProgressionEntity(
     /** Elemento primario. */
     val element: PetElement,
-    /** Elementos secundarios (de momento, uno; ver PetSpecies.secondaryElements). */
+    /** Elementos secundarios (uno o dos, según su rareza; ver PetSpecies.secondaryElements). */
     val secondaryElements: List<PetElement> = emptyList(),
+    /** Hasta qué nivel de activa puede usar de los secundarios (PetSpecies.secondaryMaxLevel; se pone al día al cargar). */
+    val secondaryMaxLevel: Int = PetSkillsCatalog.MAX_SECONDARY_LEVEL,
     /**
      * Partida normal: habilidades aprendidas (ids). La básica de su elemento primario la conoce
      * siempre, aunque no esté aquí; las pasivas, solo si las ha aprendido. Se aprenden en la campaña (ver GameRules.campaignOutcome).
@@ -81,7 +84,7 @@ data class PetProgressionEntity(
     companion object {
         /** Nivel 0 con los rasgos naturales de [species] y, si es adulta, la básica de su elemento ya equipada. */
         fun forSpecies(species: PetSpecies) =
-            PetProgressionEntity(element = species.element, secondaryElements = species.secondaryElements)
+            PetProgressionEntity(element = species.element, secondaryElements = species.secondaryElements, secondaryMaxLevel = species.secondaryMaxLevel)
                 .let { if (species.isChick) it else PetSkillsCatalog.withBasicEquipped(it) }
     }
 }

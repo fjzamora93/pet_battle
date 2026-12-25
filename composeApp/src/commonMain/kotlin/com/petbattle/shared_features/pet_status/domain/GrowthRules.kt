@@ -35,6 +35,18 @@ object GrowthRules {
     fun hasEaten(pet: PetEntity) = mealsEaten(pet) > 0
 
     /**
+     * La comida que pide [pet] para crecer: un polluelo con la especie **ya decidida** que aún no ha comido pide una
+     * concreta de la dieta de esa especie (su antojo, CravingRules). Null si no espera ninguna o si su especie depende de
+     * lo que coma. Le vale cualquier otra: es lo que pide, no una condición.
+     */
+    fun requestedMeal(pet: PetEntity): Food? =
+        if (!awaitsKnownMeal(pet)) null else pet.craving ?: CravingRules.favorite(pet)
+
+    /** Si [pet] es un polluelo con la especie ya decidida que aún no ha comido ([requestedMeal]). */
+    fun awaitsKnownMeal(pet: PetEntity) =
+        pet.species.isChick && !pet.isEgg && pet.destinedSpecies != null && !hasEaten(pet)
+
+    /**
      * Comidas con las que crecía antes de que el crecimiento fuera por tiempo: solo para poner al día
      * a los polluelos de partidas antiguas (les queda la parte de [GROWTH_MS] que les faltaba comer).
      */

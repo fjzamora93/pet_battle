@@ -116,7 +116,7 @@ fun projectileSpeed(skill: PetSkillEntity, upgrades: List<SkillUpgrade> = emptyL
         else -> return null
     }
     val upgraded = if (SkillUpgrades.isProjectile(skill)) SkillUpgrades.speedFactor(upgrades) * skill.speedFactor else 1.0
-    return round(DuelBalance.PROJECTILE_SPEED * factor * upgraded).toInt()
+    return round(DuelBalance.projectileSpeedOf(skill.range) * factor * upgraded).toInt()
 }
 
 /** Lo que enseña el libro de habilidades de [skill]: descripción técnica, números clave y texto de su mejora de aura. */

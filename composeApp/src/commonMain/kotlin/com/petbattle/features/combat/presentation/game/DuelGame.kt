@@ -1833,7 +1833,7 @@ class DuelGame(
         // La Megalochispa viaja más rápido que un proyectil normal (DuelBalance.MEGASPARK_SPEED_FACTOR).
         // Y cada habilidad, con su propia velocidad (PetSkillEntity.speedFactor: ajuste de las básicas).
         val own = (if (skill.special is MegasparkSkill) DuelBalance.MEGASPARK_SPEED_FACTOR else 1.0) * skill.speedFactor
-        val speed = DuelBalance.PROJECTILE_SPEED * SkillUpgrades.speedFactor(upgrades) * haste * own * (1 + f.fighter.bonus.projectileSpeed)
+        val speed = DuelBalance.projectileSpeedOf(skill.range) * SkillUpgrades.speedFactor(upgrades) * haste * own * (1 + f.fighter.bonus.projectileSpeed)
         // Rango 3 del árbol: rebotes en el borde (Rebote) y probabilidad de romper (Romper).
         val bounces = SkillUpgrades.bounces(upgrades)
         val breakBonus = SkillUpgrades.breakChance(upgrades)
@@ -2379,9 +2379,10 @@ class DuelGame(
                 // El prisma lo devuelve hacia quien lo disparó, como si fuera suyo.
                 val shooter = flyer(s.owner)
                 val angle = atan2(shooter.y - s.y, shooter.x - s.x)
+                val speed = DuelBalance.projectileSpeedOf(s.skill.range)
                 reflected += DuelShot(
                     target.side, s.skill, s.x, s.y,
-                    cos(angle) * DuelBalance.PROJECTILE_SPEED, sin(angle) * DuelBalance.PROJECTILE_SPEED,
+                    cos(angle) * speed, sin(angle) * speed,
                 )
                 val prism = target.fighter.skills.firstOrNull { it.special is PrismSkill } ?: s.skill
                 effects += DuelEffect(DuelEffect.Kind.Impact, s.x, s.y, skill = prism, side = target.side)
@@ -3692,9 +3693,10 @@ class DuelGame(
                 val back = atan2(thing.fromY - thing.y, thing.fromX - thing.x) +
                     random.nextDouble(-DuelBalance.STATIC_RAY_SPREAD, DuelBalance.STATIC_RAY_SPREAD)
                 val ray = PetSkillsCatalog.electricBolt
+                val speed = DuelBalance.projectileSpeedOf(ray.range)
                 shots += DuelShot(
                     f.side, ray, thing.x, thing.y,
-                    cos(back) * DuelBalance.PROJECTILE_SPEED, sin(back) * DuelBalance.PROJECTILE_SPEED,
+                    cos(back) * speed, sin(back) * speed,
                 ).also { it.reboundOf = aura }
             }
             PetElement.light -> {

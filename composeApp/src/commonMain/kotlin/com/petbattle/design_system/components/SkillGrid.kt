@@ -20,9 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -31,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameUi
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
+import com.petbattle.shared_features.pet_skills.domain.SkillStatus
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.presentation.icon
 import com.petbattle.shared_features.pet_skills.presentation.label
@@ -43,21 +47,18 @@ import org.jetbrains.compose.resources.painterResource
  * casillas vacías dejan su hueco. La usan el libro de habilidades del modo cuidado y la elección de las habilidades del
  * rival en los entrenamientos del combate.
  *
- * [enabled] decide qué casillas se ven oscurecidas; [slotOf], en qué hueco está cada una (null si
+ * [statusOf] es el estado de cada una (SkillStatus), que decide cómo se ve; [slotOf], en qué hueco está cada una (null si
  * no está elegida: aro dorado y el número del hueco si lo está); [selected], la tocada (aro blanco).
- * [hidden], las que aún son un misterio (un signo de interrogación); [locked], las que se ven con un
- * candado encima; [pointed], la que señala el tutorial con una flecha.
+ * [pointed], la que señala el tutorial con una flecha.
  */
 @Composable
 fun SkillGrid(
     tile: Dp,
     selected: PetSkillEntity?,
-    enabled: (PetSkillEntity) -> Boolean,
+    statusOf: (PetSkillEntity) -> SkillStatus,
     slotOf: (PetSkillEntity) -> Int?,
     onSelect: (PetSkillEntity) -> Unit,
     onDoubleTap: (PetSkillEntity) -> Unit = {},
-    hidden: (PetSkillEntity) -> Boolean = { false },
-    locked: (PetSkillEntity) -> Boolean = { false },
     pointed: PetSkillEntity? = null,
 ) {
     val gap = 5.dp
@@ -91,13 +92,11 @@ fun SkillGrid(
                         SkillTile(
                             skill = skill,
                             size = tile,
-                            enabled = enabled(skill),
+                            status = statusOf(skill),
                             slot = slotOf(skill),
                             selected = skill == selected,
                             onTap = { onSelect(skill) },
                             onDoubleTap = { onDoubleTap(skill) },
-                            hidden = hidden(skill),
-                            locked = locked(skill),
                             modifier = Modifier.tutorialPointer(skill == pointed, ArrowSide.right),
                         )
                     }
@@ -108,21 +107,20 @@ fun SkillGrid(
 }
 
 /**
- * Casilla de una habilidad: oscurecida si no está habilitada; si está en un hueco, aro dorado y
- * el número de su hueco ([slot], desde 0). [hidden], solo un signo de interrogación; [locked], con un
- * candado encima.
+ * Casilla de una habilidad según su [status]: la desbloqueada, a todo color; la que falta por aprender, algo oscurecida
+ * y con un candado; la que nunca podrá usar, **en gris** y opaca; y la que no conoce nadie, solo un «?» (sobre el color de
+ * su casilla o en gris, según si la podrá aprender). Si está en un hueco, aro dorado y el número de su hueco ([slot],
+ * desde 0).
  */
 @Composable
 private fun SkillTile(
     skill: PetSkillEntity,
     size: Dp,
-    enabled: Boolean,
+    status: SkillStatus,
     slot: Int?,
     selected: Boolean,
     onTap: () -> Unit,
     onDoubleTap: () -> Unit,
-    hidden: Boolean,
-    locked: Boolean,
     modifier: Modifier,
 ) {
     val shape = RoundedCornerShape(10.dp)
@@ -131,7 +129,15 @@ private fun SkillTile(
             .size(size)
             .clip(shape)
             // Las pasivas, sobre morado; las activas, sobre madera oscura.
-            .background(Brush.verticalGradient(if (PetSkillsCatalog.isPassive(skill)) PassiveBackground else ActiveBackground))
+            .background(
+                Brush.verticalGradient(
+                    when {
+                        status.isDisabled -> DisabledBackground
+                        PetSkillsCatalog.isPassive(skill) -> PassiveBackground
+                        else -> ActiveBackground
+                    },
+                ),
+            )
             .border(
                 width = if (slot != null || selected) 3.dp else 2.dp,
                 color = when {
@@ -146,15 +152,20 @@ private fun SkillTile(
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (hidden) {
-            Box(Modifier.matchParentSize().background(Color(0x80101010)))
-            OutlinedText("?", GameUi.title((size.value * 0.5f).sp, GameUi.TextMuted), outlineWidth = 4f)
+        if (status.isHidden) {
+            OutlinedText("?", GameUi.title((size.value * 0.5f).sp, if (status.isDisabled) DisabledMark else GameUi.TextLight), outlineWidth = 4f)
             return@Box
         }
-        skill.icon?.let { Image(painterResource(it), skill.name, Modifier.size(size * 0.9f)) }
-        // Deshabilitada: velo oscuro por encima (más suave con el candado, para que se reconozca).
-        if (!enabled) Box(Modifier.matchParentSize().background(if (locked) Color(0x60101010) else Color(0xB0101010)))
-        if (locked) GameIconImage(GameIcon.Lock, size * 0.42f, Modifier.align(Alignment.BottomEnd), "Bloqueada")
+        // La que nunca podrá usar, sin color y apagada; no lleva candado: no hay nada que abrir.
+        skill.icon?.let {
+            Image(
+                painterResource(it), skill.name,
+                Modifier.size(size * 0.9f).alpha(if (status.isDisabled) DISABLED_ALPHA else 1f),
+                colorFilter = if (status.isDisabled) GrayFilter else null,
+            )
+        }
+        if (status == SkillStatus.locked) Box(Modifier.matchParentSize().background(Color(0x60101010)))
+        if (status == SkillStatus.locked) GameIconImage(GameIcon.Lock, size * 0.42f, Modifier.align(Alignment.BottomEnd), "Bloqueada")
         slot?.let {
             Box(
                 Modifier.align(Alignment.TopEnd).padding(2.dp).size(16.dp).clip(CircleShape).background(GameUi.Gold),
@@ -169,3 +180,9 @@ private fun SkillTile(
 /** Fondo de las casillas de las pasivas (morado) y de las activas (madera oscura). */
 private val PassiveBackground = listOf(Color(0xFF5B3E8E), Color(0xFF2A1C45))
 private val ActiveBackground = listOf(GameUi.WoodDark, GameUi.Inset)
+
+/** Las que nunca podrá usar: casilla gris, dibujo sin color y medio transparente, y el «?» apagado. */
+private val DisabledBackground = listOf(Color(0xFF4A4A4E), Color(0xFF323236))
+private val DisabledMark = Color(0xFF7A7A80)
+private const val DISABLED_ALPHA = 0.35f
+private val GrayFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })

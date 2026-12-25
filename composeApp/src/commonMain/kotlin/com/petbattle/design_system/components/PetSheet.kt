@@ -106,10 +106,7 @@ fun PetSheet(
         } else {
             val skills = pet.progression
             SheetLine(skills.element.gameIcon, "Elemento primario", skills.element.label)
-            SheetLine(
-                skills.secondaryElements.firstOrNull()?.gameIcon, "Elemento secundario",
-                skills.secondaryElements.joinToString { it.label }.ifEmpty { "ninguno" },
-            )
+            for (element in skills.secondaryElements) SheetLine(element.gameIcon, "Elemento secundario", element.label)
         }
         // Los biomas en los que puede vivir su especie (el polluelo, el suyo).
         val biomes = pet.species.biomes.ifEmpty { listOf(pet.biome) }
@@ -158,6 +155,8 @@ private fun LevelLine(pet: PetEntity, onSpeedUp: (() -> Unit)?) {
         // Hacen falta las dos cosas: el tiempo y haber comido.
         GrowthRules.progress(pet, now) to when {
             GrowthRules.hasEaten(pet) -> "Crece en ${formatDuration(left)}"
+            GrowthRules.awaitsKnownMeal(pet) && left > 0 -> "Crece en ${formatDuration(left)}"
+            GrowthRules.awaitsKnownMeal(pet) -> "Pide ${GrowthRules.requestedMeal(pet)?.label.orEmpty().lowercase()}"
             left > 0 -> "Crece en ${formatDuration(left)}, si come"
             else -> "Solo le falta comer"
         }

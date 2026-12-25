@@ -39,6 +39,7 @@ import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.combat.domain.DuelLoadout
 import com.petbattle.features.combat.domain.DuelSetup
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.SkillStatus
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_species.presentation.label
 
@@ -104,12 +105,14 @@ fun RivalSkillsDialog(
                         SkillGrid(
                             tile = tile,
                             selected = null,
-                            enabled = {
-                                when (PetSkillsCatalog.slotOf(it)) {
+                            // Apagadas, las que ninguna especie podría llevar junto con las elegidas.
+                            statusOf = {
+                                val fits = when (PetSkillsCatalog.slotOf(it)) {
                                     PetSkillsCatalog.AUTO_SLOT -> true
                                     PetSkillsCatalog.PASSIVE_SLOT -> fitsAll(auto, manual, it)
                                     else -> allowManual && fitsAll(auto, passive, it)
                                 }
+                                if (fits) SkillStatus.unlocked else SkillStatus.disabled
                             },
                             slotOf = { skill ->
                                 when (skill) {

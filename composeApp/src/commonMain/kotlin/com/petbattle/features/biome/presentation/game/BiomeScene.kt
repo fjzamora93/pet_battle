@@ -969,7 +969,8 @@ private val SplatCore = listOf(1 to 1, 2 to 1, 2 to 2)
 
 /**
  * La cuenta atrás que va encima de [pet] en [now] (el huevo, lo que tarda en abrirse; el polluelo, en crecer) y
- * si además le falta comer (GrowthRules.hasEaten); null, si no espera nada.
+ * si además le falta comer (GrowthRules.hasEaten); null, si no espera nada. Al polluelo con la especie ya decidida no
+ * se le escribe que le falta comer: lo pide en su bocadillo, con la comida concreta (GrowthRules.requestedMeal).
  */
 private fun waitLabel(pet: PetEntity, now: Long): Pair<String, Boolean>? {
     if (pet.isEgg) return "Se abre en ${formatDuration((pet.hatchesAt ?: now) - now)}" to false
@@ -977,6 +978,7 @@ private fun waitLabel(pet: PetEntity, now: Long): Pair<String, Boolean>? {
     val left = GrowthRules.remainingMs(pet, now)
     return when {
         GrowthRules.hasEaten(pet) -> "Crece en ${formatDuration(left)}" to false
+        GrowthRules.awaitsKnownMeal(pet) -> if (left > 0) "Crece en ${formatDuration(left)}" to false else null
         left > 0 -> "Crece en ${formatDuration(left)}, si come" to true
         else -> "¡Solo le falta comer!" to true
     }

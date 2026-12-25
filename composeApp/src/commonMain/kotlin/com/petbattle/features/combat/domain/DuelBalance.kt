@@ -59,8 +59,17 @@ object DuelBalance {
      */
     const val SHORT_RANGE_FRACTION = 2.5
 
-    /** Velocidad de los proyectiles (unidades/s): más rápidos que los pájaros, pero esquivables. */
+    /** Velocidad de los disparos (activas de niveles 1, 2 y 3), en unidades/s: más rápidos que los pájaros, pero esquivables. */
+    const val SHOT_SPEED = 800.0
+
+    /** Velocidad de los demás proyectiles (virotes y orbes de los especiales), en unidades/s. */
     const val PROJECTILE_SPEED = 600.0
+
+    /** La velocidad normal del proyectil de una habilidad de la columna [range]. */
+    fun projectileSpeedOf(range: SkillRange?): Double = when (range) {
+        SkillRange.basic, SkillRange.short, SkillRange.long -> SHOT_SPEED
+        else -> PROJECTILE_SPEED
+    }
 
     /**
      * Vida de una mascota de nivel 0 con la satisfacción global al máximo (la barra llena); cada

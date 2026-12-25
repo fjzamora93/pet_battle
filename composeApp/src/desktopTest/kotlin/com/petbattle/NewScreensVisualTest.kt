@@ -5,6 +5,7 @@ import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.features.biome.presentation.widgets.RenameDialog
 import com.petbattle.design_system.components.SkillsDialog
+import com.petbattle.design_system.components.SpeciesInfoDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -195,6 +196,12 @@ class NewScreensVisualTest {
         val robin = adult(PetSpecies.robin, "Rojo").let { it.copy(progression = it.progression.copy(learnedSkillIds = it.progression.learnedSkillIds + PetSkillsCatalog.fireEmbers.id)) }
         val family = GameRules.knownByAnyPet(state.with(gull, robin))
         play({ SkillsDialog(gull, { _, _ -> }, {}, gameMode = GameMode.normal, familySkills = family, initialSelected = PetSkillsCatalog.fireEmbers) }) { shot("libro") }
+        // Los estados de las casillas en una épica (activa 4 de sus dos secundarios), en la partida normal y en la de pruebas.
+        val oriole = adult(PetSpecies.goldenOriole, "Oro")
+        for (mode in listOf(GameMode.normal, GameMode.test)) play({
+            SkillsDialog(oriole, { _, _ -> }, {}, gameMode = mode, familySkills = GameRules.knownByAnyPet(state.with(oriole, robin)) + PetSkillsCatalog.combatSkills.take(30), initialSelected = PetSkillsCatalog.judgment)
+        }) { shot("libro-estados-${mode.name}") }
+        play({ SpeciesInfoDialog(PetSpecies.goldenOriole, state, onDismiss = {}) }) { shot("especie-dos-secundarios") }
         // En una pantalla muy ancha, los números siguen junto a su nombre.
         for (skill in listOf(PetSkillsCatalog.fireEmbers, PetSkillsCatalog.fireBurn)) play({
             SkillsDialog(robin, { _, _ -> }, {}, initialSelected = skill, info = { duelSkillInfo(it, PetCombatStats(4.8, 6.0, 1.2, 1.4, 90.0)) })

@@ -596,16 +596,47 @@ object PetSkillsCatalog {
     /** Sus tipos: el primario (su elemento) y los secundarios. */
     fun typesOf(skills: PetProgressionEntity): List<PetElement> = listOf(skills.element) + skills.secondaryElements
 
-    /** Si [skill] es de uno de sus tipos (la puede aprender en la partida normal). */
+    /** El nivel más alto de activa que se puede usar de un elemento secundario: la de nivel 6 es solo del primario. */
+    const val MAX_SECONDARY_LEVEL = 5
+
+    /**
+     * Si puede llegar a usar [skill] quien tiene [element] de primario y [secondary] de secundarios: todas las de su
+     * primario y, de los secundarios, las pasivas y las activas hasta el nivel [secondaryMaxLevel].
+     */
+    fun canEverUse(element: PetElement, secondary: List<PetElement>, secondaryMaxLevel: Int, skill: PetSkillEntity): Boolean =
+        skill.element == element ||
+            (skill.element in secondary && (isPassive(skill) || (skill.range?.level ?: 0) <= minOf(secondaryMaxLevel, MAX_SECONDARY_LEVEL)))
+
+    /** Si la mascota puede llegar a aprender y usar [skill] en la partida normal. */
+    fun canEverUse(skills: PetProgressionEntity, skill: PetSkillEntity): Boolean =
+        canEverUse(skills.element, skills.secondaryElements, skills.secondaryMaxLevel, skill)
+
+    /**
+     * El estado de [skill] para la mascota (SkillStatus). [discovered]: las que conoce alguna de tus mascotas
+     * (null: todas a la vista). En el modo de pruebas están todas descubiertas y aprendidas, pero se sigue viendo cuáles
+     * no podría usar nunca en la partida normal.
+     */
+    fun statusFor(skills: PetProgressionEntity, skill: PetSkillEntity, mode: GameMode?, discovered: Set<PetSkillEntity>? = null): SkillStatus {
+        val usable = canEverUse(skills, skill)
+        if (mode != GameMode.normal) return if (usable) SkillStatus.unlocked else SkillStatus.disabled
+        return when {
+            knows(skills, skill) -> SkillStatus.unlocked
+            discovered != null && skill !in discovered -> if (usable) SkillStatus.undiscovered else SkillStatus.undiscoveredDisabled
+            usable -> SkillStatus.locked
+            else -> SkillStatus.disabled
+        }
+    }
+
+    /** Si [skill] es de uno de sus tipos (aunque pase de su tope: ver [canEverUse]). */
     fun isOfItsTypes(skills: PetProgressionEntity, skill: PetSkillEntity): Boolean = skill.element in typesOf(skills)
 
     /**
      * Partida normal: si la conoce. La básica de su tipo primario, siempre; las demás (también
-     * las pasivas), si las ha aprendido.
+     * las pasivas), si las ha aprendido y puede usarlas ([canEverUse]).
      */
     fun knows(skills: PetProgressionEntity, skill: PetSkillEntity): Boolean =
         skill == basicAttackFor(skills) ||
-            (skill.id in skills.learnedSkillIds && isOfItsTypes(skills, skill))
+            (skill.id in skills.learnedSkillIds && canEverUse(skills, skill))
 
     val byElement: Map<PetElement, List<PetSkillEntity>> = mapOf(
         PetElement.fire to listOf(fireBurn),
