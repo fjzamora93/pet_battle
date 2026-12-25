@@ -22,19 +22,19 @@ val PetSpecies.element: PetElement
         PetSpecies.kingfisher -> PetElement.water
         PetSpecies.littleOwl -> PetElement.darkness
         PetSpecies.swallow -> PetElement.electric
-        PetSpecies.wagtail -> PetElement.air
+        PetSpecies.wagtail -> PetElement.light
         PetSpecies.hoopoe -> PetElement.earth
         PetSpecies.redKite -> PetElement.blood
         PetSpecies.shrike -> PetElement.blood
         PetSpecies.sparrow -> PetElement.earth
         PetSpecies.woodpecker -> PetElement.electric
-        PetSpecies.longTailedTit -> PetElement.air
+        PetSpecies.longTailedTit -> PetElement.light
         PetSpecies.warbler -> PetElement.darkness
         PetSpecies.robin -> PetElement.fire
         PetSpecies.waxbill -> PetElement.fire
         PetSpecies.swift -> PetElement.electric
-        PetSpecies.goldfinch -> PetElement.light
-        PetSpecies.chiffchaff -> PetElement.light
+        PetSpecies.goldfinch -> PetElement.fire
+        PetSpecies.chiffchaff -> PetElement.air
         PetSpecies.blackbird -> PetElement.darkness
         PetSpecies.flamingo -> PetElement.water
         PetSpecies.curlew -> PetElement.water
@@ -80,19 +80,19 @@ val PetSpecies.secondaryElements: List<PetElement>
         PetSpecies.kingfisher -> listOf(PetElement.air, PetElement.electric)
         PetSpecies.littleOwl -> listOf(PetElement.earth)
         PetSpecies.swallow -> listOf(PetElement.air)
-        PetSpecies.wagtail -> listOf(PetElement.water)
+        PetSpecies.wagtail -> listOf(PetElement.air)
         PetSpecies.hoopoe -> listOf(PetElement.fire, PetElement.light)
         PetSpecies.redKite -> listOf(PetElement.air, PetElement.darkness)
         PetSpecies.shrike -> listOf(PetElement.earth)
         PetSpecies.sparrow -> listOf(PetElement.air)
         PetSpecies.woodpecker -> listOf(PetElement.earth, PetElement.darkness)
-        PetSpecies.longTailedTit -> listOf(PetElement.light)
+        PetSpecies.longTailedTit -> listOf(PetElement.air)
         PetSpecies.warbler -> listOf(PetElement.air)
         PetSpecies.robin -> listOf(PetElement.earth)
         PetSpecies.waxbill -> listOf(PetElement.light, PetElement.blood)
         PetSpecies.swift -> listOf(PetElement.air)
-        PetSpecies.goldfinch -> listOf(PetElement.fire)
-        PetSpecies.chiffchaff -> listOf(PetElement.air)
+        PetSpecies.goldfinch -> listOf(PetElement.light)
+        PetSpecies.chiffchaff -> listOf(PetElement.light)
         PetSpecies.blackbird -> listOf(PetElement.earth)
         PetSpecies.flamingo -> listOf(PetElement.light, PetElement.fire)
         PetSpecies.curlew -> listOf(PetElement.fire)

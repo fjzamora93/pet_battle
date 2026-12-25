@@ -1,6 +1,6 @@
 # Sprites de los pájaros
 
-Última actualización: 2026-12-25 (abejaruco, cigüeña, flamenco, garza, milano, perdiz y gaviota rehechos con Scenario, y el **zarapito real**, nuevo, en el sitio del ánade real, que se ha borrado; copias del abejaruco y el milano anteriores en `tools/bird_sprites/copias/`. Antes, el mismo día: arrendajo, cuervo y urraca rehechos con Scenario, más fieles a la especie, con `laminas_scenario.py`. Antes, el mismo día: hojas con nombre en español: `pet_arrendajo`, `pet_cuervo`, `pet_urraca`, `pet_abejaruco`, `pet_paloma`, `pet_cernicalo` y `pet_polluelo`. Antes, el mismo día: segunda tanda de hojas de Meshy: avutarda, carpintero, cernícalo, curruca cabecinegra, focha, gorrión, halcón, herrerillo, jilguero, mito, quebrantahuesos y vencejo, y dos especies nuevas, el avión común y la curruca capirotada. Antes, el mismo día: hojas propias de Meshy para la alondra, el camachuelo, el capuchino, el carbonero, el chotacabras, el colirrojo, la estrilda y el treparriscos, con `hoja_nitida.py`). Antes, 2026-12-24 (13 especies nuevas, `nuevas_especies.py` y `esbeltas.py`; patas recogidas **dibujadas** en el vuelo; la gaviota, el mosquitero y el ánade real salen de la golondrina. Antes, el mismo día: alas completas en el vuelo de las especies estilizadas, `completar_vuelo.py`; gaviota reidora, garza bueyera y flamenco rehechos con el cuerpo de la abubilla, y los dos últimos con patas largas, `esbeltas.py`; hoja nueva del treparriscos; restos y huecos arreglados con `retoques.py`). Antes, 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
+Última actualización: 2026-12-25 (**alcaudón, mirlo, oropéndola y paloma** rehechos con Scenario. Antes, el mismo día: abejaruco, cigüeña, flamenco, garza, milano, perdiz y gaviota rehechos con Scenario, y el **zarapito real**, nuevo, en el sitio del ánade real, que se ha borrado; copias del abejaruco y el milano anteriores en `tools/bird_sprites/copias/`. Antes, el mismo día: arrendajo, cuervo y urraca rehechos con Scenario, más fieles a la especie, con `laminas_scenario.py`. Antes, el mismo día: hojas con nombre en español: `pet_arrendajo`, `pet_cuervo`, `pet_urraca`, `pet_abejaruco`, `pet_paloma`, `pet_cernicalo` y `pet_polluelo`. Antes, el mismo día: segunda tanda de hojas de Meshy: avutarda, carpintero, cernícalo, curruca cabecinegra, focha, gorrión, halcón, herrerillo, jilguero, mito, quebrantahuesos y vencejo, y dos especies nuevas, el avión común y la curruca capirotada. Antes, el mismo día: hojas propias de Meshy para la alondra, el camachuelo, el capuchino, el carbonero, el chotacabras, el colirrojo, la estrilda y el treparriscos, con `hoja_nitida.py`). Antes, 2026-12-24 (13 especies nuevas, `nuevas_especies.py` y `esbeltas.py`; patas recogidas **dibujadas** en el vuelo; la gaviota, el mosquitero y el ánade real salen de la golondrina. Antes, el mismo día: alas completas en el vuelo de las especies estilizadas, `completar_vuelo.py`; gaviota reidora, garza bueyera y flamenco rehechos con el cuerpo de la abubilla, y los dos últimos con patas largas, `esbeltas.py`; hoja nueva del treparriscos; restos y huecos arreglados con `retoques.py`). Antes, 2026-12-21 (quitadas las animaciones de vuelo en diagonal, que solo usaba la exploración eliminada). Antes, 2026-12-20 (gaviota reidora, curruca, mito y ánade real —que sustituye al pato mandarín— rehechos con `pintar_por_partes.py` sobre bases de forma más parecida; antes, gaviota, pato mandarín y estrilda común por partes con `rasgos_especies.py`).
 
 ## Una hoja por especie
 
@@ -14,7 +14,7 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Cuervo | `pet_cuervo.png` | `cuervo/lamina_scenario_2.png` (`laminas_scenario.py`) |
 | Urraca | `pet_urraca.png` | `urraca/lamina_scenario_1.png` (`laminas_scenario.py`) |
 | Abejaruco | `pet_abejaruco.png` | `abejaruco/lamina_scenario_1.png` (`laminas_scenario.py`) |
-| Paloma blanca | `pet_paloma.png` | `paloma/fuente_meshy_negro.png` |
+| Paloma blanca | `pet_paloma.png` | `paloma/lamina_scenario_1.png` (`laminas_scenario.py`) |
 | Cernícalo | `pet_cernicalo.png` | `cernicalo/fuente_meshy_negro.png`, nítida a partir de `cernicalo/fuente_original.jpeg` (`hoja_nitida.py`) |
 | Martín pescador | `pet_pescador.png` | `pescador/fuente_meshy_negro.png` |
 | Mochuelo | `pet_mochuelo.png` | `mochuelo/fuente_meshy_negro.png` |
@@ -22,7 +22,7 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Lavandera | `pet_lavandera.png` | `lavandera/fuente_meshy_negro.png` |
 | Abubilla | `pet_abubilla.png` | `abubilla/fuente_meshy_negro.png` |
 | Milano real | `pet_milano.png` | `milano/lamina_scenario_1.png` (`laminas_scenario.py`) |
-| Alcaudón | `pet_alcaudon.png` | repintada de la hoja anterior del abejaruco, `copias/chibi_abejaruco.png` (`recolor_species.py`) |
+| Alcaudón | `pet_alcaudon.png` | `alcaudon/lamina_scenario_1.png` (`laminas_scenario.py`) |
 | Gorrión | `pet_gorrion.png` | `gorrion/fuente_meshy_negro.png`, nítida a partir de `gorrion/fuente_original.jpeg` (`hoja_nitida.py`) |
 | Pájaro carpintero | `pet_carpintero.png` | `carpintero/fuente_meshy_negro.png`, nítida a partir de `carpintero/fuente_original.jpeg` (`hoja_nitida.py`) |
 | Mito | `pet_mito.png` | `mito/fuente_meshy_negro.png`, nítida a partir de `mito/fuente_original.jpeg` (`hoja_nitida.py`) |
@@ -32,7 +32,7 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Vencejo | `pet_vencejo.png` | `vencejo/fuente_meshy_negro.png`, nítida a partir de `vencejo/fuente_original.jpeg` (`hoja_nitida.py`) |
 | Jilguero | `pet_jilguero.png` | `jilguero/fuente_meshy_negro.png`, nítida a partir de `jilguero/fuente_original.jpeg` (`hoja_nitida.py`) |
 | Mosquitero | `pet_mosquitero.png` | pintada sobre la hoja de la golondrina (`nuevas_especies.py`) |
-| Mirlo | `pet_mirlo.png` | repintada de la hoja de referencia (`recolor_species.py`) |
+| Mirlo | `pet_mirlo.png` | `mirlo/lamina_scenario_1.png` (`laminas_scenario.py`) |
 | Flamenco | `pet_flamenco.png` | `flamenco/lamina_scenario_1.png` (`laminas_scenario.py`) |
 | Zarapito real | `pet_zarapito.png` | `zarapito/lamina_scenario_1.png` (`laminas_scenario.py`) |
 | Focha común | `pet_focha.png` | `focha/fuente_meshy_negro.png`, nítida a partir de `focha/fuente_original.jpeg` (`hoja_nitida.py`) |
@@ -45,7 +45,7 @@ las fichas), en `composeApp/src/commonMain/composeResources/drawable/`:
 | Carbonero | `pet_carbonero.png` | `carbonero/fuente_meshy_negro.png`, nítida a partir de `carbonero/fuente_original.jpeg` (`hoja_nitida.py`) |
 | Herrerillo | `pet_herrerillo.png` | `herrerillo/fuente_meshy_negro.png`, nítida a partir de `herrerillo/fuente_original.jpeg` (`hoja_nitida.py`) |
 | Herrerillo capuchino | `pet_capuchino.png` | `capuchino/fuente_meshy_negro.png`, nítida a partir de `capuchino/fuente_original.jpeg` (`hoja_nitida.py`) |
-| Oropéndola | `pet_oropendola.png` | pintada sobre la hoja de la golondrina (`nuevas_especies.py`) |
+| Oropéndola | `pet_oropendola.png` | `oropendola/lamina_scenario_1.png`, con el dormir y los parpadeos de la 2 (`laminas_scenario.py`) |
 | Alondra común | `pet_alondra.png` | `alondra/fuente_meshy_negro.png`, nítida a partir de `alondra/fuente_original.jpeg` (`hoja_nitida.py`) |
 | Halcón peregrino | `pet_halcon.png` | `halcon/fuente_meshy_negro.png`, nítida a partir de `halcon/fuente_original.jpeg` (`hoja_nitida.py`) |
 | Camachuelo | `pet_camachuelo.png` | `camachuelo/fuente_meshy_negro.png`, nítida a partir de `camachuelo/fuente_original.jpeg` (`hoja_nitida.py`) |
@@ -176,7 +176,7 @@ Falla si no salen los frames por fila esperados (`EXPECTED_ROWS`). Con `DEBUG=1`
 
 ### Láminas de Scenario (`tools/bird_sprites/laminas_scenario.py`)
 
-Once especies (arrendajo, cuervo, urraca, abejaruco, cigüeña, flamenco, garza, milano, perdiz, gaviota y zarapito) se generaron en
+Quince especies (arrendajo, cuervo, urraca, abejaruco, cigüeña, flamenco, garza, milano, perdiz, gaviota, zarapito, alcaudón, mirlo, oropéndola y paloma) se generaron en
 [Scenario](https://app.scenario.com) con el modelo **GPT Image 2.5** (`model_openai-gpt-image-2-5-sunburst`, calidad `high`), en dos
 pasos por especie:
 
@@ -188,7 +188,7 @@ pasos por especie:
    (`lamina_scenario_1.png`) falló en eso. La primera gaviota salió sin las puntas negras de las alas.
 
 Si una lámina sale mal se genera otra desde las mismas referencias, sin encadenar retoques sobre la anterior. Coste real:
-**99 CU** las tres primeras especies (3 diseños y 4 láminas) y **239 CU** las ocho siguientes (8 diseños y 9 láminas): unos 31 por especie. El plan permite dos generaciones a la vez.
+**99 CU** las tres primeras especies (3 diseños y 4 láminas) y **239 CU** las ocho siguientes (8 diseños y 9 láminas) y **127 CU** las cuatro últimas (4 diseños y 5 láminas): unos 31 por especie. El plan permite dos generaciones a la vez.
 
 ```bash
 python3 tools/bird_sprites/laminas_scenario.py            # todas, o solo las que se nombren
@@ -197,15 +197,15 @@ python3 tools/bird_sprites/laminas_scenario.py            # todas, o solo las qu
 El script arregla los fallos sueltos (`FIXES`: colores descoloridos, alas plegadas en pleno vuelo, restos y motas), guarda
 `<especie>/fuente_scenario.png` y la monta con `species_sheet_black.py`. El modelo deja un halo casi negro alrededor del pájaro, así que:
 
-- los pájaros negros (`BLACK`: arrendajo, urraca y cuervo) van con `LAMINA=negro` y `SOLID` 10: cose los cortes entre el ala y el cuerpo y
-  abre el hueco de entre las patas;
+- los pájaros con mucho negro (`BLACK`: arrendajo, urraca, cuervo, mirlo, oropéndola y alcaudón) van con `LAMINA=negro` y `SOLID` 10: cose los cortes entre el ala y el cuerpo y
+  abre el hueco de entre las patas. La oropéndola y el alcaudón (`LIGHT_BODY`), que solo tienen negras las alas y la cola, con `SOLID` 13;
 - los demás, con `LAMINA=claro` y `SOLID` 13: busca los huecos de entre las patas según la fila, también en las patas largas.
 
 Las zancudas van más altas (`HEIGHTS`: cigüeña y flamenco 150 px; garza y zarapito 145), para que las patas no las dejen pequeñas. Con
 `SALIDA=dir` las guarda en otra carpeta, para revisarlas.
 
-**Copias** (`tools/bird_sprites/copias/`): `chibi_abejaruco.png` y `chibi_milano.png` son las hojas redondas anteriores, listas para
-volver a usarse. Van fuera de `drawable/` para que no se empaqueten en el juego. La del abejaruco es además la base del alcaudón.
+**Copias** (`tools/bird_sprites/copias/`): `chibi_abejaruco.png`, `chibi_milano.png`, `chibi_alcaudon.png`, `chibi_paloma.png` y `chibi_mirlo.png` son las hojas redondas anteriores, listas para
+volver a usarse. Van fuera de `drawable/` para que no se empaqueten en el juego.
 
 ### Fuentes pequeñas o en JPEG (`tools/bird_sprites/hoja_nitida.py`)
 
@@ -263,15 +263,13 @@ las especies retiradas se han borrado (2026-12-21).
 
 Sin una fuente de Meshy nueva, una especie puede salir de **repintar la hoja de otra**: hereda su
 silueta, sus animaciones y su sombreado, y solo cambian los colores. Por eso se elige como base
-la especie de forma más parecida (el alcaudón, del abejaruco por su antifaz; el mirlo, del pájaro
-de referencia porque ya tiene el pico y las patas naranjas). El alcaudón sale de la hoja **anterior** del abejaruco,
-guardada en `copias/chibi_abejaruco.png`. La silueta no cambia. Repintar solo
+la especie de forma más parecida (el cárabo, del mochuelo). La silueta no cambia. Repintar solo
 sirve si la especie se parece de color a la base; si tiene marcas propias (capucha, franjas,
 antifaz...), mejor una lámina propia (`laminas_scenario.py`, arriba).
 
 ```bash
 python3 tools/bird_sprites/recolor_species.py            # todas
-python3 tools/bird_sprites/recolor_species.py mirlo      # solo esa
+python3 tools/bird_sprites/recolor_species.py carabo     # solo esa
 PREVIEW=/tmp/prev python3 tools/bird_sprites/recolor_species.py   # y una vista previa por especie
 ```
 
@@ -330,12 +328,12 @@ está en `pintura.py`.
 Pinta por partes sobre una hoja que ya existe: la forma es la de su modelo y cambian los colores, las marcas y, si acaso, una
 cresta dibujada.
 
-Hoy pinta dos, las dos sobre la **golondrina** (el modelo del petirrojo), sin las cintas de la cola: **oropéndola** y
-**mosquitero** (verde oliva, ceja clara y pecho limón).
+Hoy solo pinta el **mosquitero** (verde oliva, ceja clara y pecho limón), sobre la **golondrina** (el modelo del petirrojo), sin las
+cintas de la cola.
 
 ```bash
 python3 tools/bird_sprites/nuevas_especies.py              # todas
-python3 tools/bird_sprites/nuevas_especies.py oropendola   # solo esas
+python3 tools/bird_sprites/nuevas_especies.py mosquitero   # solo esas
 ```
 
 `recolor_species.py` aún sabe hacer la versión antigua del mosquitero, sobre el pájaro de referencia: si se lanza entero, hay que

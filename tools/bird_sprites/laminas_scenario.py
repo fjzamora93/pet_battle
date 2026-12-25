@@ -13,17 +13,19 @@ import sys
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 import species_sheet_black as black
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "../../composeApp/src/commonMain/composeResources/drawable")
 SOLID = 13  # el halo que deja el modelo alrededor de un pájaro claro llega a 12 o así
-BLACK = {"arrendajo", "urraca", "cuervo"}  # con mucho plumaje casi negro, van con BLACK_SOLID y su propio repaso
+BLACK = {"arrendajo", "urraca", "cuervo", "mirlo", "oropendola", "alcaudon"}  # con mucho plumaje casi negro, van con BLACK_SOLID y su propio repaso
 BLACK_SOLID = 10
+LIGHT_BODY = {"oropendola", "alcaudon"}  # solo las alas y la cola son negras: van con SOLID, que deja fuera las motas del halo
 SHEETS = {  # lámina buena de cada especie
     "arrendajo": 1, "urraca": 1, "cuervo": 2, "abejaruco": 1, "ciguena": 1, "flamenco": 1, "garza": 1, "milano": 1,
-    "perdiz": 1, "gaviota": 2, "zarapito": 1,
+    "perdiz": 1, "gaviota": 2, "zarapito": 1, "paloma": 1, "oropendola": 1, "mirlo": 1, "alcaudon": 1,
 }
 # Las zancudas van más altas (si no, las patas largas las dejarían pequeñas); a lo ancho de la casilla no caben más.
 HEIGHTS = {"ciguena": 150, "flamenco": 150, "garza": 145, "zarapito": 145}
@@ -96,7 +98,55 @@ def gull(img):
         img[50:190, target + 5:target + 181] = img[50:190, source:source + 176].copy()
 
 
-FIXES = {"arrendajo": jay, "urraca": magpie, "abejaruco": bee_eater, "milano": kite, "flamenco": flamingo, "gaviota": gull}
+def oriole(img):
+    """La lámina 1 frunce los ojos al cerrarlos: la fila de dormir y los parpadeos de frente salen de la 2 (que perdió el aleteo).
+    Y la punta del ala de detrás, que asoma sobre la frente al volar."""
+    other = np.asarray(Image.open(os.path.join(HERE, "oropendola/lamina_scenario_2.png")).convert("RGB"))
+    img[1000:1185] = other[1000:1185]
+    for x, y in ((1631, 656), (1248, 656)):  # centro y coronilla de cada cabeza
+        source_x = {1631: 1625, 1248: 1242}[x]
+        oval(img, other, (source_x - 36, 650, source_x + 36, 712), x - source_x, y - 645)
+    forehead = img[55:92, 812:834]
+    forehead[(forehead[..., 0].astype(int) - forehead[..., 2]) < 60] = 0  # lo que no es amarillo
+    clean_halo(img[:1000])
+    clean_halo(img[1000:1185], reach=10, fill=True)  # la cola negra, contra el ala
+    clean_halo(img[1185:])
+
+
+def clean_halo(img, reach=4, fill=False):
+    """Borra el halo casi negro de fuera del pájaro: motas sueltas que, junto a un ala negra, pasarían por plumaje.
+    [reach]: hasta qué ancho (la mitad) lo negro de entre dos partes claras se da por plumaje. [fill]: lo negro de
+    dentro es plumaje y no fondo (los pájaros echados; de pie, es el hueco de entre las patas)."""
+    bright = np.pad(img.max(axis=-1) > 16, 12)
+    bird = ndimage.binary_fill_holes(ndimage.binary_closing(bright, iterations=reach))
+    bird = ndimage.binary_dilation(ndimage.binary_opening(bird, iterations=1), iterations=2)[12:-12, 12:-12]
+    img[~bird] = 0
+    inner = fill & ndimage.binary_erosion(bird, iterations=4) & (img.max(axis=-1) <= 16)
+    img[inner] = 18  # que el recorte no lo tome por fondo
+
+
+def oval(img, source, box, dx, dy):
+    """Copia de [source] el óvalo inscrito en [box], desplazado y con el borde difuminado."""
+    x0, y0, x1, y1 = box
+    h, w = y1 - y0, x1 - x0
+    yy, xx = np.mgrid[0:h, 0:w]
+    radius = np.hypot((xx - w / 2 + 0.5) / (w / 2), (yy - h / 2 + 0.5) / (h / 2))
+    mask = np.clip((1 - radius) / 0.2, 0, 1)[..., None]
+    dest = img[y0 + dy:y1 + dy, x0 + dx:x1 + dx]
+    dest[:] = dest * (1 - mask) + source[y0:y1, x0:x1] * mask
+
+
+def shrike(img):
+    """El ala de detrás asoma sobre la cabeza en dos frames del vuelo, y al abrir las alas de frente guiña un ojo."""
+    for x0, x1 in ((74, 97), (840, 865)):
+        crown = img[34:62, x0:x1]
+        crown[(crown[..., 0].astype(int) - crown[..., 2]) < 45] = 0  # lo que no es rojizo
+    face = (48, 645, 134, 692)
+    oval(img, img.copy(), face, *offset(img, (55, 632, 128, 662), (606, 633)))
+
+
+FIXES = {"arrendajo": jay, "urraca": magpie, "abejaruco": bee_eater, "milano": kite, "flamenco": flamingo, "gaviota": gull,
+         "oropendola": oriole, "alcaudon": shrike}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or SHEETS:
@@ -105,4 +155,4 @@ if __name__ == "__main__":
         FIXES.get(name, lambda _: None)(sheet)
         Image.fromarray(sheet).save(f"{folder}/fuente_scenario.png", optimize=True)
         os.environ["LAMINA"] = "negro" if name in BLACK else "claro"
-        black.main(f"{folder}/fuente_scenario.png", os.environ.get("SALIDA", OUT) + f"/pet_{name}.png", BLACK_SOLID if name in BLACK else SOLID, HEIGHTS.get(name, black.REF_HEIGHT))
+        black.main(f"{folder}/fuente_scenario.png", os.environ.get("SALIDA", OUT) + f"/pet_{name}.png", BLACK_SOLID if name in BLACK - LIGHT_BODY else SOLID, HEIGHTS.get(name, black.REF_HEIGHT))

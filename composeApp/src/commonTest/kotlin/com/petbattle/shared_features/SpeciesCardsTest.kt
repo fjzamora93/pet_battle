@@ -40,10 +40,20 @@ class SpeciesCardsTest {
 
     @Test fun theFourStartersCoverEveryBiomeAndTheCrowIsLocked() {
         val start = GameRules.unlockedSpecies(normal)
-        assertEquals(setOf(PetSpecies.robin, PetSpecies.wagtail, PetSpecies.blackHeadedGull, PetSpecies.sparrow), start)
+        assertEquals(setOf(PetSpecies.robin, PetSpecies.houseMartin, PetSpecies.blackHeadedGull, PetSpecies.sparrow), start)
         for (biome in Biome.entries) assertTrue(start.any { biome in it.biomes }, "$biome sin ninguna inicial")
         assertEquals(SpeciesShopStatus.hidden, SpeciesShopRules.statusOf(normal, PetSpecies.crow))
         assertFalse(GameRules.canBuyEgg(normal.copy(diamonds = 1_000), PetSpecies.crow))
+    }
+
+    @Test fun theWagtailStaysUnlockedForThoseWhoAlreadyHadIt() {
+        val wagtail = PetEntity.newborn("Ala", PetSpecies.wagtail, now, id = "ala")
+        val saved = normal.copy(speciesCardsReady = true, speciesCards = mapOf(PetSpecies.wagtail to 2))
+        assertFalse(PetSpecies.wagtail in GameRules.unlockedSpecies(GameRules.migrate(saved)))
+        val kept = GameRules.migrate(saved.copy(pets = listOf(wagtail)))
+        assertTrue(PetSpecies.wagtail in GameRules.unlockedSpecies(kept))
+        assertEquals(1, SpeciesCardRules.levelOf(kept, PetSpecies.wagtail), "las 2 cartas que tenía siguen contando para su nivel")
+        assertEquals(kept, GameRules.migrate(kept), "solo se aplica una vez")
     }
 
     @Test fun cardsRevealThenCompleteThenLevelUpASpecies() {
@@ -143,9 +153,9 @@ class SpeciesCardsTest {
     @Test fun speciesImproveDifferentlyAndGently() {
         // Fuego y tierra: daño y resistencia; aire y agua: proyectiles y resistencia.
         val robin = SpeciesLevels.bonusOf(PetSpecies.robin, 5)
-        val wagtail = SpeciesLevels.bonusOf(PetSpecies.wagtail, 5)
+        val martin = SpeciesLevels.bonusOf(PetSpecies.houseMartin, 5)
         assertEquals(SpeciesBonus(healthPerLevel = 2.0, damage = 0.02 + 0.03, resistance = 0.03), robin)
-        assertEquals(SpeciesBonus(healthPerLevel = 2.0, damage = 0.02, resistance = 0.03, projectileSpeed = 0.05), wagtail)
+        assertEquals(SpeciesBonus(healthPerLevel = 2.0, damage = 0.02, resistance = 0.03, projectileSpeed = 0.05), martin)
         assertEquals(SpeciesBonus.none, SpeciesLevels.bonusOf(PetSpecies.robin, 0))
         for (species in PetSpecies.adults) {
             val max = SpeciesLevels.bonusOf(species, SpeciesLevels.MAX_LEVEL)

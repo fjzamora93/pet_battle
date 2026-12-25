@@ -286,14 +286,14 @@ val PetSpecies.rarity: Int
         PetSpecies.robin -> 1
         PetSpecies.greatTit -> 1
         PetSpecies.blackRedstart -> 2
+        PetSpecies.goldfinch -> 2
         PetSpecies.kestrel -> 3
         PetSpecies.wallcreeper -> 4
         PetSpecies.waxbill -> 5
         // Aire
-        PetSpecies.wagtail -> 1
+        PetSpecies.houseMartin -> 1
         PetSpecies.skylark -> 2
-        PetSpecies.houseMartin -> 2
-        PetSpecies.longTailedTit -> 3
+        PetSpecies.chiffchaff -> 3
         PetSpecies.peregrineFalcon -> 4
         PetSpecies.beeEater -> 5
         // Electricidad
@@ -318,8 +318,8 @@ val PetSpecies.rarity: Int
         PetSpecies.hoopoe -> 5
         // Luz
         PetSpecies.whiteDove -> 1
-        PetSpecies.goldfinch -> 2
-        PetSpecies.chiffchaff -> 3
+        PetSpecies.wagtail -> 2
+        PetSpecies.longTailedTit -> 3
         PetSpecies.cattleEgret -> 4
         PetSpecies.whiteStork -> 5
         // Oscuridad

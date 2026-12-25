@@ -150,7 +150,7 @@ class NewScreensVisualTest {
         biome("tuto-11-tienda", start.with(taught).copy(campaignProgress = 1, tutorialStage = 1)) { tap(90, 34) }
         biome("tuto-4b-espera-aviso", start.copy(pets = listOf(PetEntity.egg("Rojo", null, Biome.grassland, now, System.currentTimeMillis() + 1_700_000, id = "e").copy(tutorialStage = 0)), freeEggUsed = true), mutableStateListOf())
         // La última etapa: el señuelo, la pluma y la mejora.
-        val last = start.with(robin, adult(PetSpecies.wagtail, "Ala", stage = 1)).copy(campaignProgress = 3, tutorialStage = 2)
+        val last = start.with(robin, adult(PetSpecies.houseMartin, "Ala", stage = 1)).copy(campaignProgress = 3, tutorialStage = 2)
         biome("tuto-13-senuelo-aviso", last, mutableStateListOf())
         biome("tuto-14-senuelo", last)
         val fed = last.copy(
@@ -246,7 +246,7 @@ class NewScreensVisualTest {
         }
         // El segundo jefe del tutorial, el último: se puede llevar a los dos.
         val second = controllerOf(
-            start.with(adult(PetSpecies.robin, "Rojo", 0), adult(PetSpecies.wagtail, "Ala", 1)).copy(tutorialStage = 1, campaignProgress = 2),
+            start.with(adult(PetSpecies.robin, "Rojo", 0), adult(PetSpecies.houseMartin, "Ala", 1)).copy(tutorialStage = 1, campaignProgress = 2),
         )
         play({ CombatScreen(second, onExit = {}) }) {
             tap(400, 230)

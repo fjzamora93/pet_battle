@@ -56,7 +56,7 @@ object SpeciesCardRules {
      * Las especies que se tienen al empezar: una de cada uno de los cuatro primeros elementos de la campaña
      * (fuego, aire, agua y tierra), con alguna en cada bioma. Los demás elementos se descubren después.
      */
-    val starters: Set<PetSpecies> = linkedSetOf(PetSpecies.robin, PetSpecies.wagtail, PetSpecies.blackHeadedGull, PetSpecies.sparrow)
+    val starters: Set<PetSpecies> = linkedSetOf(PetSpecies.robin, PetSpecies.houseMartin, PetSpecies.blackHeadedGull, PetSpecies.sparrow)
 
     fun isStarter(species: PetSpecies) = species in starters
 
@@ -187,11 +187,24 @@ object SpeciesCardRules {
      * con alguna mascota) quedan completas y compradas, y las de los jefes vencidos (que estaban a la venta), completas.
      */
     fun adopt(state: GameStateEntity): GameStateEntity {
-        if (state.speciesCardsReady) return state
+        if (state.speciesCardsReady) return keepWagtail(state)
         val owned = (state.purchasedSpecies + state.pets.flatMap { listOfNotNull(it.species, it.destinedSpecies) })
             .filter { it != PetSpecies.chick && !isStarter(it) }.distinct()
         val beaten = CampaignCatalog.nodes.take(state.campaignProgress).filter { it.isBoss }.map { CampaignCatalog.bossSpecies(it.level) }
         val cards = (owned + beaten).distinct().filter { !isStarter(it) }.associateWith { maxOf(needed(it), cardsOf(state, it)) }
         return state.copy(speciesCards = state.speciesCards + cards, purchasedSpecies = owned, speciesCardsReady = true)
+    }
+
+    /**
+     * La lavandera era una de las iniciales, hasta que pasó a la luz: quien ya cría alguna la conserva desbloqueada, y con el
+     * mismo nivel de especie (de inicial, todas sus cartas contaban para él).
+     */
+    private fun keepWagtail(state: GameStateEntity): GameStateEntity {
+        val wagtail = PetSpecies.wagtail
+        if (wagtail in state.purchasedSpecies || state.pets.none { it.species == wagtail || it.destinedSpecies == wagtail }) return state
+        return state.copy(
+            speciesCards = state.speciesCards + (wagtail to cardsOf(state, wagtail) + needed(wagtail)),
+            purchasedSpecies = state.purchasedSpecies + wagtail,
+        )
     }
 }

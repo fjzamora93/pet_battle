@@ -9,7 +9,7 @@ patas recogidas.
 
 Uso (desde la raíz del repositorio), después de completar_vuelo.py y retoques.py:
     python3 tools/bird_sprites/nuevas_especies.py                 # todas
-    python3 tools/bird_sprites/nuevas_especies.py oropendola      # solo esas
+    python3 tools/bird_sprites/nuevas_especies.py mosquitero      # solo esas
     OUT=dir python3 tools/bird_sprites/nuevas_especies.py         # a otra carpeta, para probar
 Ver docs/sprites-de-pajaros.md.
 """
@@ -1044,12 +1044,11 @@ def swallow_sheet(painter):
 
 
 # Hoja -> modelo del que sale, cómo se pinta una casilla y, si el vuelo de perfil se monta, con qué modelo de ala.
-# La gaviota y la perdiz tienen lámina propia de Scenario (laminas_scenario.py) y el ánade ya no está en el juego.
+# La oropéndola, la gaviota y la perdiz tienen lámina propia de Scenario (laminas_scenario.py) y el ánade ya no está en el juego.
 # El colirrojo, el carbonero, el herrerillo, el capuchino, la alondra, el camachuelo, el halcón y el quebrantahuesos ya no
 # se pintan aquí: tienen hoja propia de Meshy
 # (hoja_nitida.py y species_sheet_black.py). Sus funciones quedan solo como referencia, para no pisar esas hojas.
 SPECIES = {
-    'oropendola': swallow_sheet(oropendola),
     'mosquitero': swallow_sheet(mosquitero),
 }
 

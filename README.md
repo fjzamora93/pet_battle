@@ -76,7 +76,7 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   Mientras entrena, la mascota no combate ni juega al señuelo, pero su ánimo sube. Después se le
   asigna a la mejora un punto de habilidad (de los niveles), al momento; quitarlo cuesta 100 de oro
   por mejora (uno a uno o todos con Reset).
-- **Especies**: cuatro se tienen desde el principio (petirrojo, lavandera, gaviota reidora y gorrión); las demás se
+- **Especies**: cuatro se tienen desde el principio (petirrojo, avión común, gaviota reidora y gorrión); las demás se
   desbloquean juntando sus **cartas** (paquetes normales, especiales y legendarios, comprados con diamantes o ganados
   jugando, y la primera victoria contra su jefe) y luego comprándolas con oro. Las cartas de más suben el **nivel de la
   especie**, con mejoras suaves en combate.

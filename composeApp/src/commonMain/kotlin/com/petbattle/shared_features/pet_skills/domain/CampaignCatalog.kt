@@ -116,9 +116,9 @@ object CampaignCatalog {
      */
     val bossOrder: List<PetSpecies> = listOf(
         // Fuego
-        PetSpecies.robin, PetSpecies.greatTit, PetSpecies.blackRedstart, PetSpecies.kestrel, PetSpecies.wallcreeper, PetSpecies.waxbill,
+        PetSpecies.robin, PetSpecies.greatTit, PetSpecies.blackRedstart, PetSpecies.goldfinch, PetSpecies.kestrel, PetSpecies.wallcreeper, PetSpecies.waxbill,
         // Aire
-        PetSpecies.wagtail, PetSpecies.skylark, PetSpecies.houseMartin, PetSpecies.longTailedTit, PetSpecies.peregrineFalcon, PetSpecies.beeEater,
+        PetSpecies.houseMartin, PetSpecies.skylark, PetSpecies.chiffchaff, PetSpecies.peregrineFalcon, PetSpecies.beeEater,
         // Electricidad
         PetSpecies.blueTit, PetSpecies.swift, PetSpecies.swallow, PetSpecies.goldenOriole, PetSpecies.blueJay, PetSpecies.woodpecker,
         // Agua
@@ -127,7 +127,7 @@ object CampaignCatalog {
         // Tierra
         PetSpecies.sparrow, PetSpecies.redLeggedPartridge, PetSpecies.magpie, PetSpecies.crestedTit, PetSpecies.greatBustard, PetSpecies.hoopoe,
         // Luz
-        PetSpecies.whiteDove, PetSpecies.goldfinch, PetSpecies.chiffchaff, PetSpecies.cattleEgret, PetSpecies.whiteStork,
+        PetSpecies.whiteDove, PetSpecies.wagtail, PetSpecies.longTailedTit, PetSpecies.cattleEgret, PetSpecies.whiteStork,
         // Oscuridad
         PetSpecies.blackbird, PetSpecies.blackcap, PetSpecies.warbler, PetSpecies.littleOwl, PetSpecies.tawnyOwl, PetSpecies.nightjar,
         // Sangre

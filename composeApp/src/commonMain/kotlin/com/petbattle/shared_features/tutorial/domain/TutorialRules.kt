@@ -104,7 +104,7 @@ object TutorialRules {
     const val BOSS_HEALTH_FACTOR = 0.3
     const val BOSS_DAMAGE_FACTOR = 0.2
 
-    val stages: List<TutorialStage> = listOf(Food.fruit, Food.seeds)
+    val stages: List<TutorialStage> = listOf(Food.fruit, Food.insects)
         .mapIndexed { i, food -> TutorialStage(i, CampaignCatalog.bossSpecies(i), food) }
 
     /** La etapa de los jefes en la que está [state]; null si no hay tutorial (o en el modo de pruebas) o si ya va por la última ([UPGRADE_STAGE]). */

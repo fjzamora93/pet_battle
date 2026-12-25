@@ -21,7 +21,7 @@ base.
 
 Uso (desde la raíz del repositorio):
     python3 tools/bird_sprites/recolor_species.py            # todas
-    python3 tools/bird_sprites/recolor_species.py mirlo      # solo esas
+    python3 tools/bird_sprites/recolor_species.py carabo     # solo esas
     PREVIEW=dir python3 tools/bird_sprites/recolor_species.py   # además, una vista previa por especie
 Ver docs/sprites-de-pajaros.md.
 """
@@ -34,8 +34,6 @@ from PIL import Image
 
 DRAWABLE = os.path.join(os.path.dirname(__file__), '..', '..', 'composeApp', 'src', 'commonMain',
                         'composeResources', 'drawable')
-# La hoja chibi del abejaruco (la del juego ya es otra), la base del alcaudón.
-OLD_BEE_EATER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'copias', 'chibi_abejaruco.png')
 CELL = 176
 # Anchura del reparto entre zonas (en unidades Lab).
 SIGMA = 14.0
@@ -47,21 +45,9 @@ def zone(src, dst=None, gain=1.0, chroma=1.0):
     return dict(src=src, dst=dst, gain=gain, chroma=chroma)
 
 
-# El milano y el flamenco tienen lámina propia de Scenario (laminas_scenario.py). El gorrión, el carpintero, el vencejo, el jilguero y la focha ya no se repintan: tienen hoja propia de Meshy
+# El milano, el flamenco, el alcaudón y el mirlo tienen lámina propia de Scenario (laminas_scenario.py). El gorrión, el carpintero, el vencejo, el jilguero y la focha ya no se repintan: tienen hoja propia de Meshy
 # (hoja_nitida.py y species_sheet_black.py).
 SPECIES = {
-    # Alcaudón común, del abejaruco (por su antifaz negro): píleo castaño, partes de abajo
-    # blancas y alas negras.
-    'alcaudon': dict(base=OLD_BEE_EATER, out='pet_alcaudon.png', zones=[
-        zone((157, 70, 38), (150, 66, 40)),
-        zone((204, 124, 70), (176, 92, 58)),
-        zone((226, 197, 88), (238, 235, 228), chroma=0.2),
-        zone((93, 167, 138), (52, 50, 52), chroma=0.1),
-        zone((53, 126, 143), (232, 226, 218), chroma=0.1),
-        zone((57, 81, 84), (32, 30, 32), chroma=0.1),
-        zone((226, 229, 212)),
-        zone((33, 27, 25)),
-    ]),
     # --- Tierra ---
     # --- Aire ---
     # Mito, de la lavandera: cabeza blanca con lista negra y escapulares rosadas.
@@ -90,15 +76,6 @@ SPECIES = {
     ]),
     # --- Oscuridad ---
     # Curruca cabecinegra, de la urraca: gris oscuro, cabeza negra y vientre gris claro.
-    'mirlo': dict(base='pet_polluelo.png', out='pet_mirlo.png', zones=[
-        zone((57, 191, 239), (40, 38, 40), gain=0.6, chroma=0.1),
-        zone((33, 161, 207), (30, 28, 30), gain=0.6, chroma=0.1),
-        zone((102, 214, 245), (58, 56, 58), gain=0.6, chroma=0.1),
-        zone((38, 112, 147), (20, 19, 20), gain=0.6, chroma=0.1),
-        zone((215, 240, 240), (92, 90, 92), chroma=0.1),
-        zone((226, 121, 20), (246, 156, 16)),
-        zone((35, 27, 30)),
-    ]),
     # Cárabo común, del mochuelo: pardo rojizo y ojos negros (el mochuelo los tiene amarillos).
     'carabo': dict(base='pet_mochuelo.png', out='pet_carabo.png', zones=[
         zone((119, 87, 72), (128, 78, 44)),
