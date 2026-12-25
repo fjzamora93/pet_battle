@@ -81,7 +81,7 @@ import kotlin.test.assertTrue
 
 class GameStateAndSkillsTest {
     private val now = 1_767_268_800_000L
-    /** Partida nueva con oro de sobra y el bosque comprado, situada en el bosque. */
+    /** Partida nueva con oro de sobra y el bosque comprado, situada en el bosque atlántico. */
     /** Una partida nueva (en la pradera, el único bioma jugable de momento) con oro de sobra. */
     private val inGrassland = GameStateEntity.newGame.copy(gold = 1_000)
     private fun hatch(r: GameStateEntity, n: String) = GameRules.hatch(r, n, now)
@@ -1464,12 +1464,12 @@ class GameStateAndSkillsTest {
         val raw = LocalPetRepository.encode(state).replace("\"grassland\"", "\"meadow\"").replace("\"coast\"", "\"tundra\"")
             .replace("\"highlands\"", "\"mountain\"")
         val loaded = GameRules.migrate(assertNotNull(LocalPetRepository.decode(raw), "la partida antigua se sigue leyendo"))
-        // El prado pasa a la pradera: el mirlo se queda ahí, pero la focha (solo del humedal) se muda.
+        // El prado pasa a la pradera: el mirlo se queda ahí, pero la focha (del humedal, la ribera y los parques) se muda.
         assertEquals(Biome.wetland, loaded.byId("focha")!!.biome)
         assertEquals(Biome.grassland, loaded.byId("mirlo")!!.biome)
         // La tundra pasa a la costa, que también es de la gaviota.
         assertEquals(Biome.coast, loaded.byId("gaviota")!!.biome)
-        // La montaña pasa al altiplano.
+        // La montaña pasa a la alta montaña.
         assertEquals(Biome.highlands, loaded.byId("vencejo")!!.biome)
         assertEquals(Biome.grassland, loaded.currentBiome)
         assertTrue(Biome.wetland in loaded.unlockedBiomes, "el bioma al que se muda queda comprado")
@@ -1526,11 +1526,10 @@ class GameStateAndSkillsTest {
     }
 
     @Test fun growthTiesAndImpossibleDietsPickAtRandomWithinTheBiome() {
-        // Empate gusanos/néctar en el bosque: solo encajan quienes comen gusanos (el cuervo, el
-        // petirrojo, el mirlo, el cárabo y el martín pescador; el abejaruco, que come néctar, no
-        // vive en el bosque).
+        // Empate gusanos/néctar en el bosque atlántico: solo encajan quienes comen gusanos (el cuervo, el
+        // petirrojo, el mirlo y el cárabo; el abejaruco, que come néctar, no vive ahí).
         val tie = mapOf(Food.worms to 5, Food.nectar to 5)
-        val woodlandWorms = setOf(PetSpecies.crow, PetSpecies.robin, PetSpecies.blackbird, PetSpecies.tawnyOwl, PetSpecies.kingfisher)
+        val woodlandWorms = setOf(PetSpecies.crow, PetSpecies.robin, PetSpecies.blackbird, PetSpecies.tawnyOwl)
         val seen = (0 until 2000).map { GrowthRules.adultFor(Biome.woodland, tie, Random(it)) }.toSet()
         assertEquals(woodlandWorms, seen)
         // Nadie en la costa come néctar: cualquiera de la costa.

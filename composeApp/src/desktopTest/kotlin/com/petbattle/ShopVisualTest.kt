@@ -205,7 +205,7 @@ class ShopVisualTest {
             }
         }
         snapshot("feather-picked") { FeatherPickupDialog(FeatherEntity(PetElement.water, 4), "Rojo", onDismiss = {}) }
-        snapshot("diamond-confirm") { DiamondConfirmDialog(30, 135, "Comprar altiplano y viajar allí.", onConfirm = {}, onDismiss = {}) }
+        snapshot("diamond-confirm") { DiamondConfirmDialog(30, 135, "Comprar alta montaña y viajar allí.", onConfirm = {}, onDismiss = {}) }
     }
 
     /** La pestaña Combate del cajón: stats, los tres huecos (la habilidad 2 bloqueada) y, fijos abajo, el libro y las plumas. */

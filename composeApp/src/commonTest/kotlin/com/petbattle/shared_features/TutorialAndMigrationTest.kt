@@ -275,7 +275,7 @@ class TutorialAndMigrationTest {
 
     @Test
     fun aPetMigratesOnlyToOwnedBiomesOfItsSpecies() {
-        // El petirrojo vive en el bosque y en la pradera.
+        // El petirrojo vive en los dos bosques, en la pradera y en otros biomas.
         val robin = PetEntity.newborn("Rojo", PetSpecies.robin, now, id = "rojo", biome = Biome.grassland)
         val state = GameStateEntity.newGame.copy(gameMode = GameMode.normal, pets = listOf(robin), activeId = robin.id, gold = 7)
         assertTrue(Biome.woodland in PetSpecies.robin.biomes)

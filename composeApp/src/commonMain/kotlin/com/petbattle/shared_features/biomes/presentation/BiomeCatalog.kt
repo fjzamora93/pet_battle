@@ -5,6 +5,10 @@ import com.petbattle.resources.biome_coast
 import com.petbattle.resources.biome_coast_background
 import com.petbattle.resources.biome_coast_background_wind
 import com.petbattle.resources.biome_coast_terrain
+import com.petbattle.resources.biome_dehesa
+import com.petbattle.resources.biome_dehesa_background
+import com.petbattle.resources.biome_dehesa_background_wind
+import com.petbattle.resources.biome_dehesa_terrain
 import com.petbattle.resources.biome_grassland
 import com.petbattle.resources.biome_grassland_background
 import com.petbattle.resources.biome_grassland_background_wind
@@ -13,7 +17,23 @@ import com.petbattle.resources.biome_highlands
 import com.petbattle.resources.biome_highlands_background
 import com.petbattle.resources.biome_highlands_background_wind
 import com.petbattle.resources.biome_highlands_terrain
+import com.petbattle.resources.biome_mediterranean_forest
+import com.petbattle.resources.biome_mediterranean_forest_background
+import com.petbattle.resources.biome_mediterranean_forest_background_wind
+import com.petbattle.resources.biome_mediterranean_forest_terrain
+import com.petbattle.resources.biome_riverside
+import com.petbattle.resources.biome_riverside_background
+import com.petbattle.resources.biome_riverside_background_wind
+import com.petbattle.resources.biome_riverside_terrain
 import com.petbattle.resources.biome_sky
+import com.petbattle.resources.biome_steppe
+import com.petbattle.resources.biome_steppe_background
+import com.petbattle.resources.biome_steppe_background_wind
+import com.petbattle.resources.biome_steppe_terrain
+import com.petbattle.resources.biome_urban
+import com.petbattle.resources.biome_urban_background
+import com.petbattle.resources.biome_urban_background_wind
+import com.petbattle.resources.biome_urban_terrain
 import com.petbattle.resources.biome_wetland
 import com.petbattle.resources.biome_wetland_background
 import com.petbattle.resources.biome_wetland_background_wind
@@ -29,11 +49,16 @@ import org.jetbrains.compose.resources.DrawableResource
 /** Datos de presentación de cada bioma: nombre visible y fondo. */
 val Biome.label: String
     get() = when (this) {
-        Biome.woodland -> "Bosque"
+        Biome.woodland -> "Bosque atlántico"
         Biome.grassland -> "Pradera"
         Biome.coast -> "Costa"
         Biome.wetland -> "Humedal"
-        Biome.highlands -> "Altiplano"
+        Biome.highlands -> "Alta montaña"
+        Biome.mediterraneanForest -> "Bosque mediterráneo"
+        Biome.dehesa -> "Dehesa"
+        Biome.steppe -> "Estepa"
+        Biome.riverside -> "Ribera"
+        Biome.urban -> "Urbano"
     }
 
 /** El bioma en una sola imagen (todas sus capas juntas): el selector de biomas y el fondo del duelo. */
@@ -44,6 +69,11 @@ val Biome.background: DrawableResource
         Biome.coast -> Res.drawable.biome_coast
         Biome.wetland -> Res.drawable.biome_wetland
         Biome.highlands -> Res.drawable.biome_highlands
+        Biome.mediterraneanForest -> Res.drawable.biome_mediterranean_forest
+        Biome.dehesa -> Res.drawable.biome_dehesa
+        Biome.steppe -> Res.drawable.biome_steppe
+        Biome.riverside -> Res.drawable.biome_riverside
+        Biome.urban -> Res.drawable.biome_urban
     }
 
 /**
@@ -99,5 +129,30 @@ val Biome.backgroundLayers: BiomeLayers
             terrain = Res.drawable.biome_highlands_terrain,
             background = Res.drawable.biome_highlands_background,
             backgroundWind = Res.drawable.biome_highlands_background_wind,
+        )
+        Biome.mediterraneanForest -> BiomeLayers(
+            terrain = Res.drawable.biome_mediterranean_forest_terrain,
+            background = Res.drawable.biome_mediterranean_forest_background,
+            backgroundWind = Res.drawable.biome_mediterranean_forest_background_wind,
+        )
+        Biome.dehesa -> BiomeLayers(
+            terrain = Res.drawable.biome_dehesa_terrain,
+            background = Res.drawable.biome_dehesa_background,
+            backgroundWind = Res.drawable.biome_dehesa_background_wind,
+        )
+        Biome.steppe -> BiomeLayers(
+            terrain = Res.drawable.biome_steppe_terrain,
+            background = Res.drawable.biome_steppe_background,
+            backgroundWind = Res.drawable.biome_steppe_background_wind,
+        )
+        Biome.riverside -> BiomeLayers(
+            terrain = Res.drawable.biome_riverside_terrain,
+            background = Res.drawable.biome_riverside_background,
+            backgroundWind = Res.drawable.biome_riverside_background_wind,
+        )
+        Biome.urban -> BiomeLayers(
+            terrain = Res.drawable.biome_urban_terrain,
+            background = Res.drawable.biome_urban_background,
+            backgroundWind = Res.drawable.biome_urban_background_wind,
         )
     }

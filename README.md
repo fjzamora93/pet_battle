@@ -49,8 +49,9 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   **Movimiento automático** (apagado, se vuela con el joystick).
 - **El señuelo**: minijuego de oleadas. En el modo normal, las que aguante la mascota (cofre a las 10); el
   **reto diario**, 20 oleadas cada 20 h, cambiando de mascota, con un cofre que trae siempre una pluma.
-- **Biomas**: hay cinco: **pradera**, **bosque**, **costa**, **humedal** y **altiplano**. Empiezas en la
-  pradera, que viene gratis; el bosque, la costa y el humedal cuestan 20 de oro, y el altiplano,
+- **Biomas**: hay diez: **pradera**, **bosque atlántico**, **bosque mediterráneo**, **dehesa**, **estepa**, **ribera**,
+  **humedal**, **costa**, **alta montaña** y **urbano**. Empiezas en la pradera, que viene gratis; los demás
+  cuestan 20 de oro, y la alta montaña,
   150 **diamantes**. El polluelo crece a una especie del bioma donde vive (salvo que pagues con
   diamantes un huevo de una especie elegida). Como mucho puedes tener **5 mascotas**. Cada bioma tiene el
   fondo por capas: el cielo (el mismo en todos) avanza sin parar, el paisaje queda detrás con sus
@@ -69,7 +70,7 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   cartas, especies, diamantes y oro.
 - **Diamantes**: la moneda de pago, que traen las urracas (de momento, **pago simulado**: los
   diamantes comprados se dan al momento, sin cobrar). Todo el sistema, en `docs/diamantes-y-pagos.md`. Sirve para terminar ya las esperas, comprar oro y barras de energía, el bioma del
-  altiplano, paquetes de cartas de especies y huevos de una especie elegida. El modo de pruebas empieza cada vez con 1000.
+  alta montaña, paquetes de cartas de especies y huevos de una especie elegida. El modo de pruebas empieza cada vez con 1000.
 - **Esperas**: los huevos se incuban 5 min; el polluelo crece a los 15, si ha comido; las
   mejoras de habilidad que enseña una pluma se aprenden en 5 min a 12 h (la mascota no combate mientras). Tocar el huevo
   o el reloj de arena de la pestaña Info del cajón deja acabarlas con diamantes: **1 por minuto** que falte.

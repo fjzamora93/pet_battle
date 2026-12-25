@@ -6,7 +6,7 @@ Este documento recoge el sistema de **pagos** del juego: los **diamantes** (la m
 afecta a los cuidados o al combate, también en [reglas-de-cuidado.md](reglas-de-cuidado.md) o
 [reglas-de-combate.md](reglas-de-combate.md)).
 
-Última actualización: 2026-12-24 (**cartas de especies** en vez de vencer al jefe o pagar por desbloquearlas, con nivel de especie; cuatro especies iniciales; huevos de 5 min y polluelos de 15; toda espera a 1 diamante por minuto; se empieza con 85 diamantes; sugerencia de barra de energía; el modo de pruebas pasa a las opciones, solo en compilaciones de depuración. Antes, el mismo día: el tutorial empieza con 70 diamantes y enseña a acelerar las esperas. Antes, el 2026-12-22: la tienda usa las pestañas de carpeta laterales del cajón: la X arriba y las cuatro pestañas repartiendo el alto; nombre de la pestaña y saldos en la cabecera de la página. Antes, el mismo día: las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
+Última actualización: 2026-12-25 (el bioma de pago, el altiplano, pasa a llamarse alta montaña. Antes, el 2026-12-24: **cartas de especies** en vez de vencer al jefe o pagar por desbloquearlas, con nivel de especie; cuatro especies iniciales; huevos de 5 min y polluelos de 15; toda espera a 1 diamante por minuto; se empieza con 85 diamantes; sugerencia de barra de energía; el modo de pruebas pasa a las opciones, solo en compilaciones de depuración. Antes, el mismo día: el tutorial empieza con 70 diamantes y enseña a acelerar las esperas. Antes, el 2026-12-22: la tienda usa las pestañas de carpeta laterales del cajón: la X arriba y las cuatro pestañas repartiendo el alto; nombre de la pestaña y saldos en la cabecera de la página. Antes, el mismo día: las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
 compran con oro o diamantes; elegir la especie de un huevo que ya tienes; recuperar mejoras a 100 de
 oro cada una. Antes, el mismo día, primera versión: la moneda pasa de ámbar a **diamantes**, con la
 urraca como mascota de la tienda; el reset de los puntos de habilidad cuesta oro; las especies de pago
@@ -84,7 +84,7 @@ simulado"). En la partida normal se guardan con la partida; en la de pruebas, no
 | **Terminar ya una espera** | Según lo que falte (sección 5) | Huevo, polluelo, mejora que se aprende |
 | **Oro** | 50 por 10 · 150 por 25 · 500 por 70 | Tienda, Recursos |
 | **Barras de energía** | 1 por 5 · 5 por 20 | Tienda, Recursos |
-| **Bioma de pago**: el altiplano | 150 | Panel de Biomas |
+| **Bioma de pago**: la alta montaña | 150 | Panel de Biomas |
 | **Paquetes de cartas** de especies (sección 6) | 20 el normal · 60 el especial · 150 el legendario | Tienda, Cartas |
 | **Huevo a elegir** (la especie, en vez de sorpresa) | ★ 10 · ★★ 20 · ★★★ 40 · ★★★★ 80 · ★★★★★ 150 | Tienda, Huevos, o el diálogo del huevo |
 | **Especie de un huevo que ya tienes** | El mismo que el huevo a elegir | Tocando el huevo (ventana de su espera) |
@@ -105,7 +105,7 @@ simulado"). En la partida normal se guardan con la partida; en la de pruebas, no
 **Confirmación**: **todo gasto de diamantes** pide confirmación antes, en una ventana
 (`DiamondConfirmDialog`): "¿Gastar N diamantes?", lo que se compra y cuántos quedarán, con
 **Cancelar** y **Gastar**. La abren los botones verdes que gastan diamantes (`DiamondButton`), sea cual
-sea el precio, y la compra de un **bioma de pago** (el altiplano) desde el panel de biomas. Si no
+sea el precio, y la compra de un **bioma de pago** (la alta montaña) desde el panel de biomas. Si no
 alcanza, los botones salen apagados y dicen cuántos faltan; si falta para un bioma, la tienda salta a
 la pestaña Diamantes.
 

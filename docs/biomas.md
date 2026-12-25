@@ -1,13 +1,30 @@
 # Fondos de los biomas
 
-Última actualización: 2026-12-21.
+Última actualización: 2026-12-25.
 
 Cómo están hechos los fondos de los biomas y qué hace falta para rehacer uno o añadir otro. Hay
-**cinco biomas**, todos ilustrados en el mismo estilo (pintado, no pixel art): **pradera**,
-**bosque**, **costa**, **humedal** y **altiplano**. Con ellos todas las especies tienen al menos un bioma (el
+**diez biomas**. Cinco tienen ilustración propia, todas en el mismo estilo (pintado, no pixel art):
+**pradera**, **bosque atlántico**, **costa**, **humedal** y **alta montaña**. Los otros cinco usan de momento
+una **copia** de uno de esos (ver «Fondos provisionales»). Con ellos todas las especies tienen al menos un bioma (el
 reparto está en `PetSpecies.biomes` y en [reglas-de-cuidado.md](reglas-de-cuidado.md)). Los
 demás biomas (montaña, bosque de coníferas, prado y tundra) se quitaron; las partidas guardadas
 que los usaban se migran al cargar.
+
+## Fondos provisionales
+
+Los ficheros de estos biomas ya existen con su nombre definitivo, pero son una copia idéntica de los
+de otro. Para adaptar uno basta con reemplazar sus cuatro imágenes (`biome_<bioma>*.png`): el código no cambia.
+
+| Bioma | Ficheros | Copia de | Qué debería tener su fondo |
+|---|---|---|---|
+| Bosque mediterráneo | `biome_mediterranean_forest*` | Bosque atlántico | Encinas, alcornoques y pinos, con jaras; más seco |
+| Urbano | `biome_urban*` | Bosque atlántico | Un parque o jardín con casas detrás |
+| Dehesa | `biome_dehesa*` | Pradera | Pasto dorado con encinas sueltas |
+| Ribera | `biome_riverside*` | Pradera | Un río con chopos y sauces |
+| Estepa | `biome_steppe*` | Humedal | Llanura de cereal, sin árboles ni agua |
+
+Mientras sean copias no tienen carpeta en `tools/biome_layers/`; si se vuelve a sacar el fondo original,
+hay que copiarlo de nuevo.
 
 ## Formato
 
@@ -63,7 +80,7 @@ Herramienta: `tools/biome_layers/biome_layers.py` (Python con Pillow y NumPy).
 4. En `BiomeCatalog.kt`, `Biome.backgroundLayers` devuelve sus
    `BiomeLayers(terrain, background, backgroundWind)`.
 
-**Desde una sola pintura** (costa, bosque, humedal y altiplano): basta con que por debajo de la línea del 70 %
+**Desde una sola pintura** (costa, bosque atlántico, humedal y alta montaña): basta con que por debajo de la línea del 70 %
 sea suelo continuo de lado a lado. `tools/biome_layers/pintura.py` tiene lo común y cada bioma su
 `preparar.py`, que:
 
@@ -101,7 +118,7 @@ lado que el lago de la pradera. Además del cielo, quita un par de pájaros leja
 Máscara: los pinos de la derecha (por encima de `TREE_BASE`, sin la arena ni las colinas lejanas
 de detrás del pino pequeño) y el mar (azul por debajo del horizonte).
 
-### Bosque
+### Bosque atlántico
 
 `original.jpg` tal cual. El cielo es el claro de arriba y los huecos entre las hojas. Máscara:
 todo el bosque por encima del suelo (`TREE_BASE`) se mece, más cuanto más alto; sin agua.
@@ -114,7 +131,7 @@ base gris de alguna nube). Máscara: los canales y charcas (gris azulado claro, 
 y los juncos y la hierba alta de la marisma, en verde, apagándose los últimos 70 px antes de la
 línea del suelo (`REED_FADE`).
 
-### Altiplano
+### Alta montaña
 
 `original.jpg` tal cual. Aquí el cielo **no se separa por color**: la nieve de las cumbres, y su
 sombra azulada, se confunden con las nubes y el cielo. Se quita todo lo que queda por encima de la

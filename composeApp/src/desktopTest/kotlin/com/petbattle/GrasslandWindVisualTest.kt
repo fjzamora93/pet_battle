@@ -28,8 +28,8 @@ import kotlin.test.assertTrue
  * Prueba visual del fondo por capas de la pradera (cielo y viento comunes, fondo y suelo plano):
  * renderiza dos instantes en build/visual/grassland-*.png y comprueba que el viento ondea la hierba
  * del suelo, mece los árboles del fondo y riza el lago, y que las montañas no se mueven. Lo mismo
- * con la costa (sus pinos se mecen y el mar se riza), el bosque (se mecen los árboles) y el
- * humedal (el agua se riza y los juncos ondean) y el altiplano (ondea la hierba de la ladera; las
+ * con la costa (sus pinos se mecen y el mar se riza), el bosque atlántico (se mecen los árboles) y el
+ * humedal (el agua se riza y los juncos ondean) y la alta montaña (ondea la hierba de la ladera; las
  * cumbres, quietas): build/visual/<bioma>-*.png.
  */
 class GrasslandWindVisualTest {
