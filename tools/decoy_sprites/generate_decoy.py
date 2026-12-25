@@ -1,6 +1,6 @@
 """Genera las hojas del señuelo (minijuego del señuelo) repintando la hoja de referencia.
 
-Parte de `pet_reference.png` (las mismas casillas y animaciones que todos los pájaros, 176 × 176)
+Parte de `pet_polluelo.png` (las mismas casillas y animaciones que todos los pájaros, 176 × 176)
 y la convierte en un pájaro de un material: el brillo de cada píxel se conserva (el sombreado del
 modelo) y el color pasa al del material. Saca tres hojas, una por vida; al perder una vida, el
 señuelo pasa a la hoja de la vida que le queda:
@@ -137,7 +137,7 @@ def rim(solid, px):
 
 
 def main():
-    src = Image.open(os.path.join(DRAWABLE, 'pet_reference.png')).convert('RGBA')
+    src = Image.open(os.path.join(DRAWABLE, 'pet_polluelo.png')).convert('RGBA')
     rgba = np.asarray(src).astype(np.float32) / 255.0
     rgb, alpha = rgba[..., :3], rgba[..., 3]
     h, w = alpha.shape

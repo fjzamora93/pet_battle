@@ -122,7 +122,7 @@ object CampaignCatalog {
         // Electricidad
         PetSpecies.blueTit, PetSpecies.swift, PetSpecies.swallow, PetSpecies.goldenOriole, PetSpecies.blueJay, PetSpecies.woodpecker,
         // Agua
-        PetSpecies.blackHeadedGull, PetSpecies.coot, PetSpecies.mallard,
+        PetSpecies.blackHeadedGull, PetSpecies.coot, PetSpecies.curlew,
         PetSpecies.kingfisher, PetSpecies.flamingo,
         // Tierra
         PetSpecies.sparrow, PetSpecies.redLeggedPartridge, PetSpecies.magpie, PetSpecies.crestedTit, PetSpecies.greatBustard, PetSpecies.hoopoe,

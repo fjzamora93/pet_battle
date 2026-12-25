@@ -311,7 +311,7 @@ def estrilda():
     """Estrilda común: parda con un barrado fino por todo el cuerpo, antifaz rojo por el ojo
     (del pico a detrás del ojo), pico rojo como de cera, mejillas y garganta blanquecinas,
     vientre rosado con una mancha roja en el centro y cola pardo oscura."""
-    im, parts, lab, labb = load('pet_kestrel.png')
+    im, parts, lab, labb = load('pet_cernicalo.png')
     head, eyes, beak, ring, legs = common_masks(im, parts)
     cv = Canvas(im, lab, labb)
     grey, rufous, cream = (soft(parts[k]) for k in ('grey', 'rufous', 'cream'))

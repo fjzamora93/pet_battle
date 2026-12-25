@@ -85,8 +85,8 @@ enum class PetSpecies {
     /** Flamenco común (hoja pet_flamenco). */
     flamingo,
 
-    /** Ánade real (hoja pet_anade). */
-    mallard,
+    /** Zarapito real: limícola parda de pico largo y curvo (hoja pet_zarapito). Sustituye al ánade real (`mallard`). */
+    curlew,
 
     /** Focha común: casi negra de pico blanco (hoja pet_focha). */
     coot,
@@ -191,7 +191,7 @@ val PetSpecies.biomes: List<Biome>
         PetSpecies.chiffchaff -> listOf(Biome.woodland, Biome.wetland)
         PetSpecies.blackbird -> listOf(Biome.woodland, Biome.grassland)
         PetSpecies.flamingo -> listOf(Biome.wetland, Biome.coast)
-        PetSpecies.mallard -> listOf(Biome.wetland, Biome.woodland)
+        PetSpecies.curlew -> listOf(Biome.wetland, Biome.coast)
         PetSpecies.coot -> listOf(Biome.wetland)
         // Y en la pradera (sigue a los tractores en los campos): el pájaro del tercer jefe.
         PetSpecies.blackHeadedGull -> listOf(Biome.coast, Biome.wetland, Biome.grassland)
@@ -248,7 +248,7 @@ val PetSpecies.diet: List<Food>
         PetSpecies.chiffchaff -> listOf(Food.insects)
         PetSpecies.blackbird -> listOf(Food.worms, Food.fruit, Food.insects)
         PetSpecies.flamingo -> listOf(Food.fish)
-        PetSpecies.mallard -> listOf(Food.seeds, Food.nuts, Food.insects)
+        PetSpecies.curlew -> listOf(Food.worms, Food.insects)
         PetSpecies.coot -> listOf(Food.seeds, Food.insects)
         PetSpecies.blackHeadedGull -> listOf(Food.fish, Food.carrion, Food.worms)
         PetSpecies.nightjar -> listOf(Food.insects)
@@ -306,7 +306,7 @@ val PetSpecies.rarity: Int
         // Agua
         PetSpecies.blackHeadedGull -> 1
         PetSpecies.coot -> 2
-        PetSpecies.mallard -> 3
+        PetSpecies.curlew -> 3
         PetSpecies.kingfisher -> 4
         PetSpecies.flamingo -> 5
         // Tierra

@@ -32,7 +32,7 @@ import com.petbattle.shared_features.pet_status.domain.CampaignStart
 fun TestModeDialog(onPick: (node: Int?) -> Unit, onDismiss: () -> Unit) {
     GameDialog(onDismiss = onDismiss, title = "Modo de pruebas", maxWidth = 460.dp, scrollable = false) {
         Text(
-            "No se guarda nada: al desactivarlo vuelve tu partida. ¿Por dónde quieres empezar? Tus mascotas tendrán lo que tocaría a esas alturas.",
+            "No se guarda nada: al desactivarlo vuelve tu partida. ¿Por dónde quieres empezar? Tus mascotas tendrán lo que tocaría a esas alturas; las especies están todas desbloqueadas.",
             style = GameUi.bodyText(13.sp),
         )
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

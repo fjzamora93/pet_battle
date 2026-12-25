@@ -1485,6 +1485,9 @@ class GameStateAndSkillsTest {
             "status":{"satiety":80.0,"energy":100.0,"happiness":80.0,"hygiene":80.0,"lastUpdatedAt":1},
             "skills":{"element":"fire","type":"elemental"}}],"activeId":"p-1"}}"""
         assertEquals(PetSpecies.kestrel, LocalPetRepository.decode(old)!!.active!!.species)
+        // El ánade real pasó a ser el zarapito.
+        val mallard = old.replace("cardinal", "mallard").replace("\"fire\"", "\"water\"")
+        assertEquals(PetSpecies.curlew, LocalPetRepository.decode(mallard)!!.active!!.species)
     }
 
     @Test fun renamedSkillsKeepTheirLearnedAndEquippedSlots() {

@@ -34,8 +34,8 @@ from PIL import Image
 
 DRAWABLE = os.path.join(os.path.dirname(__file__), '..', '..', 'composeApp', 'src', 'commonMain',
                         'composeResources', 'drawable')
-# Hoja anterior del cernícalo, la base del milano real.
-OLD_KESTREL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cernicalo', 'hoja_base.png')
+# La hoja chibi del abejaruco (la del juego ya es otra), la base del alcaudón.
+OLD_BEE_EATER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'copias', 'chibi_abejaruco.png')
 CELL = 176
 # Anchura del reparto entre zonas (en unidades Lab).
 SIGMA = 14.0
@@ -47,25 +47,12 @@ def zone(src, dst=None, gain=1.0, chroma=1.0):
     return dict(src=src, dst=dst, gain=gain, chroma=chroma)
 
 
-# El gorrión, el carpintero, el vencejo, el jilguero y la focha ya no se repintan: tienen hoja propia de Meshy
+# El milano y el flamenco tienen lámina propia de Scenario (laminas_scenario.py). El gorrión, el carpintero, el vencejo, el jilguero y la focha ya no se repintan: tienen hoja propia de Meshy
 # (hoja_nitida.py y species_sheet_black.py).
 SPECIES = {
-    # --- Sangre ---
-    # Milano real, del cernícalo: cuerpo rojizo intenso y cabeza gris blanquecina.
-    # Sale de la hoja anterior del cernícalo, guardada en cernicalo/ (la del juego ya es otra).
-    'milano': dict(base=OLD_KESTREL, out='pet_milano.png', zones=[
-        zone((210, 157, 120), (186, 84, 46)),
-        zone((174, 114, 81), (140, 52, 30)),
-        zone((133, 128, 144), (214, 212, 206), gain=0.8),
-        zone((165, 164, 181), (232, 230, 224), gain=0.8),
-        zone((237, 217, 194), (205, 120, 70)),
-        zone((105, 83, 82), (90, 40, 28)),
-        zone((237, 168, 32)),
-        zone((38, 29, 30)),
-    ]),
     # Alcaudón común, del abejaruco (por su antifaz negro): píleo castaño, partes de abajo
     # blancas y alas negras.
-    'alcaudon': dict(base='pet_bee_eater.png', out='pet_alcaudon.png', zones=[
+    'alcaudon': dict(base=OLD_BEE_EATER, out='pet_alcaudon.png', zones=[
         zone((157, 70, 38), (150, 66, 40)),
         zone((204, 124, 70), (176, 92, 58)),
         zone((226, 197, 88), (238, 235, 228), chroma=0.2),
@@ -92,7 +79,7 @@ SPECIES = {
     # --- Luz ---
     # Mosquitero, del pájaro de referencia: verde oliva, más claro y amarillento por debajo,
     # pico y patas oscuros.
-    'mosquitero': dict(base='pet_reference.png', out='pet_mosquitero.png', zones=[
+    'mosquitero': dict(base='pet_polluelo.png', out='pet_mosquitero.png', zones=[
         zone((57, 191, 239), (150, 160, 82)),
         zone((33, 161, 207), (122, 132, 62)),
         zone((102, 214, 245), (204, 204, 124)),
@@ -103,7 +90,7 @@ SPECIES = {
     ]),
     # --- Oscuridad ---
     # Curruca cabecinegra, de la urraca: gris oscuro, cabeza negra y vientre gris claro.
-    'mirlo': dict(base='pet_reference.png', out='pet_mirlo.png', zones=[
+    'mirlo': dict(base='pet_polluelo.png', out='pet_mirlo.png', zones=[
         zone((57, 191, 239), (40, 38, 40), gain=0.6, chroma=0.1),
         zone((33, 161, 207), (30, 28, 30), gain=0.6, chroma=0.1),
         zone((102, 214, 245), (58, 56, 58), gain=0.6, chroma=0.1),
@@ -122,18 +109,6 @@ SPECIES = {
         zone((234, 221, 214), (236, 216, 188)),
         zone((242, 220, 121), (34, 24, 20), gain=0.4),
         zone((33, 23, 19)),
-    ]),
-    # --- Agua ---
-    # Flamenco, de la paloma: rosa, con el pico oscuro.
-    'flamenco': dict(base='pet_white_dove.png', out='pet_flamenco.png', eye_guard=True, zones=[
-        zone((242, 244, 247), (246, 182, 190)),
-        zone((222, 226, 233), (238, 160, 172)),
-        zone((203, 205, 212), (224, 140, 152)),
-        zone((179, 174, 181), (200, 116, 128)),
-        zone((139, 134, 139), (160, 86, 98)),
-        zone((223, 91, 97), (60, 44, 48)),
-        zone((118, 58, 58), (30, 22, 24)),
-        zone((27, 16, 16)),
     ]),
 }
 

@@ -7,12 +7,14 @@ Uso:
     python3 tools/bird_sprites/species_sheet_black.py <fuente.png> <salida.png> [solid] [alto]
 
 [solid] cambia SOLID para esa fuente: si el fondo trae manchas más claras de lo normal que se
-pegan a algún pájaro, se sube (el arrendajo usa 26). Bajarlo solo hace falta para pájaros
+pegan a algún pájaro, se sube (el primer arrendajo usaba 26). Bajarlo solo hace falta para pájaros
 muy oscuros (el cuervo, con el valor por defecto).
 Las fuentes de hoja_nitida.py tienen el fondo limpio y van con 5 (CLEAN o menos): ahí también se cierran los cortes finos
 de lo casi negro (gargantas, patas) y se vacía el hueco que queda entre las patas cuando los dedos se tocan.
 [alto] cambia REF_HEIGHT: para las especies con cresta, que si no saldrían pequeñas.
 Con HUECOS=1 vacía además lo casi negro de entre las patas (cernícalo, halcón y quebrantahuesos); no vale para pájaros negros.
+Con LAMINA (laminas_scenario.py) abre el hueco de entre las patas: "negro" (pájaros negros) cose además los cortes finos entre el ala y
+el cuerpo; "claro" los busca según la fila, también entre las patas largas.
 
 1. Quita el fondo negro. No vale un umbral de brillo, porque hay pájaros casi negros (el
    cuervo): se toma como pájaro todo lo que pasa de SOLID y está unido a algo claro
@@ -48,7 +50,7 @@ MIN_PIECE = 400  # px: piezas claras más pequeñas son motas, no pájaros
 CLEAN = 8  # hasta este SOLID, la fuente tiene el fondo limpio (hoja_nitida.py)
 DARK_PIECE = 60  # px: manchas casi negras más pequeñas son restos del contorno, no plumaje
 LEGS = 0.72  # parte del alto del pájaro por debajo de la cual un hueco negro es el de entre las patas
-REF_HEIGHT = 115  # mediana del alto de los pájaros en pet_reference.png (px)
+REF_HEIGHT = 115  # mediana del alto de los pájaros en pet_polluelo.png (px)
 CELL = 176  # lado de cada casilla (igual que BirdSheet.FRAME_SIZE)
 BOTTOM = 8  # px entre lo más bajo del pájaro y el borde de abajo de la casilla
 EXPECTED_ROWS = [8, 8, 9, 11, 11, 8, 3, 4]  # frames por fila de la hoja de referencia
@@ -75,6 +77,10 @@ def black_key(rgb, solid=SOLID, between=False):
         body = open_legs(trim_fringe(body, m), drawn)
         if between:
             body &= ~leg_gaps(body, m)
+    elif os.environ.get("LAMINA") == "negro":
+        body = open_legs(sew(body), drawn, strict=True)
+    elif os.environ.get("LAMINA") == "claro":
+        body = open_gaps(body, drawn, m)
     inner = ndimage.binary_erosion(body, iterations=EDGE)
     band = ndimage.binary_dilation(body, iterations=EDGE) & ~inner
     # Color del pájaro en el contorno: el del píxel de dentro más cercano.
@@ -116,8 +122,9 @@ def trim_fringe(body, m):
     return (ndimage.binary_closing(clear | thick, iterations=1) & body & ~gap) | legs
 
 
-def open_legs(body, drawn):
-    """[body] sin los huecos de fondo que encierran las patas cuando los dedos se tocan."""
+def open_legs(body, drawn, strict=False):
+    """[body] sin los huecos de fondo que encierran las patas cuando los dedos se tocan. Con [strict], solo los que llegan casi al
+    suelo y no son alargados: las rendijas negras de la base de la cola y las de los pájaros echados son plumaje."""
     birds, _ = ndimage.label(body)
     boxes = ndimage.find_objects(birds)
     holes, _ = ndimage.label(body & ~drawn)
@@ -125,7 +132,53 @@ def open_legs(body, drawn):
     for i, (ys, xs) in enumerate(ndimage.find_objects(holes), 1):
         hole = holes[ys, xs] == i
         bird = boxes[birds[ys, xs][hole][0] - 1][0]
+        if strict:
+            box = boxes[birds[ys, xs][hole][0] - 1]
+            tall, wide = bird.stop - bird.start, box[1].stop - box[1].start
+            if wide > 1.6 * tall or ys.stop < bird.start + 0.9 * tall or xs.stop - xs.start > 2 * (ys.stop - ys.start):
+                continue
         if hole.sum() >= 12 and ys.start > bird.start + LEGS * (bird.stop - bird.start):
+            body[ys, xs] &= ~hole
+    return body
+
+
+def sew(body):
+    """[body] con los cortes finos de encima de las patas cerrados (el ala negra pegada al cuerpo negro)."""
+    closed = ndimage.binary_fill_holes(ndimage.binary_closing(body, iterations=4))
+    out = body.copy()
+    birds, _ = ndimage.label(body)
+    for i, (ys, xs) in enumerate(ndimage.find_objects(birds), 1):
+        h, w = ys.stop - ys.start, xs.stop - xs.start
+        # Solo la parte del cuerpo: ni las patas ni las puntas de las alas y la cola.
+        box = np.s_[ys.start + int(0.35 * h):ys.start + int(LEGS * h), xs.start + int(0.1 * w):xs.stop - int(0.1 * w)]
+        inside = ndimage.binary_erosion(ndimage.binary_closing(np.pad(birds[ys, xs] == i, 12), iterations=10), iterations=3)
+        full = np.zeros_like(body)
+        full[ys, xs] = inside[12:-12, 12:-12]
+        out[box] |= closed[box] & full[box]
+    return out
+
+
+def open_gaps(body, drawn, m):
+    """[body] sin los huecos cerrados que son fondo (casi negros) entre las patas, también las largas. Dónde pueden estar depende de
+    la fila de la lámina: volando de perfil, atrás; de pie y volando de frente, abajo; dormidos no hay (y lo negro son los ojos)."""
+    birds, _ = ndimage.label(body)
+    boxes = ndimage.find_objects(birds)
+    holes, _ = ndimage.label(body & ~drawn)
+    body = body.copy()
+    for i, (ys, xs) in enumerate(ndimage.find_objects(holes), 1):
+        hole = holes[ys, xs] == i
+        by, bx = boxes[birds[ys, xs][hole][0] - 1]
+        row = int((by.start + by.stop) / 2 / body.shape[0] * len(EXPECTED_ROWS))
+        top = (ys.start - by.start) / (by.stop - by.start)
+        left = (xs.start - bx.start) / (bx.stop - bx.start)
+        if row == 0:
+            legs = left > 0.55 and top > 0.55
+        elif row == 5:
+            legs = False
+        else:
+            # Lo pequeño a media altura son manchas negras del plumaje (la perdiz).
+            legs = top > (0.75 if hole.sum() < 40 else 0.5)
+        if legs and hole.sum() >= 6 and np.median(m[ys, xs][hole]) <= 12:
             body[ys, xs] &= ~hole
     return body
 

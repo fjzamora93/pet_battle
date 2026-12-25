@@ -524,7 +524,7 @@ def mito():
     """Mito: bolita blanca de cola muy larga. Cabeza blanca con una franja negra ancha por encima
     del ojo hasta la espalda, espalda negra con los hombros rosados, vientre blanco con los flancos
     rosados, alas negruzcas, cola negra (larga) con los bordes blancos, y pico y patas negros."""
-    im, _, _ = load('pet_reference.png')
+    im, _, _ = load('pet_polluelo.png')
     # Más pequeño y, de perfil, algo a la izquierda: sitio para la cola larga (el juego lo dibuja
     # más grande, PetSpecies.spriteScale, así que el cuerpo se ve igual que antes).
     im = ref_fit(im, MITO_FIT, 14)
@@ -663,7 +663,7 @@ def anade():
     """Ánade real (macho): cabeza verde botella brillante, collar blanco, pecho castaño, cuerpo
     gris claro, espalda y alas pardo grisáceas con el espejuelo azul violáceo, obispillo negro,
     cola blanca, pico amarillo de pato y patas naranjas."""
-    im, _, _ = load('pet_reference.png')
+    im, _, _ = load('pet_polluelo.png')
     ref = Ref(im)
     cells = ref_cells(ref)
     drop_crest(im, ref, cells)
@@ -798,10 +798,9 @@ def anade():
     return out
 
 
-# La curruca y el mito ya tienen hoja propia de Meshy (hoja_nitida.py): no se pintan, para no pisarlas.
-SPECIES = {
-    'anade': ('pet_anade.png', anade),
-}
+# La curruca y el mito ya tienen hoja propia de Meshy (hoja_nitida.py) y el ánade real ya no está en el juego: no se pinta
+# ninguna, para no pisar las hojas. Se conserva como referencia.
+SPECIES = {}
 
 
 def zoom(sheet, path, scale=1.6):

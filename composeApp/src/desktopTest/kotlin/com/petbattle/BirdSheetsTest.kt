@@ -19,11 +19,11 @@ import kotlin.test.assertTrue
 class BirdSheetsTest {
     /** Ficheros de las hojas: la de referencia (polluelo) y una por especie adulta. */
     private val files = listOf(
-        "pet_reference", "pet_blue_jay", "pet_crow", "pet_magpie", "pet_bee_eater", "pet_white_dove", "pet_kestrel",
+        "pet_polluelo", "pet_arrendajo", "pet_cuervo", "pet_urraca", "pet_abejaruco", "pet_paloma", "pet_cernicalo",
         "pet_pescador", "pet_mochuelo", "pet_golondrina", "pet_lavandera", "pet_abubilla",
         "pet_milano", "pet_alcaudon", "pet_gorrion", "pet_carpintero", "pet_mito", "pet_petirrojo",
         "pet_estrilda", "pet_vencejo", "pet_jilguero", "pet_mosquitero", "pet_curruca", "pet_mirlo",
-        "pet_flamenco", "pet_anade", "pet_focha", "pet_gaviota", "pet_chotacabras", "pet_carabo",
+        "pet_flamenco", "pet_zarapito", "pet_focha", "pet_gaviota", "pet_chotacabras", "pet_carabo",
         "pet_garza", "pet_colirrojo", "pet_treparriscos", "pet_alondra", "pet_halcon", "pet_oropendola", "pet_perdiz",
         "pet_avutarda", "pet_ciguena", "pet_camachuelo", "pet_quebrantahuesos", "pet_carbonero", "pet_herrerillo", "pet_capuchino",
         "pet_avion", "pet_curruca_capirotada",

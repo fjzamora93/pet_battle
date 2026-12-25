@@ -10,7 +10,7 @@ detrás por encima de la cabeza. Aquí se montan los ocho frames con lo que ya t
   de detrás asomando), a media altura (1, 3, 5 y 7) y bajada (2 y 6, reflejada: el borde de delante,
   hacia delante).
 
-Las casillas de las que sale todo no se tocan, así que se puede volver a lanzar. En el arrendajo y los búhos,
+Las casillas de las que sale todo no se tocan, así que se puede volver a lanzar. En los búhos,
 que solo tienen algún frame plegado, se repite el suyo de la misma postura (REPEAT).
 
 Uso (desde la raíz del repositorio):
@@ -57,9 +57,9 @@ SPECIES = {
     'pescador': 'pescador',
 }
 # Los que solo tienen algún frame plegado: casilla de la fila 0 -> la suya que se repite.
-REPEAT = {'blue_jay': {0: 4}, 'mochuelo': {0: 4, 5: 3, 7: 1}, 'carabo': {0: 4, 5: 3, 7: 1}}
+REPEAT = {'mochuelo': {0: 4, 5: 3, 7: 1}, 'carabo': {0: 4, 5: 3, 7: 1}}
 # Los que volaban con las patas colgando.
-TUCK = ('blue_jay', 'mochuelo', 'carabo')
+TUCK = ('mochuelo', 'carabo')
 # Los ocho frames: hacia dónde apunta el ala (grados, 90 hacia arriba) y cuánto sube el cuerpo.
 FRAMES = [(84, 0), (38, 1), (-52, 3), (30, 2), (88, 0), (34, 1), (-56, 3), (28, 2)]
 

@@ -8,7 +8,7 @@ Uso:
         tools/bird_sprites/referencia/fuente_meshy.png /tmp/fuente_x4.png
     # 2. Montar la hoja (a SCALE × la resolución de la fuente) con la fuente y su ampliación:
     python3 tools/bird_sprites/reference_sheet.py tools/bird_sprites/referencia/fuente_meshy.png \\
-        composeApp/src/commonMain/composeResources/drawable/pet_reference.png /tmp/fuente_x4.png
+        composeApp/src/commonMain/composeResources/drawable/pet_polluelo.png /tmp/fuente_x4.png
 
 Sin la ampliación monta la hoja a la resolución de la fuente (más borrosa).
 

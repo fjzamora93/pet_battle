@@ -5,7 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.layout.height
@@ -33,10 +35,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import com.petbattle.design_system.GameIcon
 import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
 import com.petbattle.shared_features.pet_species.domain.rarity
@@ -57,6 +61,7 @@ import com.petbattle.shared_features.pet_species.presentation.shortLabel
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.PetNameError
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
+import kotlinx.coroutines.launch
 
 /**
  * Comprar un **huevo** para [biome] y ponerle nombre. Arriba, la fila de lo que puede salir: primero
@@ -194,7 +199,7 @@ fun PetNameDialog(
 
 /**
  * Las especies que viven en [biome], de la más común a la más rara: en una fila con desplazamiento
- * horizontal o, con [grid] (modo de pruebas, más cómoda para elegir), en una cuadrícula. Con
+ * horizontal (y flechas a los lados si no caben) o, con [grid] (modo de pruebas, más cómoda para elegir), en una cuadrícula. Con
  * [withSurprise], delante va la **Sorpresa** ([surpriseSelected], [onSurprise]); con [withChick], el
  * polluelo. Las que no están en [unlocked] salen según sus cartas en [collection] ([SpeciesPortrait]): su silueta
  * negra, sin nombre, o su dibujo translúcido.
@@ -227,9 +232,20 @@ fun BiomeSpeciesRow(
             items(options.size) { index -> SpeciesTile(options[index], unlocked, selected, onTap, collection) }
         }
     } else {
-        LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (withSurprise) item { SurpriseTile(surpriseSelected, onSurprise) }
-            items(options.size) { index -> SpeciesTile(options[index], unlocked, selected, onTap, collection, showPrice = showPrices) }
+        val list = rememberLazyListState()
+        val scope = rememberCoroutineScope()
+        // Con el ratón una fila no se arrastra: las flechas pasan de página y avisan de que hay más.
+        fun turn(direction: Int): () -> Unit = {
+            scope.launch { list.animateScrollBy(direction * list.layoutInfo.viewportSize.width * 0.8f) }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            val scrolls = list.canScrollBackward || list.canScrollForward
+            if (scrolls) WoodIconButton(GameIcon.ArrowDown, "Especies anteriores", if (list.canScrollBackward) turn(-1) else null, Modifier.rotate(90f), size = 32.dp)
+            LazyRow(Modifier.weight(1f), state = list, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (withSurprise) item { SurpriseTile(surpriseSelected, onSurprise) }
+                items(options.size) { index -> SpeciesTile(options[index], unlocked, selected, onTap, collection, showPrice = showPrices) }
+            }
+            if (scrolls) WoodIconButton(GameIcon.ArrowDown, "Más especies", if (list.canScrollForward) turn(1) else null, Modifier.rotate(-90f), size = 32.dp)
         }
     }
 }

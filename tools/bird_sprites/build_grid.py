@@ -13,8 +13,8 @@ Uso:
     python3 tools/bird_sprites/build_grid.py frames CARPETA SALIDA.png
         Hoja a partir de una imagen transparente por animación (rejilla de 4 columnas, frames en
         orden de lectura, mirando a la derecha): CARPETA/vuelo.png, reposo.png, andar.png,
-        mirar_arriba.png, descansar.png y dormir.png. Así está hecho el arrendajo
-        (tools/bird_sprites/arrendajo -> pet_blue_jay.png, 12 + 5 x 16 frames).
+        mirar_arriba.png, descansar.png y dormir.png. Así se hizo el primer arrendajo
+        (tools/bird_sprites/arrendajo -> pet_arrendajo.png, 12 + 5 x 16 frames).
     python3 tools/bird_sprites/build_grid.py jay REFERENCIA.jpeg SALIDA.png
         Hoja de 8 columnas a partir de una referencia con el estilo nuevo (una animación por fila).
     python3 tools/bird_sprites/build_grid.py convert HOJA_4x4.png SALIDA.png

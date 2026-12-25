@@ -21,7 +21,7 @@ enum class SleepRhythm(
 /** Ritmo de vida de la especie. El polluelo, diurno (el de cría, ver SleepRules.rhythmOf). */
 val PetSpecies.rhythm: SleepRhythm
     get() = when (this) {
-        PetSpecies.blackbird, PetSpecies.robin, PetSpecies.mallard, PetSpecies.flamingo -> SleepRhythm.crepuscular
+        PetSpecies.blackbird, PetSpecies.robin, PetSpecies.curlew, PetSpecies.flamingo -> SleepRhythm.crepuscular
         PetSpecies.littleOwl, PetSpecies.tawnyOwl, PetSpecies.nightjar -> SleepRhythm.nocturnal
         else -> SleepRhythm.diurnal
     }

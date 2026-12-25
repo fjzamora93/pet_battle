@@ -10,6 +10,8 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.data.LocalPetRepository
+import com.petbattle.shared_features.biomes.domain.Biome
+import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.pet_status.domain.CampaignStart
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.LifeEvent
@@ -43,7 +45,6 @@ class TestModeTest {
     @Test fun everyPointOfTheCampaignGivesAConsistentGame() {
         var levels = 0
         var known = 0
-        var species = emptySet<PetSpecies>()
         for (point in CampaignStart.points.map { it.index } + CampaignCatalog.nodes.size) {
             val state = CampaignStart.at(GameStateEntity.newGuidedGame, point, now) { it.name }
             val bosses = CampaignCatalog.nodes.take(point).count { it.isBoss }
@@ -78,8 +79,9 @@ class TestModeTest {
             val totalLevels = state.pets.sumOf { it.progression.level }
             val totalKnown = state.pets.sumOf { it.progression.learnedSkillIds.size }
             assertTrue(totalLevels >= levels && totalKnown >= known, "en $point: $totalLevels niveles y $totalKnown habilidades (antes $levels y $known)")
-            assertTrue(GameRules.unlockedSpecies(state).containsAll(species), "en $point faltan especies de antes")
-            species = GameRules.unlockedSpecies(state)
+            // Todas las especies, y todos los biomas menos el de pago, desde cualquier punto.
+            assertEquals(PetSpecies.adults.toSet(), GameRules.unlockedSpecies(state))
+            assertTrue(Biome.entries.all { it in state.unlockedBiomes || DiamondRules.isPremium(it) })
             levels = totalLevels
             known = totalKnown
             println("jefe ${bosses + 1}: niveles ${state.pets.map { it.progression.level }}, habilidades ${state.pets.map { it.progression.learnedSkillIds.size }}, especies ${GameRules.unlockedSpecies(state).size}")

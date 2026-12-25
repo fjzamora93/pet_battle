@@ -60,10 +60,18 @@ class DuelVisualTest {
         element = auto.element!!, stats = PetCombatStats(3.6, 3.6, 1.4, 1.4, 100.0), health = 80.0,
     )
 
+    /** Fichero de la hoja de las especies que lleva el jugador en estas pruebas (se llaman por su nombre en español). */
+    private fun sheetOf(species: PetSpecies): String = when (species) {
+        PetSpecies.crow -> "pet_cuervo"
+        PetSpecies.magpie -> "pet_urraca"
+        PetSpecies.kestrel -> "pet_cernicalo"
+        else -> error("Falta la hoja de ${species.name}")
+    }
+
     private fun sprites(game: DuelGame) = DuelSprites(
         background = img("biome_woodland"),
-        team = mapOf(game.player.fighter.species to img("pet_${game.player.fighter.species.name}")),
-        opponents = game.allOpponentFighters.map { it.species }.distinct().associateWith { img("pet_kestrel") },
+        team = mapOf(game.player.fighter.species to img(sheetOf(game.player.fighter.species))),
+        opponents = game.allOpponentFighters.map { it.species }.distinct().associateWith { img("pet_cernicalo") },
         sheets = (game.player.fighter.skills + game.opponent.fighter.skills + listOfNotNull(game.player.fighter.passiveSkill, game.opponent.fighter.passiveSkill))
             .filter { File(res, "skill_${it.id}.png").exists() }
             .associate { it.id to img("skill_${it.id}") },

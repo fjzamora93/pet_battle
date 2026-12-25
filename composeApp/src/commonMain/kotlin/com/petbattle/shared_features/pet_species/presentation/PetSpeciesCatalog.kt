@@ -3,18 +3,18 @@ package com.petbattle.shared_features.pet_species.presentation
 import androidx.compose.ui.graphics.FilterQuality
 import com.petbattle.shared_features.pet_species.domain.SleepRhythm
 import com.petbattle.resources.Res
-import com.petbattle.resources.pet_bee_eater
-import com.petbattle.resources.pet_blue_jay
-import com.petbattle.resources.pet_crow
-import com.petbattle.resources.pet_kestrel
+import com.petbattle.resources.pet_abejaruco
+import com.petbattle.resources.pet_arrendajo
+import com.petbattle.resources.pet_cuervo
+import com.petbattle.resources.pet_cernicalo
 import com.petbattle.resources.pet_pescador
 import com.petbattle.resources.pet_mochuelo
 import com.petbattle.resources.pet_golondrina
 import com.petbattle.resources.pet_lavandera
 import com.petbattle.resources.pet_abubilla
-import com.petbattle.resources.pet_magpie
-import com.petbattle.resources.pet_reference
-import com.petbattle.resources.pet_white_dove
+import com.petbattle.resources.pet_urraca
+import com.petbattle.resources.pet_polluelo
+import com.petbattle.resources.pet_paloma
 import com.petbattle.resources.pet_milano
 import com.petbattle.resources.pet_alcaudon
 import com.petbattle.resources.pet_gorrion
@@ -25,11 +25,11 @@ import com.petbattle.resources.pet_curruca_capirotada
 import com.petbattle.resources.pet_petirrojo
 import com.petbattle.resources.pet_estrilda
 import com.petbattle.resources.pet_vencejo
+import com.petbattle.resources.pet_zarapito
 import com.petbattle.resources.pet_jilguero
 import com.petbattle.resources.pet_mosquitero
 import com.petbattle.resources.pet_mirlo
 import com.petbattle.resources.pet_flamenco
-import com.petbattle.resources.pet_anade
 import com.petbattle.resources.pet_focha
 import com.petbattle.resources.pet_gaviota
 import com.petbattle.resources.pet_chotacabras
@@ -56,7 +56,7 @@ import kotlin.math.min
 
 /**
  * Las hojas de los pájaros. Todas tienen **la misma disposición** que la del pájaro de
- * referencia (`pet_reference.png`, con la que se dibuja el polluelo), así que [BirdAnimation]
+ * referencia (`pet_polluelo.png`, con la que se dibuja el polluelo), así que [BirdAnimation]
  * vale para todas: cada especie adulta tiene la suya (`pet_<especie>.png`, ver
  * [PetSpecies.sheet]). La de referencia se monta con tools/bird_sprites/reference_sheet_chroma.py
  * y las de las especies con tools/bird_sprites/species_sheet_black.py (ver
@@ -81,7 +81,7 @@ import kotlin.math.min
  */
 object BirdSheet {
     /** La hoja del pájaro de referencia (la del polluelo). */
-    val sheet: DrawableResource = Res.drawable.pet_reference
+    val sheet: DrawableResource = Res.drawable.pet_polluelo
 
     /** Lado de una casilla en píxeles de la hoja (la fuente de Meshy sin escalar, ver docs). */
     const val FRAME_SIZE = 176
@@ -203,7 +203,7 @@ val PetSpecies.label: String
         PetSpecies.chiffchaff -> "Mosquitero"
         PetSpecies.blackbird -> "Mirlo"
         PetSpecies.flamingo -> "Flamenco"
-        PetSpecies.mallard -> "Ánade real"
+        PetSpecies.curlew -> "Zarapito real"
         PetSpecies.coot -> "Focha común"
         PetSpecies.blackHeadedGull -> "Gaviota reidora"
         PetSpecies.nightjar -> "Chotacabras"
@@ -239,12 +239,12 @@ val PetSpecies.shortLabel: String
 val PetSpecies.sheet: DrawableResource
     get() = when (this) {
         PetSpecies.chick -> BirdSheet.sheet
-        PetSpecies.blueJay -> Res.drawable.pet_blue_jay
-        PetSpecies.crow -> Res.drawable.pet_crow
-        PetSpecies.magpie -> Res.drawable.pet_magpie
-        PetSpecies.beeEater -> Res.drawable.pet_bee_eater
-        PetSpecies.whiteDove -> Res.drawable.pet_white_dove
-        PetSpecies.kestrel -> Res.drawable.pet_kestrel
+        PetSpecies.blueJay -> Res.drawable.pet_arrendajo
+        PetSpecies.crow -> Res.drawable.pet_cuervo
+        PetSpecies.magpie -> Res.drawable.pet_urraca
+        PetSpecies.beeEater -> Res.drawable.pet_abejaruco
+        PetSpecies.whiteDove -> Res.drawable.pet_paloma
+        PetSpecies.kestrel -> Res.drawable.pet_cernicalo
         PetSpecies.kingfisher -> Res.drawable.pet_pescador
         PetSpecies.littleOwl -> Res.drawable.pet_mochuelo
         PetSpecies.swallow -> Res.drawable.pet_golondrina
@@ -263,7 +263,7 @@ val PetSpecies.sheet: DrawableResource
         PetSpecies.chiffchaff -> Res.drawable.pet_mosquitero
         PetSpecies.blackbird -> Res.drawable.pet_mirlo
         PetSpecies.flamingo -> Res.drawable.pet_flamenco
-        PetSpecies.mallard -> Res.drawable.pet_anade
+        PetSpecies.curlew -> Res.drawable.pet_zarapito
         PetSpecies.coot -> Res.drawable.pet_focha
         PetSpecies.blackHeadedGull -> Res.drawable.pet_gaviota
         PetSpecies.nightjar -> Res.drawable.pet_chotacabras

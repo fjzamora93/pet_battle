@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Prepara la hoja del pájaro de referencia (`pet_reference.png`) a partir de la hoja de Meshy
+"""Prepara la hoja del pájaro de referencia (`pet_polluelo.png`) a partir de la hoja de Meshy
 sobre fondo verde chroma (`referencia/fuente_meshy_chroma.png`, 1536 × 864).
 
 Uso:
     python3 tools/bird_sprites/reference_sheet_chroma.py \\
         tools/bird_sprites/referencia/fuente_meshy_chroma.png \\
-        composeApp/src/commonMain/composeResources/drawable/pet_reference.png
+        composeApp/src/commonMain/composeResources/drawable/pet_polluelo.png
 
 1. Quita el verde (chroma key): la opacidad sale de cuánto domina el verde sobre el rojo y el
    azul (el pájaro es azul, el pico y las patas naranjas y los ojos blancos: ninguno es verde),

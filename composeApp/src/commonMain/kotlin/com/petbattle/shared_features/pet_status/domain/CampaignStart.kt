@@ -35,9 +35,9 @@ import kotlin.random.Random
  * - **Habilidades**: cada jefe enseña la suya a una mascota que pueda aprenderla (la que menos sepa). Se equipan
  *   las de más nivel de cada hueco.
  * - **Mejoras**: todos los puntos de habilidad, gastados en las activas equipadas, respetando sus árboles.
- * - **Cartas**: las de cada jefe vencido y un paquete normal por cada [BOSSES_PER_PACK] jefes; las especies completas,
- *   ya compradas.
- * - **Biomas**: uno más por cada [BOSSES_PER_BIOME] jefes (salvo el de pago), y los de las mascotas.
+ * - **Cartas**: las de cada jefe vencido y un paquete normal por cada [BOSSES_PER_PACK] jefes.
+ * Lo que no se calcula, para poder probarlo todo desde cualquier punto: **todas las especies** están desbloqueadas (con
+ * sus cartas completas) y **todos los biomas** abiertos, menos el de pago, que se compra con diamantes.
  * Siempre sale lo mismo para el mismo punto. Lo que ya se tuviera de más, se conserva.
  */
 object CampaignStart {
@@ -45,7 +45,6 @@ object CampaignStart {
     const val XP_PER_WIN = 30
     const val WINS_PER_NODE = 1.5
     const val BOSSES_PER_PACK = 2
-    const val BOSSES_PER_BIOME = 3
 
     /** Oro que queda en el bolsillo por cada victoria, después de huevos, comida y especies. */
     const val GOLD_PER_WIN = 3
@@ -112,7 +111,8 @@ object CampaignStart {
             }
         }
 
-        val biomes = Biome.entries.filter { !DiamondRules.isPremium(it) }.take(1 + beaten.size / BOSSES_PER_BIOME)
+        val biomes = Biome.entries.filter { !DiamondRules.isPremium(it) }
+        val allCards = SpeciesShopRules.shopSpecies.associateWith { maxOf(SpeciesCardRules.needed(it), SpeciesCardRules.cardsOf(state, it)) }
         val active = trained.firstOrNull { it.id == saved.activeId } ?: trained.first()
         return state.copy(
             pets = trained,
@@ -120,11 +120,12 @@ object CampaignStart {
             currentBiome = active.biome,
             gold = maxOf(saved.gold, (progress * WINS_PER_NODE * GOLD_PER_WIN).toInt()),
             diamonds = maxOf(saved.diamonds, DiamondRules.TEST_MODE_DIAMONDS),
-            unlockedBiomes = (saved.unlockedBiomes + Biome.grassland + biomes + trained.map { it.biome }).distinct(),
+            unlockedBiomes = (saved.unlockedBiomes + biomes + trained.map { it.biome }).distinct(),
             freeEggUsed = true,
             gameMode = GameMode.normal,
             campaignProgress = progress,
-            purchasedSpecies = species,
+            speciesCards = state.speciesCards + allCards,
+            purchasedSpecies = (species + SpeciesShopRules.shopSpecies).distinct(),
             tutorialStage = TutorialRules.DONE,
         )
     }

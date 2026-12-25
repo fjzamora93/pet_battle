@@ -1,13 +1,12 @@
 """Últimos retoques de algunas hojas ya pintadas: restos y huecos que dejó el recoloreado. No cambia la forma.
 
-- **lavandera** y **martín pescador**: fuera los trozos sueltos de la casilla de al lado (LEFTOVERS);
-- **urraca**: en los frames de vuelo con el pico a medias, el de su frame 3, que está entero.
+- **lavandera** y **martín pescador**: fuera los trozos sueltos de la casilla de al lado (LEFTOVERS).
 
 Se puede volver a lanzar: compara con la hoja de la que sale cada una.
 
 Uso (desde la raíz del repositorio):
     python3 tools/bird_sprites/retoques.py              # todas
-    python3 tools/bird_sprites/retoques.py magpie       # solo esas
+    python3 tools/bird_sprites/retoques.py lavandera    # solo esas
     OUT=dir python3 tools/bird_sprites/retoques.py      # a otra carpeta, para probar
 Ver docs/sprites-de-pajaros.md.
 """
@@ -65,7 +64,7 @@ def mix(cell, rgb, mask):
 
 
 def focha():
-    sheet, base = load('focha'), load('kestrel')
+    sheet, base = load('focha'), load('cernicalo')
     for r, c, sl in cells(sheet):
         eyes = eyes_of(base[sl], r, c)
         if not eyes:
@@ -84,41 +83,6 @@ def focha():
     return sheet
 
 
-def magpie():
-    sheet = load('magpie')
-
-    def at(c):
-        return (slice(0, CELL), slice(c * CELL, (c + 1) * CELL))
-
-    def pre(cell):
-        out = cell.astype(np.float32) / 255
-        out[..., :3] *= out[..., 3:]
-        return out
-
-    def eye(cell):
-        """El centro del ojo: el blanco, grande y a la izquierda (la pupila se confunde con la cara, oscura)."""
-        lab = lab_of(cell[..., :3])
-        white = ((lab[..., 0] > 80) & (np.hypot(lab[..., 1], lab[..., 2]) < 12) & (cell[..., 3] > 200) & (X < 82) & (Y > 84) & (Y < 128)).astype(np.uint8)
-        white = cv2.morphologyEx(white, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-        n, _, st, _ = cv2.connectedComponentsWithStats(white, 8)
-        k = max(range(1, n), key=lambda k: st[k, 4])
-        return st[k, 0] + st[k, 2] - 14, st[k, 1] + st[k, 3] / 2
-    good = pre(sheet[at(3)])
-    gx, gy = eye(sheet[at(3)])
-    good *= (smoothstep(gx - 15, gx - 17, X) * smoothstep(17, 15, np.abs(Y - gy - 3)))[..., None]
-    for c in (0, 1, 2, 4, 6):
-        cell = pre(sheet[at(c)])
-        x, y = eye(sheet[at(c)])
-        # Fuera el pico viejo (lo que sale de la cara por delante) y encima el entero.
-        cell *= (1 - smoothstep(x - 19, x - 20, X) * smoothstep(15, 13, np.abs(Y - y - 4)))[..., None]
-        moved = cv2.warpAffine(good, np.float32([[1, 0, round(x - gx)], [0, 1, round(y - gy)]]), (CELL, CELL))
-        cell = over(moved, cell)
-        a = cell[..., 3:]
-        rgb = np.where(a > 0, cell[..., :3] / np.maximum(a, 1e-4), 0)
-        sheet[at(c)] = (np.clip(np.concatenate([rgb, a], -1), 0, 1) * 255).round().astype(np.uint8)
-    return sheet
-
-
 # Trozos sueltos de la casilla de al lado que se colaron al cortar la fuente: hoja -> casilla -> polígonos.
 WAGTAIL_LEFTOVERS = {(5, 1): [(0, 151), (30, 151), (46, 156), (46, 176), (0, 176)], (5, 7): [(0, 140), (43, 146), (56, 162), (56, 176), (0, 176)],
                      (2, 2): [(149, 96), (176, 96), (176, 114), (149, 114)]}
@@ -134,8 +98,8 @@ def leftovers(name):
     return sheet
 
 
-# La focha y la curruca ya tienen hoja propia de Meshy (hoja_nitida.py): no se retocan, para no pisarlas.
-SPECIES = {'magpie': magpie, **{name: (lambda name=name: leftovers(name)) for name in LEFTOVERS}}
+# La focha y la curruca (hoja_nitida.py) y la urraca (laminas_scenario.py) ya tienen hoja propia: no se retocan, para no pisarlas.
+SPECIES = {name: (lambda name=name: leftovers(name)) for name in LEFTOVERS}
 
 
 def main(names):

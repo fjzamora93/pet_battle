@@ -194,7 +194,7 @@ una luna y sus horas.
 | Ritmo | Duerme sola | Especies |
 |---|---|---|
 | **Diurna** | 0:00–6:00 (la noche) | Arrendajo, cuervo, urraca, abejaruco, paloma blanca, cernícalo, martín pescador, golondrina, lavandera, abubilla, milano real, alcaudón, gorrión, pito real, mito, curruca cabecinegra, estrilda, vencejo, jilguero, mosquitero, focha, gaviota reidora y garza bueyera |
-| **Crepuscular** | 1:00–4:00 y 13:00–16:00 (dos sueños cortos) | Mirlo, petirrojo, ánade real y flamenco |
+| **Crepuscular** | 1:00–4:00 y 13:00–16:00 (dos sueños cortos) | Mirlo, petirrojo, zarapito real y flamenco |
 | **Nocturna** | 12:00–18:00 (el mediodía) | Mochuelo, cárabo y chotacabras |
 | **Polluelo** | Como la especie a la que crecerá si viene de cría; si no, diurno | — |
 
@@ -445,7 +445,7 @@ En resumen:
   | Fuego | Petirrojo | | Cernícalo | | Estrilda común |
   | Aire | Lavandera | | Mito | | Abejaruco |
   | Electricidad | Golondrina | | Vencejo | | Pito real |
-  | Agua | Gaviota reidora, focha común | Arrendajo | Martín pescador | Ánade real | Flamenco |
+  | Agua | Gaviota reidora, focha común | Arrendajo | Martín pescador | Zarapito real | Flamenco |
   | Tierra | Gorrión | | Urraca | | Abubilla |
   | Luz | Jilguero | Mosquitero | Garza bueyera | | Paloma blanca |
   | Oscuridad | Mirlo | Curruca cabecinegra | Mochuelo | Cárabo común | Chotacabras |

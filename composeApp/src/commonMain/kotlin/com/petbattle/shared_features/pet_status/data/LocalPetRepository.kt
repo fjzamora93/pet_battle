@@ -55,6 +55,8 @@ class LocalPetRepository(private val store: KeyValueStore) : PetRepository {
             "chickadee" to "beeEater",
             "hummingbird" to "beeEater",
             "chucao" to "beeEater",
+            // El zarapito ocupa el sitio del ánade real (mismo elemento, rareza y alcance).
+            "mallard" to "curlew",
         )
 
         /**

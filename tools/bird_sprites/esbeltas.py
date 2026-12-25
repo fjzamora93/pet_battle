@@ -461,12 +461,9 @@ def avutarda(bird):
 
 
 # Especie: cómo se pinta, cuánto queda de la cola, color de las patas y si son largas. La avutarda ya tiene hoja propia
-# de Meshy (hoja_nitida.py): no se pinta, para no pisarla.
-SPECIES = {
-    'garza': (garza, 0.55, (222, 160, 60), True),
-    'flamenco': (flamenco, 0.5, (240, 120, 140), True),
-    'ciguena': (ciguena, 0.5, (214, 66, 48), True),
-}
+# de Meshy (hoja_nitida.py): no se pinta, para no pisarla. La garza, el
+# flamenco y la cigüeña tienen lámina propia de Scenario (laminas_scenario.py). Se conserva como referencia.
+SPECIES = {}
 
 
 def build(name):

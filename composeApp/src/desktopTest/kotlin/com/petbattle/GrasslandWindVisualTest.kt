@@ -175,7 +175,7 @@ class GrasslandWindVisualTest {
         val layers = layers()
         val terrain = layers.terrain
         val wind = assertNotNull(layers.wind)
-        val bird = img("pet_reference")
+        val bird = img("pet_polluelo")
         val (w, h) = 1280 to 720
         fun render(withGrass: Boolean) = ImageComposeScene(w, h).use { scene ->
             scene.setContent {
