@@ -140,7 +140,13 @@ enum class PetSpecies {
     blueTit,
 
     /** Herrerillo capuchino: con la cresta de punta, blanca y negra (hoja pet_capuchino). */
-    crestedTit;
+    crestedTit,
+
+    /** Avión común: azul negruzco por encima, blanco por debajo y en el obispillo (hoja pet_avion). */
+    houseMartin,
+
+    /** Curruca capirotada: gris olivácea, con el capirote negro (hoja pet_curruca_capirotada). */
+    blackcap;
 
     // Las especies retiradas (cardenal, ampelis, carbonero americano, pinzón, colibrí, petirrojo americano, zorzal y
     // chucao) se convierten al cargar una partida en una de estas (ver LocalPetRepository).
@@ -205,6 +211,8 @@ val PetSpecies.biomes: List<Biome>
         PetSpecies.greatTit -> listOf(Biome.woodland, Biome.grassland)
         PetSpecies.blueTit -> listOf(Biome.woodland, Biome.grassland)
         PetSpecies.crestedTit -> listOf(Biome.woodland, Biome.highlands)
+        PetSpecies.houseMartin -> listOf(Biome.coast, Biome.grassland, Biome.highlands)
+        PetSpecies.blackcap -> listOf(Biome.woodland, Biome.wetland)
     }
 
 /**
@@ -259,6 +267,8 @@ val PetSpecies.diet: List<Food>
         PetSpecies.greatTit -> listOf(Food.insects, Food.seeds, Food.nuts)
         PetSpecies.blueTit -> listOf(Food.insects, Food.seeds)
         PetSpecies.crestedTit -> listOf(Food.insects, Food.seeds)
+        PetSpecies.houseMartin -> listOf(Food.insects)
+        PetSpecies.blackcap -> listOf(Food.fruit, Food.insects)
     }
 
 /**
@@ -282,6 +292,7 @@ val PetSpecies.rarity: Int
         // Aire
         PetSpecies.wagtail -> 1
         PetSpecies.skylark -> 2
+        PetSpecies.houseMartin -> 2
         PetSpecies.longTailedTit -> 3
         PetSpecies.peregrineFalcon -> 4
         PetSpecies.beeEater -> 5
@@ -313,6 +324,7 @@ val PetSpecies.rarity: Int
         PetSpecies.whiteStork -> 5
         // Oscuridad
         PetSpecies.blackbird -> 1
+        PetSpecies.blackcap -> 2
         PetSpecies.warbler -> 2
         PetSpecies.littleOwl -> 3
         PetSpecies.tawnyOwl -> 4

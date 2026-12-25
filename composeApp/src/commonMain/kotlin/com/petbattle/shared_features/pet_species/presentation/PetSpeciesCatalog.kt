@@ -21,6 +21,7 @@ import com.petbattle.resources.pet_gorrion
 import com.petbattle.resources.pet_carpintero
 import com.petbattle.resources.pet_mito
 import com.petbattle.resources.pet_curruca
+import com.petbattle.resources.pet_curruca_capirotada
 import com.petbattle.resources.pet_petirrojo
 import com.petbattle.resources.pet_estrilda
 import com.petbattle.resources.pet_vencejo
@@ -40,6 +41,7 @@ import com.petbattle.resources.pet_alondra
 import com.petbattle.resources.pet_halcon
 import com.petbattle.resources.pet_oropendola
 import com.petbattle.resources.pet_perdiz
+import com.petbattle.resources.pet_avion
 import com.petbattle.resources.pet_avutarda
 import com.petbattle.resources.pet_ciguena
 import com.petbattle.resources.pet_camachuelo
@@ -193,7 +195,7 @@ val PetSpecies.label: String
         PetSpecies.sparrow -> "Gorrión"
         PetSpecies.woodpecker -> "Pájaro carpintero"
         PetSpecies.longTailedTit -> "Mito"
-        PetSpecies.warbler -> "Curruca"
+        PetSpecies.warbler -> "Curruca cabecinegra"
         PetSpecies.robin -> "Petirrojo"
         PetSpecies.waxbill -> "Estrilda común"
         PetSpecies.swift -> "Vencejo"
@@ -220,6 +222,17 @@ val PetSpecies.label: String
         PetSpecies.greatTit -> "Carbonero"
         PetSpecies.blueTit -> "Herrerillo"
         PetSpecies.crestedTit -> "Herrerillo capuchino"
+        PetSpecies.houseMartin -> "Avión común"
+        PetSpecies.blackcap -> "Curruca capirotada"
+    }
+
+/** Nombre para las casillas de una línea, donde las que comparten la primera palabra no se distinguirían. */
+val PetSpecies.shortLabel: String
+    get() = when (this) {
+        PetSpecies.warbler -> "Cabecinegra"
+        PetSpecies.blackcap -> "Capirotada"
+        PetSpecies.crestedTit -> "Capuchino"
+        else -> label
     }
 
 /** Hoja con la que se dibuja la especie (todas con la disposición de [BirdSheet]). */
@@ -269,18 +282,19 @@ val PetSpecies.sheet: DrawableResource
         PetSpecies.greatTit -> Res.drawable.pet_carbonero
         PetSpecies.blueTit -> Res.drawable.pet_herrerillo
         PetSpecies.crestedTit -> Res.drawable.pet_capuchino
+        PetSpecies.houseMartin -> Res.drawable.pet_avion
+        PetSpecies.blackcap -> Res.drawable.pet_curruca_capirotada
     }
 
 /**
  * Tamaño relativo al dibujarla: el polluelo es el más pequeño, los pájaros pequeños (pocos
  * centímetros: mito, curruca, petirrojo...) se dibujan algo menores que el resto de adultos.
- * El mito ya viene a 0,8 en su hoja (para que quepa su cola larga), así que se dibuja a 1. Las grandes de
- * verdad (halcón, quebrantahuesos, avutarda y cigüeña), algo mayores.
+ * Las grandes de verdad (halcón, quebrantahuesos, avutarda y cigüeña), algo mayores.
  */
 val PetSpecies.spriteScale: Float
     get() = when (this) {
         PetSpecies.chick -> 0.6f
-        PetSpecies.longTailedTit -> 1f
+        PetSpecies.longTailedTit,
         PetSpecies.warbler,
         PetSpecies.robin,
         PetSpecies.waxbill,
@@ -295,6 +309,8 @@ val PetSpecies.spriteScale: Float
         PetSpecies.greatTit,
         PetSpecies.blueTit,
         PetSpecies.crestedTit,
+        PetSpecies.houseMartin,
+        PetSpecies.blackcap,
         -> 0.8f
         PetSpecies.peregrineFalcon -> 1.12f
         PetSpecies.beardedVulture -> 1.2f

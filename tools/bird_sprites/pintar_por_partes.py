@@ -15,7 +15,7 @@ Cada parte toma su color conservando el sombreado de la base (ver rasgos_especie
 
 Uso (desde la raíz del repositorio):
     python3 tools/bird_sprites/pintar_por_partes.py              # todas
-    python3 tools/bird_sprites/pintar_por_partes.py curruca      # solo esas
+    python3 tools/bird_sprites/pintar_por_partes.py anade        # solo esas
     PREVIEW=dir python3 tools/bird_sprites/pintar_por_partes.py  # además, vistas previas
 Ver docs/sprites-de-pajaros.md.
 """
@@ -798,9 +798,8 @@ def anade():
     return out
 
 
+# La curruca y el mito ya tienen hoja propia de Meshy (hoja_nitida.py): no se pintan, para no pisarlas.
 SPECIES = {
-    'curruca': ('pet_curruca.png', curruca),
-    'mito': ('pet_mito.png', mito),
     'anade': ('pet_anade.png', anade),
 }
 

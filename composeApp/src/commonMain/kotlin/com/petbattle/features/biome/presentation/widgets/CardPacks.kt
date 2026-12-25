@@ -45,7 +45,7 @@ import com.petbattle.design_system.components.RarityStars
 import com.petbattle.design_system.components.SpeciesCardBar
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.shared_features.pet_species.domain.rarity
-import com.petbattle.shared_features.pet_species.presentation.label
+import com.petbattle.shared_features.pet_species.presentation.shortLabel
 import com.petbattle.shared_features.species_cards.domain.CardDraw
 import com.petbattle.shared_features.species_cards.domain.CardPack
 import com.petbattle.shared_features.species_cards.presentation.label
@@ -168,7 +168,7 @@ private fun FlipCard(card: CardDraw, shown: Boolean, compact: Boolean, onFlip: (
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             BirdFrame(card.species, if (compact) 38.dp else 58.dp)
-            Text(card.species.label, style = GameUi.bodyText(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            Text(card.species.shortLabel, style = GameUi.bodyText(11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             RarityStars(card.species.rarity, 10.dp)
             // La barra de antes con esta carta: si la llena, se ve llena.
             SpeciesCardBar(card.species, card.before, Modifier.fillMaxWidth(), height = 8.dp, added = 1)

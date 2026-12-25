@@ -85,6 +85,8 @@ object PetCombatBalance {
         PetSpecies.greatTit -> 300.0 // ~14 cm
         PetSpecies.blueTit -> 300.0 // ~12 cm
         PetSpecies.crestedTit -> 300.0 // ~12 cm
+        PetSpecies.houseMartin -> 300.0 // ~14 cm
+        PetSpecies.blackcap -> 300.0 // ~14 cm
         PetSpecies.chick -> 220.0 // no combate
     }
 }

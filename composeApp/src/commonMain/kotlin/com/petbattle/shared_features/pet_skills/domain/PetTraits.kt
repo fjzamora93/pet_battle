@@ -55,6 +55,8 @@ val PetSpecies.element: PetElement
         PetSpecies.greatTit -> PetElement.fire
         PetSpecies.blueTit -> PetElement.electric
         PetSpecies.crestedTit -> PetElement.earth
+        PetSpecies.houseMartin -> PetElement.air
+        PetSpecies.blackcap -> PetElement.darkness
     }
 
 /**
@@ -110,4 +112,6 @@ val PetSpecies.secondaryElements: List<PetElement>
         PetSpecies.greatTit -> listOf(PetElement.electric)
         PetSpecies.blueTit -> listOf(PetElement.water)
         PetSpecies.crestedTit -> listOf(PetElement.electric)
+        PetSpecies.houseMartin -> listOf(PetElement.water)
+        PetSpecies.blackcap -> listOf(PetElement.light)
     }

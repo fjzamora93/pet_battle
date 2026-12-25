@@ -1,12 +1,11 @@
-"""Hojas de la garza bueyera, el flamenco, la cigüeña y la avutarda, con el cuerpo de la abubilla.
+"""Hojas de la garza bueyera, el flamenco y la cigüeña, con el cuerpo de la abubilla.
 
 De la abubilla se aprovecha el cuerpo (cabeza redonda, cuello marcado y cuerpo fino) y se le quita lo suyo: la
 cresta, las franjas de las alas, el pico y las patas. Encima, cada especie lleva su plumaje y su pico, dibujado:
 
 - **garza bueyera**: blanca, con la coronilla, el pecho y el lomo canela, y pico de daga amarillo;
 - **flamenco**: rosa, con las puntas de las alas negras y el pico grueso y doblado, de punta negra;
-- **cigüeña blanca**: blanca, con las plumas de vuelo negras, y el pico y las patas rojos;
-- **avutarda**: cabeza gris con bigotes blancos, collar y lomo canela barrados de negro y barriga blanca.
+- **cigüeña blanca**: blanca, con las plumas de vuelo negras, y el pico y las patas rojos.
 
 Todas comparten las **patas largas**: el cuerpo va [LIFT] px más arriba en la casilla y las patas se
 dibujan hasta el suelo (no se estira nada). Volando las llevan recogidas (de perfil solo asoman por debajo de la cola) y
@@ -461,12 +460,12 @@ def avutarda(bird):
     return out
 
 
-# Especie: cómo se pinta, cuánto queda de la cola, color de las patas y si son largas.
+# Especie: cómo se pinta, cuánto queda de la cola, color de las patas y si son largas. La avutarda ya tiene hoja propia
+# de Meshy (hoja_nitida.py): no se pinta, para no pisarla.
 SPECIES = {
     'garza': (garza, 0.55, (222, 160, 60), True),
     'flamenco': (flamenco, 0.5, (240, 120, 140), True),
     'ciguena': (ciguena, 0.5, (214, 66, 48), True),
-    'avutarda': (avutarda, 0.75, (134, 124, 104), True),
 }
 
 

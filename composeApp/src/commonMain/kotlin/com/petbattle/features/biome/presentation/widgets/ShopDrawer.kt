@@ -482,7 +482,7 @@ private fun SpeciesShop(gameState: GameStateEntity, onBuy: (PetSpecies) -> Unit)
                 val hidden = status == SpeciesShopStatus.hidden
                 OfferCard(
                     icon = { SpeciesPortrait(gameState, species, 48.dp) },
-                    title = speciesName(gameState, species),
+                    title = speciesName(gameState, species, short = true),
                     subtitle = tierLabel(species.rarity),
                     width = 118.dp,
                     highlight = when (status) {

@@ -2,16 +2,15 @@
 
 La forma es la de su modelo; cambian los colores, las marcas y, si acaso, una cresta dibujada:
 
-- sobre la **golondrina** (el modelo del petirrojo), sin las cintas de la cola: herrerillo, oropéndola, gaviota reidora, mosquitero y ánade real (con su pico de pato);
-- sobre el **cernícalo**: halcón peregrino y quebrantahuesos;
+- sobre la **golondrina** (el modelo del petirrojo), sin las cintas de la cola: oropéndola, gaviota reidora, mosquitero y ánade real (con su pico de pato);
 - sobre la **paloma**: perdiz roja.
 
-La cigüeña y la avutarda salen de esbeltas.py. Volando, todas llevan las
+La cigüeña sale de esbeltas.py. Volando, todas llevan las
 patas recogidas.
 
 Uso (desde la raíz del repositorio), después de completar_vuelo.py y retoques.py:
     python3 tools/bird_sprites/nuevas_especies.py                 # todas
-    python3 tools/bird_sprites/nuevas_especies.py herrerillo      # solo esas
+    python3 tools/bird_sprites/nuevas_especies.py oropendola      # solo esas
     OUT=dir python3 tools/bird_sprites/nuevas_especies.py         # a otra carpeta, para probar
 Ver docs/sprites-de-pajaros.md.
 """
@@ -1046,16 +1045,14 @@ def swallow_sheet(painter):
 
 
 # Hoja -> modelo del que sale, cómo se pinta una casilla y, si el vuelo de perfil se monta, con qué modelo de ala.
-# El colirrojo, el carbonero, el capuchino, la alondra y el camachuelo ya no se pintan aquí: tienen hoja propia de Meshy
+# El colirrojo, el carbonero, el herrerillo, el capuchino, la alondra, el camachuelo, el halcón y el quebrantahuesos ya no
+# se pintan aquí: tienen hoja propia de Meshy
 # (hoja_nitida.py y species_sheet_black.py). Sus funciones quedan solo como referencia, para no pisar esas hojas.
 SPECIES = {
-    'herrerillo': swallow_sheet(herrerillo),
     'oropendola': swallow_sheet(oropendola),
     'gaviota': swallow_sheet(gaviota),
     'mosquitero': swallow_sheet(mosquitero),
     'anade': swallow_sheet(anade),
-    'halcon': ('kestrel', lambda cell, r, c: halcon(Kestrel(cell, r, c)), None),
-    'quebrantahuesos': ('kestrel', lambda cell, r, c: quebrantahuesos(Kestrel(cell, r, c)), None),
     'perdiz': ('white_dove', perdiz, None),
 }
 

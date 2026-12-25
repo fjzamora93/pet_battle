@@ -1,14 +1,13 @@
 """Últimos retoques de algunas hojas ya pintadas: restos y huecos que dejó el recoloreado. No cambia la forma.
 
-- **focha** (sobre el cernícalo): los ojos, limpios (los de la base), y el pico sin motas negras;
-- **lavandera**, **curruca** y **martín pescador**: fuera los trozos sueltos de la casilla de al lado (LEFTOVERS);
+- **lavandera** y **martín pescador**: fuera los trozos sueltos de la casilla de al lado (LEFTOVERS);
 - **urraca**: en los frames de vuelo con el pico a medias, el de su frame 3, que está entero.
 
 Se puede volver a lanzar: compara con la hoja de la que sale cada una.
 
 Uso (desde la raíz del repositorio):
     python3 tools/bird_sprites/retoques.py              # todas
-    python3 tools/bird_sprites/retoques.py focha        # solo esas
+    python3 tools/bird_sprites/retoques.py magpie       # solo esas
     OUT=dir python3 tools/bird_sprites/retoques.py      # a otra carpeta, para probar
 Ver docs/sprites-de-pajaros.md.
 """
@@ -123,7 +122,7 @@ def magpie():
 # Trozos sueltos de la casilla de al lado que se colaron al cortar la fuente: hoja -> casilla -> polígonos.
 WAGTAIL_LEFTOVERS = {(5, 1): [(0, 151), (30, 151), (46, 156), (46, 176), (0, 176)], (5, 7): [(0, 140), (43, 146), (56, 162), (56, 176), (0, 176)],
                      (2, 2): [(149, 96), (176, 96), (176, 114), (149, 114)]}
-LEFTOVERS = {'lavandera': WAGTAIL_LEFTOVERS, 'curruca': WAGTAIL_LEFTOVERS, 'pescador': {(5, 0): [(152, 138), (172, 138), (172, 153), (160, 153)]}}
+LEFTOVERS = {'lavandera': WAGTAIL_LEFTOVERS, 'pescador': {(5, 0): [(152, 138), (172, 138), (172, 153), (160, 153)]}}
 
 
 def leftovers(name):
@@ -135,7 +134,8 @@ def leftovers(name):
     return sheet
 
 
-SPECIES = {'focha': focha, 'magpie': magpie, **{name: (lambda name=name: leftovers(name)) for name in LEFTOVERS}}
+# La focha y la curruca ya tienen hoja propia de Meshy (hoja_nitida.py): no se retocan, para no pisarlas.
+SPECIES = {'magpie': magpie, **{name: (lambda name=name: leftovers(name)) for name in LEFTOVERS}}
 
 
 def main(names):

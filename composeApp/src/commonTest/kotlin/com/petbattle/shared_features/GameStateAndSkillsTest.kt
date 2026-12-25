@@ -1184,7 +1184,7 @@ class GameStateAndSkillsTest {
             // Una sola legendaria por elemento.
             if (rarity == 5) assertEquals(1, species.size, "$element")
         }
-        assertEquals(43, PetSpecies.adults.size)
+        assertEquals(45, PetSpecies.adults.size)
     }
 
     @Test fun speciesTraits() {

@@ -53,6 +53,7 @@ import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.biomes.presentation.label
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.presentation.label
+import com.petbattle.shared_features.pet_species.presentation.shortLabel
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.PetNameError
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
@@ -276,7 +277,7 @@ private fun SpeciesTile(option: PetSpecies, unlocked: Set<PetSpecies>, selected:
     ) {
         if (open) BirdFrame(option, 48.dp) else SpeciesPortrait(collection, option, 48.dp)
         Text(
-            if (open) option.label else speciesName(collection, option),
+            if (open) option.shortLabel else speciesName(collection, option, short = true),
             style = GameUi.bodyText(11.sp, if (option == selected) GameUi.Gold else GameUi.TextLight),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

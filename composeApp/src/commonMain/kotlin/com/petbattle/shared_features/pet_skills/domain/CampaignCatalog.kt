@@ -118,7 +118,7 @@ object CampaignCatalog {
         // Fuego
         PetSpecies.robin, PetSpecies.greatTit, PetSpecies.blackRedstart, PetSpecies.kestrel, PetSpecies.wallcreeper, PetSpecies.waxbill,
         // Aire
-        PetSpecies.wagtail, PetSpecies.skylark, PetSpecies.longTailedTit, PetSpecies.peregrineFalcon, PetSpecies.beeEater,
+        PetSpecies.wagtail, PetSpecies.skylark, PetSpecies.houseMartin, PetSpecies.longTailedTit, PetSpecies.peregrineFalcon, PetSpecies.beeEater,
         // Electricidad
         PetSpecies.blueTit, PetSpecies.swift, PetSpecies.swallow, PetSpecies.goldenOriole, PetSpecies.blueJay, PetSpecies.woodpecker,
         // Agua
@@ -129,7 +129,7 @@ object CampaignCatalog {
         // Luz
         PetSpecies.whiteDove, PetSpecies.goldfinch, PetSpecies.chiffchaff, PetSpecies.cattleEgret, PetSpecies.whiteStork,
         // Oscuridad
-        PetSpecies.blackbird, PetSpecies.warbler, PetSpecies.littleOwl, PetSpecies.tawnyOwl, PetSpecies.nightjar,
+        PetSpecies.blackbird, PetSpecies.blackcap, PetSpecies.warbler, PetSpecies.littleOwl, PetSpecies.tawnyOwl, PetSpecies.nightjar,
         // Sangre
         PetSpecies.crow, PetSpecies.bullfinch, PetSpecies.shrike, PetSpecies.beardedVulture, PetSpecies.redKite,
     )

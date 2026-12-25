@@ -49,11 +49,11 @@ MODELS = {
         erase=None, shoulder=(110, 115),
         wing=[(121, 98), (124, 87), (145, 74), (174, 64), (174, 95), (150, 114), (128, 129), (119, 124), (122, 110)], root=(123, 106), tip=(163, 73), scale=1.25),
 }
-# Hoja -> modelo del que tiene la forma.
+# Hoja -> modelo del que tiene la forma. El jilguero, el vencejo, el carpintero y la curruca tienen hoja propia de Meshy.
 SPECIES = {
-    'golondrina': 'golondrina', 'petirrojo': 'golondrina', 'jilguero': 'golondrina', 'vencejo': 'golondrina',
-    'abubilla': 'abubilla', 'carpintero': 'abubilla',
-    'lavandera': 'lavandera', 'curruca': 'lavandera',
+    'golondrina': 'golondrina', 'petirrojo': 'golondrina',
+    'abubilla': 'abubilla',
+    'lavandera': 'lavandera',
     'pescador': 'pescador',
 }
 # Los que solo tienen algún frame plegado: casilla de la fila 0 -> la suya que se repite.

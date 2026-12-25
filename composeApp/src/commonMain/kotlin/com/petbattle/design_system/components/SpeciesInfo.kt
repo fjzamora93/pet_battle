@@ -30,6 +30,7 @@ import com.petbattle.shared_features.pet_species.domain.diet
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.domain.rarity
 import com.petbattle.shared_features.pet_species.presentation.label
+import com.petbattle.shared_features.pet_species.presentation.shortLabel
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
 import com.petbattle.shared_features.pet_status.domain.SpeciesShopStatus
@@ -53,11 +54,11 @@ fun SpeciesPortrait(gameState: GameStateEntity, species: PetSpecies, size: Dp, m
     }
 }
 
-/** El nombre de [species], o "???" si no hay ninguna carta suya. */
-fun speciesName(gameState: GameStateEntity, species: PetSpecies): String =
+/** El nombre de [species] (con [short], el corto), o "???" si no hay ninguna carta suya. */
+fun speciesName(gameState: GameStateEntity, species: PetSpecies, short: Boolean = false): String =
     if (species.isChick || gameState.gameMode == com.petbattle.shared_features.pet_status.domain.entities.GameMode.test ||
         SpeciesCardRules.isDiscovered(gameState, species)
-    ) species.label else "???"
+    ) (if (short) species.shortLabel else species.label) else "???"
 
 /** La barra de cartas de una especie con [cards]: hacia desbloquearla (azul) o hacia su siguiente nivel (morada). [added], las que se acaban de sumar. */
 @Composable

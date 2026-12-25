@@ -34,6 +34,8 @@ from PIL import Image
 
 DRAWABLE = os.path.join(os.path.dirname(__file__), '..', '..', 'composeApp', 'src', 'commonMain',
                         'composeResources', 'drawable')
+# Hoja anterior del cernícalo, la base del milano real.
+OLD_KESTREL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cernicalo', 'hoja_base.png')
 CELL = 176
 # Anchura del reparto entre zonas (en unidades Lab).
 SIGMA = 14.0
@@ -45,10 +47,13 @@ def zone(src, dst=None, gain=1.0, chroma=1.0):
     return dict(src=src, dst=dst, gain=gain, chroma=chroma)
 
 
+# El gorrión, el carpintero, el vencejo, el jilguero y la focha ya no se repintan: tienen hoja propia de Meshy
+# (hoja_nitida.py y species_sheet_black.py).
 SPECIES = {
     # --- Sangre ---
     # Milano real, del cernícalo: cuerpo rojizo intenso y cabeza gris blanquecina.
-    'milano': dict(base='pet_kestrel.png', out='pet_milano.png', zones=[
+    # Sale de la hoja anterior del cernícalo, guardada en cernicalo/ (la del juego ya es otra).
+    'milano': dict(base=OLD_KESTREL, out='pet_milano.png', zones=[
         zone((210, 157, 120), (186, 84, 46)),
         zone((174, 114, 81), (140, 52, 30)),
         zone((133, 128, 144), (214, 212, 206), gain=0.8),
@@ -71,29 +76,6 @@ SPECIES = {
         zone((33, 27, 25)),
     ]),
     # --- Tierra ---
-    # Gorrión, del cernícalo: píleo gris, dorso castaño, vientre gris claro y pico oscuro.
-    'gorrion': dict(base='pet_kestrel.png', out='pet_gorrion.png', zones=[
-        zone((210, 157, 120), (166, 104, 56)),
-        zone((174, 114, 81), (112, 64, 32)),
-        zone((133, 128, 144), (118, 106, 96)),
-        zone((165, 164, 181), (150, 138, 126)),
-        zone((237, 217, 194), (206, 202, 192), chroma=0.5),
-        zone((105, 83, 82), (70, 50, 36)),
-        zone((237, 168, 32), (70, 62, 58), gain=0.6),
-        zone((38, 29, 30)),
-    ]),
-    # Pito real (pájaro carpintero), de la abubilla: verde, con el barrado negro y blanco de
-    # las alas.
-    'carpintero': dict(base='pet_abubilla.png', out='pet_carpintero.png', zones=[
-        zone((231, 150, 91), (138, 172, 66)),
-        zone((194, 110, 59), (200, 40, 40)),
-        zone((226, 185, 153), (206, 214, 150)),
-        zone((163, 137, 125), (120, 134, 92)),
-        zone((114, 86, 77), (70, 90, 50)),
-        zone((236, 230, 226)),
-        zone((61, 50, 51)),
-        zone((25, 23, 24)),
-    ]),
     # --- Aire ---
     # Mito, de la lavandera: cabeza blanca con lista negra y escapulares rosadas.
     'petirrojo': dict(base='pet_golondrina.png', out='pet_petirrojo.png', zones=[
@@ -107,29 +89,7 @@ SPECIES = {
         zone((200, 157, 136), (192, 182, 172)),
     ]),
     # --- Electricidad ---
-    # Vencejo, de la golondrina: todo pardo negruzco, con la garganta clara.
-    'vencejo': dict(base='pet_golondrina.png', out='pet_vencejo.png', zones=[
-        zone((180, 74, 53), (176, 168, 158), chroma=0.1),
-        zone((103, 62, 63), (76, 68, 62), chroma=0.1),
-        zone((32, 43, 89), (44, 40, 38), chroma=0.1),
-        zone((54, 74, 138), (62, 56, 52), chroma=0.1),
-        zone((96, 114, 168), (90, 82, 76), chroma=0.1),
-        zone((19, 18, 38), (22, 20, 20), chroma=0.1),
-        zone((236, 216, 197), (66, 60, 56), chroma=0.1),
-        zone((200, 157, 136), (84, 76, 70), chroma=0.1),
-    ]),
     # --- Luz ---
-    # Jilguero, de la golondrina: cara roja, cabeza y alas negras con amarillo, vientre ante.
-    'jilguero': dict(base='pet_golondrina.png', out='pet_jilguero.png', zones=[
-        zone((180, 74, 53), (206, 34, 42)),
-        zone((103, 62, 63), (122, 26, 32)),
-        zone((32, 43, 89), (30, 27, 26)),
-        zone((54, 74, 138), (52, 46, 40)),
-        zone((96, 114, 168), (236, 192, 30)),
-        zone((19, 18, 38), (18, 16, 16)),
-        zone((236, 216, 197), (242, 234, 218)),
-        zone((200, 157, 136), (196, 154, 106)),
-    ]),
     # Mosquitero, del pájaro de referencia: verde oliva, más claro y amarillento por debajo,
     # pico y patas oscuros.
     'mosquitero': dict(base='pet_reference.png', out='pet_mosquitero.png', zones=[
@@ -174,17 +134,6 @@ SPECIES = {
         zone((223, 91, 97), (60, 44, 48)),
         zone((118, 58, 58), (30, 22, 24)),
         zone((27, 16, 16)),
-    ]),
-    # Focha común, del cernícalo: gris pizarra casi negro, con el pico (y las patas) blancos.
-    'focha': dict(base='pet_kestrel.png', out='pet_focha.png', highlight=88, zones=[
-        zone((210, 157, 120), (58, 58, 64), gain=0.6, chroma=0.1),
-        zone((174, 114, 81), (44, 44, 50), gain=0.6, chroma=0.1),
-        zone((133, 128, 144), (40, 40, 46), gain=0.6, chroma=0.1),
-        zone((165, 164, 181), (62, 62, 68), gain=0.6, chroma=0.1),
-        zone((237, 217, 194), (76, 76, 82), gain=0.6, chroma=0.1),
-        zone((105, 83, 82), (28, 28, 32), gain=0.6, chroma=0.1),
-        zone((237, 168, 32), (242, 240, 234), gain=0.5, chroma=0),
-        zone((38, 29, 30)),
     ]),
 }
 

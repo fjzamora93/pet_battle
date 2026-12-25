@@ -12,6 +12,7 @@ muy oscuros (el cuervo, con el valor por defecto).
 Las fuentes de hoja_nitida.py tienen el fondo limpio y van con 5 (CLEAN o menos): ahí también se cierran los cortes finos
 de lo casi negro (gargantas, patas) y se vacía el hueco que queda entre las patas cuando los dedos se tocan.
 [alto] cambia REF_HEIGHT: para las especies con cresta, que si no saldrían pequeñas.
+Con HUECOS=1 vacía además lo casi negro de entre las patas (cernícalo, halcón y quebrantahuesos); no vale para pájaros negros.
 
 1. Quita el fondo negro. No vale un umbral de brillo, porque hay pájaros casi negros (el
    cuervo): se toma como pájaro todo lo que pasa de SOLID y está unido a algo claro
@@ -53,7 +54,7 @@ BOTTOM = 8  # px entre lo más bajo del pájaro y el borde de abajo de la casill
 EXPECTED_ROWS = [8, 8, 9, 11, 11, 8, 3, 4]  # frames por fila de la hoja de referencia
 
 
-def black_key(rgb, solid=SOLID):
+def black_key(rgb, solid=SOLID, between=False):
     """RGBA sin el fondo negro, con el contorno suave y sin el oscurecimiento del negro."""
     a = rgb.astype(np.float32)
     m = a.max(axis=-1)
@@ -72,6 +73,8 @@ def black_key(rgb, solid=SOLID):
     body = ndimage.binary_fill_holes(body)
     if solid <= CLEAN:
         body = open_legs(trim_fringe(body, m), drawn)
+        if between:
+            body &= ~leg_gaps(body, m)
     inner = ndimage.binary_erosion(body, iterations=EDGE)
     band = ndimage.binary_dilation(body, iterations=EDGE) & ~inner
     # Color del pájaro en el contorno: el del píxel de dentro más cercano.
@@ -127,6 +130,19 @@ def open_legs(body, drawn):
     return body
 
 
+def leg_gaps(body, m):
+    """Los huecos entre las patas donde el fondo no es negro del todo: manchas gruesas casi negras de la parte de abajo de cada
+    pájaro. Solo a petición (HUECOS), porque en un pájaro negro se comería plumaje."""
+    low = np.zeros_like(body)
+    birds, _ = ndimage.label(body)
+    for i, (ys, xs) in enumerate(ndimage.find_objects(birds), 1):
+        top = ys.start + int(0.78 * (ys.stop - ys.start))
+        low[top:ys.stop, xs] |= birds[top:ys.stop, xs] == i
+    black = low & (m <= 13)
+    core = ndimage.binary_opening(black, iterations=2)
+    return ndimage.binary_dilation(core, iterations=3) & black
+
+
 def frame_scale(alpha, height=REF_HEIGHT):
     """Escala para que la mediana del alto de los pájaros sea REF_HEIGHT, sin que el más ancho
     o el más alto se salga de la casilla (el abejaruco, con su cola larga, la limita)."""
@@ -140,7 +156,7 @@ def frame_scale(alpha, height=REF_HEIGHT):
 
 
 def main(src, out_png, solid=SOLID, height=REF_HEIGHT):
-    rgba = black_key(np.asarray(Image.open(src).convert("RGB")), int(solid))
+    rgba = black_key(np.asarray(Image.open(src).convert("RGB")), int(solid), bool(os.environ.get("HUECOS")))
     scale = frame_scale(rgba[..., 3], float(height))
     img = Image.fromarray(rgba, "RGBA")
     img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
