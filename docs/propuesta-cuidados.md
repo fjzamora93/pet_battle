@@ -407,8 +407,8 @@ en el panel de la mascota, y con él sus puntos de habilidad.
 **Sí hay árbol: la constelación ✅** (`SkillUpgrades`, `UpgradeConstellation.kt`). Cada mejora
 pide **la anterior de su rama** (`SkillUpgrades.canUnlock`: tiene que tener comprada alguna de las
 que la preceden). El rango 0 es Área de efecto (en el anillo, Choque en recarga); los rangos 1 y 2
-van por ramas de velocidad, daño y utilidad (con réplica); el rango 3 tiene Romper, Rebote y
-Alcance. Los rivales y jefes eligen sus mejoras respetando las ramas. Detalle en
+van por ramas de velocidad, daño y utilidad (con réplica); el rango 3 tiene Romper.
+Las activas 1, 2 y 3 tienen desde el 2026-12-26 su propio árbol, con Estallido en el centro. Los rivales y jefes eligen sus mejoras respetando las ramas. Detalle en
 [reglas-de-combate.md](reglas-de-combate.md) y [habilidades.md](habilidades.md).
 
 **Tamaño y Enfriamiento ✅** existen en todas las habilidades, dentro del árbol: el Tamaño es

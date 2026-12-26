@@ -1,6 +1,10 @@
 package com.petbattle.features.combat.presentation.game
 
 import com.petbattle.features.combat.domain.DuelBalance
+import com.petbattle.shared_features.pet_skills.domain.PetElement
+import com.petbattle.shared_features.pet_skills.domain.SkillRange
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
+import com.petbattle.shared_features.pet_skills.domain.ZoneKind
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import kotlin.math.atan2
 
@@ -8,8 +12,8 @@ import kotlin.math.atan2
 // están en DuelGame; aquí solo su estado.
 
 /** Por qué está paralizado un pájaro (cambia cómo se dibuja). */
-/** Por qué está paralizado: electrocutado (electricidad) o congelado (Círculo polar). */
-enum class DuelParalysis { Shocked, Frozen }
+/** Por qué está paralizado: electrocutado (electricidad), congelado (Círculo polar) o de piedra (Petrificación, del Círculo de runas). */
+enum class DuelParalysis { Shocked, Frozen, Petrified }
 
 /**
  * Purgatorio: llamas que rebotan por la arena en la dirección ([dirX], [dirY]) a una fracción
@@ -47,6 +51,22 @@ class DuelFireZone(val owner: DuelSide, val skill: PetSkillEntity, val x: Double
  */
 class DuelMist(val owner: DuelSide, val x: Double, val y: Double, val dark: Boolean) {
     var age = 0.0
+}
+
+/**
+ * Zona que deja la Réplica de una activa 5 de [owner] (SkillUpgrades.zoneOf) para todo el combate, del tamaño del
+ * área. Lo que hace depende de [kind] (ver DuelGame.updateZones); las de tipo Bruma son [DuelMist].
+ */
+class DuelZone(val owner: DuelSide, val kind: ZoneKind, val x: Double, val y: Double, val radius: Double) {
+    var age = 0.0
+}
+
+/**
+ * Enemigo marcado por [skill] (mejora Marcar) de [owner]: cuando [left] llega a 0, la habilidad se vuelve a lanzar
+ * donde esté [target], sin hacerle nada a él.
+ */
+class DuelMark(val owner: DuelSide, val skill: PetSkillEntity, val target: DuelFlyer) {
+    var left = SkillUpgrades.MARK_SECONDS
 }
 
 /** Toque helado: un virote que gira alrededor de su dueño, a [angle] radianes. */
@@ -120,12 +140,19 @@ class DuelClone(
 
 /**
  * Golpe en área (activas de nivel 5 y Juicio): se ve el aro donde caerá y, al cabo de
- * DuelBalance.areaDelaySeconds (el ciclón, al instante), golpea al rival si está dentro del
+ * DuelBalance.areaDelaySeconds (las mariposas, al instante), golpea al rival si está dentro del
  * círculo de ([x], [y]). Algunas golpean dos veces (DuelBalance.areaSecondHitSeconds): la réplica
  * de la Torre de fuego y la Tormenta eléctrica y el segundo golpe del Anillo de hielo.
+ *
+ * [spared]: en el segundo lanzamiento de Marcar, el enemigo marcado, al que no le hace nada.
  */
-class DuelBlast(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double, val size: Double = 1.0) {
+class DuelBlast(
+    val owner: DuelSide, val skill: PetSkillEntity, val x: Double, val y: Double, val size: Double = 1.0, val spared: DuelFlyer? = null,
+) {
     var age = 0.0
+
+    /** Si es el remolino de las Mariposas (activa 5 de aire): se queda y golpea varias veces. */
+    val isButterflies = skill.range == SkillRange.area && skill.element == PetElement.air
 
     /** Golpes que ya ha dado (0 antes de caer). */
     var hits = 0
@@ -133,8 +160,17 @@ class DuelBlast(val owner: DuelSide, val skill: PetSkillEntity, val x: Double, v
     /** [age] en el momento del primer golpe. */
     var firstHitAge = 0.0
 
-    /** Parásito: cayó sin alcanzar a nadie y sigue en la zona esperando a un enemigo. */
-    var lingering = false
+    /** Si es el Círculo de runas (activa 5 de tierra): se queda en pie y no deja pasar (ver DuelGame.updateRunes). */
+    val isRunes = skill.range == SkillRange.area && skill.element == PetElement.earth
+
+    /** Círculo de runas: los enemigos que han quedado dentro. */
+    val trapped = mutableSetOf<DuelFlyer>()
+
+    /** A quién ha alcanzado ya: cada uno queda marcado una vez, y el que choca con las runas desde fuera, solo se hiere una. */
+    val reached = mutableSetOf<DuelFlyer>()
+
+    /** Si es un lanzamiento de verdad: ni una réplica ni el de Marcar. Solo estos dejan zona, marcan y descuentan recarga. */
+    val original = spared == null && skill.power >= 1.0 && skill.scale >= 1.0
 
     /** Lanzado con el crítico de la Pesadilla: si golpea, es crítico. */
     var critical = false

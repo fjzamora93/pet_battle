@@ -1,5 +1,7 @@
 package com.petbattle
 
+import com.petbattle.design_system.components.LocalDebug
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_species.presentation.label
@@ -26,6 +28,7 @@ import com.petbattle.features.biome.presentation.BiomeScreen
 import com.petbattle.features.combat.presentation.CombatScreen
 import com.petbattle.features.watch.presentation.WatchScreen
 import com.petbattle.shared_features.pet_status.application.PetController
+import com.petbattle.shared_features.tutorial.domain.TutorialRules
 
 private enum class Screen { Biome, Combat, Decoy }
 
@@ -50,13 +53,13 @@ private val AppColors = darkColorScheme(
  * bucle. El botón de combatir del bioma lleva al combate y el del señuelo, a practicar.
  * En la variante [AppVariant.watch] hay una sola pantalla, WatchScreen (el bioma con una sola
  * mascota visible), y no se sale de ella. Con [debug] (compilación de depuración), las opciones llevan además el
- * interruptor del modo de pruebas.
+ * interruptor del modo de pruebas, y omitir el tutorial da oro y diamantes.
  */
 @Composable
 fun App(controller: PetController, music: MusicController, variant: AppVariant = AppVariant.normal, debug: Boolean = false) {
     var screen by remember { mutableStateOf(Screen.Biome) }
     var optionsOpen by remember { mutableStateOf(false) }
-    // Eligiendo en qué punto de la campaña empieza el modo de pruebas.
+    // Eligiendo por qué jefe se va, donde empieza el modo de pruebas.
     var pickingTest by remember { mutableStateOf(false) }
     val testing by controller.testing.collectAsState()
     // Los avisos del tutorial ya leídos: no se repiten al volver de un combate.
@@ -67,8 +70,11 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
         music.setTrack(if (screen == Screen.Combat) MusicTrack.randomBattle() else MusicTrack.MainTheme)
     }
 
+    // Las crías de una pareja solo crecen (y sus padres se van) a la vista, en el bioma.
+    LaunchedEffect(screen) { controller.nestOnHold = screen != Screen.Biome }
+
     MaterialTheme(colorScheme = AppColors) {
-        Surface {
+        CompositionLocalProvider(LocalDebug provides debug) { Surface {
             // Al entrar o salir del modo de pruebas la partida es otra: las pantallas empiezan de cero.
             key(testing) { if (variant == AppVariant.watch) {
                 WatchScreen(controller, onOptions = { optionsOpen = true })
@@ -96,17 +102,22 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                         optionsOpen = false
                         if (on) pickingTest = true else controller.stopTestMode()
                     },
+                    onSkipTutorial = {
+                        optionsOpen = false
+                        controller.skipTutorial(debugReward = debug)
+                    }.takeIf { loaded?.let(TutorialRules::isActive) == true },
                 )
             }
             if (pickingTest) {
-                TestModeDialog(
+                loaded?.let { TestModeDialog(
+                    it,
                     onPick = { node ->
                         pickingTest = false
                         controller.startTestMode(node) { it.label }
                     },
                     onDismiss = { pickingTest = false },
-                )
+                ) }
             }
-        }
+        } }
     }
 }

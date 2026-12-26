@@ -1,23 +1,25 @@
 package com.petbattle.shared_features.pet_status.domain
 
+import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetNeedsEntity
-import kotlin.random.Random
+import com.petbattle.shared_features.tutorial.domain.TutorialRules
 
 /**
- * Cría. Dos adultos de la misma especie que viven en el mismo bioma forman pareja (si hay más,
- * se emparejan de dos en dos). Una vez al día (fecha local), la primera vez que **los dos**
- * tienen la satisfacción global (PetDerivedNeeds.satisfaction) por encima de
- * [SATISFACTION_TO_BREED], tienen un [BREED_CHANCE] de poner un huevo. El huevo eclosiona a las
- * [EGG_HATCH_MS] en un polluelo destinado a la especie de sus padres (y con su rareza, que es la
- * de la especie: PetSpecies.rarity). Aquí eclosionan todos los huevos, también los comprados
- * (GameRules.buyEgg); el polluelo empieza a crecer al nacer (GrowthRules).
+ * Cría. Dos adultos de la misma especie que viven en el mismo bioma y están **felices** (satisfacción global,
+ * PetDerivedNeeds.satisfaction, por encima de [SATISFACTION_TO_BREED]) ponen **siempre** un huevo: como mucho uno al
+ * día (fecha local) y no otro mientras tengan una cría sin crecer. No les frena el máximo de mascotas (GameRules.MAX_PETS).
+ *
+ * El huevo eclosiona a las [EGG_HATCH_MS] en un polluelo destinado a la especie de sus padres, con una estrella
+ * más de rareza que el que más tenga de los dos ([childTier]): la de la especie es solo la mínima. Al crecer
+ * hereda lo que sabían sus padres, y ellos se van (InheritanceRules, GrowthRules).
+ *
+ * Aquí eclosionan todos los huevos, también los comprados (GameRules.buyEgg); el polluelo empieza a crecer al nacer.
  */
 object BreedingRules {
     const val SATISFACTION_TO_BREED = 90.0
-    const val BREED_CHANCE = 0.5
 
     /** Lo que tarda en eclosionar el huevo de una pareja: como los comprados. */
     const val EGG_HATCH_MS = GameRules.EGG_INCUBATION_MS
@@ -27,14 +29,17 @@ object BreedingRules {
 
     /**
      * Un paso de la vida de la partida en [now]: eclosionan los huevos a los que les toca y las
-     * parejas que pueden intentan criar ([today] = día local). Devuelve la partida y lo ocurrido.
+     * parejas que pueden crían ([today] = día local). Devuelve la partida y lo ocurrido.
      */
-    fun step(gameState: GameStateEntity, now: Long, today: Long, random: Random): Pair<GameStateEntity, List<LifeEvent>> {
+    fun step(gameState: GameStateEntity, now: Long, today: Long): Pair<GameStateEntity, List<LifeEvent>> {
         val events = mutableListOf<LifeEvent>()
         var state = hatchDueEggs(gameState, now, events)
-        state = breed(state, now, today, random, events)
+        state = breed(state, now, today, events)
         return state to events
     }
+
+    /** La rareza de la cría de [a] y [b]: una estrella más que el que más tenga de los dos, sin pasar de SpeciesRarity.MAX. */
+    fun childTier(a: PetEntity, b: PetEntity): Int = (maxOf(a.tier, b.tier) + 1).coerceAtMost(SpeciesRarity.MAX)
 
     private fun hatchDueEggs(gameState: GameStateEntity, now: Long, events: MutableList<LifeEvent>): GameStateEntity {
         // A ningún huevo le falta más de lo que tardan ahora (partidas de cuando tardaban más).
@@ -52,34 +57,33 @@ object BreedingRules {
         return state
     }
 
-    private fun breed(gameState: GameStateEntity, now: Long, today: Long, random: Random, events: MutableList<LifeEvent>): GameStateEntity {
+    private fun breed(gameState: GameStateEntity, now: Long, today: Long, events: MutableList<LifeEvent>): GameStateEntity {
         var state = gameState
-        val adults = gameState.pets.filter { !it.isEgg && !it.species.isChick }
-        val pairs = adults.groupBy { it.biome to it.species }.values
+        val pairs = gameState.pets.filter { canBreed(it, gameState, today) }
+            .groupBy { it.biome to it.species }.values
             .flatMap { group -> group.sortedBy { it.id }.chunked(2).filter { it.size == 2 } }
         for ((a, b) in pairs) {
-            // Sin sitio (GameRules.MAX_PETS), no se pone ningún huevo.
-            if (GameRules.isFull(state)) break
-            if (!canBreed(a, b, state, today)) continue
-            // Una tirada al día por pareja, salga o no el huevo.
             state = state.replace(a.copy(lastBreedingDay = today)).replace(b.copy(lastBreedingDay = today))
-            if (random.nextDouble() >= BREED_CHANCE) continue
             val name = nextEggName(state)
             val egg = PetEntity.egg(
                 name = name, parents = a.species, biome = a.biome, now = now,
                 hatchesAt = now + EGG_HATCH_MS, id = "egg-$now-${state.pets.size}",
-            )
+            ).copy(parents = listOf(a, b).map(InheritanceRules::parentOf), bornTier = childTier(a, b), bornFromBreeding = true)
             state = state.copy(pets = state.pets + egg)
             events += LifeEvent.EggLaid(a.name to b.name, name)
         }
         return state
     }
 
-    /** La pareja aún no lo ha intentado hoy y los dos están satisfechos. */
-    fun canBreed(a: PetEntity, b: PetEntity, gameState: GameStateEntity, today: Long) =
-        a.lastBreedingDay != today && b.lastBreedingDay != today &&
-            PetDerivedNeeds.satisfaction(a, gameState) > SATISFACTION_TO_BREED &&
-            PetDerivedNeeds.satisfaction(b, gameState) > SATISFACTION_TO_BREED
+    /**
+     * Si [pet] puede criar hoy en cuanto tenga con quién: una adulta feliz que hoy no ha criado ni tiene una cría por
+     * crecer. Los pájaros guiados del tutorial no crían: se irían antes de acabarlo.
+     */
+    fun canBreed(pet: PetEntity, gameState: GameStateEntity, today: Long): Boolean =
+        !pet.isEgg && !pet.species.isChick && pet.lastBreedingDay != today &&
+            gameState.pets.none { child -> child.parents.any { it.id == pet.id } } &&
+            !TutorialRules.isGuided(gameState, pet) &&
+            PetDerivedNeeds.satisfaction(pet, gameState) > SATISFACTION_TO_BREED
 
     /** El primer "Cría N" que no use ya otra mascota. */
     private fun nextEggName(gameState: GameStateEntity): String {

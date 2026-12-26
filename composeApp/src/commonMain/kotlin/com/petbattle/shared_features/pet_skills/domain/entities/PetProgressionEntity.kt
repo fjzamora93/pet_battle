@@ -6,7 +6,8 @@ import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.secondaryElements
-import com.petbattle.shared_features.pet_skills.domain.secondaryMaxLevel
+import com.petbattle.shared_features.pet_skills.domain.secondaryMaxLevelFor
+import com.petbattle.shared_features.pet_species.domain.rarity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import kotlinx.serialization.Serializable
 
@@ -23,7 +24,7 @@ data class PetProgressionEntity(
     val element: PetElement,
     /** Elementos secundarios (uno o dos, según su rareza; ver PetSpecies.secondaryElements). */
     val secondaryElements: List<PetElement> = emptyList(),
-    /** Hasta qué nivel de activa puede usar de los secundarios (PetSpecies.secondaryMaxLevel; se pone al día al cargar). */
+    /** Hasta qué nivel de activa puede usar de los secundarios (secondaryMaxLevelFor, según su rareza; se pone al día al cargar). */
     val secondaryMaxLevel: Int = PetSkillsCatalog.MAX_SECONDARY_LEVEL,
     /**
      * Partida normal: habilidades aprendidas (ids). La básica de su elemento primario la conoce
@@ -52,6 +53,13 @@ data class PetProgressionEntity(
     val learnedUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
     /** Modo de pruebas: sus mejoras aprendidas con plumas, aparte (ahí se asignan aunque no se hayan aprendido). */
     val testLearnedUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
+    /**
+     * Nacida de cría: las mejoras que **heredó** de sus padres (InheritanceRules), por id de habilidad. No se bloquean
+     * entre sí en el árbol de las activas 1, 2 y 3 (SkillUpgrades.blockedBy). Las que aprenda después no se añaden.
+     */
+    val inheritedUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
+    /** Modo de pruebas: las heredadas de sus mejoras, aparte. */
+    val testInheritedUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
     val level: Int = 0,
     /** Experiencia acumulada hacia el siguiente nivel (se reinicia al subir de nivel). */
     val xp: Int = 0,
@@ -82,9 +90,9 @@ data class PetProgressionEntity(
     val equippedSkillId: String? = null,
 ) {
     companion object {
-        /** Nivel 0 con los rasgos naturales de [species] y, si es adulta, la básica de su elemento ya equipada. */
-        fun forSpecies(species: PetSpecies) =
-            PetProgressionEntity(element = species.element, secondaryElements = species.secondaryElements, secondaryMaxLevel = species.secondaryMaxLevel)
+        /** Nivel 0 con los rasgos naturales de [species] (con [tier] estrellas) y, si es adulta, la básica de su elemento ya equipada. */
+        fun forSpecies(species: PetSpecies, tier: Int = species.rarity) =
+            PetProgressionEntity(element = species.element, secondaryElements = species.secondaryElements, secondaryMaxLevel = secondaryMaxLevelFor(tier))
                 .let { if (species.isChick) it else PetSkillsCatalog.withBasicEquipped(it) }
     }
 }

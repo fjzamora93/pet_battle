@@ -28,11 +28,11 @@ class PetSkillEntity(
     /** Velocidad de su proyectil respecto a lo normal (ajuste de balance de las básicas; ver PetSkillsCatalog.SPEEDS). */
     val speedFactor: Double = 1.0,
     /**
-     * Solo en el duelo: daño respecto al de la habilidad (1: el suyo). Lo bajan la réplica y el
-     * segundo proyectil de la mejora de Réplica (SkillUpgrade.replica), que son copias ([replica]).
+     * Solo en el duelo: daño respecto al de la habilidad (1: el suyo). Lo bajan las copias ([replica]): la de la
+     * mejora de Réplica (SkillUpgrades.replicaPower) y las mitades de la Bifurcación de la activa 3.
      */
     val power: Double = 1.0,
-    /** Solo en el duelo: tamaño respecto al de la habilidad (la réplica de las activas 4 y 5, la mitad). */
+    /** Solo en el duelo: tamaño respecto al de la habilidad (la réplica, la mitad: SkillUpgrades.REPLICA_SIZE). */
     val scale: Double = 1.0,
 ) {
     /** Una copia de esta habilidad (la misma, por [id]) con [power] y [scale] multiplicados. */

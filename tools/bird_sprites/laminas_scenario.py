@@ -25,7 +25,7 @@ BLACK_SOLID = 10
 LIGHT_BODY = {"oropendola", "alcaudon"}  # solo las alas y la cola son negras: van con SOLID, que deja fuera las motas del halo
 SHEETS = {  # lámina buena de cada especie
     "arrendajo": 1, "urraca": 1, "cuervo": 2, "abejaruco": 1, "ciguena": 1, "flamenco": 1, "garza": 1, "milano": 1,
-    "perdiz": 1, "gaviota": 2, "zarapito": 1, "paloma": 1, "oropendola": 1, "mirlo": 1, "alcaudon": 1,
+    "perdiz": 1, "gaviota": 2, "zarapito": 1, "paloma": 1, "oropendola": 1, "mirlo": 1, "alcaudon": 1, "trepador": 2,
 }
 # Las zancudas van más altas (si no, las patas largas las dejarían pequeñas); a lo ancho de la casilla no caben más.
 HEIGHTS = {"ciguena": 150, "flamenco": 150, "garza": 145, "zarapito": 145}
@@ -145,8 +145,15 @@ def shrike(img):
     oval(img, img.copy(), face, *offset(img, (55, 632, 128, 662), (606, 633)))
 
 
+def nuthatch(img):
+    """El parpadeo de perfil sale de la lámina 1 (que perdió el aleteo), y un resto pegado al ala al dormir de espaldas."""
+    other = np.asarray(Image.open(os.path.join(HERE, "trepador/lamina_scenario_1.png")).convert("RGB"))
+    oval(img, other, (1198, 470, 1240, 506), -4, 0)
+    img[1133:1144, 1098:1110] = 0
+
+
 FIXES = {"arrendajo": jay, "urraca": magpie, "abejaruco": bee_eater, "milano": kite, "flamenco": flamingo, "gaviota": gull,
-         "oropendola": oriole, "alcaudon": shrike}
+         "oropendola": oriole, "alcaudon": shrike, "trepador": nuthatch}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or SHEETS:

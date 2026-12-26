@@ -6,7 +6,7 @@ Este documento recoge el sistema de **pagos** del juego: los **diamantes** (la m
 afecta a los cuidados o al combate, también en [reglas-de-cuidado.md](reglas-de-cuidado.md) o
 [reglas-de-combate.md](reglas-de-combate.md)).
 
-Última actualización: 2026-12-25 (el bioma de pago, el altiplano, pasa a llamarse alta montaña. Antes, el 2026-12-24: **cartas de especies** en vez de vencer al jefe o pagar por desbloquearlas, con nivel de especie; cuatro especies iniciales; huevos de 5 min y polluelos de 15; toda espera a 1 diamante por minuto; se empieza con 85 diamantes; sugerencia de barra de energía; el modo de pruebas pasa a las opciones, solo en compilaciones de depuración. Antes, el mismo día: el tutorial empieza con 70 diamantes y enseña a acelerar las esperas. Antes, el 2026-12-22: la tienda usa las pestañas de carpeta laterales del cajón: la X arriba y las cuatro pestañas repartiendo el alto; nombre de la pestaña y saldos en la cabecera de la página. Antes, el mismo día: las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
+Última actualización: 2026-12-26 (las **probabilidades** de los paquetes se ven siempre en la tienda, no solo en depuración. Antes, las **probabilidades** de los paquetes solo se ven en depuración; la barra de energía se ofrece al ir a combatir sin energía o al tocar la Energía; ventanas de huevos más cortas. Antes, ya no hay mejoras de rango 4, de 12 h. Antes, 2026-12-25: omitir el tutorial en depuración da 1000 diamantes. Antes, el mismo día: la especie de un huevo de pareja no se puede cambiar; el modo de pruebas con todo desbloqueado abre también el bioma de pago. Antes, el mismo día: el bioma de pago, el altiplano, pasa a llamarse alta montaña. Antes, el 2026-12-24: **cartas de especies** en vez de vencer al jefe o pagar por desbloquearlas, con nivel de especie; cuatro especies iniciales; huevos de 5 min y polluelos de 15; toda espera a 1 diamante por minuto; se empieza con 85 diamantes; sugerencia de barra de energía; el modo de pruebas pasa a las opciones, solo en compilaciones de depuración. Antes, el mismo día: el tutorial empieza con 70 diamantes y enseña a acelerar las esperas. Antes, el 2026-12-22: la tienda usa las pestañas de carpeta laterales del cajón: la X arriba y las cuatro pestañas repartiendo el alto; nombre de la pestaña y saldos en la cabecera de la página. Antes, el mismo día: las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
 compran con oro o diamantes; elegir la especie de un huevo que ya tienes; recuperar mejoras a 100 de
 oro cada una. Antes, el mismo día, primera versión: la moneda pasa de ámbar a **diamantes**, con la
 urraca como mascota de la tienda; el reset de los puntos de habilidad cuesta oro; las especies de pago
@@ -54,6 +54,7 @@ Fuentes en el código:
 | Premio de racha de 14 días | +**10** (con 3 manjares y 30 de oro) |
 | Cada 7 días después (21, 28…) | +**5** (con el huevo gratis) |
 | Partida nueva (con tutorial) | Empieza con **85** (`TutorialRules.STARTING_DIAMONDS`): acelerar **4 huevos** (5 cada uno) y **sus 4 polluelos** (15 cada uno), y la primera mejora (5). El tutorial gasta 45 (dos pájaros y la mejora) y quedan 40 para otros dos |
+| Omitir el tutorial, solo en compilaciones de depuración | **1000**, una vez (`TutorialRules.DEBUG_SKIP_DIAMONDS`), y 1000 de oro |
 | Modo de pruebas | Cada vez que se activa, **1000** (`TEST_MODE_DIAMONDS`; no se guarda) |
 
 El combate no da diamantes. Jugando a diario sin pagar salen unos **2,7 al día** (2 del cofre y los
@@ -93,12 +94,13 @@ simulado"). En la partida normal se guardan con la partida; en la de pruebas, no
 - **Especies**: ninguna se compra con diamantes. Los diamantes compran **paquetes** (sección 6); al completar las cartas
   de una especie, se compra con **oro**.
 - **Bioma de pago**: el resto de biomas cuestan 20 de oro y la pradera es gratis. En el modo de
-  pruebas todos están abiertos salvo este. Las partidas que ya lo tenían lo conservan.
+  pruebas con todo desbloqueado también está abierto; su compra se prueba empezando en un jefe. Las partidas que ya lo tenían lo conservan.
 - **Huevo a elegir**: solo entre las especies **desbloqueadas** del bioma actual; el polluelo crecerá
   seguro a esa especie. Se incuba igual que el sorpresa. No gasta el huevo gratis.
 - **Repetir el reto diario del señuelo**: sin límite de veces y sin tocar la espera del gratis. Su cofre
   no da diamantes, así que no se puede jugar en bucle.
-- **Especie de un huevo que ya tienes**: tocar un huevo (de la tienda o de una pareja) abre su espera y,
+- **Especie de un huevo que ya tienes**: tocar un huevo abre su espera y, si es comprado (los de una
+  pareja son siempre de la especie de sus padres),
   debajo, la fila de especies de su bioma; elegir una **desbloqueada** y pagar su precio hace que sea
   exactamente de esa especie. No cambia lo que le falta de incubar.
 
@@ -118,13 +120,13 @@ con 1 segundo pendiente, 1 diamante. Vale para **todas** las esperas del juego:
 |---|---|---|
 | Huevo (de la tienda, del tutorial o de una pareja) | 5 min | 5 |
 | Polluelo (solo se acelera el tiempo: si no ha comido, no crece hasta que coma) | 15 min | 15 |
-| Aprender una mejora de habilidad, según su rango | 5 min · 30 min · 2 h · 6 h · 12 h | 5 · 30 · 120 · 360 · 720 |
+| Aprender una mejora de habilidad, según su rango | 5 min · 30 min · 2 h · 6 h | 5 · 30 · 120 · 360 |
 
 Criar un pájaro sin esperar cuesta, pues, 20. Solo **aprender** una mejora lleva tiempo: asignar o quitar el punto de
 habilidad es al momento. El reto diario del señuelo no es una espera que se acelere: repetirlo tiene su propio precio.
 
 Dónde: tocar un huevo o el **reloj de arena** de la pestaña Info del cajón del bioma (tocar una
-mascota abre su Info) abren la espera (`SpeedUpDialog`); las mejoras, además, desde la tarjeta "Entrenando…" del libro
+mascota abre sus Necesidades) abren la espera (`SpeedUpDialog`); las mejoras, además, desde la tarjeta "Entrenando…" del libro
 (botón **Ya**) y desde la estrella que se entrena en el árbol (**Terminar ya**).
 
 ## 6. Paquetes de cartas
@@ -151,6 +153,10 @@ desbloquea **juntando sus cartas**, que salen de los paquetes y de vencer por pr
 | Normal | 3 | 20 | 58 % | 28 % | 10 % | 3 % | 1 % | — |
 | Especial | 5 | 60 | 34 % | 34 % | 21 % | 8 % | 3 % | Una de ★★★ o más |
 | Legendario | 7 | 150 | 8 % | 28 % | 34 % | 21 % | 9 % | Una de ★★★★ o más |
+
+La tienda enseña **siempre** estas probabilidades (por carta) en cada paquete, antes de comprarlo, junto a cuántas cartas trae y la que está
+asegurada: Google Play exige informar de las probabilidades de lo que se compra al azar. La asegurada, si no ha salido ya, se sortea entre las
+rarezas que promete, en la misma proporción.
 
 **Gratis**:
 
@@ -192,7 +198,8 @@ diamantes que se tienen. El botón de la
 tienda abre la última vista (de entrada, Huevos). El contador de oro abre directamente la pestaña Oro
 (se toca el contador, sin "+"); el de diamantes, que sí lleva **"+"** (es dinero real), la de
 Diamantes; en la tienda, el "+" del saldo de diamantes salta a esa pestaña. La pestaña Diamantes
-empieza por los **paquetes** y la cantidad libre; debajo, la nota del pago simulado. La pestaña **Cartas** lleva los tres paquetes
+empieza por los **paquetes** y la cantidad libre; debajo, la nota del pago simulado. La pestaña **Huevos** tiene dos tarjetas iguales, que se
+tocan enteras (**Sorpresa**, con oro, y **Elegir especie**, con diamantes), y la fila de especies del bioma con su nivel y sus cartas. La pestaña **Cartas** lleva los tres paquetes
 (con los que se tienen sin abrir y su botón de abrir); la de **Especies**, la colección con sus barras: tocar una
 abre su ficha y, si está completa, deja comprarla. Los
 **biomas** van en su propio panel (botón de biomas), con el mismo encabezado. En el reloj no hay tienda (sí se puede

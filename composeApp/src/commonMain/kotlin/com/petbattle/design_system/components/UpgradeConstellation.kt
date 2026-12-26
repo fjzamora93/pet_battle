@@ -54,6 +54,7 @@ import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.UpgradeKind
+import com.petbattle.shared_features.pet_skills.domain.ZoneKind
 import com.petbattle.shared_features.pet_skills.domain.entities.MegasparkSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.presentation.label
@@ -84,6 +85,7 @@ fun upgradeColor(kind: UpgradeKind?): Color = when (kind) {
     UpgradeKind.speed -> Color(0xFF6FD3FF)
     UpgradeKind.damage -> Color(0xFFFF7A59)
     UpgradeKind.utility -> Color(0xFF9BE37A)
+    UpgradeKind.piercing -> Color(0xFF6FD3FF)
     null -> GameUi.Gold
 }
 
@@ -92,6 +94,7 @@ fun upgradeKindLabel(kind: UpgradeKind?): String = when (kind) {
     UpgradeKind.speed -> "Velocidad"
     UpgradeKind.damage -> "Daño"
     UpgradeKind.utility -> "Utilidad"
+    UpgradeKind.piercing -> "Penetración"
     null -> "Común"
 }
 
@@ -106,7 +109,8 @@ fun upgradeName(upgrade: SkillUpgrade, skill: PetSkillEntity? = null): String = 
     SkillUpgrade.damage2 -> "Daño II"
     SkillUpgrade.hitbox -> "Zona de golpe"
     SkillUpgrade.effect2 -> "Potencia II"
-    SkillUpgrade.replica -> "Réplica"
+    // Torre de fuego: su Réplica deja una zona ardiente.
+    SkillUpgrade.replica -> if (skill != null && SkillUpgrades.zoneOf(skill) == ZoneKind.heat) "Ola de calor" else "Réplica"
     SkillUpgrade.coolingTouch -> "Choque en recarga"
     SkillUpgrade.breaking -> "Romper"
     SkillUpgrade.bounce -> "Rebote"
@@ -120,6 +124,16 @@ fun upgradeName(upgrade: SkillUpgrade, skill: PetSkillEntity? = null): String = 
     SkillUpgrade.longBounce3 -> "Rebote III"
     SkillUpgrade.fork -> "Bifurcación"
     SkillUpgrade.fork2 -> "Bifurcación II"
+    SkillUpgrade.burst -> "Estallido"
+    SkillUpgrade.pierce -> "Penetración"
+    SkillUpgrade.pierce2 -> "Penetración II"
+    SkillUpgrade.split -> "Bifurcación"
+    SkillUpgrade.replica2 -> "Réplica II"
+    SkillUpgrade.bounceFar -> "Rebote extendido"
+    SkillUpgrade.precision -> "Precisión"
+    SkillUpgrade.mark -> "Marcar"
+    SkillUpgrade.bigCircle -> "Gran círculo"
+    SkillUpgrade.petrification -> "Petrificación"
 }
 
 private fun pct(value: Double) = "${(value * 100).roundToInt()} %"
@@ -130,119 +144,125 @@ private fun oneDecimal(value: Double): String {
     return if (tenths % 10 == 0) "${tenths / 10}" else "${tenths / 10},${tenths % 10}"
 }
 
+/** [value] con coma y los decimales que tenga (0,75; 1,5; 3). */
+private fun decimals(value: Double): String =
+    (value * 100).roundToInt().let { "${it / 100}" + if (it % 100 == 0) "" else ",${(it % 100).toString().padStart(2, '0').trimEnd('0')}" }
+
+/** Lo que hace la zona que deja la Réplica de una activa 5. */
+private fun zoneText(zone: ZoneKind): String = when (zone) {
+    ZoneKind.blood -> "Deja una nube de sangre: te curas un ${pct(SkillUpgrades.BLOOD_ZONE_HEAL)} más con quien sangre dentro."
+    ZoneKind.light -> "Deja una zona de luz: el enemigo que ataca desde ella falla un ${pct(SkillUpgrades.LIGHT_ZONE_MISS)} más."
+    ZoneKind.static -> "Deja una zona de electricidad: dentro, vuelas un ${pct(SkillUpgrades.STATIC_ZONE_SPEED)} más rápido."
+    ZoneKind.heat -> "Deja una zona ardiente: el enemigo golpeado dentro recibe un ${pct(SkillUpgrades.HEAT_ZONE_DAMAGE)} más de daño."
+    ZoneKind.mist -> "Deja una bruma que frena un ${pct(SkillUpgrades.MIST_SLOW)} al enemigo."
+}
+
 /** Lo que mejora "Potencia" (utilidad) en el elemento [element], con [value] de más. */
 private fun effectText(element: PetElement?, value: Double): String {
     val p = pct(value)
     return when (element) {
-        PetElement.fire -> "Combustión +$p: el estallido al quemar a un enemigo que ya arde hace un $p más de daño."
-        PetElement.water -> "Enfriado +$p: frena un $p más (−30 % pasa a −${(30 * (1 + value)).roundToInt()} %)."
-        PetElement.electric -> "Parálisis +$p: dura un $p más."
-        PetElement.earth -> "Resistencia por golpe +$p (+5 % pasa a +${oneDecimal(5 * (1 + value))} %)."
-        PetElement.air -> "Vuelo y velocidad de proyectil por golpe +$p (+5 % pasa a +${oneDecimal(5 * (1 + value))} %)."
-        PetElement.light -> "Confianza que sube cada acierto +$p."
-        PetElement.darkness -> "Confianza que quita cada golpe +$p (−5 pasa a −${oneDecimal(5 * (1 + value))})."
-        PetElement.blood -> "Curación del robo de vida +$p."
-        null -> "El efecto de su elemento +$p."
+        PetElement.fire -> "Combustión: +$p de daño."
+        PetElement.water -> "Enfriado: frena un ${(30 * (1 + value)).roundToInt()} %."
+        PetElement.electric -> "Parálisis un $p más larga."
+        PetElement.earth -> "Resistencia por acierto: +${oneDecimal(5 * (1 + value))} %."
+        PetElement.air -> "Vuelo y velocidad de proyectil por acierto: +${oneDecimal(5 * (1 + value))} %."
+        PetElement.light -> "Confianza por acierto: +$p."
+        PetElement.darkness -> "Cada acierto quita ${oneDecimal(5 * (1 + value))} de confianza."
+        PetElement.blood -> "Curación del robo de vida: +$p."
+        null -> "Efecto de su elemento: +$p."
     }
 }
 
-/** Qué hace una mejora en [skill] (su elemento y su columna deciden algunas). */
+/**
+ * Qué hace una mejora en [skill] (su elemento y su columna deciden algunas). **Muy escueta**: solo lo que hace, en una o
+ * dos frases cortas; nada de lo que no hace ni de comparaciones con otras mejoras.
+ */
 fun upgradeDescription(upgrade: SkillUpgrade, skill: PetSkillEntity): String = when (upgrade) {
-    SkillUpgrade.areaOfEffect -> "Zona de golpe y partícula +${pct(SkillUpgrades.AREA_SIZE)}."
-    SkillUpgrade.cooldown -> "Recarga −${pct(SkillUpgrades.COOLDOWN_1)}."
+    SkillUpgrade.areaOfEffect -> "Tamaño +${pct(SkillUpgrades.AREA_SIZE)}."
+    SkillUpgrade.cooldown -> if (SkillUpgrades.hasAreaTree(skill)) "Cada acierto resta ${decimals(SkillUpgrades.HIT_RECHARGE_1)} s a su recarga." else "Recarga −${pct(SkillUpgrades.COOLDOWN_1)}."
     SkillUpgrade.damage -> "Daño +${pct(SkillUpgrades.DAMAGE_1)}."
     SkillUpgrade.effect -> effectText(skill.element, SkillUpgrades.EFFECT_1)
-    SkillUpgrade.cooldown2 -> "Recarga −${pct(SkillUpgrades.COOLDOWN_2)} (en vez de −${pct(SkillUpgrades.COOLDOWN_1)})."
-    SkillUpgrade.projectileSpeed -> "El proyectil va un ${pct(SkillUpgrades.PROJECTILE_SPEED)} más rápido."
-    SkillUpgrade.damage2 -> "Daño +${pct(SkillUpgrades.DAMAGE_2)} (en vez de +${pct(SkillUpgrades.DAMAGE_1)})."
-    SkillUpgrade.hitbox -> "Zona de golpe +${pct(SkillUpgrades.HITBOX_SIZE)} (se suma a Área de efecto)."
-    SkillUpgrade.effect2 -> effectText(skill.element, SkillUpgrades.EFFECT_2) + " (En vez de +${pct(SkillUpgrades.EFFECT_1)}.)"
-    SkillUpgrade.replica -> if (SkillUpgrades.isProjectile(skill)) {
-        "${pct(SkillUpgrades.REPLICA_CHANCE)} de probabilidad de lanzar un segundo proyectil con la mitad de daño " +
-            "0,5 s después, en la misma dirección que el primero."
+    SkillUpgrade.cooldown2 -> if (SkillUpgrades.hasAreaTree(skill)) "Cada acierto resta ${decimals(SkillUpgrades.HIT_RECHARGE_2)} s a su recarga." else "Recarga −${pct(SkillUpgrades.COOLDOWN_2)}."
+    SkillUpgrade.projectileSpeed -> "Velocidad del proyectil +${pct(SkillUpgrades.PROJECTILE_SPEED)}."
+    SkillUpgrade.damage2 -> "Daño +${pct(SkillUpgrades.DAMAGE_2)}."
+    SkillUpgrade.hitbox -> "Zona de golpe +${pct(SkillUpgrades.HITBOX_SIZE)}."
+    SkillUpgrade.effect2 -> effectText(skill.element, SkillUpgrades.EFFECT_2)
+    SkillUpgrade.replica -> if (SkillUpgrades.hasShotTree(skill)) {
+        "${pct(SkillUpgrades.SHOT_REPLICA_CHANCE)} de probabilidad de lanzar un segundo proyectil, a mitad de tamaño."
     } else {
-        "${pct(SkillUpgrades.REPLICA_CHANCE)} de probabilidad de repetir el lanzamiento en la misma zona 0,5 s después, " +
-            "a la mitad de tamaño y de daño. Si la habilidad ya hace su propia réplica, la de la copia también sale."
+        "${pct(SkillUpgrades.REPLICA_CHANCE)} de probabilidad de repetir el ataque, a mitad de tamaño y de daño." +
+            SkillUpgrades.zoneOf(skill)?.let { " ${zoneText(it)}" }.orEmpty()
     }
+    SkillUpgrade.mark -> "Marca al enemigo que alcanza. A los ${decimals(SkillUpgrades.MARK_SECONDS)} s, vuelve a caer donde esté y golpea a los que tenga cerca."
+    SkillUpgrade.bigCircle -> "Círculo +${pct(SkillUpgrades.BIG_CIRCLE_SIZE)} más grande."
+    SkillUpgrade.petrification -> "Tras ${decimals(DuelBalance.RUNE_CIRCLE_SECONDS)} s atrapado, el enemigo se queda de piedra ${decimals(SkillUpgrades.PETRIFY_SECONDS)} s."
     SkillUpgrade.coolingTouch -> {
         val touch = skill.element?.let { PetSkillsCatalog.touchByElement[it]?.name } ?: "la pasiva 1 de su elemento"
-        "Mientras el anillo se recarga, chocar con el rival le aplica $touch (la pasiva 1 de su elemento)."
+        "Durante la recarga, chocar con el enemigo le aplica $touch."
     }
-    SkillUpgrade.breaking -> if (skill.range == SkillRange.cone) {
-        "Cada ataque del rival que entra en el cono tiene un ${pct(SkillUpgrades.BREAK_CHANCE)} de probabilidad de romperse."
-    } else {
-        "${pct(SkillUpgrades.BREAK_CHANCE)} de probabilidad de romper cada ataque del rival con el que choca el proyectil" +
-            (if (skill.element == PetElement.light) " (se suma a la de absorber de la luz)." else ".")
-    }
-    SkillUpgrade.bounce -> if (skill.range == SkillRange.short) {
-        "Si llega al borde de la pantalla antes de acabar su recorrido, rebota una vez en vez de perderse."
-    } else {
-        "Al llegar al borde de la pantalla rebota una vez en vez de perderse, y vuelve a tirar la puntería."
-    }
-    SkillUpgrade.range -> "Recorre ${oneDecimal(SkillUpgrades.RANGE_BONUS)} lados más " +
-        "(${oneDecimal(DuelBalance.SHORT_RANGE_FRACTION)} pasa a ${oneDecimal(DuelBalance.SHORT_RANGE_FRACTION + SkillUpgrades.RANGE_BONUS)})."
-    SkillUpgrade.mist -> "Cada acierto deja una ${if (skill.element == PetElement.darkness) "bruma oscura" else "bruma"} en ese sitio durante todo el combate. " +
-        "El enemigo que la cruza vuela un ${pct(SkillUpgrades.MIST_SLOW)} más despacio; varias brumas juntas se suman (hasta −${pct(SkillUpgrades.MIST_MAX_SLOW)})."
-    SkillUpgrade.staticCharge -> "Cada acierto deja al enemigo cargado de estática hasta que le alcanza un ataque de agua " +
-        "(Disparo de agua o Marea): entonces recibe un golpe más y queda paralizado, como con la electricidad."
-    SkillUpgrade.lightningSpeed -> "El rayo ya no te sigue: cruza la pantalla en línea recta. Si te toca, te envuelve en rayos y multiplica tu velocidad de vuelo por " +
-        "${oneDecimal(SkillUpgrades.LIGHTNING_SPEED_FACTOR)} durante ${oneDecimal(SkillUpgrades.LIGHTNING_SPEED_SECONDS)} s."
-    SkillUpgrade.lightningRam -> "Mientras dura la Velocidad del rayo, atraviesas al enemigo al chocar y lo paralizas, además de aplicarle tu pasiva."
-    SkillUpgrade.longBounce -> if (skill.special is MegasparkSkill) {
-        "El rayo rebota una vez en ti en vez de perderse, y vuelve a tirar la puntería."
-    } else {
-        "Al llegar al borde de la pantalla rebota una vez en vez de perderse, y vuelve a tirar la puntería."
-    }
-    SkillUpgrade.longBounce2 -> "Rebota una vez más (se suma a Rebote)."
-    SkillUpgrade.longBounce3 -> "Rebota otra vez más (se suma a Rebote y Rebote II)."
-    SkillUpgrade.fork -> (if (skill.special is MegasparkSkill) "Donde rebotaría, el rayo se divide en dos" else "Al chocar con el borde se divide en dos proyectiles") +
-        " con la mitad de daño y de zona de golpe. Pueden acertar los dos. No gasta rebotes."
-    SkillUpgrade.fork2 -> "Los proyectiles bifurcados pueden volver a dividirse, con un cuarto del daño y de la zona de golpe del original."
+    SkillUpgrade.breaking -> "${pct(SkillUpgrades.BREAK_CHANCE)} de probabilidad de romper cada ataque enemigo que entra en el cono."
+    SkillUpgrade.bounce -> "Rebota una vez en el borde de la pantalla."
+    SkillUpgrade.bounceFar -> "Tras rebotar, sigue hasta el final de la pantalla."
+    SkillUpgrade.precision -> "A mitad del recorrido, vuelve a apuntar al enemigo."
+    SkillUpgrade.range -> ""
+    SkillUpgrade.burst -> "Al golpear, estalla y daña también a los enemigos cercanos."
+    SkillUpgrade.pierce -> "Atraviesa al enemigo y puede volver a golpear (${pct(SkillUpgrades.PIERCE_CHANCE)})."
+    SkillUpgrade.pierce2 -> "Tras atravesar a un enemigo, acierta siempre."
+    SkillUpgrade.split -> "Al golpear, se divide en dos que salen por la espalda del enemigo (${pct(SkillUpgrades.PIERCE_CHANCE)} de acierto)."
+    SkillUpgrade.replica2 -> "Probabilidad de Réplica: ${pct(SkillUpgrades.SHOT_REPLICA_CHANCE_2)}."
+    SkillUpgrade.mist -> "Cada acierto deja una bruma que frena un ${pct(SkillUpgrades.MIST_SLOW)} al enemigo. Se acumulan."
+    SkillUpgrade.staticCharge -> "Cada acierto carga al enemigo: el siguiente ataque de agua le da un golpe más y lo paraliza."
+    SkillUpgrade.lightningSpeed -> "El rayo cruza la pantalla en línea recta. Si te toca, vuelas ×${oneDecimal(SkillUpgrades.LIGHTNING_SPEED_FACTOR)} durante ${oneDecimal(SkillUpgrades.LIGHTNING_SPEED_SECONDS)} s."
+    SkillUpgrade.lightningRam -> "Con la Velocidad del rayo, atraviesas al enemigo al chocar y lo paralizas."
+    SkillUpgrade.longBounce -> if (skill.special is MegasparkSkill) "El rayo rebota una vez en ti." else "Rebota una vez en el borde de la pantalla."
+    SkillUpgrade.longBounce2, SkillUpgrade.longBounce3 -> "Un rebote más."
+    SkillUpgrade.fork -> "Donde rebotaría, se divide en dos, con la mitad de daño y de tamaño."
+    SkillUpgrade.fork2 -> "Se divide otra vez, con un cuarto del daño. Si dos bifurcados se cruzan, se unen: suman daño y tamaño."
 }
 
-/** Ángulo de cada rama (radianes; 0 a la derecha, hacia abajo positivo): utilidad arriba, velocidad abajo a la izquierda, daño abajo a la derecha. */
+/** Ángulo de cada rama (radianes; 0 a la derecha, hacia abajo positivo): utilidad arriba, velocidad (o penetración) abajo a la izquierda, daño abajo a la derecha. */
 private fun branchAngle(kind: UpgradeKind?): Double = when (kind) {
     UpgradeKind.utility -> -PI / 2
-    UpgradeKind.speed -> PI * 5 / 6
+    UpgradeKind.speed, UpgradeKind.piercing -> PI * 5 / 6
     UpgradeKind.damage -> PI / 6
     null -> 0.0
 }
 
 /**
- * Posición de [upgrade] en la constelación, en fracciones del lado (0..1, el centro en 0,5): el
+ * Posición de [upgrade] en la constelación de [skill], en fracciones del lado (0..1, el centro en 0,5): el
  * centro en medio; el rango 1 de cada rama, cerca; las dos de rango 2, más fuera y abiertas; el
- * rango 3 que las une, en medio de las dos y más fuera (Alcance, por fuera de Zona de golpe). Las de
- * rango 3 que salen solo de Réplica (Bruma, Estática, Velocidad del rayo I), por fuera de Réplica; la
- * de rango 4 (Velocidad del rayo II), aún más fuera, siguiendo esa línea. En la activa 3, Rebote
- * III y Bifurcación II, cada una por fuera de la suya (Rebote II y Bifurcación).
+ * rango 3 que las une, en medio de las dos y más fuera. En la activa 5, cada rama va en línea recta. En la activa 3, Rebote
+ * III, Bifurcación II y Velocidad del rayo II, cada una por fuera de la suya.
  */
-private fun nodePosition(upgrade: SkillUpgrade): Offset {
-    if (upgrade.rank == 0) return Offset(0.5f, 0.5f)
+private fun nodePosition(skill: PetSkillEntity, upgrade: SkillUpgrade): Offset {
+    val rank = SkillUpgrades.rankOf(skill, upgrade)
+    if (rank == 0) return Offset(0.5f, 0.5f)
     val base = branchAngle(upgrade.kind)
-    val (radius, angle) = when (upgrade.rank) {
+    fun at(radius: Double, angle: Double) = Offset((0.5 + radius * cos(angle)).toFloat(), (0.5 + radius * sin(angle)).toFloat())
+    val (radius, angle) = when (rank) {
         1 -> 0.17 to base
         2 -> {
             // La primera de las dos de rango 2 de su rama a un lado, la segunda al otro.
-            val first = upgrade in setOf(SkillUpgrade.cooldown2, SkillUpgrade.damage2, SkillUpgrade.effect2, SkillUpgrade.longBounce2)
+            val first = upgrade in setOf(SkillUpgrade.cooldown2, SkillUpgrade.damage2, SkillUpgrade.effect2, SkillUpgrade.longBounce2, SkillUpgrade.pierce2, SkillUpgrade.replica2, SkillUpgrade.bounceFar)
+            // Las que salen solas de la suya (activas 5), en línea con ella.
+            if (SkillUpgrades.hasAreaTree(skill)) return at(0.33, base)
             0.31 to base + (if (first) -0.42 else 0.42)
         }
-        3 -> when (upgrade) {
-            SkillUpgrade.range -> 0.4 to base + 0.78
-            SkillUpgrade.mist, SkillUpgrade.staticCharge, SkillUpgrade.lightningSpeed -> 0.43 to base + 0.72
+        else -> when (upgrade) {
             // Activa 3: cada una, por fuera de la de rango 2 de la que sale.
             SkillUpgrade.longBounce3 -> 0.44 to base - 0.5
-            SkillUpgrade.fork2 -> 0.44 to base + 0.5
+            SkillUpgrade.fork2, SkillUpgrade.lightningRam -> 0.44 to base + 0.5
             else -> 0.42 to base
         }
-        else -> 0.47 to base + 1.0
     }
-    return Offset((0.5 + radius * cos(angle)).toFloat(), (0.5 + radius * sin(angle)).toFloat())
+    return at(radius, angle)
 }
 
 /** Icono de cada mejora: el de su rama (la de utilidad, el de su elemento; el centro, una estrella). */
 private fun upgradeIcon(upgrade: SkillUpgrade, skill: PetSkillEntity): GameIcon = when (upgrade.kind) {
     UpgradeKind.speed -> GameIcon.Speed
     UpgradeKind.damage -> GameIcon.Damage
+    UpgradeKind.piercing -> GameIcon.Range
     UpgradeKind.utility -> skill.element?.gameIcon ?: GameIcon.Elemental
     null -> GameIcon.Star
 }
@@ -269,7 +289,7 @@ private const val MAX_ZOOM = 3f
  * null para no enseñarlos) y **Reset** ([onReset]): sale si la mascota tiene alguna mejora
  * ([canReset], de cualquier habilidad) y, tras confirmar, quita las de **todas** sus habilidades y le
  * devuelve sus [resetPoints] puntos pagando [resetPrice] de oro (de [gold]; GameRules.resetSkillPoints).
- * Tocar una estrella enseña abajo qué hace y, si se puede, el botón para **asignarle un punto**
+ * Tocar una estrella enseña abajo qué hace (tocar fuera, en el cielo, lo cierra) y, si se puede, el botón para **asignarle un punto**
  * ([onUnlock], al momento); **doble toque** en una estrella se lo asigna directamente. Antes hay que
  * **aprenderla** con una pluma del elemento y del nivel de la habilidad: el jugador elige cuál, en
  * orden (SkillUpgrades.learnable: el centro o una que salga de otra aprendida), con el botón
@@ -282,6 +302,10 @@ private const val MAX_ZOOM = 3f
  * Todas se leen siempre (qué hacen), para decidir cuál aprender. Con [free] (modo de pruebas) a
  * cualquiera se le asigna un punto, en cualquier orden y sin aprenderla. Sin él (partida normal), las
  * sin aprender salen apagadas, y las aprendidas se asignan por ramas con [canAfford] (si hay puntos).
+ *
+ * En el árbol de los proyectiles (activas 1, 2 y 3, con Estallido en el centro) solo se asigna una de cada rango: las
+ * que bloquea otra (SkillUpgrades.blockedBy) salen apagadas y con un candado, también en el modo de pruebas. En una nacida de cría, las ramas que
+ * heredó ([inherited]) no se bloquean entre sí.
  */
 @Composable
 fun UpgradeConstellation(
@@ -289,6 +313,8 @@ fun UpgradeConstellation(
     chosen: List<SkillUpgrade>,
     /** Las aprendidas (con pluma y entrenamiento; incluye las asignadas). */
     learned: List<SkillUpgrade>,
+    /** Las que heredó, si nació de cría (PetEntity.inheritedFor): no se bloquean entre sí. */
+    inherited: List<SkillUpgrade> = emptyList(),
     free: Boolean,
     canAfford: Boolean,
     pointsText: String?,
@@ -371,14 +397,15 @@ fun UpgradeConstellation(
         lastTraining = training
     }
     fun isLearned(u: SkillUpgrade) = free || u in learned || u in chosen
-    fun canStart(u: SkillUpgrade) = canAfford && isLearned(u) && SkillUpgrades.canUnlock(skill, chosen, u, anyOrder = free)
+    fun blockedBy(u: SkillUpgrade) = SkillUpgrades.blockedBy(skill, chosen, u, inherited)
+    fun canStart(u: SkillUpgrade) = canAfford && isLearned(u) && SkillUpgrades.canAssign(skill, chosen, u, anyOrder = free, inherited = inherited)
     // Las que ya se pueden aprender con una pluma (en orden, siguiendo las ramas).
     val learnable = if (free) emptyList() else SkillUpgrades.learnable(skill, (learned + chosen).distinct())
     var focused by remember(skill.id) { mutableStateOf<SkillUpgrade?>(null) }
     val pulse by rememberInfiniteTransition().animateFloat(
         0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse),
     )
-    fun canUnlock(u: SkillUpgrade) = isLearned(u) && SkillUpgrades.canUnlock(skill, chosen, u, anyOrder = free)
+    fun canUnlock(u: SkillUpgrade) = isLearned(u) && SkillUpgrades.canAssign(skill, chosen, u, anyOrder = free, inherited = inherited)
     BoxWithConstraints(
         modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1030), Color(0xFF1B1446)))),
     ) {
@@ -413,6 +440,8 @@ fun UpgradeConstellation(
                         pan = clampPan(pan + dragged, zoom)
                     }
                 }
+                // Tocar fuera de las estrellas cierra el cartel de la que se estaba viendo.
+                .pointerInput(skill.id) { detectTapGestures { focused = null } }
                 // La rueda del ratón, en el escritorio.
                 .pointerInput(skill.id) {
                     awaitPointerEventScope {
@@ -440,11 +469,11 @@ fun UpgradeConstellation(
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     // Líneas entre cada mejora y las anteriores de las que sale (los nodos de unión, dos).
-                    for (u in options) for (parent in u.parents.filter { it in options }) {
-                        val a = nodePosition(parent).let { Offset(it.x * size.width, it.y * size.height) }
-                        val b = nodePosition(u).let { Offset(it.x * size.width, it.y * size.height) }
+                    for (u in options) for (parent in SkillUpgrades.parentsOf(skill, u).filter { it in options }) {
+                        val a = nodePosition(skill, parent).let { Offset(it.x * size.width, it.y * size.height) }
+                        val b = nodePosition(skill, u).let { Offset(it.x * size.width, it.y * size.height) }
                         val lit = u in chosen && parent in chosen
-                        val open = u !in chosen && parent in chosen
+                        val open = u !in chosen && parent in chosen && blockedBy(u) == null
                         val color = upgradeColor(u.kind)
                         drawLine(
                             color = when {
@@ -460,7 +489,7 @@ fun UpgradeConstellation(
                     // Halo de las asignadas.
                     for (u in chosen) {
                         if (u !in options) continue
-                        val c = nodePosition(u).let { Offset(it.x * size.width, it.y * size.height) }
+                        val c = nodePosition(skill, u).let { Offset(it.x * size.width, it.y * size.height) }
                         drawCircle(
                             Brush.radialGradient(listOf(upgradeColor(u.kind).copy(alpha = 0.55f), Color.Transparent), center = c, radius = NodeSize.toPx() * 1.1f),
                             radius = NodeSize.toPx() * 1.1f, center = c,
@@ -468,10 +497,11 @@ fun UpgradeConstellation(
                     }
                 }
                 for (u in options) {
-                    val pos = nodePosition(u)
+                    val pos = nodePosition(skill, u)
                     val owned = u in chosen
                     val inTraining = u == training
                     val open = canUnlock(u) && !inTraining
+                    val blocked = blockedBy(u) != null
                     val color = upgradeColor(u.kind)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -480,7 +510,7 @@ fun UpgradeConstellation(
                             .width(NodeSize * 1.8f),
                     ) {
                         // El tutorial señala la del centro hasta que se toca (o si se vuelve a abrir mientras se entrena).
-                        Box(Modifier.tutorialPointer(lesson && u.rank == 0 && u != focused && !isLearned(u)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.tutorialPointer(lesson && SkillUpgrades.rankOf(skill, u) == 0 && u != focused && !isLearned(u)), contentAlignment = Alignment.Center) {
                         Box(
                             Modifier
                                 .size(NodeSize)
@@ -514,8 +544,10 @@ fun UpgradeConstellation(
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            GameIconImage(upgradeIcon(u, skill), NodeSize * 0.55f, Modifier.alpha(if (owned || open || inTraining) 1f else if (isLearned(u) || u in learnable) 0.75f else 0.4f))
+                            GameIconImage(upgradeIcon(u, skill), NodeSize * 0.55f, Modifier.alpha(if (owned || open || inTraining) 1f else if (blocked) 0.25f else if (isLearned(u) || u in learnable) 0.75f else 0.4f))
                         }
+                        // La bloquea otra de su rango: un candado encima.
+                        if (blocked && !inTraining) GameIconImage(GameIcon.Lock, NodeSize * 0.5f)
                         // La que se entrena: las partículas de aprender y lo que lleva, en un arco dorado.
                         if (inTraining) {
                             TrainingAura(true, Modifier.requiredSize(NodeSize * 1.9f))
@@ -531,7 +563,7 @@ fun UpgradeConstellation(
                         run {
                             Text(
                                 if (inTraining) formatDuration(trainingRemainingMs) else upgradeName(u, skill),
-                                style = GameUi.text(12.sp, if (owned) color else if (open || u in learnable) GameUi.TextLight else GameUi.TextMuted),
+                                style = GameUi.text(12.sp, if (owned) color else if (open || u in learnable && !blocked) GameUi.TextLight else GameUi.TextMuted),
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
                             )
@@ -575,32 +607,36 @@ fun UpgradeConstellation(
             val owned = u in chosen
             val inTraining = u == training
             val open = canUnlock(u) && !inTraining
+            val blocker = blockedBy(u)
             Column(
                 Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(10.dp).widthIn(max = 560.dp).fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp)).background(GameUi.Surface)
-                    .border(1.dp, GameUi.SurfaceEdge, RoundedCornerShape(10.dp)).padding(10.dp),
+                    .border(1.dp, GameUi.SurfaceEdge, RoundedCornerShape(10.dp))
+                    // Tocar el propio cartel no lo cierra (el toque no llega al cielo de detrás).
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     GameIconImage(upgradeIcon(u, skill), 22.dp)
                     Text(" ${upgradeName(u, skill)}", style = GameUi.text(16.sp, upgradeColor(u.kind)), modifier = Modifier.weight(1f))
-                    Text("${upgradeKindLabel(u.kind)} · rango ${u.rank}", style = GameUi.text(13.sp, GameUi.TextMuted))
+                    Text("${upgradeKindLabel(u.kind)} · rango ${SkillUpgrades.rankOf(skill, u)}", style = GameUi.text(13.sp, GameUi.TextMuted))
                 }
                 Text(upgradeDescription(u, skill), style = GameUi.bodyText(15.sp))
-                val time = formatDuration(TrainingRules.durationOf(u))
+                val time = formatDuration(TrainingRules.durationOf(skill, u))
                 val level = skill.range?.level ?: 0
                 when {
                     owned -> {
-                        Text("Asignada: tiene su punto.", style = GameUi.text(14.sp, GameUi.Success))
+                        Text("Asignada.", style = GameUi.text(14.sp, GameUi.Success))
                         // Recuperar su punto, pagando oro: solo las de fuera (las que no sostienen a otra).
                         if (onRefund != null) {
-                            if (free || SkillUpgrades.canRemove(chosen, u)) {
+                            if (free || SkillUpgrades.canRemove(skill, chosen, u)) {
                                 WoodButton(
                                     if (refundPrice > 0) "Recuperar punto · $refundPrice" else "Recuperar punto",
                                     { confirmingRefund = u }, icon = GameIcon.Coin.takeIf { refundPrice > 0 },
                                 )
                             } else {
-                                Text("Para recuperar su punto, antes recupera las que salen de ella.", style = GameUi.noteText(13.sp))
+                                Text("Antes recupera las que salen de ella.", style = GameUi.noteText(13.sp))
                             }
                         }
                     }
@@ -613,10 +649,19 @@ fun UpgradeConstellation(
                         Text("Aprendiéndola (mientras, no combate).", style = GameUi.noteText(13.sp))
                         DiamondButton("Terminar ya", speedUpCost, diamonds, onSpeedUp, Modifier.tutorialPointer(lesson, ArrowSide.right))
                     }
-                    open -> WoodButton(
-                        if (free) "Asignar punto" else "Asignar · ${SkillUpgrades.UPGRADE_COST} punto",
-                        if (canAfford) ({ onUnlock(u) }) else null,
-                        icon = GameIcon.Star,
+                    open -> {
+                        WoodButton(
+                            if (free) "Asignar punto" else "Asignar · ${SkillUpgrades.UPGRADE_COST} punto",
+                            if (canAfford) ({ onUnlock(u) }) else null,
+                            icon = GameIcon.Star,
+                        )
+                        // Las que dejará bloqueadas (árbol de las activas 1, 2 y 3).
+                        val rivals = options.filter { it != u && SkillUpgrades.blockedBy(skill, chosen + u, it, inherited) == u }
+                        if (rivals.isNotEmpty()) Text("Bloqueará ${rivals.joinToString(" y ") { upgradeName(it, skill) }}.", style = GameUi.noteText(13.sp))
+                    }
+                    blocker != null && isLearned(u) -> Text(
+                        "Bloqueada: ya has elegido ${upgradeName(blocker, skill)}. Recupera su punto para cambiar.",
+                        style = GameUi.bodyText(14.sp, GameUi.Danger),
                     )
                     isLearned(u) -> Text(
                         "Aprendida. Antes asigna la anterior de su rama.",
@@ -645,6 +690,9 @@ fun UpgradeConstellation(
                         "Antes hay que aprender una anterior de su rama.",
                         style = GameUi.bodyText(14.sp),
                     )
+                }
+                if (blocker != null && !inTraining && !isLearned(u)) {
+                    Text("Aunque la aprendas, no podrás asignarla mientras lleve ${upgradeName(blocker, skill)}.", style = GameUi.noteText(13.sp))
                 }
                 if (open && !canAfford && !inTraining) {
                     Text("No te quedan puntos: se ganan subiendo de nivel.", style = GameUi.bodyText(14.sp, GameUi.Danger))

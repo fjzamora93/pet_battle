@@ -1,6 +1,7 @@
 package com.petbattle.design_system.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -86,10 +87,10 @@ fun RarityStars(tier: Int, size: Dp) {
 /**
  * La información de una especie, la tenga o no el jugador: su nombre (si ya se ha descubierto) y su rareza, sus
  * elementos **primario y secundarios**, lo que come, dónde vive, cómo van sus cartas y, si está bloqueada, cómo se
- * desbloquea. Con [perks], también lo que da cada nivel de la especie en combate.
+ * desbloquea.
  */
 @Composable
-fun SpeciesInfo(species: PetSpecies, gameState: GameStateEntity, modifier: Modifier = Modifier, perks: Boolean = false) {
+fun SpeciesInfo(species: PetSpecies, gameState: GameStateEntity, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${speciesName(gameState, species)} · ${tierLabel(species.rarity)} ", style = GameUi.text(14.sp, GameUi.Gold))
@@ -108,22 +109,41 @@ fun SpeciesInfo(species: PetSpecies, gameState: GameStateEntity, modifier: Modif
             Text(" " + species.biomes.joinToString { it.label.lowercase() }, style = GameUi.bodyText(13.sp))
         }
         // Las cartas: hacia desbloquearla o, ya completa, hacia su siguiente nivel.
-        val level = SpeciesCardRules.levelOf(gameState, species)
         SpeciesCardBar(species, SpeciesCardRules.cardsOf(gameState, species), Modifier.fillMaxWidth(0.8f))
         speciesStatusText(gameState, species)?.let {
             Text(it, style = GameUi.noteText(13.sp), textAlign = TextAlign.Center)
         }
-        if (perks) {
-            Text("Nivel de especie: $level de ${SpeciesLevels.MAX_LEVEL}", style = GameUi.text(14.sp, GameUi.Gold), modifier = Modifier.padding(top = 4.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                for ((i, perk) in SpeciesLevels.perksOf(species).withIndex()) {
-                    val reached = i < level
-                    Text(
-                        "${if (reached) "✓" else "•"} Nivel ${i + 1}: ${perk.label}",
-                        style = GameUi.bodyText(13.sp, if (reached) GameUi.Success else GameUi.TextMuted),
-                    )
-                }
-            }
+    }
+}
+
+/** Los elementos de [species] y lo que come, en una línea: lo que no se ve en su casilla al elegir un huevo. */
+@Composable
+fun SpeciesTraits(species: PetSpecies, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier, horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        ElementLabel("Primario", species.element)
+        for (element in species.secondaryElements) ElementLabel("Secundario", element)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            GameIconImage(GameIcon.Feed, 20.dp)
+            for (food in species.diet) GameIconImage(food.icon, 26.dp, contentDescription = food.label)
+        }
+    }
+}
+
+/** Lo que da cada nivel de la especie, con los que ya tiene marcados. */
+@Composable
+private fun SpeciesPerks(species: PetSpecies, gameState: GameStateEntity, modifier: Modifier = Modifier) {
+    val level = SpeciesCardRules.levelOf(gameState, species)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text("Nivel de especie: $level de ${SpeciesLevels.MAX_LEVEL}", style = GameUi.text(14.sp, GameUi.Gold))
+        for ((i, perk) in SpeciesLevels.perksOf(species).withIndex()) {
+            val reached = i < level
+            Text(
+                "${if (reached) "✓" else "•"} Nivel ${i + 1}: ${perk.label}",
+                style = GameUi.bodyText(13.sp, if (reached) GameUi.Success else GameUi.TextMuted),
+            )
         }
     }
 }
@@ -154,10 +174,26 @@ private fun speciesStatusText(gameState: GameStateEntity, species: PetSpecies): 
 /** La ventana con todo lo que se sabe de una especie y lo que da cada uno de sus niveles ([SpeciesInfo]). */
 @Composable
 fun SpeciesInfoDialog(species: PetSpecies, gameState: GameStateEntity, onDismiss: () -> Unit) {
-    GameDialog(onDismiss = onDismiss, title = speciesName(gameState, species), maxWidth = 420.dp) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            SpeciesPortrait(gameState, species, 72.dp)
-            SpeciesInfo(species, gameState, perks = true)
+    GameDialog(onDismiss = onDismiss, title = speciesName(gameState, species), maxWidth = 680.dp) {
+        // En horizontal, al lado: se ve entera sin desplazarse.
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val sheet: @Composable (Modifier) -> Unit = { modifier ->
+                Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+                    SpeciesPortrait(gameState, species, 72.dp)
+                    SpeciesInfo(species, gameState)
+                }
+            }
+            if (maxWidth >= 480.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    sheet(Modifier.weight(1.2f))
+                    SpeciesPerks(species, gameState, Modifier.weight(1f))
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    sheet(Modifier.fillMaxWidth())
+                    SpeciesPerks(species, gameState)
+                }
+            }
         }
     }
 }

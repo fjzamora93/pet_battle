@@ -725,8 +725,6 @@ def blood_vampirism(pen, t, icon):
 
 # Iconos de las áreas (activas de nivel 5): cada uno con el concepto de su partícula (la carga en
 # anillo y el golpe que llena el círculo; ver particles.py, "ÁREAS").
-TOXIC = [(70, 120, 20), (130, 200, 40), (200, 240, 90), (245, 255, 190)]
-GAS = [(110, 70, 140), (150, 110, 180), (190, 160, 215)]
 
 
 def _area_ring(pen, color, inner, cy=0.62, rx=0.82, ry=0.24):
@@ -751,24 +749,32 @@ def _tapered(pen, pts, color, w0, w1, edge=True):
         pen.line(pts[i:i + 2], color, w0 + (w1 - w0) * i / max(1, len(pts) - 2), edge=edge)
 
 
-def _leaf(pen, x, y, r, rot):
-    pts = [(r * math.cos(u * math.pi), 0.6 * r * math.sin(u * math.pi) * (1 if i < 13 else -1))
-           for i, u in enumerate([j / 12 for j in range(13)] + [1 - j / 12 for j in range(13)])]
+def _butterfly(pen, x, y, r, rot, cols):
+    """Mariposa vista desde arriba con las alas abiertas, hacia [rot]; [cols]: borde, ala y mancha."""
     c, s = math.cos(rot), math.sin(rot)
-    pen.poly([(x + px * c - py * s, y + px * s + py * c) for px, py in pts], LEAF[1])
-    pen.line([(x - r * 0.8 * c, y - r * 0.8 * s), (x + r * 0.8 * c, y + r * 0.8 * s)], LEAF[3], 0.02, edge=False)
+
+    def put(pts):
+        return [(x + px * c - py * s, y + px * s + py * c) for px, py in pts]
+    wings = [(0.24, 0.52, 0.42, 0.56, -0.5), (-0.3, 0.4, 0.32, 0.4, 0.6)]
+    for k, col, edge in ((1.0, cols[0], True), (0.76, cols[1], False), (0.34, cols[2], False)):
+        for side in (-1, 1):
+            for cx, cy, rx, ry, tilt in wings:
+                pts = particles.ellipse_pts(cx * r, cy * r, rx * r * k, ry * r * k, tilt, 24)
+                pen.poly(put([(px, side * max(0.0, py)) for px, py in pts]), col, edge=edge)
+    pen.line(put([(-0.5 * r, 0), (0.5 * r, 0)]), (50, 32, 28), 0.16 * r, edge=False)
+    for side in (-1, 1):
+        pen.line(put([(0.45 * r, 0), (0.9 * r, side * 0.28 * r)]), (50, 32, 28), 0.06 * r, edge=False)
 
 
-def cyclone_area(pen, t, icon):
-    """Ciclón: tres brazos de viento que giran en espiral desde un ojo claro, con hojas arrastradas."""
+def butterflies_area(pen, t, icon):
+    """Mariposas: un remolino de viento de tres brazos con mariposas que dan vueltas en él."""
     for k in range(3):
         a0 = math.pi * 2 * k / 3 + 0.4
-        pts = [((0.16 + 0.74 * u) * math.cos(a0 + 2.3 * u), (0.16 + 0.74 * u) * math.sin(a0 + 2.3 * u)) for u in [i / 20 for i in range(21)]]
-        _tapered(pen, pts, WIND[1], 0.2, 0.05)
-        _tapered(pen, pts[:17], WIND[3], 0.06, 0.015, edge=False)
-    pen.ellipse(0, 0, 0.17, 0.17, WIND[3])
-    _leaf(pen, 0.66, -0.6, 0.2, 0.9)
-    _leaf(pen, -0.7, 0.55, 0.17, -0.5)
+        pts = [((0.1 + 0.8 * u) * math.cos(a0 + 2.3 * u), (0.1 + 0.8 * u) * math.sin(a0 + 2.3 * u)) for u in [i / 20 for i in range(21)]]
+        _tapered(pen, pts, WIND[1], 0.18, 0.05)
+        _tapered(pen, pts[:17], WIND[3], 0.05, 0.015, edge=False)
+    for k, (ang, d, r) in enumerate([(-2.3, 0.5, 0.46), (-0.2, 0.55, 0.4), (1.7, 0.52, 0.42)]):
+        _butterfly(pen, d * math.cos(ang), d * math.sin(ang), r, ang + math.pi / 2 + 0.2, particles.BUTTERFLIES[k])
 
 
 def storm_area(pen, t, icon):
@@ -801,35 +807,18 @@ def glaciation_area(pen, t, icon):
     pen.poly(star(-0.3, 0.5, 0.1, 0.025, 4), (255, 255, 255), edge=False)
 
 
-def _bug_icon(pen, x, y, s, rot):
-    """Bicho esquemático (como el de su partícula): cuerpo, cabeza, antenas y tres patas por lado."""
-    c, si = math.cos(rot), math.sin(rot)
-
-    def tr(px, py):
-        return (x + (px * c - py * si) * s, y + (px * si + py * c) * s)
-    for k, yy in enumerate((-0.1, 0.14, 0.38)):
-        for side in (-1, 1):
-            pen.line([tr(side * 0.25, yy), tr(side * 0.62, yy + (k - 1) * 0.18)], TOXIC[0], 0.11 * s)
-    for side in (-1, 1):
-        pen.line([tr(side * 0.08, -0.48), tr(side * 0.28, -0.78)], TOXIC[0], 0.09 * s)
-    hx, hy = tr(0, -0.4)
-    pen.ellipse(hx, hy, 0.22 * s, 0.2 * s, TOXIC[1])
-    bx, by = tr(0, 0.12)
-    pen.ellipse(bx, by, 0.36 * s, 0.4 * s, TOXIC[1])
-    for yy in (0.02, 0.26):
-        pen.line([tr(-0.2, yy), tr(0.2, yy)], TOXIC[0], 0.08 * s, edge=False)
-    gx, gy = tr(-0.12, -0.02)
-    pen.ellipse(gx, gy, 0.07 * s, 0.1 * s, TOXIC[3], edge=False)
-
-
-def bugs_area(pen, t, icon):
-    """Parásito: una nube tóxica en el centro y tres bichos que corren alrededor."""
-    for x, y, r, col in [(-0.16, 0.08, 0.26, TOXIC[1]), (0.18, 0.1, 0.24, TOXIC[1]), (0.0, -0.1, 0.25, TOXIC[2]), (0.04, 0.22, 0.17, GAS[1])]:
-        pen.ellipse(x, y, r, r * 0.9, col)
-    pen.ellipse(-0.08, -0.08, 0.12, 0.08, TOXIC[3], edge=False)
-    for k in range(3):
-        a = math.pi * 2 * k / 3 - math.pi / 2
-        _bug_icon(pen, 0.64 * math.cos(a), 0.64 * math.sin(a), 0.5, a + math.pi)
+def runes_area(pen, t, icon):
+    """Círculo de runas: piedras hincadas en corro, con runas encendidas, sobre un aro de luz."""
+    glow = [(240, 140, 40), (255, 205, 110)]
+    pen.ellipse(0, 0.12, 0.8, 0.56, glow[0])
+    pen.ellipse(0, 0.12, 0.66, 0.44, STONE[0])
+    pen.ellipse(0, 0.12, 0.3, 0.2, glow[1], edge=False)
+    stones = [(math.cos(math.pi * 2 * k / 6 + math.pi / 6), math.sin(math.pi * 2 * k / 6 + math.pi / 6)) for k in range(6)]
+    for x, y in sorted(stones, key=lambda p: p[1]):
+        cx, cy = 0.72 * x, 0.2 + 0.5 * y
+        pen.poly([(cx - 0.17, cy + 0.1), (cx - 0.14, cy - 0.36), (cx - 0.02, cy - 0.48), (cx + 0.13, cy - 0.38), (cx + 0.17, cy + 0.1)], STONE[1])
+        pen.poly([(cx - 0.13, cy + 0.06), (cx - 0.11, cy - 0.33), (cx - 0.03, cy - 0.42), (cx - 0.03, cy + 0.06)], STONE[2], edge=False)
+        pen.line([(cx, cy - 0.3), (cx + 0.06, cy - 0.17), (cx - 0.05, cy - 0.1), (cx + 0.02, cy)], glow[1], 0.055, edge=False)
 
 
 def judgment_area(pen, t, icon):
@@ -1089,7 +1078,7 @@ SKILLS = [
     ("earth_stone", stone),
     ("earth_sand", sand),
     ("earth_petrify", petrify),
-    ("earth_bugs", bugs_area),
+    ("earth_bugs", runes_area),
     ("fire_purgatory", purgatory),
     ("water_frost_touch", frost_touch),
     ("earth_meteor_shower", meteor_shower),
@@ -1103,7 +1092,7 @@ SKILLS = [
     ("darkness_shade", shade_shot),
     ("blood_leech", leech_shot),
     ("air_gale", gale),
-    ("air_cyclone", cyclone_area),
+    ("air_cyclone", butterflies_area),
     ("electric_storm", storm_area),
     ("electric_spark", spark),
     ("blood_fang", blood_fang),

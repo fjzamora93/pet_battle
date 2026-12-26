@@ -30,13 +30,24 @@ fun EnergyBarDialog(pet: PetEntity, energyBars: Int, diamonds: Int, onUse: () ->
                 GameIconImage(GameIcon.Energy, 52.dp)
             }
             Text("Una barra de energía se la llena de golpe. Si no, la recupera durmiendo.", style = GameUi.bodyText(14.sp), textAlign = TextAlign.Center)
-            if (energyBars > 0) {
-                WoodButton("Dar una barra de energía", onUse, icon = GameIcon.Energy)
-                Text("Tienes $energyBars", style = GameUi.noteText(13.sp))
-            } else {
-                Text("No te quedan barras.", style = GameUi.noteText(13.sp))
-                DiamondButton("Comprar y dar una", DiamondOffer.energyBar.cost, diamonds, onBuy, what = "Una barra de energía para ${pet.name}.")
-            }
+            EnergyBarOffer(pet, energyBars, diamonds, onUse, onBuy)
+        }
+    }
+}
+
+/**
+ * El botón de dar a [pet] una barra de energía, con las que quedan; sin ninguna, el de comprarla y darla en el mismo
+ * toque. Lo llevan la ventana de quedarse sin energía y la de la necesidad Energía (NeedInfoDialog).
+ */
+@Composable
+fun EnergyBarOffer(pet: PetEntity, energyBars: Int, diamonds: Int, onUse: () -> Unit, onBuy: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (energyBars > 0) {
+            WoodButton("Dar una barra de energía", onUse, icon = GameIcon.Energy)
+            Text("Tienes $energyBars", style = GameUi.noteText(13.sp))
+        } else {
+            Text("No te quedan barras.", style = GameUi.noteText(13.sp))
+            DiamondButton("Comprar y dar una", DiamondOffer.energyBar.cost, diamonds, onBuy, what = "Una barra de energía para ${pet.name}.")
         }
     }
 }

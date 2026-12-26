@@ -103,6 +103,12 @@ class PetController(
      */
     val events: Flow<LifeEvent> = _events.receiveAsFlow()
 
+    /**
+     * Fuera del bioma (combate y señuelo), las crías de una pareja esperan para crecer (GrowthRules.step): sus padres,
+     * que se van en ese momento, pueden estar jugando.
+     */
+    var nestOnHold = false
+
     private var ticker: Job? = null
     private var pendingSave: Job? = null
 
@@ -273,10 +279,10 @@ class PetController(
         set(TutorialRules.giveFeather(gameState), saveNow = true)
     }
 
-    /** Deja el tutorial (TutorialRules.skip): en el reloj, que no tiene combates. */
-    fun skipTutorial() {
+    /** Omite el tutorial (TutorialRules.skip); con [debugReward], con el oro y los diamantes de las compilaciones de depuración. */
+    fun skipTutorial(debugReward: Boolean = false) {
         val gameState = _gameState.value ?: return
-        set(TutorialRules.skip(gameState), saveNow = true)
+        set(TutorialRules.skip(gameState, debugReward), saveNow = true)
     }
 
     /** Viaja a [biome] si está comprado (vacío si nunca has criado allí). */
@@ -685,7 +691,7 @@ class PetController(
     /**
      * Los ticks, una vez por segundo, ponen al día a todas las mascotas hasta "ahora",
      * eclosionan los huevos a los que les toca, hacen crecer a los polluelos, terminan los
-     * entrenamientos y hacen que las parejas intenten criar.
+     * entrenamientos y hacen que las parejas críen.
      */
     fun tick() {
         val gameState = _gameState.value ?: return
@@ -703,8 +709,8 @@ class PetController(
      */
     private fun live(gameState: GameStateEntity, now: Long): Pair<GameStateEntity, List<LifeEvent>> {
         val today = dayAt(now)
-        val (bred, breedEvents) = BreedingRules.step(gameState, now, today, random)
-        val (grown, growEvents) = GrowthRules.step(bred, now, random)
+        val (bred, breedEvents) = BreedingRules.step(gameState, now, today)
+        val (grown, growEvents) = GrowthRules.step(bred, now, random, nestOnHold)
         val (trained, trainEvents) = TrainingRules.step(grown, now)
         val lifeEvents = breedEvents + growEvents + trainEvents
         val craving = CravingRules.step(trained, random)

@@ -46,6 +46,9 @@ import com.petbattle.shared_features.pet_status.domain.PetNeedsBalance
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlin.math.roundToInt
 
+/** Una necesidad del panel: su icono, su nombre, cuánto tiene y su explicación ([NeedInfoDialog]). */
+private class NeedEntry(val icon: GameIcon, val label: String, val value: Double, val info: NeedInfo, val isEnergy: Boolean = false)
+
 /** Las tres pestañas del panel de la mascota, con su nombre y su icono (las del cajón del bioma van en vertical). */
 enum class PetPanelTab(val label: String, val icon: GameIcon) {
     needs("Necesidades", GameIcon.Feed),
@@ -57,7 +60,8 @@ enum class PetPanelTab(val label: String, val icon: GameIcon) {
  * Panel de la mascota seleccionada: arriba, tres pestañas (**Necesidades**, **Combate** e **Info**), y
  * debajo lo de la pestaña, con dos stats por fila:
  * - Necesidades: el vínculo (corazones), la satisfacción global, si está bien cuidada (o qué le
- *   falta), sus cuatro necesidades (hambre, energía, ánimo y aseo) y las ambientales (social y clima).
+ *   falta), sus cuatro necesidades (hambre, energía, ánimo y aseo) y las ambientales (social y clima). Tocar una
+ *   abre su explicación: cómo sube, cómo baja y qué pasa si baja (NeedInfoDialog).
  * - Combate: daño, velocidad y confianza, cada uno "actual / total", y el rango (fijo por especie).
  * - Info: su ficha (PetSheet): nivel y experiencia (o lo que le falta para crecer o a la mejora que
  *   entrena, con [onSpeedUp]), especie, rareza, elementos, biomas, sueño y comida.
@@ -102,6 +106,8 @@ fun StatsPanel(
     combatExtras: (@Composable () -> Unit)? = null,
     /** Integrado ([embedded]): lo que va fijo abajo de la pestaña Combate (sin desplazarse con lo demás). */
     combatFooter: (@Composable () -> Unit)? = null,
+    /** En la explicación de la Energía, si le falta: la oferta de una barra de energía. Recibe cómo cerrar la ventana. */
+    energyOffer: (@Composable (close: () -> Unit) -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(embedded) }
     var ownTab by remember { mutableStateOf(PetPanelTab.needs) }
@@ -129,12 +135,17 @@ fun StatsPanel(
                     if (missing.isEmpty()) "♥ Bien cuidada" else "Le falta: " + missing.joinToString(", ") { it.label.lowercase() },
                     style = GameUi.noteText(12.sp, if (missing.isEmpty()) Color(0xFFFF7FA0) else GameUi.TextMuted),
                 )
-                val needs = CareNeed.entries.map { Triple(it.icon, it.label, pet.needs.valueOf(it)) } +
-                    Triple(GameIcon.Social, "Social", socialization) +
-                    Triple(GameIcon.Climate, "Clima", PetDerivedNeeds.climate(pet))
+                val needs = CareNeed.entries.map { NeedEntry(it.icon, it.label, pet.needs.valueOf(it), needInfo(it), isEnergy = it == CareNeed.energy) } +
+                    NeedEntry(GameIcon.Social, "Social", socialization, SocialInfo) +
+                    NeedEntry(GameIcon.Climate, "Clima", PetDerivedNeeds.climate(pet), ClimateInfo)
+                var explained by remember { mutableStateOf<NeedEntry?>(null) }
+                explained?.let { need ->
+                    val offer = energyOffer?.takeIf { need.isEnergy && !pet.isEgg && pet.needs.energy < PetNeedsBalance.MAX_STAT }
+                    NeedInfoDialog(need.icon, need.label, need.info, action = offer?.let { { it { explained = null } } }) { explained = null }
+                }
                 for (pair in needs.chunked(2)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((icon, label, value) in pair) NeedRow(icon, label, value, Modifier.weight(1f))
+                        for (need in pair) NeedRow(need.icon, need.label, need.value, Modifier.weight(1f).clickable(onClickLabel = "Cómo sube y cómo baja") { explained = need })
                     }
                 }
             }

@@ -92,12 +92,12 @@ fun FeatherBagDialog(
         }
         if (gameState.gameMode == GameMode.test) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WoodButton("+1 de cada", { FeatherRules.all.forEach(onAddForTesting) }, icon = GameIcon.Plus)
+                WoodButton("+1 de cada", { FeatherRules.all.forEach(onAddForTesting) }, icon = GameIcon.Plus, debug = true)
                 onDropForTesting?.let { drop ->
                     WoodButton("Soltar en el suelo", {
                         drop()
                         onDismiss()
-                    })
+                    }, debug = true)
                 }
             }
         }

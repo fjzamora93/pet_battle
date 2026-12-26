@@ -41,8 +41,6 @@ GRANITE = [(80, 82, 92), (125, 128, 140), (170, 172, 182), (225, 226, 232)]
 DIRT = [(80, 50, 25), (130, 85, 45), (180, 130, 75), (225, 190, 130)]
 SAND = [(150, 105, 45), (210, 165, 85), (240, 210, 140), (255, 245, 210)]
 LEAF = [(40, 90, 30), (80, 150, 50), (140, 200, 80), (210, 240, 150)]
-TOXIC = [(70, 120, 20), (130, 200, 40), (200, 240, 90), (245, 255, 190)]
-GAS = [(110, 70, 140), (150, 110, 180), (190, 160, 215)]
 
 TAU = 2 * math.pi
 
@@ -1209,35 +1207,6 @@ def petrify_hit(L, t, rnd):
         u = (t - 0.35) / 0.6
         for side in (-1, 1):
             L.under.circle(side * (0.4 + 0.4 * u), 0.55 - 0.15 * u, 0.12 + 0.12 * u, GRANITE[3], 0.8 * (1 - u))
-
-
-def schematic_bug(L, cx, cy, size, rot, ph, alpha=1.0, body=None, col=None, grow=0.0, details=True):
-    """Bicho esquemático, como el icono bug_report de Material: una silueta de un solo color
-    (cuerpo ovalado, cabeza, dos antenas y tres patas por lado) con dos franjas recortadas en el
-    cuerpo. Mira hacia [rot] (0 = arriba); las patas se mueven con la fase [ph]. [body] es la capa
-    de la silueta (la del contorno grueso si no se dice), [col] su color y [grow] cuánto se engorda
-    (para pintar debajo un filo fino); sin [details], sin franjas ni brillo."""
-    s = size
-    col = col or TOXIC[1]
-    pen = body or L.body
-
-    def tr(pts):
-        return move(rot_pts(pts, rot), cx, cy)
-
-    for k, y in enumerate((-0.1, 0.14, 0.38)):
-        swing = 0.08 * math.sin(TAU * ph + k * 2.1)
-        for side in (-1, 1):
-            tilt = (k - 1) * 0.16
-            pen.line(tr([(side * 0.25 * s, y * s), (side * 0.6 * s, (y + tilt + side * swing) * s)]), col, 0.11 * s + grow, alpha)
-    for side in (-1, 1):
-        pen.line(tr([(side * 0.08 * s, -0.48 * s), (side * 0.26 * s, -0.74 * s)]), col, 0.09 * s + grow, alpha)
-    pen.poly(tr(ellipse_pts(0, -0.4 * s, 0.22 * s + grow / 2, 0.17 * s + grow / 2, n=20)), col, alpha)
-    pen.poly(tr(ellipse_pts(0, 0.12 * s, 0.33 * s + grow / 2, 0.44 * s + grow / 2, n=28)), col, alpha)
-    if not details:
-        return
-    for y in (0.02, 0.26):
-        L.over.line(tr([(-0.17 * s, y * s), (0.17 * s, y * s)]), TOXIC[0], 0.09 * s, alpha)
-    L.over.poly(tr(ellipse_pts(-0.13 * s, -0.42 * s, 0.06 * s, 0.05 * s, n=12)), TOXIC[3], 0.9 * alpha)
 
 
 # =============================================================================================
@@ -2756,7 +2725,8 @@ def talons_proj(L, t, rnd):
 # ÁREAS (activas de nivel 5)
 # =============================================================================================
 # Fila 0 (carga, en bucle): el juego la pinta del tamaño del aro que se cierra antes del golpe, así
-# que va en anillo, cerca del borde (radio ~0,8), con el centro casi libre (ahí está el rival).
+# que va en anillo, cerca del borde (radio ~0,8), con el centro casi libre (ahí está el rival). La de las
+# Mariposas es distinta: es el remolino mientras dura, y llena el círculo.
 # Fila 1 (golpe): se pinta del tamaño del círculo que golpea (su borde es el borde del frame), así
 # que llena el frame. Todo con luz y bruma, sin el contorno grueso, como los conos.
 
@@ -2834,49 +2804,69 @@ def tower_blast(L, t, rnd):
             L.under.circle(x, -0.2 - 0.6 * s - 0.1 * k, 0.16 + 0.2 * s, SMOKE[1 + k % 2], 0.55 * (1 - s), blur=0.08)
 
 
-# --- Aire: Ciclón -----------------------------------------------------------------------------
+# --- Aire: Mariposas --------------------------------------------------------------------------
 
-def cyclone_charge(L, t, rnd):
-    """Ciclón (carga): corrientes de viento que se enroscan por el borde hacia dentro, con hojitas
-    arrastradas en órbita y jirones finos."""
+# Colores de las mariposas: borde oscuro, ala, mancha clara.
+BUTTERFLIES = [
+    [(150, 60, 20), (255, 150, 50), (255, 225, 130)],
+    [(80, 40, 150), (180, 120, 255), (235, 210, 255)],
+    [(20, 80, 160), (80, 180, 255), (205, 240, 255)],
+    [(150, 30, 90), (255, 120, 180), (255, 215, 235)],
+]
+
+
+def butterfly(pen, x, y, r, rot, flap, cols, a=1.0):
+    """Mariposa vista desde arriba en ([x], [y]), de alas de largo [r], volando hacia [rot]; [flap] (0..1) es lo abiertas
+    que lleva las alas. [cols]: borde, ala y mancha."""
+    edge, wing, spot = cols
+    open_ = 0.35 + 0.65 * flap
+    for side in (-1, 1):
+        # Ala de delante (grande) y de detrás (pequeña), de fuera adentro: borde, ala y mancha.
+        for cx, cy, rx, ry, tilt in ((0.24, 0.52, 0.42, 0.56, -0.5), (-0.3, 0.4, 0.32, 0.4, 0.6)):
+            for k, col in ((1.0, edge), (0.76, wing), (0.34, spot)):
+                pts = ellipse_pts(cx * r, cy * r, rx * r * k, ry * r * k, tilt, 20)
+                pts = [(px, side * max(0.0, py) * open_) for px, py in pts]
+                pen.poly(move(rot_pts(pts, rot), x, y), col, a)
+    body = rot_pts([(-0.5 * r, 0), (0.5 * r, 0)], rot)
+    pen.line(move(body, x, y), (50, 32, 28), 0.16 * r, a)
+    for side in (-1, 1):
+        pen.line(move(rot_pts([(0.45 * r, 0), (0.85 * r, side * 0.25 * r)], rot), x, y), (50, 32, 28), 0.05 * r, a)
+
+
+def butterflies_whirl(L, t, rnd):
+    """Mariposas (mientras dura, en bucle): un remolino de viento suave con cuatro coronas de mariposas que dan vueltas en
+    el mismo sentido, aleteando. Cada corona gira un tercio de vuelta por bucle y es de un color: el bucle no salta."""
     _soft(L)
-    _ring_haze(L, WIND[1], 0.12, r=0.75, w=0.25)
-    for k in range(4):
-        a0 = TAU * (k / 4 + t / 4)
-        arm = _spiral_arm(a0, 0.92, 0.45, 1.8)
-        L.under.line(arm, WIND[1], 0.08, 0.35, blur=0.04)
-        L.over.taper(arm, WIND[3], 0.03, 0.006, 0.85)
+    L.under.circle(0, 0, 0.85, WIND[1], 0.12, blur=0.2)
     for k in range(3):
-        a0 = TAU * (k / 3 + t / 4) + 0.6
-        L.over.taper(_spiral_arm(a0, 0.86, 0.62, 1.2, 12), WIND[2], 0.012, 0.004, 0.6)
-    for k in range(6):
-        ang = TAU * (k / 6 + t / 6)
-        d = 0.72 + 0.1 * math.sin(TAU * (t + k / 6))
-        leaf(L.over, d * math.cos(ang), d * math.sin(ang), 0.07, ang + TAU * t + k, LEAF[1 + k % 2], 0.95)
+        a0 = TAU * (k / 3 + t / 3)
+        arm = _spiral_arm(a0, 0.95, 0.12, -3.2, 28)
+        L.under.line(arm, WIND[1], 0.1, 0.3, blur=0.04)
+        L.over.taper(arm, WIND[3], 0.03, 0.006, 0.7)
+        L.over.taper(_spiral_arm(a0 + 0.7, 0.8, 0.3, -2.0, 16), WIND[2], 0.012, 0.004, 0.55)
+    for ring, (d, r, cols) in enumerate([(0.78, 0.19, 0), (0.7, 0.14, 3), (0.48, 0.17, 1), (0.22, 0.15, 2)]):
+        for k in range(3):
+            ang = TAU * (k / 3 + t / 3) + (0.0, 1.05, 0.5, 1.4)[ring]
+            dd = d + 0.04 * math.sin(TAU * (t + ring * 0.3))
+            flap = 0.5 + 0.5 * math.cos(TAU * (2 * t + ring * 0.25))
+            butterfly(L.over, dd * math.cos(ang), dd * math.sin(ang), r, ang + math.pi / 2 + 0.25, flap, BUTTERFLIES[cols])
 
 
-def cyclone_blast(L, t, rnd):
-    """Ciclón (golpe): estalla un remolino que gira y se abre hasta el borde, con brazos de viento,
-    un ojo claro que se apaga, hojas y polvo despedidos hacia fuera."""
+def butterflies_scatter(L, t, rnd):
+    """Mariposas (al acabar): el remolino se deshace y las mariposas se dispersan hacia fuera, apagándose."""
     _soft(L)
-    e = ease_out(t / 0.6)
-    fade = clamp01(1 - (t - 0.6) / 0.4)
-    L.over.circle(0, 0, 0.3 * (1 - e) + 0.06, WIND[3], 0.8 * fade, blur=0.1)
-    L.under.circle(0, 0, 0.5 + 0.4 * e, WIND[1], 0.18 * fade, blur=0.2)
-    for k in range(6):
-        a0 = TAU * k / 6 + 3.0 * t
-        arm = _spiral_arm(a0, 0.08, 0.35 + 0.6 * e, 2.4 - 0.8 * e)
-        L.under.line(arm, WIND[1], 0.12, 0.35 * fade, blur=0.05)
-        L.over.taper(arm, WIND[3], 0.045, 0.006, 0.9 * fade)
-        L.over.taper(_spiral_arm(a0 + 0.5, 0.15, 0.25 + 0.55 * e, 2.0, 14), WIND[2], 0.018, 0.004, 0.6 * fade)
-    for k in range(9):
-        ang = TAU * k / 9 + 2.0 * t + 0.3
-        d = 0.15 + 0.85 * e
-        leaf(L.over, d * math.cos(ang), d * math.sin(ang), 0.075, ang + 5 * t + k, LEAF[1 + k % 2], fade)
+    e = ease_out(t)
+    fade = clamp01(1 - (t - 0.35) / 0.6)
+    for k in range(3):
+        a0 = TAU * k / 3 + 1.5 * t
+        L.over.taper(_spiral_arm(a0, 0.3 + 0.65 * e, 0.12 + 0.5 * e, -2.4 + 1.2 * e), WIND[3], 0.028, 0.005, 0.6 * (1 - e))
     for k in range(12):
-        ang = TAU * k / 12 + 1.5 * t
-        d = 0.1 + 0.9 * ease_out(t / 0.8) * (0.7 + 0.3 * ((k * 7) % 5) / 4)
-        L.over.circle(d * math.cos(ang), d * math.sin(ang), 0.018, SAND[2], 0.8 * fade)
+        ang = TAU * k / 12 + 0.9 * e + 0.25 * (k % 3)
+        d = (0.25 + 0.17 * (k % 4)) + 0.5 * e
+        flap = 0.5 + 0.5 * math.cos(TAU * (3 * t + k * 0.37))
+        r = 0.16 - 0.02 * (k % 3)
+        d = min(d, 1 - r)
+        butterfly(L.over, d * math.cos(ang), d * math.sin(ang), r, ang + 0.7 * (1 - e), flap, BUTTERFLIES[k % 4], fade)
 
 
 # --- Electricidad: Tormenta eléctrica ---------------------------------------------------------
@@ -3015,61 +3005,115 @@ def glaciation_blast(L, t, rnd):
         L.over.poly(star(0.5 * math.cos(ang), 0.5 * math.sin(ang), 0.14 * g, 0.02, 4), (255, 255, 255), g)
 
 
-# --- Tierra: Parásito ----------------------------------------------------------------------------
+# --- Tierra: Círculo de runas --------------------------------------------------------------------
 
-def _soft_bug(L, x, y, size, rot, ph, alpha=1.0):
-    """Parásito de las áreas: la silueta del bicho esquemático con un filo oscuro fino (sin el contorno
-    grueso del juego) y sus franjas y brillo encima."""
-    schematic_bug(L, x, y, size, rot, ph, alpha, body=L.under, col=(22, 36, 10), grow=0.05, details=False)
-    schematic_bug(L, x, y, size, rot, ph, alpha, body=L.over)
+RUNE = [(150, 70, 20), (240, 140, 40), (255, 205, 110), (255, 246, 214)]
+
+# Trazos de cada runa, en una casilla de -1 a 1.
+RUNES = [
+    [[(-0.4, 1), (-0.4, -1), (0.5, -0.4), (-0.4, 0.2)]],
+    [[(0, 1), (0, -1)], [(-0.6, -0.3), (0, -1), (0.6, -0.3)]],
+    [[(-0.5, 1), (-0.5, -1)], [(0.5, 1), (0.5, -1)], [(-0.5, -0.3), (0.5, 0.3)]],
+    [[(0, -1), (0.6, 0), (0, 1), (-0.6, 0), (0, -1)]],
+    [[(-0.5, -1), (0.5, 1)], [(0.5, -1), (-0.5, 1)]],
+    [[(-0.3, 1), (-0.3, -1)], [(-0.3, -0.9), (0.6, -0.4)], [(-0.3, -0.2), (0.6, 0.3)]],
+    [[(0.5, -1), (-0.4, -0.2), (0.4, 0.2), (-0.5, 1)]],
+]
 
 
-def bugs_charge(L, t, rnd):
-    """Parásito (carga): un enjambre de bichos que corre en corro por el borde, con su sombra, una
-    bruma tóxica tenue y esporas que flotan."""
+def _rune_stone(L, x, y, h, k, glow, alpha=1.0):
+    """Una piedra hincada de alto [h] con el pie en ([x], [y]) y la runa [k] tallada, encendida según [glow]."""
+    if h <= 0.01:
+        return
+    w = 0.125
+    lean = 0.02 * ((k * 5) % 3 - 1)
+    L.under.ellipse(x, y + 0.01, w * 1.35, 0.045, (25, 18, 12), 0.45 * alpha, blur=0.02)
+    out = [(x - w * 1.08, y + 0.02), (x - w + lean, y - h * 0.78), (x - w * 0.35 + lean, y - h - 0.015),
+           (x + w * 0.62 + lean, y - h * 0.9), (x + w * 1.08, y + 0.02)]
+    L.under.poly(out, (34, 27, 22), alpha)
+    body = [(x - w * 0.88, y), (x - w * 0.8 + lean, y - h * 0.75), (x - w * 0.28 + lean, y - h * 0.94),
+            (x + w * 0.48 + lean, y - h * 0.85), (x + w * 0.88, y)]
+    L.over.poly(body, STONE[1], alpha)
+    # Cara iluminada a la izquierda y sombra a la derecha.
+    L.over.poly([body[0], body[1], body[2], (x - w * 0.35, y)], STONE[2], alpha)
+    L.over.poly([(x + w * 0.45, y), (x + w * 0.35 + lean, y - h * 0.84), body[3], body[4]], STONE[0], 0.75 * alpha)
+    s = min(w * 0.55, h * 0.3)
+    for stroke in RUNES[k % len(RUNES)]:
+        pts = [(x + lean * 0.5 + px * s, y - h * 0.46 + py * s * 1.25) for px, py in stroke]
+        L.over.line(pts, RUNE[1], 0.055, 0.55 * glow * alpha, blur=0.02)
+        L.over.line(pts, mix(RUNE[1], RUNE[3], glow), 0.026, alpha)
+
+
+def _rune_ring(L, height, glow, alpha=1.0, n=9):
+    """El corro de piedras, de las de atrás a las de delante; [height] y [glow], por piedra."""
+    order = sorted(range(n), key=lambda k: math.sin(TAU * k / n + 0.2))
+    for k in order:
+        a = TAU * k / n + 0.2
+        _rune_stone(L, 0.79 * math.cos(a), 0.79 * math.sin(a) + 0.12, 0.33 * height(k), k, glow(k), alpha)
+
+
+def runes_ring(L, t, rnd):
+    """Círculo de runas (en pie): nueve piedras hincadas en corro, con el centro libre, unidas por un aro de luz en el
+    suelo; las runas laten por turnos y sueltan motas de luz."""
     _soft(L)
-    _ring_haze(L, TOXIC[0], 0.18, r=0.78, w=0.2)
-    for k in range(7):
-        ang = TAU * (k / 7 + t / 7)
-        d = 0.76 + 0.03 * math.sin(TAU * (t * 2 + k / 7))
-        x, y = d * math.cos(ang), d * math.sin(ang)
-        L.under.ellipse(x, y + 0.05, 0.1, 0.05, (20, 30, 10), 0.3, blur=0.03)
-        # Corren en corro: miran hacia donde van (tangente al círculo).
-        _soft_bug(L, x, y, 0.24, ang + math.pi, t * 6 + k / 3)
+    ring = ellipse_pts(0, 0, 0.79, 0.79, n=60)
+    ring.append(ring[0])
+    L.under.line(ring, RUNE[1], 0.09, 0.3 + 0.1 * math.sin(TAU * t), blur=0.04)
+    L.under.line(ring, RUNE[2], 0.02, 0.75)
+    _rune_ring(L, lambda k: 1.0, lambda k: 0.45 + 0.55 * (0.5 + 0.5 * math.sin(TAU * (t - k * 2 / 9))))
     for k in range(9):
-        u = (t + k / 9) % 1
-        ang = TAU * k / 9 + 0.4
-        d = 0.55 + 0.35 * ((k * 3) % 4) / 3
-        L.over.circle(d * math.cos(ang), d * math.sin(ang) - 0.15 * u, 0.02, TOXIC[3], 0.7 * bump(u), blur=0.006)
+        u = (t + k * 0.37) % 1
+        a = TAU * k / 9 + 0.5
+        L.over.circle(0.74 * math.cos(a), 0.74 * math.sin(a) - 0.3 * u, 0.018, RUNE[2], 0.9 * bump(u), blur=0.005)
 
 
-def bugs_blast(L, t, rnd):
-    """Bicho (golpe): el enjambre se lanza al centro y revienta en una nube tóxica que se extiende
-    hasta el borde: bocanadas de gas verde y violeta, esporas y bichos que salen despedidos."""
+def runes_rise(L, t, rnd):
+    """Círculo de runas (golpe): las piedras salen del suelo de golpe, con una onda de luz que se cierra hacia dentro y
+    polvo y cascotes que saltan."""
     _soft(L)
-    e = ease_out(t / 0.6)
-    fade = clamp01(1 - (t - 0.55) / 0.45)
-    if t < 0.25:
-        for k in range(5):
-            ang = TAU * k / 5 + 0.3
-            d = 0.74 * (1 - t / 0.25) + 0.1
-            _soft_bug(L, d * math.cos(ang), d * math.sin(ang), 0.24, ang - math.pi / 2, t * 8 + k)
-    else:
-        L.under.circle(0, 0, 0.85 * e, TOXIC[1], 0.25 * fade, blur=0.2)
-        for k in range(12):
-            ang = TAU * k / 12 + 0.2
-            d = (0.2 + 0.6 * e) * (0.75 + 0.25 * ((k * 5) % 4) / 3)
-            col = GAS[k % 3] if k % 3 == 0 else TOXIC[1 + k % 2]
-            L.under.circle(d * math.cos(ang), d * math.sin(ang), 0.18 + 0.12 * e, col, 0.55 * fade, blur=0.09)
-        L.over.circle(0, 0, 0.25 * (1 - e) + 0.05, TOXIC[3], fade, blur=0.08)
-        for k in range(14):
-            ang = TAU * k / 14 + 0.9
-            d = 0.15 + 0.8 * e * (0.6 + 0.4 * ((k * 3) % 5) / 4)
-            L.over.circle(d * math.cos(ang), d * math.sin(ang) - 0.1 * t, 0.022, TOXIC[3], fade, blur=0.005)
-        for k in range(3):
-            ang = TAU * k / 3 + 0.8
-            d = 0.25 + 0.65 * e
-            _soft_bug(L, d * math.cos(ang), d * math.sin(ang), 0.22, ang + math.pi / 2 + 3 * t, t * 8 + k, fade)
+    fade = clamp01(1 - (t - 0.6) / 0.4)
+    e = ease_out(t / 0.5)
+    r = 0.79 * (1 - 0.75 * e)
+    wave = ellipse_pts(0, 0, r, r, n=48)
+    wave.append(wave[0])
+    L.under.circle(0, 0, 0.8, RUNE[1], 0.35 * (1 - e), blur=0.15)
+    L.over.line(wave, RUNE[2], 0.07 * (1 - e) + 0.015, fade * (1 - 0.6 * e), blur=0.02)
+    for k in range(12):
+        a = TAU * k / 12 + 0.1
+        d = 0.74 + 0.06 * e
+        L.under.circle(d * math.cos(a), d * math.sin(a) + 0.1 - 0.05 * e, 0.08 + 0.05 * e, (176, 152, 120), 0.6 * fade, blur=0.06)
+    for k in range(10):
+        a = TAU * k / 10 + 0.4
+        d = 0.76 + 0.14 * e
+        y = d * math.sin(a) - 0.45 * bump(clamp01(t / 0.8)) + 0.12
+        L.over.poly(rock_pts(d * math.cos(a), y, 0.035, 5 * t, seed=k, n=6), STONE[1 + k % 2], fade)
+
+
+def stone_status(L, t, rnd):
+    """Capa de petrificado (Círculo de runas): el pájaro, dentro de un bloque de piedra tosca con grietas; una runa late
+    en el centro y cae algo de polvillo."""
+    _soft(L)
+    block = [(-0.5, -0.46), (-0.24, -0.66), (0.2, -0.68), (0.52, -0.42), (0.64, 0.05), (0.52, 0.5), (0.18, 0.64),
+             (-0.28, 0.62), (-0.6, 0.36), (-0.64, -0.08)]
+    L.under.ellipse(0, 0.64, 0.6, 0.09, (25, 18, 12), 0.45, blur=0.03)
+    L.under.poly([(x * 1.06, y * 1.06) for x, y in block], (34, 27, 22), 0.95)
+    L.over.poly(block, STONE[1], 0.9)
+    # Facetas: luz arriba a la izquierda, sombra abajo a la derecha.
+    L.over.poly([(-0.5, -0.46), (-0.24, -0.66), (0.2, -0.68), (0.06, -0.32), (-0.3, -0.24)], STONE[3], 0.75)
+    L.over.poly([(-0.5, -0.46), (-0.3, -0.24), (-0.36, 0.2), (-0.6, 0.36), (-0.64, -0.08)], STONE[2], 0.85)
+    L.over.poly([(0.52, -0.42), (0.64, 0.05), (0.52, 0.5), (0.3, 0.22), (0.34, -0.2)], STONE[0], 0.55)
+    L.over.poly([(0.52, 0.5), (0.18, 0.64), (-0.28, 0.62), (-0.1, 0.36), (0.3, 0.22)], STONE[0], 0.7)
+    for crack in ([(0.2, -0.68), (0.12, -0.45), (0.24, -0.28), (0.16, -0.1)], [(-0.6, 0.36), (-0.38, 0.3), (-0.26, 0.42), (-0.1, 0.36)],
+                  [(0.64, 0.05), (0.46, 0.08), (0.38, 0.22)]):
+        L.over.line(crack, (34, 27, 22), 0.028, 0.9)
+    glow = 0.5 + 0.5 * math.sin(TAU * t)
+    for stroke in RUNES[3] + [[(-0.25, 0), (0.25, 0)]]:
+        pts = [(px * 0.2, py * 0.24) for px, py in stroke]
+        L.over.line(pts, RUNE[1], 0.09, 0.3 + 0.4 * glow, blur=0.035)
+        L.over.line(pts, mix(RUNE[1], RUNE[3], glow), 0.035)
+    for k in range(4):
+        u = (t + k / 4) % 1
+        L.over.circle(-0.45 + 0.3 * k, 0.5 + 0.35 * u, 0.02, STONE[2], 0.8 * (1 - u), blur=0.005)
 
 
 # --- Luz: Juicio ------------------------------------------------------------------------------
@@ -3336,7 +3380,7 @@ ELEMENT_SHEETS = {
 
 SKILL_SHEETS = {
     # Áreas (activas de nivel 5): fila 0, la carga en anillo; fila 1, el golpe que llena el círculo.
-    "air_cyclone": [(cyclone_charge, True), (cyclone_blast, False)],
+    "air_cyclone": [(butterflies_whirl, True), (butterflies_scatter, False)],
     "electric_storm": [(storm_charge, True), (storm_blast, False)],
     # Conos (activas de nivel 4).
     "water_cone": [(snowflake_proj, True), (snow_hit, False)],
@@ -3369,7 +3413,8 @@ SKILL_SHEETS = {
     "electric_spark": [(spark_proj, True), (spark_burst_hit, False)],
     "earth_sand": [(sand_proj, True), (sand_hit, False)],
     "earth_petrify": [(petrify_proj, True), (petrify_hit, False)],
-    "earth_bugs": [(bugs_charge, True), (bugs_blast, False)],
+    # El Círculo de runas lleva una fila 2: el bloque de piedra (encima del pájaro petrificado).
+    "earth_bugs": [(runes_ring, True), (runes_rise, False), (stone_status, True)],
     # Especiales (columna 5).
     "fire_purgatory": [(purgatory_proj, True), (purgatory_hit, False)],
     "water_frost_touch": [(frost_touch_proj, True), (frost_touch_hit, False)],

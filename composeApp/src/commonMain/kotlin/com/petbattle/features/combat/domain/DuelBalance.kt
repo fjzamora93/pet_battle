@@ -124,9 +124,9 @@ object DuelBalance {
         SkillRange.touch to 0.0,
         SkillRange.defensive to 5.0,
         SkillRange.basic to 2.0,
-        SkillRange.short to 1.3,
+        SkillRange.short to 1.5,
         SkillRange.cone to 5.0,
-        SkillRange.long to 2.0,
+        SkillRange.long to 2.5,
         SkillRange.area to 5.0,
         SkillRange.special to 10.0,
     )
@@ -386,22 +386,35 @@ object DuelBalance {
     const val AFTERSHOCK_RADIUS_FACTOR = 0.5
     const val AFTERSHOCK_DAMAGE_FACTOR = 2.0
 
-    /**
-     * Parásito (tierra): si al caer no alcanza a nadie, los parásitos siguen en la zona estos
-     * segundos y atacan (con el mismo golpe) al primer enemigo que entre.
-     */
-    const val PARASITE_LINGER_SECONDS = 5.0
+    /** Círculo de runas (tierra): segundos que siguen en pie las piedras, sin dejar salir ni entrar. */
+    const val RUNE_CIRCLE_SECONDS = 2.0
 
-    /** Segundos que se queda en la zona el área de [element] si al caer no alcanza a nadie, o null. */
-    fun areaLingerSeconds(element: PetElement?): Double? =
-        if (element == PetElement.earth) PARASITE_LINGER_SECONDS else null
+    /** Círculo de runas: daño de quien choca desde fuera, respecto al de quien queda dentro. */
+    const val RUNE_OUTSIDE_DAMAGE = 0.5
+
+    /** Círculo de runas: segundos que vuela rebotado quien choca, aunque se mueva a mano. */
+    const val RUNE_BOUNCE_SECONDS = 0.35
+
+    /** Círculo de runas: hasta dónde llega el centro del pájaro atrapado, en fracción del radio (el resto lo ocupa su cuerpo). */
+    const val RUNE_INNER_FRACTION = 0.7
+
+    /**
+     * Mariposas (aire): lo que dura el remolino y cada cuánto golpea, empezando al aparecer. El daño del golpe en área
+     * ([AREA_DAMAGE_FACTOR]) y la prisa que da el aire se reparten entre sus [BUTTERFLY_TICKS] golpes.
+     */
+    const val BUTTERFLY_SECONDS = 2.0
+    const val BUTTERFLY_TICK_SECONDS = 0.5
+    const val BUTTERFLY_TICKS = 4
+
+    /** Mariposas: en cada golpe, probabilidad de que el enemigo se vaya hacia el centro del remolino. Si no, sale en una dirección al azar. */
+    const val BUTTERFLY_CENTER_CHANCE = 0.3
 
     /** Anillo de hielo: segundos desde que aparece (primer golpe) hasta el segundo golpe. */
     const val ICE_RING_SECOND_HIT_SECONDS = 2.0
 
     /**
-     * Segundos desde que se toca hasta que cae el primer golpe del área de [element]: el ciclón
-     * (aire) aparece al instante; las demás, a los [AREA_DELAY_SECONDS].
+     * Segundos desde que se toca hasta que cae el primer golpe del área de [element]: las mariposas
+     * (aire) aparecen al instante; las demás, a los [AREA_DELAY_SECONDS].
      */
     fun areaDelaySeconds(element: PetElement?): Double =
         if (element == PetElement.air) 0.0 else AREA_DELAY_SECONDS

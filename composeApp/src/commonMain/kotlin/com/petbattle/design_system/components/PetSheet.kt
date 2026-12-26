@@ -103,6 +103,7 @@ fun PetSheet(
                 SheetLine(null, "Favorita", favourites.joinToString { it.label.lowercase() }.ifEmpty { "todavía ninguna" })
             }
             SheetLine(null, "Comidas", "${GrowthRules.mealsEaten(pet)}")
+            heritageNote(pet)?.let { Text(it, style = GameUi.noteText(12.sp), modifier = Modifier.padding(vertical = 2.dp)) }
         } else {
             val skills = pet.progression
             SheetLine(skills.element.gameIcon, "Elemento primario", skills.element.label)
@@ -122,6 +123,11 @@ fun PetSheet(
         }
     }
 }
+
+/** Lo que pasará al crecer una cría de pareja: lo que hereda y que sus padres se van (InheritanceRules); null en las demás. */
+fun heritageNote(pet: PetEntity): String? =
+    if (!pet.isBredChild) null
+    else "Al crecer heredará todo lo que saben ${pet.parents.joinToString(" y ") { it.name }}, y ellos se irán para siempre."
 
 /** Rareza: su nombre y las estrellas (doradas las que tiene, apagadas las que no). */
 @Composable

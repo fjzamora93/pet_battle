@@ -12,6 +12,7 @@ import com.petbattle.resources.pet_mochuelo
 import com.petbattle.resources.pet_golondrina
 import com.petbattle.resources.pet_lavandera
 import com.petbattle.resources.pet_abubilla
+import com.petbattle.resources.pet_trepador
 import com.petbattle.resources.pet_urraca
 import com.petbattle.resources.pet_polluelo
 import com.petbattle.resources.pet_paloma
@@ -224,6 +225,7 @@ val PetSpecies.label: String
         PetSpecies.crestedTit -> "Herrerillo capuchino"
         PetSpecies.houseMartin -> "Avión común"
         PetSpecies.blackcap -> "Curruca capirotada"
+        PetSpecies.nuthatch -> "Trepador azul"
     }
 
 /** Nombre para las casillas de una línea, donde las que comparten la primera palabra no se distinguirían. */
@@ -284,6 +286,7 @@ val PetSpecies.sheet: DrawableResource
         PetSpecies.crestedTit -> Res.drawable.pet_capuchino
         PetSpecies.houseMartin -> Res.drawable.pet_avion
         PetSpecies.blackcap -> Res.drawable.pet_curruca_capirotada
+        PetSpecies.nuthatch -> Res.drawable.pet_trepador
     }
 
 /**
@@ -311,6 +314,7 @@ val PetSpecies.spriteScale: Float
         PetSpecies.crestedTit,
         PetSpecies.houseMartin,
         PetSpecies.blackcap,
+        PetSpecies.nuthatch,
         -> 0.8f
         PetSpecies.peregrineFalcon -> 1.12f
         PetSpecies.beardedVulture -> 1.2f

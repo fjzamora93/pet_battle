@@ -1,5 +1,11 @@
 package com.petbattle
 
+import com.petbattle.shared_features.species_cards.domain.CardPack
+import com.petbattle.shared_features.pet_status.domain.ChestReward
+import com.petbattle.features.biome.presentation.widgets.DailyChestDialog
+import com.petbattle.features.biome.presentation.WaitDialog
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
+import com.petbattle.design_system.components.UpgradeConstellation
 import com.petbattle.shared_features.pet_status.domain.PetNameError
 import com.petbattle.shared_features.pet_status.domain.GameRules
 import com.petbattle.shared_features.pet_food.domain.Food
@@ -32,6 +38,9 @@ import com.petbattle.features.decoy.domain.DecoyCard
 import com.petbattle.features.decoy.domain.DecoyChest
 import com.petbattle.features.decoy.presentation.DecoyCardPicker
 import com.petbattle.features.decoy.presentation.DecoyResult
+import com.petbattle.features.decoy.presentation.DecoyPause
+import com.petbattle.features.decoy.domain.DecoyRules
+import kotlin.test.assertTrue
 import com.petbattle.features.decoy.presentation.DecoyScreen
 import com.petbattle.features.decoy.presentation.widgets.DecoyHeartbeat
 import com.petbattle.shared_features.biomes.domain.Biome
@@ -124,6 +133,29 @@ class NewScreensVisualTest {
     /** Todos los avisos ya leídos, para ver la pantalla. */
     private fun read() = mutableStateListOf<String>().apply { for (s in 0..2) for (step in com.petbattle.shared_features.tutorial.domain.TutorialStep.entries) add("$s-$step") }
 
+    /** Un huevo ya puesto, al tocar una especie; y el cofre de la rutina diaria, de cerrado a sus premios. */
+    @Test
+    fun rendersTheEggWaitAndTheDailyChest() {
+        val now = System.currentTimeMillis()
+        val egg = PetEntity.newborn("Pip", PetSpecies.chick, now, id = "pip", biome = Biome.grassland).copy(hatchesAt = now + 200_000)
+        play({ WaitDialog(egg, 135, {}, {}, unlocked = PetSpecies.adults.toSet()) }) {
+            wait(20)
+            shot("egg-wait-1")
+            tap(400, 230)
+            wait(20)
+            shot("egg-wait-2-elegida")
+        }
+        play({ DailyChestDialog({ ChestReward(gold = 15, energyBars = 2, diamonds = 5, packs = listOf(CardPack.normal)) }, {}) }) {
+            wait(20)
+            shot("daily-chest-1-cerrado")
+            tap(400, 190)
+            wait(12)
+            shot("daily-chest-2-abriendose")
+            wait(60)
+            shot("daily-chest-3-premios")
+        }
+    }
+
     @Test
     fun rendersEveryTutorialStep() {
         val robin = adult(PetSpecies.robin, "Rojo", stage = 0)
@@ -160,7 +192,7 @@ class NewScreensVisualTest {
         biome("tuto-15-libro", fed)
         biome("tuto-16-libro-abierto", fed) { tap(620, 360) }
         val basic = TutorialRules.upgradedSkill(last.active!!)
-        val training = com.petbattle.shared_features.pet_status.domain.TrainingRules.durationOf(com.petbattle.shared_features.pet_skills.domain.SkillUpgrade.areaOfEffect)
+        val training = com.petbattle.shared_features.pet_status.domain.TrainingRules.durationOf(basic, com.petbattle.shared_features.pet_skills.domain.SkillUpgrade.burst)
         play({
             SkillsDialog(last.active!!, { _, _ -> }, {}, gameMode = GameMode.normal, initialSelected = basic, initialTree = true, lessonUpgrade = basic, feathers = fed.feathers, diamonds = 8)
         }) {
@@ -168,7 +200,7 @@ class NewScreensVisualTest {
             tap(400, 200)
             shot("tuto-18-aprender")
         }
-        val learning = controllerOf(fed).apply { learnUpgrade("Ala", basic.id, com.petbattle.shared_features.pet_skills.domain.SkillUpgrade.areaOfEffect) }.gameState.value!!.active!!
+        val learning = controllerOf(fed).apply { learnUpgrade("Ala", basic.id, com.petbattle.shared_features.pet_skills.domain.SkillUpgrade.burst) }.gameState.value!!.active!!
         println("entrenamiento de $training ms")
         for (tree in listOf(false, true)) play({
             SkillsDialog(learning, { _, _ -> }, {}, gameMode = GameMode.normal, initialSelected = basic, initialTree = tree, lessonUpgrade = basic, diamonds = 8)
@@ -268,7 +300,7 @@ class NewScreensVisualTest {
             tap(400, 230)
             tap(157, 140)
             shot("combate-3-equipo")
-            tap(506, 258)
+            tap(736, 220)
             wait(60)
             shot("combate-4-duelo")
             // Los dos interruptores: cada toque, uno.
@@ -279,6 +311,46 @@ class NewScreensVisualTest {
         }
     }
 
+    /** Con muchas mascotas, elegir equipo o con quién jugar al señuelo sigue cabiendo entero en la pantalla. */
+    @Test
+    fun rendersThePickersWithManyPets() {
+        for (count in listOf(5, 12, 24, 50)) {
+            val pets = List(count) { PetSpecies.adults[it % PetSpecies.adults.size] }.mapIndexed { i, species -> adult(species, "Mascota $i") }
+                .mapIndexed { i, pet -> if (i == 1) pet.copy(needs = pet.needs.copy(isSleeping = true)) else if (i == 2) pet.copy(needs = pet.needs.copy(energy = 0.0)) else pet }
+            val controller = controllerOf(GameStateEntity.newGame.copy(gameMode = GameMode.normal, campaignProgress = 1).with(*pets.toTypedArray()))
+            play({ DecoyScreen(controller, onExit = {}) }) {
+                shot("muchas-$count-senuelo")
+                tap(155, 60)
+                shot("muchas-$count-info")
+            }
+            play({ CombatScreen(controller, onExit = {}) }) {
+                tap(400, 230)
+                tap(157, 140)
+                shot("muchas-$count-equipo")
+            }
+        }
+    }
+
+    /** El árbol de la activa 2 (con Rebote extendido y Precisión): tocar una estrella abre su cartel y tocar el cielo lo cierra. */
+    @Test
+    fun rendersTheUpgradeBannerAndClosesIt() {
+        val skill = PetSkillsCatalog.combatSkills.first { it.range == SkillRange.short && it.element == PetElement.fire }
+        play({
+            UpgradeConstellation(
+                skill, chosen = listOf(SkillUpgrade.burst, SkillUpgrade.bounce), learned = emptyList(), free = true, canAfford = true,
+                pointsText = null, onUnlock = {}, onReset = {}, onClose = {},
+            )
+        }) {
+            shot("arbol-1")
+            tap(400, 200)
+            wait(30)
+            shot("arbol-2-cartel")
+            tap(120, 200)
+            wait(30)
+            shot("arbol-3-cerrado")
+        }
+    }
+
     @Test
     fun rendersTheDecoyGame() {
         val robin = adult(PetSpecies.robin, "Rojo")
@@ -286,12 +358,21 @@ class NewScreensVisualTest {
         val controller = controllerOf(GameStateEntity.newGame.copy(gameMode = GameMode.normal, diamonds = 9).with(gull, robin))
         play({ DecoyScreen(controller, onExit = {}) }) {
             shot("decoy-1-normal")
-            tap(520, 120)
+            tap(93, 310)
             shot("decoy-2-diario")
-            tap(320, 120)
-            tap(480, 345)
+            tap(93, 130)
+            // Las habilidades equipadas abren su libro (y la X lo cierra).
+            tap(430, 355)
+            shot("decoy-2-libro")
+            tap(772, 28)
+            tap(736, 220)
             wait(30)
             shot("decoy-3-jugando")
+            // Los mismos controles que en el combate.
+            tap(764, 116)
+            drag(710, 215, 740, 180, 20)
+            shot("decoy-3-moviendo")
+            assertTrue(controller.gameState.value!!.combatControls.manualMovement)
             // El reloj de la oleada baja y, al final, late.
             for (i in 1..4) {
                 wait(40)
@@ -304,13 +385,35 @@ class NewScreensVisualTest {
             tap(400, 190)
             shot("decoy-6-carta-elegida")
         }
+        // La pausa con la oleada de más tipos distintos, todos nuevos: cabe sin desplazarse.
+        val waves = (0..40).flatMap { seed -> (1..30).map { DecoyRules.wave(it, kotlin.random.Random(seed)) } }
+        val worst = waves.maxBy { it.kinds.size }
+        val pause = DecoyRun({ _, _ -> error("sin señuelos") }, daily = true).apply { cards += DecoyCard.entries }
+        play({ Box(Modifier.fillMaxSize(), Alignment.Center) { DecoyPause(pause, 5, 7, worst, {}, Modifier) } }) { shot("decoy-6-pausa") }
         run.wavesCleared = 20
         val chest = DecoyChest(15, energyBars = 1, feather = FeatherEntity(PetElement.fire, 3))
         play({ Box(Modifier.fillMaxSize(), Alignment.Center) { DecoyResult(run, chest, 0, {}, {}, Modifier) } }) {
             shot("decoy-7-cofre")
-            for (y in 200..290 step 15) tap(400, y)
+            for (y in 200..290 step 15) tap(571, y)
+            wait(60)
             shot("decoy-8-cofre-abierto")
         }
         play({ Row(verticalAlignment = Alignment.CenterVertically) { for (left in listOf(5.0, 2.95, 2.8, 1.9, 0.9)) DecoyHeartbeat(left, Modifier.padding(30.dp)) } }) { shot("decoy-9-latido") }
+    }
+
+    /** El árbol de la Torre de fuego con la descripción de Ola de calor abierta (la más larga de las activas 5). */
+    @Test
+    fun rendersTheHeatWaveOfTheAreaTree() {
+        val chosen = listOf(SkillUpgrade.areaOfEffect)
+        play({
+            UpgradeConstellation(
+                skill = PetSkillsCatalog.fireTower, chosen = chosen, learned = chosen + SkillUpgrade.replica, free = false, canAfford = true,
+                pointsText = "2 puntos de habilidad", onUnlock = {}, onReset = {}, onClose = {}, diamonds = 135,
+            )
+        }) {
+            tap(400, 132)
+            wait(20)
+            shot("tree-ola-de-calor")
+        }
     }
 }

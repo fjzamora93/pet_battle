@@ -2,7 +2,6 @@ package com.petbattle.features.watch.presentation
 
 import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
-import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,14 +34,13 @@ import com.petbattle.core.ui.PlatformBackHandler
 import com.petbattle.core.ui.isRoundScreen
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
-import com.petbattle.design_system.components.SkillResetInfo
 import com.petbattle.design_system.components.OutlinedText
 import com.petbattle.design_system.components.FeedbackBubble
 import com.petbattle.design_system.components.FoodPickerSheet
 import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.design_system.components.OptionsButton
 import com.petbattle.design_system.components.PetNameDialog
-import com.petbattle.design_system.components.SkillsDialog
+import com.petbattle.design_system.components.PetSkillsDialog
 import com.petbattle.design_system.components.StatsPanel
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
@@ -52,7 +49,6 @@ import com.petbattle.features.biome.presentation.batheAndDescribe
 import com.petbattle.features.biome.presentation.sleepHoursWarning
 import com.petbattle.features.biome.presentation.feedAndDescribe
 import com.petbattle.features.biome.presentation.game.BiomeScene
-import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.biome.presentation.game.GroundFood
 import com.petbattle.features.biome.presentation.game.HandTool
 import com.petbattle.features.biome.presentation.game.rememberGroundPuddles
@@ -292,30 +288,7 @@ fun WatchScreen(
         }
         val skillsPet = pet?.takeIf { !it.isEgg }
         if (showingSkills && skillsPet != null) {
-            SkillsDialog(
-                pet = skillsPet,
-                onEquip = { skillId, slot -> controller.equipSkill(skillsPet.id, skillId, slot) },
-                onUnequip = { slot -> controller.unequipSlot(skillsPet.id, slot) },
-                manualUnlocked = GameRules.isManualSlotUnlocked(current),
-                gameMode = current.gameMode,
-                onUpgrade = { skillId, upgrade -> controller.upgradeSkill(skillsPet.id, skillId, upgrade) },
-                diamonds = current.diamonds,
-                onFinishTraining = { controller.finishTrainingNow(skillsPet.id) },
-                onResetSkillPoints = { controller.resetSkillPoints(skillsPet.id) },
-                onRefundUpgrade = { skillId, upgrade -> controller.refundUpgrade(skillsPet.id, skillId, upgrade) },
-                feathers = current.feathers,
-                onLearnUpgrade = { skillId, upgrade -> controller.learnUpgrade(skillsPet.id, skillId, upgrade) },
-                reset = SkillResetInfo.of(current, skillsPet),
-                familySkills = GameRules.knownByAnyPet(current).takeIf { current.gameMode == GameMode.normal },
-                onDismiss = { showingSkills = false },
-                // Con los números reales de la mascota (sus stats de combate y sus mejoras de ahora).
-                info = { skill ->
-                    duelSkillInfo(
-                        skill, PetCombatStatsRules.statsFor(skillsPet),
-                        skillsPet.progression.upgradesFor(current.gameMode)[skill.id].orEmpty(),
-                    )
-                },
-            )
+            PetSkillsDialog(controller, current, skillsPet, onDismiss = { showingSkills = false })
         }
         if (naming) {
             PetNameDialog(

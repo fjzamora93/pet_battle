@@ -257,6 +257,7 @@ fun SkillsBook(
                 skill = tree,
                 chosen = p.upgradesFor(gameMode)[tree.id].orEmpty(),
                 learned = p.learnedOf(gameMode, tree.id),
+                inherited = pet.inheritedFor(gameMode, tree.id),
                 free = free,
                 canAfford = free || points >= SkillUpgrades.UPGRADE_COST,
                 pointsText = skillPointsText(points),

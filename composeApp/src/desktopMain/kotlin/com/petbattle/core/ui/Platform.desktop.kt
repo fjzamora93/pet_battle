@@ -2,6 +2,8 @@ package com.petbattle.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.platform.SystemFont
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -11,6 +13,9 @@ import java.awt.image.BufferedImage
 
 @Composable
 actual fun PlatformBackHandler(onBack: () -> Unit) = Unit
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+actual val debugFontFamily: FontFamily = FontFamily(SystemFont("Courier New"))
 
 // Cursor transparente de 1x1; se crea al usarlo por primera vez (sin pantalla fallaría).
 private val emptyPointer by lazy {

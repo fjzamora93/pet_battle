@@ -24,6 +24,7 @@ fun lifeEventMessage(event: LifeEvent): String = when (event) {
     is LifeEvent.EggLaid -> "¡${event.parents.first} y ${event.parents.second} han puesto un huevo!"
     is LifeEvent.Hatched -> "¡Ha nacido ${event.name}!"
     is LifeEvent.Grew -> "¡${event.name} ha crecido! Ahora es: ${event.species.label}"
+    is LifeEvent.LeftTheNest -> nestFarewell(event)
     is LifeEvent.TrainingDone -> {
         val skill = PetSkillsCatalog.combatSkill(event.skillId)
         "¡${event.name} ha aprendido ${upgradeName(event.upgrade, skill)}" + (skill?.let { " (${it.name})" } ?: "") + "!"
@@ -43,6 +44,18 @@ fun lifeEventMessage(event: LifeEvent): String = when (event) {
     is LifeEvent.HeartsChanged ->
         if (event.gained) "¡Tu vínculo con ${event.name} sube a ${event.hearts} ${hearts(event.hearts)}!"
         else "Tu vínculo con ${event.name} baja a ${event.hearts} ${hearts(event.hearts)}"
+}
+
+/** La despedida de los padres de una cría que ha crecido: una de estas, siempre la misma para la misma cría. */
+fun nestFarewell(event: LifeEvent.LeftTheNest): String {
+    val parents = event.parents.joinToString(" y ")
+    val name = event.name
+    val farewells = listOf(
+        "$name ya vuela solo y $parents han hecho las maletas: mucho han tardado en recuperar su vida de novios. ¿Quién sabe si algún día asomarán el pico por aquí?",
+        "$parents miran a $name, se secan una lagrimita con el ala y alzan el vuelo. Se lo han enseñado todo… menos a recoger el nido. ¿Quién sabe si volverán a verse?",
+        "\"¡Abrígate y come bien!\", gritan $parents mientras se alejan. $name ya es mayor y ahora les toca a ellos ver mundo. ¿Quién sabe dónde aparecerán?",
+    )
+    return farewells[(event.petId.hashCode() and Int.MAX_VALUE) % farewells.size]
 }
 
 private fun hearts(n: Int) = if (n == 1) "corazón" else "corazones"

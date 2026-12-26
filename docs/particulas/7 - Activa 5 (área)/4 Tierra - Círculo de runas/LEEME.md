@@ -1,4 +1,4 @@
-# Parásito (Tierra, Activa 5 (área))
+# Círculo de runas (Tierra, Activa 5 (área))
 
 `earth_bugs`
 

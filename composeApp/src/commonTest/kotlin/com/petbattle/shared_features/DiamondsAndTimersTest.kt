@@ -67,7 +67,7 @@ class DiamondsAndTimersTest {
         val egg = PetEntity.egg("Kai", null, Biome.grassland, now, now + 8 * 3_600_000L, id = "e")
         val chick = PetEntity.hatch("Luz", Biome.grassland, now, id = "c").copy(growsAt = now + 3_600_000L)
         val state = normal.copy(pets = listOf(egg, chick))
-        assertEquals(now + GameRules.EGG_INCUBATION_MS, BreedingRules.step(state, now, 1, Random(1)).first.byId("e")!!.hatchesAt)
+        assertEquals(now + GameRules.EGG_INCUBATION_MS, BreedingRules.step(state, now, 1).first.byId("e")!!.hatchesAt)
         assertEquals(now + GrowthRules.GROWTH_MS, GrowthRules.step(state, now, Random(1)).first.byId("c")!!.growsAt)
     }
 
@@ -103,7 +103,7 @@ class DiamondsAndTimersTest {
         assertEquals(normal.gold - GameRules.EGG_PRICE, second.gold)
         assertEquals(now + GameRules.EGG_INCUBATION_MS, second.byId(second.pets.last().id)!!.hatchesAt)
         // Eclosiona en un polluelo, que se selecciona (no había ninguna) y empieza a crecer.
-        val (hatched, events) = BreedingRules.step(first, now + GameRules.EGG_INCUBATION_MS, 1, Random(1))
+        val (hatched, events) = BreedingRules.step(first, now + GameRules.EGG_INCUBATION_MS, 1)
         val chick = hatched.byId(egg.id)!!
         assertTrue(!chick.isEgg && chick.species.isChick)
         assertEquals(chick.id, hatched.activeId)
@@ -157,7 +157,7 @@ class DiamondsAndTimersTest {
         val egg = bought.pets.single()
         assertEquals(sparrow, egg.destinedSpecies)
         // Coma lo que coma, crece a esa (pero algo tiene que comer).
-        val newborn = BreedingRules.step(bought, egg.hatchesAt!!, 1, Random(1)).first
+        val newborn = BreedingRules.step(bought, egg.hatchesAt!!, 1).first
         assertTrue(GrowthRules.step(newborn, egg.hatchesAt!! + GrowthRules.GROWTH_MS, Random(1)).first.byId(egg.id)!!.species.isChick)
         val hatched = fed(newborn, egg.id)
         val grown = GrowthRules.step(hatched, egg.hatchesAt!! + GrowthRules.GROWTH_MS, Random(1)).first
@@ -176,22 +176,22 @@ class DiamondsAndTimersTest {
         assertNull(GameRules.hatchNow(laid, egg.id, now), "sin diamantes no")
         val paid = GameRules.hatchNow(laid.copy(diamonds = cost), egg.id, now)!!
         assertEquals(0, paid.diamonds)
-        val hatched = BreedingRules.step(paid, now, 1, Random(1)).first.byId(egg.id)!!
+        val hatched = BreedingRules.step(paid, now, 1).first.byId(egg.id)!!
         assertFalse(hatched.isEgg)
         // El polluelo, igual: si ha comido, crece en el siguiente paso.
-        val state = fed(BreedingRules.step(paid, now, 1, Random(1)).first, egg.id)
+        val state = fed(BreedingRules.step(paid, now, 1).first, egg.id)
         val growCost = GrowthRules.speedUpCost(hatched, now)
         val grownNow = GrowthRules.finishNow(state.copy(diamonds = growCost), hatched.id, now)!!
         val (grown, events) = GrowthRules.step(grownNow, now, Random(1))
         assertFalse(grown.byId(hatched.id)!!.species.isChick)
         assertTrue(events.single() is LifeEvent.Grew)
         // Pasado su tiempo sin haber comido, no hay nada que acelerar: solo le falta comer.
-        val hungry = BreedingRules.step(paid, now, 1, Random(1)).first.copy(diamonds = 1_000)
+        val hungry = BreedingRules.step(paid, now, 1).first.copy(diamonds = 1_000)
         assertNull(GrowthRules.finishNow(hungry, hatched.id, now + GrowthRules.GROWTH_MS))
     }
 
     /** Da a "fuego" una pluma de fuego de 1 estrella para que aprenda [upgrade] de su básica. */
-    private fun learnWithFeather(state: GameStateEntity, upgrade: SkillUpgrade = SkillUpgrade.areaOfEffect): GameStateEntity {
+    private fun learnWithFeather(state: GameStateEntity, upgrade: SkillUpgrade = SkillUpgrade.burst): GameStateEntity {
         val feather = FeatherEntity(PetElement.fire, 1)
         return FeatherRules.give(FeatherRules.add(state, feather), feather, "fuego", PetSkillsCatalog.fireBurn.id, upgrade, now).first
     }
@@ -212,10 +212,10 @@ class DiamondsAndTimersTest {
         // Al terminar, la sabe (sin punto asignado) y vuelve a poder combatir.
         val (done, events) = TrainingRules.step(training, now + TrainingRules.durationOf(0))
         val trained = done.byId("fuego")!!
-        assertEquals(listOf(SkillUpgrade.areaOfEffect), trained.progression.learnedOf(GameMode.normal, burn))
+        assertEquals(listOf(SkillUpgrade.burst), trained.progression.learnedOf(GameMode.normal, burn))
         assertTrue(trained.progression.upgrades[burn].isNullOrEmpty())
         assertTrue(GameRules.canFight(trained))
-        assertEquals(listOf<LifeEvent>(LifeEvent.TrainingDone("fuego", "Fuego", burn, SkillUpgrade.areaOfEffect)), events)
+        assertEquals(listOf<LifeEvent>(LifeEvent.TrainingDone("fuego", "Fuego", burn, SkillUpgrade.burst)), events)
         // Más profundas, más largas.
         val durations = (0..4).map(TrainingRules::durationOf)
         assertEquals(durations.sorted(), durations)
@@ -231,18 +231,18 @@ class DiamondsAndTimersTest {
         val paid = TrainingRules.finishNow(training.copy(diamonds = cost + 2), "fuego", now)!!
         assertEquals(2, paid.diamonds)
         val learned = TrainingRules.step(paid, now).first
-        assertEquals(listOf(SkillUpgrade.areaOfEffect), learned.byId("fuego")!!.progression.learnedOf(GameMode.normal, burn))
+        assertEquals(listOf(SkillUpgrade.burst), learned.byId("fuego")!!.progression.learnedOf(GameMode.normal, burn))
         // Asignar el punto es al momento, aunque esté aprendiendo otra.
-        val assigned = GameRules.upgradeSkill(learnWithFeather(learned, SkillUpgrade.cooldown), "fuego", burn, SkillUpgrade.areaOfEffect)
+        val assigned = GameRules.upgradeSkill(learnWithFeather(learned, SkillUpgrade.pierce), "fuego", burn, SkillUpgrade.burst)
         val pet = assigned.byId("fuego")!!
         assertTrue(pet.isTraining)
-        assertEquals(listOf(SkillUpgrade.areaOfEffect), pet.progression.upgrades[burn])
+        assertEquals(listOf(SkillUpgrade.burst), pet.progression.upgrades[burn])
         assertEquals(4, pet.progression.skillPoints)
         // Resetear (con oro) devuelve el punto al momento, sin cancelar lo que aprende ni olvidar lo aprendido.
         val reset = GameRules.resetSkillPoints(assigned.copy(gold = GameRules.SKILL_REFUND_GOLD), "fuego").byId("fuego")!!
         assertTrue(reset.isTraining)
         assertEquals(5, reset.progression.skillPoints)
-        assertEquals(listOf(SkillUpgrade.areaOfEffect), reset.progression.learnedOf(GameMode.normal, burn))
+        assertEquals(listOf(SkillUpgrade.burst), reset.progression.learnedOf(GameMode.normal, burn))
     }
 
     @Test fun aTrainingPetDoesNotAskToPracticeNorWishToFight() {

@@ -1,5 +1,8 @@
 package com.petbattle.design_system.components
 
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -67,7 +70,8 @@ import kotlinx.coroutines.launch
  * Comprar un **huevo** para [biome] y ponerle nombre. Arriba, la fila de lo que puede salir: primero
  * la **Sorpresa** (elegida de entrada) y después las especies del bioma de la más común a la más rara
  * ([BiomeSpeciesRow]; las aún bloqueadas, [unlocked], en silueta o translúcidas según sus cartas en [collection]).
- * Tocar cualquiera, bloqueada o no, enseña su información ([SpeciesInfo]: elementos, comida, biomas y cartas).
+ * Arriba va su rareza y su precio; al tocar cualquiera, bloqueada o no, debajo salen sus elementos y su comida
+ * ([SpeciesTraits]) y nada más: cabe todo sin desplazarse.
  * - **Sorpresa**: se paga con oro ([price]; 0 = gratis) y lo que coma el polluelo decidirá su especie.
  * - **Una especie** (tocándola, si está desbloqueada): se paga con **diamantes** (DiamondRules.chosenEggPrice)
  *   y crecerá seguro a esa. Al estilo de las tiendas de los juegos de cartas: el huevo normal con la
@@ -122,27 +126,28 @@ fun PetNameDialog(
             chosen != null -> "Huevo de ${chosen!!.label.lowercase()}"
             else -> "Huevo sorpresa en ${biome.label.lowercase()}"
         },
+        maxWidth = 640.dp,
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (testTools) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Adulta al instante (pruebas)", style = GameUi.bodyText(14.sp), modifier = Modifier.weight(1f))
+                    Text("Adulta al instante (pruebas)", style = GameUi.debugText(13.sp), modifier = Modifier.weight(1f))
                     GameSwitch(instant, { instant = it })
                 }
             }
             if (instant) {
                 BiomeSpeciesRow(
                     biome = biome, unlocked = PetSpecies.adults.toSet(), withChick = true,
-                    selected = instantSpecies, onTap = { instantSpecies = it }, grid = true, collection = collection,
+                    selected = instantSpecies, onTap = { instantSpecies = it }, collection = collection,
                 )
-                instantSpecies.takeIf { it != PetSpecies.chick }?.let { SpeciesInfo(it, collection) }
+                instantSpecies.takeIf { it != PetSpecies.chick }?.let { SpeciesTraits(it) }
             } else if (guided) {
                 GameIconImage(GameIcon.Egg, 84.dp)
             } else {
                 BiomeSpeciesRow(
                     biome = biome, unlocked = unlocked, withChick = false, withSurprise = true,
                     selected = chosen ?: inspected,
-                    surpriseSelected = chosen == null && inspected == null,
+                    surpriseSelected = chosen == null && inspected == null, surprisePrice = price,
                     collection = collection,
                     onTap = { tapped ->
                         if (tapped in unlocked) {
@@ -157,40 +162,54 @@ fun PetNameDialog(
                         inspected = null
                     },
                 )
-                val locked = inspected
+                // De la tocada, solo lo que no sale ya arriba: sus elementos y lo que come.
+                (inspected ?: chosen)?.let { SpeciesTraits(it) }
+            }
+            // El nombre y el botón, en la misma línea si hay sitio (no en el reloj): así cabe todo sin desplazarse.
+            val nameField: @Composable (Modifier) -> Unit = { modifier ->
+                GameTextField(
+                    value = name,
+                    onValueChange = {
+                        if (it.length <= GameRules.MAX_NAME_LENGTH) name = it
+                        error = null
+                    },
+                    label = "Nombre",
+                    placeholder = fallback,
+                    isError = error != null,
+                    supporting = error?.message,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { trySubmit() }),
+                    modifier = modifier,
+                )
+            }
+            val buyButton: @Composable ColumnScope.() -> Unit = {
+                val pick = chosen
                 when {
-                    locked != null -> SpeciesInfo(locked, collection)
-                    chosen != null -> SpeciesInfo(chosen!!, collection)
-                    else -> BirdFrame(PetSpecies.chick, 64.dp)
+                    instant -> WoodButton("Crear mascota", ::trySubmit, Modifier.fillMaxWidth(), icon = GameIcon.Egg)
+                    // El botón dice cuánto tarda: sin frases aparte.
+                    pick != null ->
+                        DiamondButton("Incubar · ${formatDuration(incubationMs)}", DiamondRules.chosenEggPrice(pick), diamonds, ::trySubmit, Modifier.fillMaxWidth(), what = "Un huevo de ${pick.label.lowercase()}.")
+                    else -> {
+                        WoodButton(
+                            if (price > 0) "Incubar · ${formatDuration(incubationMs)} · $price" else "Incubar gratis · ${formatDuration(incubationMs)}",
+                            if (gold >= price) ::trySubmit else null,
+                            Modifier.tutorialTarget(TutorialTarget.hatch, ArrowSide.above).fillMaxWidth(), icon = if (price > 0) GameIcon.Coin else GameIcon.Egg,
+                        )
+                        if (gold < price) Text("Te faltan ${price - gold} de oro", style = GameUi.noteText(12.sp, GameUi.Danger))
+                    }
                 }
             }
-            GameTextField(
-                value = name,
-                onValueChange = {
-                    if (it.length <= GameRules.MAX_NAME_LENGTH) name = it
-                    error = null
-                },
-                label = "Nombre",
-                placeholder = fallback,
-                isError = error != null,
-                supporting = error?.message,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { trySubmit() }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            val pick = chosen
-            when {
-                instant -> WoodButton("Crear mascota", ::trySubmit, Modifier.fillMaxWidth(), icon = GameIcon.Egg)
-                // El botón dice cuánto tarda: sin frases aparte.
-                pick != null ->
-                    DiamondButton("Incubar · ${formatDuration(incubationMs)}", DiamondRules.chosenEggPrice(pick), diamonds, ::trySubmit, Modifier.fillMaxWidth(), what = "Un huevo de ${pick.label.lowercase()}.")
-                else -> {
-                    WoodButton(
-                        if (price > 0) "Incubar · ${formatDuration(incubationMs)} · $price" else "Incubar gratis · ${formatDuration(incubationMs)}",
-                        if (gold >= price) ::trySubmit else null,
-                        Modifier.tutorialTarget(TutorialTarget.hatch, ArrowSide.above).fillMaxWidth(), icon = if (price > 0) GameIcon.Coin else GameIcon.Egg,
-                    )
-                    if (gold < price) Text("Te faltan ${price - gold} de oro", style = GameUi.noteText(12.sp, GameUi.Danger))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (maxWidth >= 440.dp) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        nameField(Modifier.weight(1f))
+                        Column(Modifier.weight(1f), content = buyButton)
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        nameField(Modifier.fillMaxWidth())
+                        buyButton()
+                    }
                 }
             }
         }
@@ -216,9 +235,13 @@ fun BiomeSpeciesRow(
     grid: Boolean = false,
     withSurprise: Boolean = false,
     surpriseSelected: Boolean = false,
+    /** Lo que cuesta en oro la Sorpresa (0: gratis). */
+    surprisePrice: Int = 0,
     onSurprise: () -> Unit = {},
     showPrices: Boolean = withSurprise,
     collection: GameStateEntity = GameStateEntity.newGame,
+    /** Debajo de cada una, sus cartas: lo que lleva para desbloquearse o para su siguiente nivel (la tienda). */
+    showProgress: Boolean = false,
 ) {
     val inBiome = PetSpecies.adults.filter { biome in it.biomes }.sortedWith(compareBy({ it.rarity }, { it.label }))
     val options = (if (withChick) listOf(PetSpecies.chick) else emptyList()) + inBiome
@@ -242,8 +265,8 @@ fun BiomeSpeciesRow(
             val scrolls = list.canScrollBackward || list.canScrollForward
             if (scrolls) WoodIconButton(GameIcon.ArrowDown, "Especies anteriores", if (list.canScrollBackward) turn(-1) else null, Modifier.rotate(90f), size = 32.dp)
             LazyRow(Modifier.weight(1f), state = list, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (withSurprise) item { SurpriseTile(surpriseSelected, onSurprise) }
-                items(options.size) { index -> SpeciesTile(options[index], unlocked, selected, onTap, collection, showPrice = showPrices) }
+                if (withSurprise) item { SurpriseTile(surpriseSelected, surprisePrice, onSurprise) }
+                items(options.size) { index -> SpeciesTile(options[index], unlocked, selected, onTap, collection, showPrice = showPrices, showProgress = showProgress) }
             }
             if (scrolls) WoodIconButton(GameIcon.ArrowDown, "Más especies", if (list.canScrollForward) turn(1) else null, Modifier.rotate(-90f), size = 32.dp)
         }
@@ -252,7 +275,7 @@ fun BiomeSpeciesRow(
 
 /** La casilla del huevo **sorpresa**: el huevo con un "?", y se paga con oro. */
 @Composable
-private fun SurpriseTile(selected: Boolean, onTap: () -> Unit) {
+private fun SurpriseTile(selected: Boolean, price: Int, onTap: () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -269,27 +292,30 @@ private fun SurpriseTile(selected: Boolean, onTap: () -> Unit) {
             OutlinedText("?", GameUi.title(20.sp), outlineWidth = 4f)
         }
         Text("Sorpresa", style = GameUi.bodyText(11.sp, if (selected) GameUi.Gold else GameUi.TextLight), maxLines = 1)
-        GameIconImage(GameIcon.Coin, 12.dp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            GameIconImage(GameIcon.Coin, 12.dp)
+            Text(if (price == 0) "Gratis" else "$price", style = GameUi.text(11.sp, GameUi.Gold))
+        }
     }
 }
 
 /**
  * Una especie de la lista del huevo: su dibujo (translúcido o en silueta, si está bloqueada), su nombre y su rareza;
- * con [showPrice], las que se pueden elegir llevan además su precio en diamantes.
+ * con [showPrice], las que se pueden elegir llevan además su precio en diamantes; con [showProgress], su nivel y sus cartas.
  */
 @Composable
-private fun SpeciesTile(option: PetSpecies, unlocked: Set<PetSpecies>, selected: PetSpecies?, onTap: (PetSpecies) -> Unit, collection: GameStateEntity, showPrice: Boolean = false) {
+private fun SpeciesTile(option: PetSpecies, unlocked: Set<PetSpecies>, selected: PetSpecies?, onTap: (PetSpecies) -> Unit, collection: GameStateEntity, showPrice: Boolean = false, showProgress: Boolean = false) {
     val open = option == PetSpecies.chick || option in unlocked
     val shape = RoundedCornerShape(8.dp)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(68.dp)
+            .width(if (showProgress) 96.dp else 68.dp)
             .clip(shape)
             .background(GameUi.Inset)
             .border(2.dp, if (option == selected) GameUi.Gold else Color.Transparent, shape)
             .clickable { onTap(option) }
-            .padding(2.dp),
+            .padding(if (showProgress) 4.dp else 2.dp),
     ) {
         if (open) BirdFrame(option, 48.dp) else SpeciesPortrait(collection, option, 48.dp)
         Text(
@@ -302,6 +328,13 @@ private fun SpeciesTile(option: PetSpecies, unlocked: Set<PetSpecies>, selected:
         RarityStars(option.rarity, 9.dp)
         if (showPrice && open && option != PetSpecies.chick) {
             DiamondAmount(DiamondRules.chosenEggPrice(option), iconSize = 12.dp, fontSize = 11)
+        }
+        if (showProgress) {
+            Text(
+                if (open) "Nivel ${SpeciesCardRules.levelOf(collection, option)}" else "Bloqueada",
+                style = GameUi.text(11.sp, if (open) GameUi.Success else GameUi.TextMuted), maxLines = 1,
+            )
+            SpeciesCardBar(option, SpeciesCardRules.cardsOf(collection, option), Modifier.fillMaxWidth(), height = 8.dp)
         }
     }
 }

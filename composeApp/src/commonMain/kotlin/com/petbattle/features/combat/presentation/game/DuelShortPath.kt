@@ -11,12 +11,12 @@ import kotlin.math.sin
  * endShortPath).
  */
 class ShortPath(
-    val originX: Double,
-    val originY: Double,
+    var originX: Double,
+    var originY: Double,
     /** Dirección de la línea base (radianes). */
-    val angle: Double,
+    var angle: Double,
     /** Largo de la ida (unidades de arena). */
-    val length: Double,
+    var length: Double,
     /** Velocidad a lo largo del recorrido (unidades por segundo). */
     val speed: Double,
     /** Lado hacia el que se curva (1 o −1): cada proyectil de la hélice va por un lado. */
@@ -32,6 +32,32 @@ class ShortPath(
 
     /** Lo recorrido de la ida. */
     var traveled = 0.0
+
+    /** El alcance con el que salió: decide cómo crece o encoge, aunque luego llegue más lejos. */
+    val reach = length
+
+    /**
+     * Tramo recto en curso: lo recorrido cuando empezó en ([originX], [originY]) y su largo (la hélice da en él una
+     * vuelta). Solo cambia al volver a apuntar (Precisión) o al rebotar con Rebote extendido ([restart]).
+     */
+    var legFrom = 0.0
+    var legSpan = length
+
+    /** Precisión (SkillUpgrade.precision): con esto recorrido vuelve a apuntar. */
+    var reaimAt = Double.MAX_VALUE
+
+    /** Rebote extendido (SkillUpgrade.bounceFar): ya ha rebotado y sigue hasta el borde. */
+    var extended = false
+
+    /** Empieza un tramo nuevo desde ([x], [y]) hacia [toward], sin perder lo recorrido. */
+    fun restart(x: Double, y: Double, toward: Double) {
+        originX = x
+        originY = y
+        angle = toward
+        legFrom = traveled
+        mirrorX = null
+        mirrorY = null
+    }
 
     /** Bumerán: de dónde empezó la vuelta y lo recorrido en ella. */
     var backX = 0.0

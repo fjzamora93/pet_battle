@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import com.petbattle.features.combat.presentation.widgets.DuelSidebarWidth
+import com.petbattle.design_system.components.DuelSidebar
 import com.petbattle.design_system.components.FolderTabs
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +74,7 @@ import com.petbattle.features.combat.presentation.game.DuelSprites
 import com.petbattle.features.combat.presentation.game.drawDuel
 import com.petbattle.features.combat.presentation.widgets.DuelResult
 import com.petbattle.features.combat.presentation.widgets.FighterCard
-import com.petbattle.features.combat.presentation.widgets.DuelControls
+import com.petbattle.design_system.components.DuelControls
 import com.petbattle.shared_features.pet_status.domain.entities.CombatControls
 import com.petbattle.features.combat.presentation.widgets.FrenzyBanner
 import com.petbattle.features.combat.presentation.widgets.FrenzyTint
@@ -421,8 +421,6 @@ private fun DuelContent(
     var frame by remember { mutableLongStateOf(0L) }
     // La pestaña de la barra lateral: los controles, de entrada.
     var tab by remember { mutableStateOf(SidebarTab.controls) }
-    var automatic by remember(game) { mutableStateOf(!game.manualMovement) }
-    var autoAttack by remember(game) { mutableStateOf(game.autoAttack) }
     var winner by remember { mutableStateOf<DuelSide?>(null) }
     var rewards by remember { mutableStateOf(DuelRewards(null, 0, 0, 0, false)) }
 
@@ -505,14 +503,7 @@ private fun DuelContent(
             }
         }
         // Barra lateral, con dos pestañas: los controles (de entrada) y los stats del combate.
-        Column(
-            // El margen del sistema (muesca, barra de navegación) va por fuera del ancho de la barra:
-            // las fichas usan siempre todo su ancho.
-            Modifier.fillMaxHeight().background(GameUi.Surface).safeDrawingPadding()
-                .width(DuelSidebarWidth).padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        DuelSidebar {
             frame // el tiempo y las fichas cambian en cada fotograma
             // El tiempo que queda (al acabarse, gana el que más vida tenga); en rojo los últimos 10 s.
             if (winner == null && !game.practice) {
@@ -536,37 +527,10 @@ private fun DuelContent(
             ) {
                 when (tab) {
                     SidebarTab.controls -> DuelControls(
-                        game, frame,
-                        automatic = automatic,
-                        onAutomatic = { on ->
-                            automatic = on
-                            game.manualMovement = !on
-                            if (lesson == CombatLessonStep.moveOff && !on) nextLesson()
-                            // Al pasar a manual, quieto hasta que se toque el joystick.
-                            game.steer(0.0, 0.0)
-                            onControls(controlsOf(game))
-                        },
-                        // Con una sola habilidad sin poner en manual, se lanza sola aunque esté apagado: se ve encendido.
-                        autoAttack = autoAttack || game.player.manualSkill == null,
-                        onAutoAttack = { on ->
-                            autoAttack = on
-                            game.autoAttack = on
-                            // Apagarlo con una sola habilidad: pasa a lanzarse tocando.
-                            if (!on && game.player.manualSkill == null) game.player.autoSkill?.let(game.player::selectManual)
-                            if (lesson == CombatLessonStep.attackOff && !on) nextLesson()
-                            onControls(controlsOf(game))
-                        },
-                        onSelectSkill = { skill ->
-                            game.player.selectManual(skill)
-                            // Con las dos habilidades, se recuerda cuál (la 1 o la 2) quedó como manual.
-                            if (game.player.autoSkill != null && game.player.manualSkill != null) {
-                                game.firstSlotManual = game.playerFirstSlotManual
-                                onControls(controlsOf(game))
-                            }
-                        },
-                        // Sin scroll: el joystick no compite con el desplazamiento de la barra.
+                        game, frame, onControls,
                         modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp),
                         lesson = lesson,
+                        onLessonDone = ::nextLesson,
                         onShoot = { countShot(game.tapManualAimed()) },
                     )
                     SidebarTab.stats -> Column(
@@ -589,10 +553,6 @@ private fun DuelContent(
         }
     }
 }
-
-/** Los controles de ahora, para recordarlos en el siguiente combate. */
-private fun controlsOf(game: DuelGame) =
-    CombatControls(manualMovement = game.manualMovement, firstSlotManual = game.firstSlotManual, autoAttack = game.autoAttack)
 
 /** Las pestañas de la barra lateral del duelo. */
 private enum class SidebarTab { controls, stats }

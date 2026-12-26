@@ -2,7 +2,8 @@ package com.petbattle.features.biome.presentation
 
 import com.petbattle.features.biome.presentation.widgets.CardRevealDialog
 import com.petbattle.design_system.components.EnergyBarDialog
-import com.petbattle.design_system.components.SpeciesInfo
+import com.petbattle.design_system.components.EnergyBarOffer
+import com.petbattle.design_system.components.SpeciesTraits
 import com.petbattle.design_system.components.SpeciesInfoDialog
 import com.petbattle.shared_features.species_cards.domain.CardDraw
 import com.petbattle.shared_features.species_cards.domain.CardPack
@@ -25,10 +26,7 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.design_system.components.DiamondButton
 import com.petbattle.design_system.components.BiomeSpeciesRow
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
-import com.petbattle.shared_features.pet_status.domain.SpeciesShopStatus
-import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
-import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -41,9 +39,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,35 +53,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.petbattle.core.time.DayPhase
 import com.petbattle.core.time.systemNowMillis
 import com.petbattle.core.ui.PlatformBackHandler
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
-import com.petbattle.design_system.components.SkillResetInfo
 import com.petbattle.design_system.components.OutlinedText
-import com.petbattle.design_system.components.InsetPanel
 import com.petbattle.design_system.components.ConfirmDialog
 import com.petbattle.design_system.components.FeedbackBubble
 import com.petbattle.design_system.components.FoodPickerSheet
 import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.design_system.components.OptionsButton
 import com.petbattle.design_system.components.PetNameDialog
-import com.petbattle.design_system.components.SkillsDialog
+import com.petbattle.design_system.components.PetSkillsDialog
 import com.petbattle.design_system.components.StatsPanel
 import com.petbattle.design_system.components.WoodButton
 import com.petbattle.design_system.components.WoodIconButton
 import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.biome.presentation.game.BiomeScene
-import com.petbattle.features.combat.presentation.duelSkillInfo
 import com.petbattle.features.biome.presentation.game.GroundFood
 import com.petbattle.features.biome.presentation.game.HandTool
 import com.petbattle.features.biome.presentation.game.rememberGroundPuddles
 import com.petbattle.features.biome.presentation.widgets.GroundGiftSize
 import com.petbattle.features.biome.presentation.widgets.GroundGiftView
+import com.petbattle.features.biome.presentation.widgets.LeftTheNestDialog
+import com.petbattle.design_system.components.heritageNote
 import com.petbattle.features.biome.presentation.widgets.FeatherBagDialog
 import com.petbattle.features.biome.presentation.widgets.FeatherPickupDialog
 import com.petbattle.design_system.components.DiamondConfirmDialog
@@ -97,7 +90,6 @@ import com.petbattle.design_system.components.SpeedUpDialog
 import com.petbattle.design_system.components.tutorialPointer
 import com.petbattle.design_system.components.BirdFrame
 import com.petbattle.design_system.components.rememberNowMillis
-import com.petbattle.design_system.components.formatDuration
 import com.petbattle.design_system.components.upgradeName
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
@@ -205,6 +197,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     // La especie cuya información se está viendo (desde la ficha de una mascota).
     var speciesInfo by remember { mutableStateOf<PetSpecies?>(null) }
     var showingDaily by remember { mutableStateOf(false) }
+    // Crías que acaban de crecer y cuyos padres se van (LeftTheNestDialog): una ventana detrás de otra.
+    val farewells = remember { mutableStateListOf<LifeEvent.LeftTheNest>() }
     var drawerOpen by remember { mutableStateOf(true) }
     // La pestaña del cajón de la derecha (sus pestañas verticales).
     var panelTab by remember { mutableStateOf(PetPanelTab.needs) }
@@ -224,8 +218,11 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
     // Lo que pasa en la vida de las mascotas se cuenta con el mismo aviso; lo cumplido, además, se celebra.
     LaunchedEffect(controller) {
         controller.events.collect { event ->
-            // Sin energía, en vez del aviso se sugiere darle una barra.
-            if (event is LifeEvent.Exhausted) exhausted = event.petId else feedback = lifeEventMessage(event)
+            when (event) {
+                // Una cría crecida y la despedida de sus padres: en su ventana.
+                is LifeEvent.LeftTheNest -> farewells += event
+                else -> feedback = lifeEventMessage(event)
+            }
             val celebrated = when (event) {
                 is LifeEvent.NeedFulfilled -> event.petId
                 is LifeEvent.WishFulfilled -> event.petId
@@ -318,7 +315,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
         fun requestEgg(choose: Boolean = false) {
             handTool = null
             if (GameRules.isFull(current)) {
-                feedback = "Has llegado a la capacidad máxima (${GameRules.MAX_PETS} mascotas). Libera a alguna para hacer sitio."
+                feedback = "En este bioma ya no cabe nadie más (${GameRules.MAX_PETS} mascotas). Prueba en otro, o muda o libera a alguna."
                 return
             }
             buyingEgg = choose
@@ -348,10 +345,10 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
             biome = biome,
             pets = current.biomePets,
             activeId = current.activeId,
-            // Tocar una mascota la selecciona y abre su Info en el cajón.
+            // Tocar una mascota la selecciona y abre sus Necesidades en el cajón.
             onPetTapped = { id ->
                 if (id != current.activeId) controller.switchTo(id)
-                panelTab = PetPanelTab.info
+                panelTab = PetPanelTab.needs
                 drawerOpen = true
             },
             // Tocar un huevo enseña lo que le falta para eclosionar (y se puede acelerar).
@@ -491,12 +488,6 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     },
                     onFight = ::tryFight,
                     modifier = Modifier.align(Alignment.BottomStart).padding(top = TopBarHeight),
-                    energyBars = current.energyBars,
-                    onEnergyBar = {
-                        handTool = null
-                        feedback = if (controller.useEnergyBar()) "¡${pet.name} recupera toda la energía!"
-                        else "${pet.name} ya tiene la energía llena"
-                    },
                     decoyEnabled = !pet.isTraining,
                     onDecoy = decoy@{
                         if (notYet(TutorialStep.decoy)) return@decoy
@@ -556,6 +547,19 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     onRename = { renaming = pet.id },
                     speciesLevel = SpeciesCardRules.levelOf(current, pet.species),
                     onSpeciesInfo = { speciesInfo = pet.species },
+                    // Al tocar su Energía: darle una barra de energía.
+                    energyOffer = { close ->
+                        fun give() {
+                            close()
+                            if (controller.useEnergyBar(pet.id)) feedback = "¡${pet.name} recupera toda la energía!"
+                        }
+                        EnergyBarOffer(
+                            pet, current.energyBars, current.diamonds,
+                            onUse = ::give,
+                            onBuy = { if (controller.buyDiamondOffer(DiamondOffer.energyBar)) give() else feedback = "Te faltan diamantes" },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    },
                     // Bajo los stats de combate: sus tres huecos de habilidades (tocar uno abre el libro).
                     combatExtras = {
                         // Los huevos y los polluelos no tienen habilidades.
@@ -676,37 +680,17 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
         if (skillsPet != null && (showingSkills || treeTarget != null)) {
             // En el tutorial, la habilidad cuya primera mejora hay que aprender (y terminar de entrenar).
             val lessonUpgrade = if ((step == TutorialStep.learn || step == TutorialStep.train) && skillsPet.id == guided?.id) TutorialRules.upgradedSkill(skillsPet) else null
-            SkillsDialog(
-                pet = skillsPet,
-                initialSelected = (treeTarget?.second ?: bookSkill)?.let { PetSkillsCatalog.combatSkill(it) } ?: lessonUpgrade,
-                initialTree = treeTarget != null,
-                familySkills = GameRules.knownByAnyPet(current).takeIf { current.gameMode == GameMode.normal },
-                lessonSkill = if (step == TutorialStep.equip && stage != null && skillsPet.id == guided?.id) TutorialRules.learned(skillsPet, stage) else null,
-                lessonUpgrade = lessonUpgrade,
-                onEquip = { skillId, slot -> controller.equipSkill(skillsPet.id, skillId, slot) },
-                onUnequip = { slot -> controller.unequipSlot(skillsPet.id, slot) },
-                manualUnlocked = GameRules.isManualSlotUnlocked(current),
-                gameMode = current.gameMode,
-                onUpgrade = { skillId, upgrade -> controller.upgradeSkill(skillsPet.id, skillId, upgrade) },
-                diamonds = current.diamonds,
-                onFinishTraining = { controller.finishTrainingNow(skillsPet.id) },
-                onResetSkillPoints = { controller.resetSkillPoints(skillsPet.id) },
-                onRefundUpgrade = { skillId, upgrade -> controller.refundUpgrade(skillsPet.id, skillId, upgrade) },
-                feathers = current.feathers,
-                onLearnUpgrade = { skillId, upgrade -> controller.learnUpgrade(skillsPet.id, skillId, upgrade) },
-                reset = SkillResetInfo.of(current, skillsPet),
+            PetSkillsDialog(
+                controller, current, skillsPet,
                 onDismiss = {
                     showingSkills = false
                     featherTree = null
                     bookSkill = null
                 },
-                // Con los números reales de la mascota (sus stats de combate y sus mejoras de ahora).
-                info = { skill ->
-                    duelSkillInfo(
-                        skill, PetCombatStatsRules.statsFor(skillsPet),
-                        skillsPet.progression.upgradesFor(current.gameMode)[skill.id].orEmpty(),
-                    )
-                },
+                initialSelected = (treeTarget?.second ?: bookSkill)?.let { PetSkillsCatalog.combatSkill(it) } ?: lessonUpgrade,
+                initialTree = treeTarget != null,
+                lessonSkill = if (step == TutorialStep.equip && stage != null && skillsPet.id == guided?.id) TutorialRules.learned(skillsPet, stage) else null,
+                lessonUpgrade = lessonUpgrade,
             )
         }
         buyingEgg?.let { choose ->
@@ -748,8 +732,8 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                         if (!done) feedback = "Te faltan diamantes"
                     },
                     onDismiss = { speedUpFor = null },
-                    // La especie de los huevos del tutorial la decide lo que coma el polluelo.
-                    canChooseSpecies = !TutorialRules.isGuided(current, waiting),
+                    // La especie de los huevos del tutorial la decide lo que coma el polluelo; la de los de una pareja, sus padres.
+                    canChooseSpecies = !TutorialRules.isGuided(current, waiting) && !waiting.isBredChild,
                     unlocked = GameRules.unlockedSpecies(current),
                     collection = current,
                     onChooseSpecies = { species ->
@@ -817,6 +801,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                 )
             }
         }
+        farewells.firstOrNull()?.let { event -> LeftTheNestDialog(event, onDismiss = { farewells.remove(event) }) }
         renaming?.let { id ->
             current.byId(id)?.let { RenameDialog(it.name, submit = { name -> controller.renamePet(id, name) }, onDismiss = { renaming = null }) }
         }
@@ -830,6 +815,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
                     onPick = { target ->
                         migrating = null
                         if (controller.migratePet(id, target)) feedback = "¡${mover.name} se ha mudado a ${target.label.lowercase()}!"
+                        else feedback = "No cabe: allí ya viven ${GameRules.MAX_PETS} mascotas."
                     },
                     onLocked = {
                         migrating = null
@@ -886,7 +872,7 @@ fun BiomeScreen(controller: PetController, onFight: () -> Unit, onOptions: () ->
  * de su bioma ([onChooseSpecies]; GameRules.chooseEggSpecies).
  */
 @Composable
-private fun WaitDialog(
+internal fun WaitDialog(
     pet: PetEntity,
     diamonds: Int,
     onSpeedUp: () -> Unit,
@@ -902,7 +888,7 @@ private fun WaitDialog(
             val remaining = ((pet.hatchesAt ?: now) - now).coerceAtLeast(0)
             SpeedUpDialog(
                 title = "Huevo de ${pet.name}",
-                description = pet.destinedSpecies?.let { "Será ${it.label.lowercase()}." },
+                description = listOfNotNull(pet.destinedSpecies?.let { "Será ${it.label.lowercase()}." }, heritageNote(pet)).joinToString(" ").ifEmpty { null },
                 remainingMs = remaining,
                 progress = (1f - remaining.toFloat() / GameRules.EGG_INCUBATION_MS).coerceIn(0f, 1f),
                 cost = GameRules.hatchNowCost(pet, now),
@@ -910,7 +896,7 @@ private fun WaitDialog(
                 onSpeedUp = onSpeedUp,
                 onDismiss = onDismiss,
                 extra = if (canChooseSpecies) ({ EggSpeciesChooser(pet, unlocked, diamonds, collection, onChooseSpecies) }) else null,
-            ) { GameIconImage(GameIcon.Egg, 84.dp) }
+            ) { GameIconImage(GameIcon.Egg, if (canChooseSpecies) 54.dp else 84.dp) }
         }
         pet.species.isChick -> SpeedUpDialog(
             title = "${pet.name} está creciendo",
@@ -918,6 +904,7 @@ private fun WaitDialog(
                 pet.destinedSpecies?.let { "Será ${it.label.lowercase()}." },
                 if (GrowthRules.hasEaten(pet)) null
                 else GrowthRules.requestedMeal(pet)?.let { "Pide ${it.label.lowercase()}." } ?: "Además del tiempo, tiene que comer.",
+                heritageNote(pet),
             ).joinToString(" ").ifEmpty { null },
             remainingMs = GrowthRules.remainingMs(pet, now),
             progress = GrowthRules.progress(pet, now),
@@ -966,13 +953,13 @@ private fun EmptyBiomeCard(eggPrice: Int, onBuyEgg: () -> Unit, modifier: Modifi
 
 /**
  * Elegir la especie de un huevo que ya tienes: la fila de las especies de su bioma (las bloqueadas, en
- * silueta) con su precio en diamantes; tocar una enseña su información y, si está desbloqueada, el botón verde la paga
+ * silueta) con su precio en diamantes; tocar una enseña sus elementos y su comida y, si está desbloqueada, el botón verde la paga
  * (DiamondRules.chosenEggPrice). Su polluelo crecerá a esa especie coma lo que coma.
  */
 @Composable
 private fun EggSpeciesChooser(egg: PetEntity, unlocked: Set<PetSpecies>, diamonds: Int, collection: GameStateEntity, onChoose: (PetSpecies) -> Unit) {
     var choice by remember(egg.id) { mutableStateOf<PetSpecies?>(null) }
-    Text("Elegir su especie", style = GameUi.text(15.sp, GameUi.Gold))
+    Text("Elegir su especie", style = GameUi.text(14.sp, GameUi.Gold))
     BiomeSpeciesRow(
         biome = egg.biome, unlocked = unlocked, withChick = false,
         selected = choice ?: egg.destinedSpecies,
@@ -981,11 +968,14 @@ private fun EggSpeciesChooser(egg: PetEntity, unlocked: Set<PetSpecies>, diamond
         collection = collection,
     )
     val picked = choice
-    if (picked != null) SpeciesInfo(picked, collection)
-    if (picked != null && picked in unlocked && picked != egg.destinedSpecies) {
+    // De la tocada, solo lo que no sale ya en su casilla, con el botón al lado.
+    if (picked != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SpeciesTraits(picked)
+        if (picked in unlocked && picked != egg.destinedSpecies) {
         DiamondButton("Que sea ${picked.label.lowercase()}", DiamondRules.chosenEggPrice(picked), diamonds, {
             onChoose(picked)
             choice = null
         })
+        }
     }
 }

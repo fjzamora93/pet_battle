@@ -76,6 +76,13 @@ object TutorialRules {
     /** Valor de GameStateEntity.tutorialStage cuando ya no hay tutorial. */
     const val DONE = 3
 
+    /** Como [DONE], pero porque se ha omitido ([skip]): aunque la partida siga sin empezar, no vuelve a tenerlo ([adopt]). */
+    const val SKIPPED = 4
+
+    /** El oro y los diamantes que se ganan al omitirlo en una compilación de depuración ([skip]), para probar el juego. */
+    const val DEBUG_SKIP_GOLD = 1_000
+    const val DEBUG_SKIP_DIAMONDS = 1_000
+
     /** La etapa de después de los jefes: el señuelo, la pluma y la primera mejora. */
     const val UPGRADE_STAGE = 2
 
@@ -212,17 +219,31 @@ object TutorialRules {
 
     /**
      * Una partida guardada **sin empezar** (sin haber cogido ningún huevo ni avanzado en la campaña), de
-     * antes de que hubiera tutorial, lo tiene igual que una nueva (con sus diamantes). Las demás se quedan como están.
+     * antes de que hubiera tutorial, lo tiene igual que una nueva (con sus diamantes). Las demás, y las que lo han
+     * omitido, se quedan como están.
      */
     fun adopt(state: GameStateEntity): GameStateEntity =
-        if (state.pets.isEmpty() && !state.freeEggUsed && state.campaignProgress == 0) {
+        if (state.tutorialStage != SKIPPED && state.pets.isEmpty() && !state.freeEggUsed && state.campaignProgress == 0) {
             state.copy(tutorialStage = 0, diamonds = state.diamonds.coerceAtLeast(STARTING_DIAMONDS))
         } else {
             state
         }
 
-    /** Deja el tutorial (en el reloj, que no tiene combates). */
-    fun skip(state: GameStateEntity): GameStateEntity = state.copy(tutorialStage = DONE)
+    /**
+     * Omite el tutorial (el botón de las opciones, y siempre en el reloj, que no tiene combates): lo criado y lo avanzado
+     * se queda. Con [debugReward] (compilaciones de depuración) da además [DEBUG_SKIP_GOLD] y [DEBUG_SKIP_DIAMONDS],
+     * una sola vez: solo si el tutorial seguía en marcha.
+     */
+    fun skip(state: GameStateEntity, debugReward: Boolean = false): GameStateEntity {
+        val rewarded = debugReward && isActive(state)
+        return state.copy(
+            tutorialStage = SKIPPED,
+            gold = state.gold + if (rewarded) DEBUG_SKIP_GOLD else 0,
+            diamonds = state.diamonds + if (rewarded) DEBUG_SKIP_DIAMONDS else 0,
+            // Como al acabarlo ([advance]): el reto diario que pedía la última etapa vuelve a estar gratis.
+            decoySettings = if (isUpgradeStage(state)) state.decoySettings.copy(dailyStartedAt = 0L) else state.decoySettings,
+        )
+    }
 
     /** Si ahora se puede coger el huevo gratis de la etapa. */
     fun canTakeEgg(state: GameStateEntity) =

@@ -38,7 +38,23 @@ fun SpeedUpDialog(
     extra: (@Composable () -> Unit)? = null,
     picture: @Composable () -> Unit,
 ) {
-    GameDialog(onDismiss = onDismiss, title = title, maxWidth = 380.dp) {
+    GameDialog(onDismiss = onDismiss, title = title, maxWidth = if (extra == null) 380.dp else 640.dp) {
+        // Con algo más debajo, la espera va en una línea: así cabe todo sin desplazarse.
+        if (extra != null) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { picture() }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        if (description != null) Text(description, style = GameUi.bodyText(13.sp))
+                        GameBar(progress, GameUi.Green, Modifier.fillMaxWidth(), height = 12.dp)
+                        Text(if (remainingMs > 0) "Falta: ${formatDuration(remainingMs)}" else "¡Listo!", style = GameUi.text(13.sp, GameUi.Gold))
+                    }
+                    if (remainingMs > 0) DiamondButton("Terminar ya", cost, diamonds, onSpeedUp)
+                }
+                extra()
+            }
+            return@GameDialog
+        }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(110.dp), contentAlignment = Alignment.Center) {
                 picture()
@@ -55,7 +71,6 @@ fun SpeedUpDialog(
             } else {
                 Text("¡Listo!", style = GameUi.text(15.sp, GameUi.Success))
             }
-            extra?.invoke()
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.petbattle.design_system
 
+import com.petbattle.core.ui.debugFontFamily
 import com.petbattle.resources.ui_cards
 import com.petbattle.resources.ui_pencil
 import androidx.compose.foundation.layout.size
@@ -133,6 +134,9 @@ object GameUi {
     /** Verde de lo conseguido sobre superficies oscuras (~8:1). */
     val Success = Color(0xFF9BE37A)
 
+    /** Rojo de los textos de depuración ([debugText]): no se usa para nada más. */
+    val Debug = Color(0xFFFF3B30)
+
     /** Tinta oscura para texto directamente sobre madera (~7:1 sobre la madera clara). */
     val Ink = Color(0xFF2A1608)
 
@@ -166,6 +170,18 @@ object GameUi {
 
     /** Notas y pistas sobre una superficie oscura: como [bodyText], en [TextMuted]. */
     fun noteText(size: TextUnit = 13.sp, color: Color = TextMuted) = bodyText(size, color)
+
+    /**
+     * **Regla de oro**: todo texto que solo se ve en depuración (o en el modo de pruebas) va con este estilo, rojo y en
+     * Courier New, para que no se confunda con el juego. Con [DebugText] sale solo en las compilaciones de depuración.
+     */
+    fun debugText(size: TextUnit = 12.sp) = TextStyle(
+        color = Debug,
+        fontSize = size,
+        fontFamily = debugFontFamily,
+        fontWeight = FontWeight.Bold,
+        lineHeight = size * 1.25f,
+    )
 
     /** Texto en tinta oscura directamente sobre madera. */
     fun ink(size: TextUnit = 14.sp, bold: Boolean = true) = TextStyle(

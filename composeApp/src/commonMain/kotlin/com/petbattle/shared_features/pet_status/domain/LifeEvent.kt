@@ -17,6 +17,15 @@ sealed interface LifeEvent {
     /** El polluelo [name] ([petId]) ha crecido a la especie adulta [species] (GrowthRules). */
     data class Grew(val petId: String, val name: String, val species: PetSpecies) : LifeEvent
 
+    /**
+     * La cría [name] ([petId]) ha crecido a [species] con [tier] estrellas y la herencia de sus padres [parents], que se
+     * han ido para siempre (InheritanceRules): nivel [level], [skills] habilidades aprendidas y [upgrades] mejoras.
+     */
+    data class LeftTheNest(
+        val petId: String, val name: String, val species: PetSpecies, val parents: List<String>,
+        val tier: Int, val level: Int, val skills: Int, val upgrades: Int,
+    ) : LifeEvent
+
     /** [name] ([petId]) ha terminado de entrenar la mejora [upgrade] de la habilidad [skillId] (TrainingRules). */
     data class TrainingDone(val petId: String, val name: String, val skillId: String, val upgrade: SkillUpgrade) : LifeEvent
 

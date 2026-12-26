@@ -315,7 +315,7 @@ data class ShrinkingRockSkill(
 /**
  * Lenguas de fuego (fuego) y Marea (agua): ondulan (de [amplitude] lados de pájaro a cada lado,
  * una onda cada [wavelength]) y dejan una **estela** de [trailBirds] lados de pájaro que también
- * golpea (a cada enemigo, una vez). Al llegar al final de su alcance la cabeza estalla (solo se ve:
+ * golpea. Se acaban en el primer enemigo que golpean, salvo con Penetración (DuelGame.trailHits). Al llegar al final de su alcance la cabeza estalla (solo se ve:
  * su impacto, sin daño) y desaparece, y la estela la va alcanzando; cuando llega la cola, se acaba.
  * Con [splashBirds] > 0 (Marea), ese estallido es un **salpicón** de ese radio (lados de pájaro) que,
  * si el tiro acertaba, aplica sin daño el efecto de su elemento (enfría) a los enemigos que alcance

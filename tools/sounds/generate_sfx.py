@@ -304,7 +304,7 @@ def air_cone():            # Soplido: soplido de boca (aliento)
     return bp(noise(d), 400, 2200) * env(d, 0.08, 1.2) * 1.4
 
 
-def air_cyclone():         # Ciclón: golpe de viento que gira en una zona
+def air_cyclone():         # Mariposas (antes, Ciclón): viento que gira en una zona
     d = 0.6
     t = t_axis(d)
     return whoosh(d, 2500, 400, 0.05, 1.5) * (0.7 + 0.3 * np.sin(2 * np.pi * 8 * t)) * 2.0
@@ -390,11 +390,12 @@ def earth_cone():          # Esquirlas: grava que sale despedida
     return gravel / max(np.max(np.abs(gravel)), 1e-9) + lp(noise(d), 600) * env(d, 0.01, 2.5) * 0.8
 
 
-def earth_bugs():          # Bicho: zumbido de enjambre
-    d = 0.6
+def earth_bugs():          # Círculo de runas: piedras que se hincan una tras otra y un zumbido grave
+    d = 0.75
     t = t_axis(d)
-    buzz = sum(saw(f * (1 + 0.03 * np.sin(2 * np.pi * r * t)), d) for f, r in ((190, 7), (230, 9), (260, 5)))
-    return bp(buzz, 300, 2500) * env(d, 0.08, 1.0) * 0.5
+    hum = (np.sin(2 * np.pi * 110 * t) + 0.6 * np.sin(2 * np.pi * 165 * t)) * env(d, 0.15, 1.2) * 0.25
+    return place(d, [(0, hum, 1.0), (0, thud(110, 50, 0.25), 1.0), (0.07, thud(130, 60, 0.22), 0.8),
+                     (0.14, thud(95, 45, 0.3), 1.1), (0, lp(noise(0.4), 700) * env(0.4, 0.02, 1.8), 0.5)])
 
 
 def earth_meteor_shower():  # Lluvia de meteoros: silbido que cae y retumbo

@@ -246,7 +246,7 @@ class CareRulesTest {
         val feather = FeatherEntity(PetElement.fire, 1)
         val state = FeatherRules.add(FeatherRules.add(game(PetSpecies.kestrel), feather), feather)
         assertEquals(2, FeatherRules.countOf(state, feather))
-        val given = FeatherRules.give(state, feather, "Kai", PetSkillsCatalog.fireBurn.id, SkillUpgrade.areaOfEffect, now).first
+        val given = FeatherRules.give(state, feather, "Kai", PetSkillsCatalog.fireBurn.id, SkillUpgrade.burst, now).first
         assertEquals(1, FeatherRules.countOf(given, feather), "se gasta al aprender")
         assertEquals(40, FeatherRules.all.size, "8 elementos × 5 rarezas")
     }

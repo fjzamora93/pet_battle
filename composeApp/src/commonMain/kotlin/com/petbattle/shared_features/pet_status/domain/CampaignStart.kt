@@ -4,6 +4,7 @@ import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
 import com.petbattle.shared_features.pet_skills.domain.CampaignNode
+import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetProgression
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
@@ -35,9 +36,12 @@ import kotlin.random.Random
  * - **Habilidades**: cada jefe enseña la suya a una mascota que pueda aprenderla (la que menos sepa). Se equipan
  *   las de más nivel de cada hueco.
  * - **Mejoras**: todos los puntos de habilidad, gastados en las activas equipadas, respetando sus árboles.
- * - **Cartas**: las de cada jefe vencido y un paquete normal por cada [BOSSES_PER_PACK] jefes.
- * Lo que no se calcula, para poder probarlo todo desde cualquier punto: **todas las especies** están desbloqueadas (con
- * sus cartas completas) y **todos los biomas** abiertos, menos el de pago, que se compra con diamantes.
+ * - **Cartas y especies**: las cartas de cada jefe vencido y un paquete normal por cada [BOSSES_PER_PACK] jefes; las
+ *   especies completas con ellas, compradas.
+ * - **Biomas**: uno comprado por cada [BOSSES_PER_BIOME] jefes, en su orden, y los de sus mascotas (nunca el de pago).
+ * - **Plumas**: además de las gastadas en las mejoras, [FEATHERS_PER_BOSS] sin gastar por cada jefe, de las que
+ *   regalarían sus mascotas (FeatherRules.drop).
+ * Solo está desbloqueado lo de esas alturas; con todo abierto se juega el otro modo de pruebas (GameMode.test).
  * Siempre sale lo mismo para el mismo punto. Lo que ya se tuviera de más, se conserva.
  */
 object CampaignStart {
@@ -45,6 +49,8 @@ object CampaignStart {
     const val XP_PER_WIN = 30
     const val WINS_PER_NODE = 1.5
     const val BOSSES_PER_PACK = 2
+    const val BOSSES_PER_BIOME = 2
+    const val FEATHERS_PER_BOSS = 1
 
     /** Oro que queda en el bolsillo por cada victoria, después de huevos, comida y especies. */
     const val GOLD_PER_WIN = 3
@@ -76,13 +82,16 @@ object CampaignStart {
         val complete = SpeciesShopRules.shopSpecies.filter { SpeciesCardRules.isComplete(state, it) }
         val species = (state.purchasedSpecies + complete).distinct()
 
+        val biomes = listOf(Biome.grassland) +
+            Biome.entries.filter { it != Biome.grassland && !DiamondRules.isPremium(it) }.take(beaten.size / BOSSES_PER_BIOME)
+
         // Mascotas: las de antes, ya crecidas, y las que falten.
-        val pets = saved.pets.map { grown(it, random, SpeciesCardRules.starters + species, now) }.toMutableList()
+        val pets = grown(saved, random, SpeciesCardRules.starters + species, now).toMutableList()
         for (candidate in candidates(beaten.size)) {
             if (pets.size >= teamSize(beaten.size)) break
             if (pets.any { it.species == candidate }) continue
             val name = GameRules.defaultName(state.copy(pets = pets), nameOf(candidate))
-            pets += PetEntity.newborn(name, candidate, now, id = "start-${candidate.name}", biome = candidate.biomes.first { it != DiamondRules.premiumBiome })
+            pets += PetEntity.newborn(name, candidate, now, id = "start-${candidate.name}", biome = candidate.biomes.firstOrNull { it in biomes } ?: candidate.biomes.first { it != DiamondRules.premiumBiome })
         }
 
         // La campaña, punto a punto: experiencia y habilidades.
@@ -91,7 +100,7 @@ object CampaignStart {
         for ((index, point) in CampaignCatalog.nodes.take(progress).withIndex()) {
             val bosses = CampaignCatalog.nodes.take(index).count { it.isBoss }
             // Las que se tenían al llegar a ese punto (las de antes de empezar, desde el principio).
-            val fighters = pets.indices.take(maxOf(teamSize(bosses), saved.pets.size.coerceAtMost(pets.size)))
+            val fighters = pets.indices.take(maxOf(teamSize(bosses), minOf(saved.pets.size, pets.size)))
             wins += WINS_PER_NODE
             while (wins >= 1) {
                 wins--
@@ -111,8 +120,11 @@ object CampaignStart {
             }
         }
 
-        val biomes = Biome.entries.filter { !DiamondRules.isPremium(it) }
-        val allCards = SpeciesShopRules.shopSpecies.associateWith { maxOf(SpeciesCardRules.needed(it), SpeciesCardRules.cardsOf(state, it)) }
+        val drops = Random(1)
+        repeat(beaten.size * FEATHERS_PER_BOSS) { i ->
+            val giver = trained[i % trained.size]
+            state = FeatherRules.add(state, FeatherRules.drop(giver.species, drops, giver.tier))
+        }
         val active = trained.firstOrNull { it.id == saved.activeId } ?: trained.first()
         return state.copy(
             pets = trained,
@@ -124,8 +136,7 @@ object CampaignStart {
             freeEggUsed = true,
             gameMode = GameMode.normal,
             campaignProgress = progress,
-            speciesCards = state.speciesCards + allCards,
-            purchasedSpecies = (species + SpeciesShopRules.shopSpecies).distinct(),
+            purchasedSpecies = species,
             tutorialStage = TutorialRules.DONE,
         )
     }
@@ -140,11 +151,15 @@ object CampaignStart {
         return starters + listOfNotNull(latest?.let { e -> CampaignCatalog.bossOrder.first { it.element == e } })
     }
 
-    /** [pet] ya adulta: un huevo o un polluelo crece a su especie (la decidida, o la que toque entre [unlocked]). */
-    private fun grown(pet: PetEntity, random: Random, unlocked: Set<PetSpecies>, now: Long): PetEntity {
-        val born = if (pet.isEgg) pet.copy(hatchesAt = null, needs = PetNeedsEntity.initial(now)) else pet
-        return if (born.species.isChick) GrowthRules.grow(born, random, unlocked) else born
-    }
+    /**
+     * Las mascotas de [saved] ya adultas: los huevos y los polluelos crecen a su especie (la decidida, o la que toque
+     * entre [unlocked]); los de una pareja, no: siguen sus padres, que se irían al crecer ellos.
+     */
+    private fun grown(saved: GameStateEntity, random: Random, unlocked: Set<PetSpecies>, now: Long): List<PetEntity> =
+        saved.pets.filter { !it.isBredChild }.map { pet ->
+            val born = if (pet.isEgg) pet.copy(hatchesAt = null, needs = PetNeedsEntity.initial(now)) else pet
+            if (born.species.isChick) GrowthRules.grow(born, random, unlocked) else born
+        }
 
     /** La habilidad del jefe del escenario [level], para la de [fighters] que pueda aprenderla y menos sepa. */
     private fun teach(level: Int, skills: MutableList<PetProgressionEntity>, fighters: List<Int>) {

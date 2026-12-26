@@ -17,7 +17,7 @@ import kotlinx.serialization.Serializable
  * las opciones (PetController.startTestMode), libre o desde un punto de la campaña (que es una partida normal: CampaignStart):
  * - [test] ("Modo de pruebas"): todas las habilidades disponibles para todas las mascotas, los
  *   entrenamientos del combate y las mejoras gratis (aunque tardan su tiempo, como en la normal), y
- *   todos los biomas abiertos salvo el de pago (DiamondRules.premiumBiome, para poder probar a comprarlo).
+ *   todos los biomas abiertos, también el de pago (su compra se prueba empezando en un punto de la campaña).
  *   Empieza cada sesión con DiamondRules.TEST_MODE_DIAMONDS diamantes. **No se guarda nada**: se juega sobre una
  *   copia en memoria de la partida y al desactivarlo o cerrar el juego se pierde.
  * - [normal] ("Partida normal"): cada mascota solo puede usar las de sus elementos que haya aprendido
@@ -102,7 +102,7 @@ data class GameStateEntity(
     val cardPacks: Map<CardPack, Int> = emptyMap(),
     /** false solo en las partidas de antes de las cartas, hasta que se ponen al día al cargar (SpeciesCardRules.adopt). */
     val speciesCardsReady: Boolean = false,
-    /** Etapa del tutorial (TutorialRules), desde 0; TutorialRules.DONE si no hay (las partidas de antes de que existiera). */
+    /** Etapa del tutorial (TutorialRules), desde 0; TutorialRules.DONE si no hay (las partidas de antes de que existiera) y SKIPPED si se ha omitido. */
     val tutorialStage: Int = TutorialRules.DONE,
     /** Los elementos que el jugador ha elegido en cada bioma; los que no están llevan los suyos (BiomeDecor.defaultFor). */
     val biomeDecor: Map<Biome, BiomeDecor> = emptyMap(),
@@ -117,10 +117,9 @@ data class GameStateEntity(
     fun petsIn(biome: Biome) = pets.filter { it.biome == biome }
 
     /**
-     * Comprado; en el modo de pruebas, todos (no se guarda nada, así que da igual lo que se haga en ellos)
-     * menos el de pago, que hay que comprar con diamantes para poder probar esa compra.
+     * Comprado; en el modo de pruebas, todos, también el de pago (no se guarda nada, así que da igual lo que se haga en ellos).
      */
-    fun isUnlocked(biome: Biome) = biome in unlockedBiomes || (gameMode == GameMode.test && !DiamondRules.isPremium(biome))
+    fun isUnlocked(biome: Biome) = biome in unlockedBiomes || gameMode == GameMode.test
 
     /** Mascotas del bioma que se está visitando. */
     val biomePets: List<PetEntity> get() = currentBiome?.let(::petsIn).orEmpty()
@@ -162,20 +161,14 @@ data class RivalSkillIds(val passive: String? = null, val auto: String? = null, 
 data class CombatControls(val manualMovement: Boolean = false, val firstSlotManual: Boolean = false, val autoAttack: Boolean = false)
 
 /**
- * Lo que recuerda el minijuego del señuelo (ver DecoyRules): las habilidades con que juega cada
- * mascota en el modo normal ([loadouts], por id de mascota), el nivel de dificultad más alto que ha
- * superado en él ([bestWave]), cuándo se empezó el último reto diario gratis ([dailyStartedAt], ms
+ * Lo que recuerda el minijuego del señuelo (ver DecoyRules): el nivel de dificultad más alto que ha
+ * superado cada mascota en el modo normal ([bestWave], por id de mascota), cuándo se empezó el último reto diario gratis ([dailyStartedAt], ms
  * epoch; 0, nunca): el siguiente, a las 20 h; y si el reto diario en marcha es el gratis ([packPending]), que es
  * el único cuyo cofre trae un paquete de cartas (los que se repiten con diamantes, no).
  */
 @Serializable
 data class DecoySettings(
-    val loadouts: Map<String, DecoyLoadout> = emptyMap(),
     val bestWave: Map<String, Int> = emptyMap(),
     val dailyStartedAt: Long = 0,
     val packPending: Boolean = false,
 )
-
-/** Las habilidades elegidas para el señuelo (ids; null, hueco vacío): pasiva, automática y manual. */
-@Serializable
-data class DecoyLoadout(val passive: String? = null, val auto: String? = null, val manual: String? = null)

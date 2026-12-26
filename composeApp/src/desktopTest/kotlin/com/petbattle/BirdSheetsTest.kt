@@ -26,7 +26,7 @@ class BirdSheetsTest {
         "pet_flamenco", "pet_zarapito", "pet_focha", "pet_gaviota", "pet_chotacabras", "pet_carabo",
         "pet_garza", "pet_colirrojo", "pet_treparriscos", "pet_alondra", "pet_halcon", "pet_oropendola", "pet_perdiz",
         "pet_avutarda", "pet_ciguena", "pet_camachuelo", "pet_quebrantahuesos", "pet_carbonero", "pet_herrerillo", "pet_capuchino",
-        "pet_avion", "pet_curruca_capirotada",
+        "pet_avion", "pet_curruca_capirotada", "pet_trepador",
     )
     private val sheets = files.associateWith {
         Bitmap.makeFromImage(Image.makeFromEncoded(File("src/commonMain/composeResources/drawable/$it.png").readBytes()))

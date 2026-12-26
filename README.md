@@ -44,16 +44,16 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   aire), acelerando el huevo y el polluelo con los 85 diamantes con los que se empieza, y cada uno vence a uno de los
   dos primeros jefes (contra el segundo, los dos juntos). Luego, la primera oleada del señuelo da una pluma para aprender
   la primera mejora de una habilidad. Antes del primer combate, unas prácticas enseñan a mover y a
-  atacar a mano y en automático.
+  atacar a mano y en automático. Se puede omitir en las opciones (en depuración, con 1000 de oro y 1000 diamantes).
 - **Combate**: dos interruptores, **Ataque automático** (apagado, se dispara tocando la pantalla, o con un toque en el joystick, que apunta solo) y
   **Movimiento automático** (apagado, se vuela con el joystick).
 - **El señuelo**: minijuego de oleadas. En el modo normal, las que aguante la mascota (cofre a las 10); el
-  **reto diario**, 20 oleadas cada 20 h, cambiando de mascota, con un cofre que trae siempre una pluma.
+  **reto diario**, 20 oleadas cada 20 h, cambiando de mascota, con un cofre que trae siempre una pluma. Se maneja como el combate, con las habilidades equipadas.
 - **Biomas**: hay diez: **pradera**, **bosque atlántico**, **bosque mediterráneo**, **dehesa**, **estepa**, **ribera**,
   **humedal**, **costa**, **alta montaña** y **urbano**. Empiezas en la pradera, que viene gratis; los demás
   cuestan 20 de oro, y la alta montaña,
   150 **diamantes**. El polluelo crece a una especie del bioma donde vive (salvo que pagues con
-  diamantes un huevo de una especie elegida). Como mucho puedes tener **5 mascotas**. Cada bioma tiene su
+  diamantes un huevo de una especie elegida). En cada bioma caben **5 mascotas**. Cada bioma tiene su
   paisaje, con el cielo y el terreno comunes, y se **decora** a gusto: arboleda (pinar o atlántica), agua
   (estanque o riachuelo, para bañarse) y forraje (gramíneas o trébol). Varias mascotas conviven en un bioma y puedes
   volver a cualquiera de los comprados cuando quieras.
@@ -64,7 +64,7 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
 - **Rutina diaria**: el botón de la estrella muestra 3 tareas del día; hacerlas todas da un cofre
   (oro y un extra: barras de energía, un manjar o más oro) y alarga la **racha**, con premios a los
   3, 7 y 14 días (y un huevo gratis cada 7 días después). Perder un día deja la racha a la mitad.
-  Las **barras de energía** llenan la energía de la mascota al momento. El cofre trae también un
+  Las **barras de energía** llenan la energía de la mascota al momento: se ofrecen al querer combatir sin energía o al tocar su Energía. El cofre trae también un
   par de diamantes y un paquete de cartas.
 - **Tienda** (botón del puesto de mercado, o los contadores de oro y diamantes): pestañas de huevos,
   cartas, especies, diamantes y oro.
@@ -72,7 +72,7 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   diamantes comprados se dan al momento, sin cobrar). Todo el sistema, en `docs/diamantes-y-pagos.md`. Sirve para terminar ya las esperas, comprar oro y barras de energía, el bioma del
   alta montaña, paquetes de cartas de especies y huevos de una especie elegida. El modo de pruebas empieza cada vez con 1000.
 - **Esperas**: los huevos se incuban 5 min; el polluelo crece a los 15, si ha comido; las
-  mejoras de habilidad que enseña una pluma se aprenden en 5 min a 12 h (la mascota no combate mientras). Tocar el huevo
+  mejoras de habilidad que enseña una pluma se aprenden en 5 min a 6 h (la mascota no combate mientras). Tocar el huevo
   o el reloj de arena de la pestaña Info del cajón deja acabarlas con diamantes: **1 por minuto** que falte.
   Mientras entrena, la mascota no combate ni juega al señuelo, pero su ánimo sube. Después se le
   asigna a la mejora un punto de habilidad (de los niveles), al momento; quitarlo cuesta 100 de oro
@@ -88,9 +88,10 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   que más veces le has dado). Si hay empate, o ninguna especie del bioma come eso, se elige
   al azar entre las del bioma.
 - **Cría**: dos adultos de la misma especie en el mismo bioma, con la satisfacción global
-  por encima del 90 %, tienen una vez al día un 50 % de probabilidad de poner un huevo, que
-  eclosiona a los 5 min en un polluelo que crecerá a la especie de sus padres.
-- **Rareza**: de 1 a 5 estrellas (común, poco común, raro, épico, legendario), de cada especie;
+  por encima del 90 %, ponen un huevo (como mucho uno al día), que eclosiona a los 5 min en un polluelo de
+  su especie con una estrella más que el mejor de los dos. Al crecer hereda su nivel, sus habilidades y
+  sus mejoras (todas las ramas de los dos), y sus padres se van para siempre.
+- **Rareza**: de 1 a 5 estrellas (común, poco común, raro, épico, legendario); la de cada especie es la mínima y sube criando;
   las comunes salen más al crecer un polluelo (ver `docs/reglas-de-cuidado.md`).
 - **Cuidados**: 4 necesidades (hambre, energía, ánimo y aseo). La mascota **pide** lo que le
   falta con un bocadillo (comida con su antojo, dormir, baño o practicar en el señuelo) y a veces

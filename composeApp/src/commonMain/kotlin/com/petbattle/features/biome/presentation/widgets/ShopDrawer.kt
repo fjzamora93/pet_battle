@@ -1,8 +1,9 @@
 package com.petbattle.features.biome.presentation.widgets
 
+import com.petbattle.design_system.components.CardPackImage
+import androidx.compose.ui.text.style.TextOverflow
 import com.petbattle.design_system.components.BiomeSpeciesRow
 import com.petbattle.design_system.components.InsetPanel
-import com.petbattle.design_system.components.SpeciesInfo
 import com.petbattle.design_system.components.SpeciesInfoDialog
 import com.petbattle.design_system.components.SpeciesPortrait
 import com.petbattle.design_system.components.SpeciesCardBar
@@ -117,7 +118,7 @@ enum class ShopTab(val label: String, val icon: GameIcon, val inShop: Boolean = 
  * el alto. En la página, una cabecera con el nombre de la pestaña y lo que tienes (el oro,
  * sin más; los diamantes, con su "+", que lleva a comprarlos). Debajo, directamente lo que se compra:
  * - **Huevos**: sorpresa (oro) y a elegir (diamantes), para el bioma actual.
- *   Debajo, las especies que viven en él (las bloqueadas, en silueta o translúcidas); al tocar una, su información.
+ *   Debajo, las especies que viven en él, con sus cartas (las bloqueadas, en silueta o translúcidas); al tocar una, su ventana.
  * - **Cartas**: los paquetes de cartas de especies (CardPack): los guardados, para abrir, y comprar más con diamantes.
  * - **Especies**: la colección (SpeciesCardRules): cuántas cartas hay de cada una, comprar las completas y su nivel.
  * - **Diamantes**: los paquetes (pago simulado: se dan al momento) y otra cantidad.
@@ -198,7 +199,16 @@ fun ShopDrawer(
                     // Cabecera: el nombre de la pestaña y lo que tienes.
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         GameIconImage(tab.icon, 30.dp)
-                        OutlinedText(tab.label, GameUi.title(20.sp), Modifier.weight(1f))
+                        val biome = gameState.currentBiome.takeIf { tab == ShopTab.eggs }
+                        OutlinedText(tab.label, GameUi.title(20.sp), if (biome == null) Modifier.weight(1f) else Modifier)
+                        // En los huevos, en la misma línea, el bioma en el que nacerán y lo que tardan.
+                        if (biome != null) {
+                            Row(Modifier.weight(1f).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(biome.label, style = GameUi.text(14.sp, GameUi.Gold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                GameIconImage(GameIcon.Hourglass, 18.dp, Modifier.padding(start = 8.dp))
+                                Text(formatDuration(GameRules.EGG_INCUBATION_MS), style = GameUi.noteText(12.sp), maxLines = 1)
+                            }
+                        }
                         Balance(GameIcon.Coin, gameState.gold, GameUi.Gold)
                         Balance(GameIcon.Diamond, gameState.diamonds, GameUi.Diamond, onPlus = { onTab(ShopTab.diamonds) }.takeIf { tab != ShopTab.diamonds && !guided })
                     }
@@ -328,7 +338,7 @@ private fun DiamondShop(onPurchase: (Int) -> Unit) {
         if (amount != null && amount > DiamondRules.MAX_PURCHASE) {
             Text("Máximo ${DiamondRules.MAX_PURCHASE}", style = GameUi.noteText(12.sp, GameUi.Danger))
         }
-        Text("Pago simulado: se dan al momento, sin cobrar.", style = GameUi.noteText(11.sp))
+        Text("Pago simulado: se dan al momento, sin cobrar.", style = GameUi.debugText(11.sp))
     }
 }
 
@@ -370,72 +380,67 @@ private fun CoinPile(gold: Int) {
     }
 }
 
-/** Pestaña "Huevos": el sorpresa (oro) y el elegido (diamantes; en el tutorial, [guided], no sale), para el bioma actual. */
+/**
+ * Pestaña "Huevos": el sorpresa (oro) y el elegido (diamantes; en el tutorial, [guided], no sale), dos tarjetas iguales que
+ * se tocan enteras. Debajo, las especies del bioma con lo que les falta para desbloquearse o subir de nivel; tocar una abre
+ * su información (SpeciesInfoDialog).
+ */
 @Composable
 private fun EggShop(gameState: GameStateEntity, onBuyEgg: (Boolean) -> Unit, guided: Boolean) {
     val price = GameRules.eggPrice(gameState)
-    val missing = GameRules.goldMissingForEgg(gameState)
+    val affordable = GameRules.goldMissingForEgg(gameState) == 0
     val biome = gameState.currentBiome
     val full = GameRules.isFull(gameState)
-    val cheapest = biome?.let { b ->
-        GameRules.unlockedSpecies(gameState).filter { b in it.biomes }.minOfOrNull(DiamondRules::chosenEggPrice)
-    }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        GroupTitle(
-            GameIcon.Biome,
-            biome?.label ?: "Huevos",
-            "Eclosiona en ${formatDuration(GameRules.EGG_INCUBATION_MS)}",
-        )
-        OfferGrid {
-            OfferCard(
-                icon = {
-                    Box(contentAlignment = Alignment.Center) {
-                        GameIconImage(GameIcon.Egg, 52.dp)
-                        OutlinedText("?", GameUi.title(22.sp), outlineWidth = 5f)
-                    }
-                },
-                title = "Sorpresa",
-                subtitle = null,
-                width = 150.dp,
-                modifier = Modifier.tutorialTarget(TutorialTarget.shopEgg, ArrowSide.right),
-            ) {
-                WoodButton(
-                    if (price == 0) "Gratis" else "$price",
-                    if (missing == 0 && !full) ({ onBuyEgg(false) }) else null,
-                    icon = GameIcon.Coin,
-                )
-            }
-            if (!guided) OfferCard(
-                icon = {
-                    Box(contentAlignment = Alignment.BottomEnd) {
-                        GameIconImage(GameIcon.Egg, 52.dp)
-                        GameIconImage(GameIcon.Diamond, 24.dp)
-                    }
-                },
-                title = "A elegir",
-                subtitle = cheapest?.let { "Desde $it" },
-                width = 150.dp,
-                highlight = GameUi.Diamond,
-            ) {
-                WoodButton("Elegir", if (!full) ({ onBuyEgg(true) }) else null, icon = GameIcon.Diamond)
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            EggCard(
+                "Sorpresa", if (price == 0) "Gratis" else "$price", GameIcon.Coin, "?",
+                if (affordable && !full) ({ onBuyEgg(false) }) else null,
+                Modifier.tutorialTarget(TutorialTarget.shopEgg, ArrowSide.right),
+            )
+            if (!guided) EggCard("A elegir", "Elegir", GameIcon.Diamond, null, if (!full) ({ onBuyEgg(true) }) else null)
         }
-        if (full) Text("Máximo de ${GameRules.MAX_PETS} mascotas: libera alguna.", style = GameUi.noteText(12.sp, GameUi.Danger))
-        // Lo que puede salir en este bioma; tocar una enseña lo que se sabe de ella.
+        if (full) Text("Aquí ya viven ${GameRules.MAX_PETS}, el máximo de cada bioma: prueba en otro, o muda o libera alguna.", style = GameUi.noteText(12.sp, GameUi.Danger))
         if (!guided && biome != null) {
             var inspected by remember(biome) { mutableStateOf<PetSpecies?>(null) }
             GroupTitle(GameIcon.Star, "Especies de este bioma")
             BiomeSpeciesRow(
                 biome = biome, unlocked = GameRules.unlockedSpecies(gameState), withChick = false,
-                selected = inspected, onTap = { inspected = it.takeIf { sp -> sp != inspected } }, collection = gameState,
+                selected = null, onTap = { inspected = it }, collection = gameState, showProgress = true,
             )
-            inspected?.let { InsetPanel(Modifier.fillMaxWidth()) { SpeciesInfo(it, gameState) } }
+            inspected?.let { SpeciesInfoDialog(it, gameState, onDismiss = { inspected = null }) }
         }
     }
 }
 
+/** Una de las dos tarjetas de huevo, del mismo tamaño: se toca entera ([onClick]; null, apagada). [mark], lo que lleva escrito el huevo. */
+@Composable
+private fun EggCard(title: String, action: String, currency: GameIcon, mark: String?, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(
+        modifier
+            .width(170.dp)
+            .alpha(if (onClick == null) 0.55f else 1f)
+            .clip(shape)
+            .background(GameUi.Raised)
+            .border(2.dp, if (currency == GameIcon.Diamond) GameUi.Diamond else GameUi.Gold, shape)
+            .clickable(enabled = onClick != null) { onClick?.invoke() }
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+            GameIconImage(GameIcon.Egg, 54.dp)
+            if (mark != null) OutlinedText(mark, GameUi.title(22.sp), outlineWidth = 5f)
+            else GameIconImage(currency, 24.dp, Modifier.align(Alignment.BottomEnd))
+        }
+        Text(title, style = GameUi.text(15.sp), maxLines = 1)
+        WoodButton(action, onClick, Modifier.fillMaxWidth(), icon = currency)
+    }
+}
+
 /**
- * Pestaña "Cartas": los tres paquetes ([CardPack]), cada uno con sus cartas, la probabilidad de cada rareza y su botón:
+ * Pestaña "Cartas": los tres paquetes ([CardPack]), cada uno con sus cartas, la probabilidad de cada rareza ([PackOdds]) y su botón:
  * abrir los que haya guardados o comprar otro con diamantes.
  */
 @Composable
@@ -461,14 +466,20 @@ private fun CardShop(gameState: GameStateEntity, onBuy: (CardPack) -> Unit, onOp
     }
 }
 
-/** La probabilidad de cada rareza en una carta de [pack], de ★1 a ★5. */
+/**
+ * La probabilidad de cada rareza en una carta de [pack], de ★1 a ★5. Se ve siempre, antes de comprar: Google Play obliga a
+ * informar de las probabilidades de lo que se compra al azar.
+ */
 @Composable
 private fun PackOdds(pack: CardPack) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((i, chance) in pack.odds.withIndex()) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${i + 1}★", style = GameUi.text(10.sp, GameUi.Gold), maxLines = 1)
-                Text("$chance %", style = GameUi.bodyText(10.sp), maxLines = 1)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Probabilidad por carta", style = GameUi.noteText(10.sp), maxLines = 1)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((i, chance) in pack.odds.withIndex()) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${i + 1}★", style = GameUi.text(10.sp).copy(color = GameUi.Gold), maxLines = 1)
+                    Text("$chance %", style = GameUi.text(10.sp), maxLines = 1)
+                }
             }
         }
     }

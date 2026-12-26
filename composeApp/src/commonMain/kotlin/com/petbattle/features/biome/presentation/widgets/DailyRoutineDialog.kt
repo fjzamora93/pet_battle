@@ -19,7 +19,9 @@ import androidx.compose.ui.unit.sp
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
 import com.petbattle.design_system.components.GameDialog
+import com.petbattle.design_system.components.TreasureChest
 import com.petbattle.design_system.components.WoodButton
+import com.petbattle.design_system.components.chestPrizes
 import com.petbattle.shared_features.pet_status.domain.ChestReward
 import com.petbattle.shared_features.pet_status.domain.DailyRules
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
@@ -28,12 +30,13 @@ import com.petbattle.shared_features.pet_status.presentation.label
 
 /**
  * La rutina diaria (DailyRules): las tres tareas de hoy con lo que llevas, la racha y su próximo
- * premio, los cofres por abrir ([onOpenChest] abre uno y devuelve lo que traía) y las barras de
+ * premio, los cofres por abrir, en su ventana ([DailyChestDialog]; [onOpenChest] abre uno y devuelve lo que traía) y las barras de
  * energía guardadas.
  */
 @Composable
 fun DailyRoutineDialog(gameState: GameStateEntity, onOpenChest: () -> ChestReward?, onDismiss: () -> Unit) {
-    var opened by remember { mutableStateOf<ChestReward?>(null) }
+    var opening by remember { mutableStateOf(false) }
+    if (opening) DailyChestDialog(onOpenChest) { opening = false }
     GameDialog(onDismiss = onDismiss, title = "Rutina diaria", maxWidth = 440.dp) {
         // Ya sobre la superficie oscura del diálogo: secciones sin cajas, separadas por una raya.
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -62,19 +65,29 @@ fun DailyRoutineDialog(gameState: GameStateEntity, onOpenChest: () -> ChestRewar
                 Text("Barras de energía: ${gameState.energyBars}", style = GameUi.noteText(13.sp))
             }
         }
-        opened?.let {
-            Divider()
-            Text("El cofre traía: ${it.description()}", style = GameUi.bodyText(14.sp, GameUi.Gold))
-            Text("Los paquetes de cartas se abren en la tienda.", style = GameUi.noteText(13.sp))
-        }
         val chests = gameState.chests.size
         if (chests > 0) {
             WoodButton(
                 if (chests == 1) "Abrir el cofre" else "Abrir un cofre (tienes $chests)",
-                { opened = onOpenChest() },
+                { opening = true },
                 icon = GameIcon.Coin,
             )
         }
+    }
+}
+
+/** El cofre de la rutina: se toca, se abre con su animación (TreasureChest) y enseña lo que traía. */
+@Composable
+internal fun DailyChestDialog(onOpenChest: () -> ChestReward?, onDismiss: () -> Unit) {
+    var reward by remember { mutableStateOf<ChestReward?>(null) }
+    val open = { if (reward == null) reward = onOpenChest() }
+    GameDialog(
+        onDismiss = onDismiss,
+        title = if (reward == null) "Cofre de la rutina" else "¡Has ganado!",
+        maxWidth = 460.dp,
+        actions = { if (reward == null) WoodButton("Abrir", open, icon = GameIcon.Coin) else WoodButton("¡Genial!", onDismiss) },
+    ) {
+        TreasureChest(reward != null, reward?.let(::chestPrizes).orEmpty(), open)
     }
 }
 

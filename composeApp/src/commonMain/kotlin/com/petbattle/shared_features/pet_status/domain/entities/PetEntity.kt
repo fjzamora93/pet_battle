@@ -2,6 +2,7 @@ package com.petbattle.shared_features.pet_status.domain.entities
 
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_food.domain.Food
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.biomes
@@ -35,6 +36,15 @@ data class PetEntity(
      * nacidos de una pareja (la de sus padres); `null` = la decide la comida (GrowthRules).
      */
     val destinedSpecies: PetSpecies? = null,
+    /** Huevo o polluelo de cría: sus dos padres, que le dejan su herencia al crecer (InheritanceRules); vacío en los demás. */
+    val parents: List<PetParent> = emptyList(),
+    /** La rareza con la que nació si es de cría (BreedingRules.childTier); 0 en las demás, que tienen la de su especie. */
+    val bornTier: Int = 0,
+    /**
+     * Si **nació de una pareja** (cría), también ya de adulta. Le cambia algunas reglas: puede llevar a la vez las ramas de mejoras que
+     * heredó ([inheritedFor]).
+     */
+    val bornFromBreeding: Boolean = false,
     /** Si no es `null`, aún es un huevo: eclosiona en este instante (ms epoch). */
     val hatchesAt: Long? = null,
     /**
@@ -44,7 +54,7 @@ data class PetEntity(
     val growsAt: Long? = null,
     /** La mejora de habilidad que está entrenando (TrainingRules); null si no entrena ninguna. */
     val training: SkillTraining? = null,
-    /** Último día (fecha local, ver DayCycle.dayAt) en que intentó criar con su pareja. */
+    /** Último día (fecha local, ver DayCycle.dayAt) en que crió con su pareja. */
     val lastBreedingDay: Long = -1,
     /** Última vez (ms epoch) que se tiró el dado de su regalo (GiftRules); 0 = aún nunca. */
     val lastGiftRollAt: Long = 0,
@@ -75,10 +85,18 @@ data class PetEntity(
     val tutorialStage: Int? = null,
 ) {
     /**
-     * Rareza, de 1 a 5 estrellas: la de su especie (PetSpecies.rarity); en un huevo o polluelo de
-     * cría, la de la especie a la que crecerá. Se calcula, no se guarda.
+     * Rareza, de 1 a 5 estrellas. La de su especie (PetSpecies.rarity) es la mínima: las de cría nacen con más
+     * ([bornTier]). En un huevo o polluelo con la especie decidida cuenta ya la de la especie a la que crecerá.
      */
-    val tier: Int get() = (destinedSpecies ?: species).rarity
+    val tier: Int get() = maxOf((destinedSpecies ?: species).rarity, bornTier)
+
+    /** Huevo o polluelo de una pareja, aún sin crecer: no ocupa sitio (GameRules.isFull), porque sus padres se irán. */
+    val isBredChild: Boolean get() = parents.isNotEmpty()
+
+    /** Las mejoras de la habilidad [skillId] que heredó y no se bloquean entre sí (SkillUpgrades.blockedBy); vacío si no nació de cría. */
+    fun inheritedFor(mode: GameMode?, skillId: String): List<SkillUpgrade> =
+        if (!bornFromBreeding) emptyList()
+        else (if (mode == GameMode.normal) progression.inheritedUpgrades else progression.testInheritedUpgrades)[skillId].orEmpty()
 
     /** Todavía es un huevo: no se puede seleccionar ni cuidar, y no vive el tiempo. */
     val isEgg: Boolean get() = hatchesAt != null

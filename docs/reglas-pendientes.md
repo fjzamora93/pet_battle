@@ -5,7 +5,7 @@ Ideas y sistemas **aún no implementados**. A diferencia de
 que describen lo que hace el código, aquí se apunta lo planeado. Cuando algo se implemente,
 se pasa al documento que corresponda y se quita de aquí.
 
-Última actualización: 2026-12-24 (el señuelo ya da un cofre; quitado de los hitos. Antes, el 2026-12-22: el señuelo incremental, hecho; queda lo que falta de él. Antes, el mismo día: añadido el señuelo incremental, sección 6. Antes, el mismo día: añadido cómo se aprenderán las mejoras de las habilidades de nivel 6, sección 5. Antes, el mismo día: el pago real de los diamantes pasa a [diamantes-y-pagos.md](diamantes-y-pagos.md); antes, el mismo día, añadido el pago real del ámbar, sección 4). 2026-12-21 (el equilibrio de la comida ya está hecho: pasa a reglas-de-cuidado.md, sección 5). 2026-12-20 (quitado el modo defensa, y con él la rotación de mascotas en la reserva y las especiales en defensa).
+Última actualización: 2026-12-26 (el área de aire ya tiene lógica propia, las Mariposas. Antes, el 2026-12-24: el señuelo ya da un cofre; quitado de los hitos. Antes, el 2026-12-22: el señuelo incremental, hecho; queda lo que falta de él. Antes, el mismo día: añadido el señuelo incremental, sección 6. Antes, el mismo día: añadido cómo se aprenderán las mejoras de las habilidades de nivel 6, sección 5. Antes, el mismo día: el pago real de los diamantes pasa a [diamantes-y-pagos.md](diamantes-y-pagos.md); antes, el mismo día, añadido el pago real del ámbar, sección 4). 2026-12-21 (el equilibrio de la comida ya está hecho: pasa a reglas-de-cuidado.md, sección 5). 2026-12-20 (quitado el modo defensa, y con él la rotación de mascotas en la reserva y las especiales en defensa).
 
 ---
 
@@ -64,8 +64,8 @@ Por definir:
 
 En el duelo, los disparos (activas 1, 2 y 3: básica, corto y largo alcance), los conos (activa 4),
 las auras (pasiva 2, con su lógica propia) y los golpes en área (activa 5) ya funcionan (ver
-[habilidades.md](habilidades.md)). Falta la lógica propia que describen las áreas
-de fuego y aire (arrastrar, subir la velocidad de ataque de los cercanos…), además de decidir si se
+[habilidades.md](habilidades.md)). Falta la lógica propia del área
+de fuego, además de decidir si se
 desbloquean por nivel.
 
 ## 4. Pago real de los diamantes

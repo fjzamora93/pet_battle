@@ -69,9 +69,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.font.FontWeight
 import com.petbattle.features.combat.presentation.game.DuelSideStats
 
-/** Ancho de la barra lateral del duelo (fuera de la arena): estrecha, para que la arena mande. */
-val DuelSidebarWidth = 180.dp
-
 /**
  * Ficha de un luchador en la barra lateral del duelo, de arriba abajo:
  * - su pájaro, nombre y nivel;
@@ -394,77 +391,3 @@ private fun StatsTable(mine: DuelSideStats, theirs: DuelSideStats) {
     }
 }
 
-/**
- * Barra de habilidades del jugador (en el combate, abajo en la pestaña Controles de la barra
- * lateral; en el señuelo, abajo en el centro de la arena): sus dos habilidades, siempre en el mismo
- * orden (las de sus huecos 1 y 2). La **manual** sale seleccionada (aro dorado y "Manual"; cuando
- * está lista, "¡Toca la pantalla!"); la otra, sin seleccionar ("Automática"), en gris y con un velo
- * encima: no se lanza tocando. Cada una con un aro
- * que se llena mientras se recarga. Tocar la automática la hace manual (y la otra pasa a
- * automática); con una sola habilidad, tocarla la alterna entre manual y automática
- * ([onSelect], ver DuelFlyer.selectManual). Con el **ataque automático** ([autoAttack]) las dos salen como
- * automáticas y no se tocan. [spacing]: separación entre las dos (menos en la barra lateral).
- */
-@Composable
-fun SkillBar(game: DuelGame, frame: Long, onSelect: (PetSkillEntity) -> Unit, modifier: Modifier = Modifier, spacing: Dp = 14.dp, autoAttack: Boolean = false) {
-    frame // se vuelve a pintar en cada fotograma
-    val f = game.player
-    val order = listOfNotNull(f.fighter.autoSkill, f.fighter.manualSkill).distinct()
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(spacing), verticalAlignment = Alignment.Top) {
-        for (skill in order) {
-            val manual = skill == f.manualSkill
-            val fraction = if (manual) game.manualReadyFraction(f) else game.autoReadyFraction(f)
-            SkillButton(skill, manual && !autoAttack, fraction, onClick = if (autoAttack) null else ({ onSelect(skill) }))
-        }
-    }
-}
-
-/** Una habilidad de la barra: su icono con el aro de recarga y si es la manual o la automática. */
-@Composable
-private fun SkillButton(skill: PetSkillEntity, manual: Boolean, readyFraction: Double, onClick: (() -> Unit)?) {
-    val ready = readyFraction >= 1.0
-    Column(
-        Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = onClick != null) { onClick?.invoke() }.padding(1.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier.size(52.dp).clip(CircleShape).background(if (manual) GameUi.WoodDark else GameUi.Inset)
-                    .border(if (manual) 3.dp else 2.dp, if (manual) GameUi.Gold else GameUi.Outline, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                skill.icon?.let {
-                    // La automática, en gris: se ve que no es la que se maneja.
-                    Image(
-                        painterResource(it), skill.name, Modifier.size(38.dp).alpha(if (ready || !manual) 1f else 0.45f),
-                        colorFilter = if (manual) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
-                    )
-                }
-                if (!manual) Box(Modifier.matchParentSize().background(Color(0x8C101010)))
-            }
-            if (!ready) {
-                Canvas(Modifier.size(62.dp)) {
-                    val stroke = 4.dp.toPx()
-                    drawArc(
-                        if (manual) GameUi.Gold else Color(0xCCFFFFFF), startAngle = -90f,
-                        sweepAngle = 360f * readyFraction.toFloat(), useCenter = false,
-                        topLeft = Offset(stroke / 2, stroke / 2),
-                        size = Size(size.width - stroke, size.height - stroke),
-                        style = Stroke(stroke, cap = StrokeCap.Round),
-                    )
-                }
-            }
-        }
-        // Sobre la arena (cualquier fondo): con contorno. Estrecha (cabe en la barra lateral), en dos líneas si hace falta.
-        OutlinedText(
-            when {
-                manual && ready -> "¡Toca la pantalla!"
-                manual -> "Manual"
-                else -> "Automática"
-            },
-            GameUi.title(12.sp, if (manual) GameUi.Gold else GameUi.TextLight),
-            Modifier.widthIn(max = 80.dp),
-            maxLines = 2, overflow = TextOverflow.Ellipsis, outlineWidth = 4f, textAlign = TextAlign.Center,
-        )
-    }
-}

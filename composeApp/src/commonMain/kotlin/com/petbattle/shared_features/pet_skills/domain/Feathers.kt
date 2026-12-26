@@ -84,7 +84,7 @@ enum class FeatherRefusal {
  * - Hay 40 clases: 8 elementos × 5 rarezas ([all]). Se acumulan en la bolsa
  *   ([GameStateEntity.feathers]) por elemento y rareza.
  * - Un ave suelta plumas del **elemento primario de su especie** y de rareza al azar entre 1 y la de
- *   su especie ([drop]).
+ *   su especie, o la suya si es de cría y tiene más ([drop]).
  * - **Regla:** una pluma mejora las habilidades de **su elemento** y del **nivel igual a su rareza**
  *   ([fits]): una de fuego de 3 estrellas, la activa 3 de fuego. En los niveles 1 y 2 hay dos (la
  *   pasiva y la activa de ese nivel). El nivel 6 no tiene plumas (no hay rareza 6).
@@ -100,9 +100,9 @@ object FeatherRules {
     /** Las 40 plumas que existen: cada elemento con sus 5 rarezas. */
     val all: List<FeatherEntity> = PetElement.entries.flatMap { e -> (SpeciesRarity.MIN..SpeciesRarity.MAX).map { FeatherEntity(e, it) } }
 
-    /** Una pluma que suelta un ave de [species]: de su elemento primario y de rareza al azar entre 1 y la de la especie. */
-    fun drop(species: PetSpecies, random: Random): FeatherEntity =
-        FeatherEntity(species.element, random.nextInt(SpeciesRarity.MIN, species.rarity.coerceAtLeast(SpeciesRarity.MIN) + 1))
+    /** Una pluma que suelta un ave de [species] con [tier] estrellas: de su elemento primario y de rareza al azar entre 1 y [tier]. */
+    fun drop(species: PetSpecies, random: Random, tier: Int = species.rarity): FeatherEntity =
+        FeatherEntity(species.element, random.nextInt(SpeciesRarity.MIN, tier.coerceAtLeast(SpeciesRarity.MIN) + 1))
 
     /** La pluma que hace falta para aprender las mejoras de [skill] (su elemento y su nivel), o null si no se aprenden con plumas. */
     fun featherFor(skill: PetSkillEntity): FeatherEntity? {
@@ -221,7 +221,7 @@ object FeatherRules {
         val skill = skillsFor(gameState, pet, feather).firstOrNull { it.id == skillId } ?: return gameState to FeatherResult.Incompatible
         if (upgrade !in learnable(gameState, pet, skill)) return gameState to FeatherResult.Incompatible
         val mode = gameState.gameMode ?: GameMode.test
-        val training = SkillTraining(skill.id, upgrade, mode, startedAt = now, endsAt = now + TrainingRules.durationOf(upgrade))
+        val training = SkillTraining(skill.id, upgrade, mode, startedAt = now, endsAt = now + TrainingRules.durationOf(skill, upgrade))
         val state = remove(gameState, feather).replace(pet.copy(training = training))
         return state to FeatherResult.TrainingStarted(skill.id, upgrade, training.endsAt)
     }

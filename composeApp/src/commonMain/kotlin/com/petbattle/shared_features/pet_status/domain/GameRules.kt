@@ -4,7 +4,7 @@ import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import com.petbattle.shared_features.tutorial.domain.TutorialStep
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.secondaryElements
-import com.petbattle.shared_features.pet_skills.domain.secondaryMaxLevel
+import com.petbattle.shared_features.pet_skills.domain.secondaryMaxLevelFor
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.features.decoy.domain.DecoyRules
@@ -44,7 +44,7 @@ enum class PetNameError { empty, tooLong, taken }
  * - Economía: el oro se gana en los duelos ([duelGold]), los deseos y los regalos. Un huevo cuesta
  *   [EGG_PRICE] (el primero es gratis), desbloquear un bioma [BIOME_PRICE] (la pradera viene gratis;
  *   el de pago, diamantes: DiamondRules.premiumBiome) y cada ración de comida su precio ([foodPrice]). En el
- *   modo de pruebas **nada cuesta oro** (huevos y comida gratis, y todos los biomas abiertos menos el de pago).
+ *   modo de pruebas **nada cuesta oro** (huevos y comida gratis, y todos los biomas abiertos).
  * - Un huevo comprado no eclosiona al momento: se incuba ([EGG_INCUBATION_MS]) y el polluelo crece con el
  *   tiempo (GrowthRules). Las dos esperas se pueden acelerar con diamantes.
  * - Solo se puede ir a biomas comprados; cada uno muestra las mascotas que viven allí.
@@ -290,16 +290,17 @@ object GameRules {
     /**
      * Si se puede pagar para que el huevo [eggId] sea de la especie [species] ([chooseEggSpecies]): es un
      * huevo, la especie está desbloqueada ([unlockedSpecies]) y vive en el bioma del huevo, aún no es la
-     * suya y alcanzan los diamantes (DiamondRules.chosenEggPrice).
+     * suya y alcanzan los diamantes (DiamondRules.chosenEggPrice). Los de una pareja son siempre de la especie
+     * de sus padres: no se cambian.
      */
     fun canChooseEggSpecies(gameState: GameStateEntity, eggId: String, species: PetSpecies): Boolean {
-        val egg = gameState.byId(eggId)?.takeIf { it.isEgg && !TutorialRules.isGuided(gameState, it) } ?: return false
+        val egg = gameState.byId(eggId)?.takeIf { it.isEgg && !it.isBredChild && !TutorialRules.isGuided(gameState, it) } ?: return false
         return species in unlockedSpecies(gameState) && egg.biome in species.biomes &&
             egg.destinedSpecies != species && gameState.diamonds >= DiamondRules.chosenEggPrice(species)
     }
 
     /**
-     * Hace que el huevo [eggId] que ya tienes (de la tienda o de una pareja) sea **exactamente** de la
+     * Hace que el huevo [eggId] que ya tienes (comprado) sea **exactamente** de la
      * especie [species], pagando DiamondRules.chosenEggPrice en diamantes: su polluelo crecerá a ella coma
      * lo que coma. Sigue incubándose igual. null si no se puede ([canChooseEggSpecies]).
      */
@@ -310,11 +311,16 @@ object GameRules {
             .replace(egg.copy(destinedSpecies = species))
     }
 
-    /** Máximo de mascotas que se pueden tener a la vez (huevos y polluelos incluidos). */
+    /** Máximo de mascotas que caben en **cada bioma** (huevos y polluelos incluidos, menos los de una pareja). */
     const val MAX_PETS = 5
 
-    /** Ya tiene [MAX_PETS] mascotas: no caben más (ni comprando huevos ni criando) hasta liberar alguna. */
-    fun isFull(gameState: GameStateEntity) = gameState.pets.size >= MAX_PETS
+    /**
+     * En [biome] (por defecto, el que se está visitando) ya viven [MAX_PETS] mascotas: no caben más huevos comprados ni
+     * mudanzas hasta liberar o mudar alguna; en los demás biomas, sí. Las crías de una pareja no cuentan hasta que
+     * crecen (y entonces se van sus padres), y criar no mira este límite (BreedingRules).
+     */
+    fun isFull(gameState: GameStateEntity, biome: Biome? = gameState.currentBiome): Boolean =
+        gameState.pets.count { it.biome == biome && !it.isBredChild } >= MAX_PETS
 
     /**
      * Añade **al momento** un polluelo al bioma actual, activo, pagando el huevo con oro (sin incubar:
@@ -360,12 +366,13 @@ object GameRules {
 
     /**
      * Libera a la mascota [petId]: desaparece para siempre (su nombre vuelve a quedar libre).
-     * Si era la activa, pasa a serlo otra del mismo bioma, o ninguna.
+     * Si era la activa, pasa a serlo otra del mismo bioma, o ninguna. Si tenía una cría por crecer, le
+     * guarda su herencia (InheritanceRules.remember).
      */
     fun release(gameState: GameStateEntity, petId: String): GameStateEntity {
         // Los pájaros guiados no se liberan durante el tutorial.
         val pet = gameState.byId(petId)?.takeIf { !TutorialRules.isGuided(gameState, it) } ?: return gameState
-        val rest = gameState.copy(pets = gameState.pets - pet)
+        val rest = InheritanceRules.remember(gameState.copy(pets = gameState.pets - pet), pet)
         if (petId != gameState.activeId) return rest
         val next = rest.petsIn(pet.biome).firstOrNull { !it.isEgg } ?: return rest.copy(activeId = null)
         return switchTo(rest.copy(activeId = null), next.id)
@@ -374,10 +381,10 @@ object GameRules {
     /** Biomas aptos para [pet]: los de su especie (o los de la especie a la que crecerá, si ya se sabe). */
     fun habitatsOf(pet: PetEntity): List<Biome> = (pet.destinedSpecies ?: pet.species).biomes
 
-    /** Si [petId] se puede mudar a [biome]: apto para su especie, comprado y distinto del suyo (y no es un huevo). */
+    /** Si [petId] se puede mudar a [biome]: apto para su especie, comprado, distinto del suyo y con sitio (y no es un huevo). */
     fun canMigrate(gameState: GameStateEntity, petId: String, biome: Biome): Boolean {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg && !TutorialRules.isGuided(gameState, it) } ?: return false
-        return biome != pet.biome && biome in habitatsOf(pet) && gameState.isUnlocked(biome)
+        return biome != pet.biome && biome in habitatsOf(pet) && gameState.isUnlocked(biome) && !isFull(gameState, biome)
     }
 
     /** Muda a [petId] a [biome], gratis, y viaja allí con ella. Si no se puede ([canMigrate]), no cambia nada. */
@@ -458,7 +465,8 @@ object GameRules {
      * equipada que no conozca ([withoutUnknownPassive]) y las activas que ya no pueda usar ([withoutUnusable]). Las adultas llevan siempre su básica equipada si
      * no llevan otra ([withBasic]). El progreso de la campaña de cuando los primeros jefes tenían dos
      * escenarios intermedios pasa al recorrido de ahora (CampaignCatalog.fromOldProgress). Las partidas de
-     * antes de las cartas de especies conservan las que ya tenían (SpeciesCardRules.adopt).
+     * antes de las cartas de especies conservan las que ya tenían (SpeciesCardRules.adopt). Las mejoras del árbol de
+     * antes de las activas 1, 2 y 3 pasan al de ahora (UpgradeMigration). A las nacidas de cría se les pone su marca (InheritanceRules.markBred).
      */
     fun migrate(gameState: GameStateEntity): GameStateEntity {
         val pets = gameState.pets
@@ -467,6 +475,8 @@ object GameRules {
             .map(::withValidEquipped)
             .map { if (gameState.gameMode == GameMode.normal) withoutUnusable(withoutUnknownPassive(it)) else it }
             .map(::withBasic)
+            .map(UpgradeMigration::migrate)
+            .map(InheritanceRules::markBred)
         val wanted = gameState.currentBiome ?: (gameState.active ?: gameState.pets.firstOrNull())?.biome ?: Biome.grassland
         val current = wanted
         val unlocked = (gameState.unlockedBiomes + Biome.grassland + current + pets.map { it.biome }).distinct()
@@ -507,7 +517,7 @@ object GameRules {
         val p = pet.progression
         val next = p.copy(
             element = pet.species.element, secondaryElements = pet.species.secondaryElements,
-            secondaryMaxLevel = pet.species.secondaryMaxLevel,
+            secondaryMaxLevel = secondaryMaxLevelFor(pet.tier),
         )
         return if (next == p) pet else pet.copy(progression = next)
     }
@@ -890,8 +900,8 @@ object GameRules {
      * **Asigna** un punto de habilidad a la mejora [upgrade] del árbol de la habilidad [skillId] de la
      * mascota [petId]: al momento, pagando SkillUpgrades.UPGRADE_COST punto. En la partida normal la
      * mejora tiene que estar **aprendida** (con una pluma y su entrenamiento: FeatherRules.give) y tener
-     * asignada alguna de las anteriores de su rama (SkillUpgrades.canUnlock). En el modo de pruebas es
-     * gratis y vale cualquiera, en cualquier orden. Se puede aunque la mascota esté entrenando otra.
+     * asignada alguna de las anteriores de su rama, y en las activas 1, 2 y 3 ninguna otra del mismo rango
+     * (SkillUpgrades.canAssign; las nacidas de cría, con sus ramas heredadas a la vez). En el modo de pruebas es gratis y en cualquier orden, pero también una por rango. Se puede aunque la mascota esté entrenando otra.
      */
     fun canUpgradeSkill(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): Boolean {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg && !it.species.isChick } ?: return false
@@ -900,7 +910,8 @@ object GameRules {
         val mode = gameState.gameMode
         if (!SkillUpgrades.hasTree(skill) || !PetSkillsCatalog.canEquip(p, skill, mode)) return false
         val normal = mode == GameMode.normal
-        if (!SkillUpgrades.canUnlock(skill, p.upgradesFor(mode)[skillId].orEmpty(), upgrade, anyOrder = !normal)) return false
+        val chosen = p.upgradesFor(mode)[skillId].orEmpty()
+        if (!SkillUpgrades.canAssign(skill, chosen, upgrade, anyOrder = !normal, inherited = pet.inheritedFor(mode, skillId))) return false
         if (normal && upgrade !in p.learnedOf(mode, skillId)) return false
         return !normal || p.skillPoints >= SkillUpgrades.UPGRADE_COST
     }
@@ -974,7 +985,8 @@ object GameRules {
         val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return false
         val chosen = pet.progression.upgradesFor(gameState.gameMode)[skillId].orEmpty()
         if (upgrade !in chosen) return false
-        if (gameState.gameMode == GameMode.normal && !SkillUpgrades.canRemove(chosen, upgrade)) return false
+        val skill = PetSkillsCatalog.combatSkill(skillId) ?: return false
+        if (gameState.gameMode == GameMode.normal && !SkillUpgrades.canRemove(skill, chosen, upgrade)) return false
         return gameState.gold >= refundPrice(gameState, 1)
     }
 

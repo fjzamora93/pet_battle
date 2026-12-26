@@ -274,6 +274,37 @@ class TutorialAndMigrationTest {
     }
 
     @Test
+    fun skippingTheTutorialGivesTheDebugRewardOnlyOnceAndItNeverComesBack() = runTest {
+        val store = InMemoryKeyValueStore()
+        val controller = newGame(store)
+        val before = controller.state
+        controller.skipTutorial(debugReward = true)
+        assertNull(controller.step)
+        assertEquals(before.gold + TutorialRules.DEBUG_SKIP_GOLD, controller.state.gold)
+        assertEquals(before.diamonds + TutorialRules.DEBUG_SKIP_DIAMONDS, controller.state.diamonds)
+        val after = controller.state
+        controller.skipTutorial(debugReward = true)
+        assertEquals(after.gold to after.diamonds, controller.state.gold to controller.state.diamonds)
+        // Al volver a abrir el juego sin haber cogido ningún huevo, sigue omitido y con lo que tenía.
+        testScheduler.advanceUntilIdle()
+        val reopened = newGame(store)
+        assertNull(reopened.step)
+        assertEquals(after.gold to after.diamonds, reopened.state.gold to reopened.state.diamonds)
+        assertTrue(GameRules.canBuyEgg(reopened.state))
+    }
+
+    @Test
+    fun skippingTheTutorialOutsideDebugGivesNothingAndKeepsThePets() = runTest {
+        val controller = newGame()
+        controller.buyEgg("Uno")
+        val before = controller.state
+        controller.skipTutorial()
+        assertNull(controller.step)
+        assertEquals(before.gold to before.diamonds, controller.state.gold to controller.state.diamonds)
+        assertEquals(before.pets, controller.state.pets)
+    }
+
+    @Test
     fun aPetMigratesOnlyToOwnedBiomesOfItsSpecies() {
         // El petirrojo vive en los dos bosques, en la pradera y en otros biomas.
         val robin = PetEntity.newborn("Rojo", PetSpecies.robin, now, id = "rojo", biome = Biome.grassland)

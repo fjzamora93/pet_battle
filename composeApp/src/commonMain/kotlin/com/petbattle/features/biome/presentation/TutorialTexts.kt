@@ -126,6 +126,6 @@ object TutorialTexts {
     /** El nombre de la primera mejora de la habilidad 1 de [pet] (la del centro de su árbol). */
     private fun firstUpgradeName(pet: PetEntity?): String {
         val skill = pet?.let(TutorialRules::upgradedSkill) ?: return "la mejora"
-        return SkillUpgrades.optionsFor(skill).firstOrNull { it.rank == 0 }?.let { upgradeName(it, skill) } ?: "la mejora"
+        return SkillUpgrades.optionsFor(skill).firstOrNull { SkillUpgrades.rankOf(skill, it) == 0 }?.let { upgradeName(it, skill) } ?: "la mejora"
     }
 }

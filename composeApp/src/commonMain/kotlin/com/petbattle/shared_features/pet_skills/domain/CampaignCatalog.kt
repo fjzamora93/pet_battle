@@ -125,7 +125,7 @@ object CampaignCatalog {
         PetSpecies.blackHeadedGull, PetSpecies.coot, PetSpecies.curlew,
         PetSpecies.kingfisher, PetSpecies.flamingo,
         // Tierra
-        PetSpecies.sparrow, PetSpecies.redLeggedPartridge, PetSpecies.magpie, PetSpecies.crestedTit, PetSpecies.greatBustard, PetSpecies.hoopoe,
+        PetSpecies.sparrow, PetSpecies.redLeggedPartridge, PetSpecies.magpie, PetSpecies.crestedTit, PetSpecies.greatBustard, PetSpecies.nuthatch, PetSpecies.hoopoe,
         // Luz
         PetSpecies.whiteDove, PetSpecies.wagtail, PetSpecies.longTailedTit, PetSpecies.cattleEgret, PetSpecies.whiteStork,
         // Oscuridad

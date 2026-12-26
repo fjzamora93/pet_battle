@@ -24,9 +24,12 @@ import com.petbattle.features.combat.presentation.game.DuelShot
 import com.petbattle.features.combat.presentation.game.DuelFireZone
 import com.petbattle.features.combat.presentation.game.DuelParalysis
 import com.petbattle.features.combat.presentation.game.DuelSide
+import com.petbattle.features.combat.presentation.game.DuelMark
+import com.petbattle.features.combat.presentation.game.DuelZone
+import com.petbattle.shared_features.pet_skills.domain.ZoneKind
 import com.petbattle.features.combat.presentation.game.DuelSprites
 import com.petbattle.features.combat.presentation.game.drawDuel
-import com.petbattle.features.combat.presentation.widgets.DuelSidebarWidth
+import com.petbattle.design_system.components.DuelSidebarWidth
 import com.petbattle.design_system.GameUi
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -360,8 +363,8 @@ class DuelVisualTest {
         // Las activas de nivel 5 (áreas) en varios momentos: el aro cerrándose (antes de los 0,4 s), el
         // golpe, la réplica (fuego y electricidad) y el anillo de hielo esperando su segundo golpe.
         val areas = listOf(
-            PetSkillsCatalog.fireTower, PetSkillsCatalog.cyclone, PetSkillsCatalog.electricStorm, PetSkillsCatalog.glaciation,
-            PetSkillsCatalog.bugs, PetSkillsCatalog.judgment, PetSkillsCatalog.shadows, PetSkillsCatalog.hemorrhage,
+            PetSkillsCatalog.fireTower, PetSkillsCatalog.butterflies, PetSkillsCatalog.electricStorm, PetSkillsCatalog.glaciation,
+            PetSkillsCatalog.runeCircle, PetSkillsCatalog.judgment, PetSkillsCatalog.shadows, PetSkillsCatalog.hemorrhage,
         )
         for (skill in areas) for (seconds in listOf(0.1, 0.3, 0.45, 0.6, 0.8, 1.6)) {
             val basic = PetSkillsCatalog.byElement.getValue(skill.element!!).first()
@@ -382,23 +385,21 @@ class DuelVisualTest {
     }
 
     @Test
-    fun rendersLingeringParasites() {
-        // Parásito lanzado lejos del rival: falla y los parásitos se quedan rondando la zona.
+    fun rendersTheZonesAndMarksOfTheAreas() {
+        // Las cuatro zonas de la Réplica, un enemigo marcado y otro de piedra.
         val basic = PetSkillsCatalog.byElement.getValue(PetElement.earth).first()
-        val game = DuelGame(fighter(PetSpecies.crow, basic, PetSkillsCatalog.bugs), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+        val game = DuelGame(fighter(PetSpecies.crow, basic, PetSkillsCatalog.runeCircle), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
         game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
         for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
         game.player.x = 300.0; game.player.y = 450.0
         game.opponent.x = 900.0; game.opponent.y = 380.0
-        game.player.paralyzedLeft = 0.0
-        game.player.manualCooldown = 0.0
-        game.player.cooldown = 1e9
-        assertTrue(game.tapManual(600.0, 400.0))
-        game.player.paralyzedLeft = 100.0
+        val kinds = listOf(ZoneKind.blood, ZoneKind.light, ZoneKind.static, ZoneKind.heat)
+        for ((i, kind) in kinds.withIndex()) game.zones += DuelZone(DuelSide.Player, kind, 200.0 + 250.0 * i, 170.0, game.birdSize * 0.69)
+        game.marks += DuelMark(DuelSide.Player, PetSkillsCatalog.runeCircle, game.player)
+        game.opponent.paralysis = DuelParalysis.Petrified
         var t = 0.0
-        while (t < 1.5) { game.update(1.0 / 60); t += 1.0 / 60 }
-        assertTrue(game.blasts.single().lingering)
-        assertTrue(render(game, "duel-area-earth_bugs-lingering").length() > 0)
+        while (t < 1.0) { game.update(1.0 / 60); t += 1.0 / 60 }
+        assertTrue(render(game, "duel-area-zones").length() > 0)
     }
 
     @Test

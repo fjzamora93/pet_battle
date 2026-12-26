@@ -372,9 +372,10 @@ object PetSkillsCatalog {
         "Remolino que crece junto al lanzador y sale hacia el enemigo, atrayéndolo. Aumenta la velocidad.",
         PetElement.air, SkillRange.long, GaleSkill(),
     )
-    val cyclone = combat(
-        "air_cyclone", "Ciclón",
-        "Golpe de viento instantáneo en el punto elegido.",
+    // Antes, Ciclón: conserva su id, que es el de las partidas guardadas y el de sus imágenes.
+    val butterflies = combat(
+        "air_cyclone", "Mariposas",
+        "Remolino de mariposas en el punto elegido: golpea a los enemigos durante 2 s y los distrae, cambiando su dirección con cada golpe.",
         PetElement.air, SkillRange.area,
     )
     val electricStorm = combat(
@@ -402,9 +403,10 @@ object PetSkillsCatalog {
         "Al tocar al enemigo, lo golpea y aumenta la resistencia. Al tocar un ataque, lo bloquea.",
         PetElement.earth, SkillRange.defensive, GeomancySkill,
     )
-    val bugs = combat(
-        "earth_bugs", "Parásito",
-        "Enjambre de parásitos en el punto elegido: golpea a los enemigos dentro del círculo. Si no alcanza a nadie, los parásitos siguen en la zona 5 s y atacan al primer enemigo que entre.",
+    /** Conserva el id de la que había antes (Parásito): las partidas la siguen teniendo. */
+    val runeCircle = combat(
+        "earth_bugs", "Círculo de runas",
+        "Un círculo de piedras en el punto elegido durante 2 s: golpea a quien queda dentro y no lo deja salir. Quien choca desde fuera rebota y recibe la mitad del daño.",
         PetElement.earth, SkillRange.area,
     )
 
@@ -528,9 +530,9 @@ object PetSkillsCatalog {
      */
     val combatGrid: List<List<PetSkillEntity>> = listOf(
         listOf(fireEmbers, torch, fireBurn, fireTongues, heatLaser, fireCone, fireTower, purgatory),
-        listOf(airTailwind, zephyr, airGust, blizzard, gale, airCone, cyclone, tornado),
+        listOf(airTailwind, zephyr, airGust, blizzard, gale, airCone, butterflies, tornado),
         listOf(waterDrench, healing, waterSlow, tide, iceNeedle, waterCone, glaciation, frostTouch),
-        listOf(earthShell, petrify, earthRock, stone, sand, earthCone, bugs, meteorShower),
+        listOf(earthShell, petrify, earthRock, stone, sand, earthCone, runeCircle, meteorShower),
         listOf(electricCharge, staticShock, electricBolt, electricSpark, megaspark, electricCone, electricStorm, chainLightning),
         listOf(lightGleam, sacredAura, lightGlare, flash, lightSpear, lightCone, judgment, prism),
         listOf(darkGloom, drain, darkShade, darkOrb, nightmare, darkCone, shadows, darkClone),

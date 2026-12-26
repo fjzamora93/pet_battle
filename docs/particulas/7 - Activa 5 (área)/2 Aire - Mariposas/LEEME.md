@@ -1,4 +1,4 @@
-# Ciclón (Aire, Activa 5 (área))
+# Mariposas (Aire, Activa 5 (área))
 
 `air_cyclone`
 

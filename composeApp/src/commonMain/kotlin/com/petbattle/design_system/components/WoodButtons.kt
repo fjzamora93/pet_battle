@@ -71,6 +71,8 @@ fun WoodButton(
     icon: GameIcon? = null,
     danger: Boolean = false,
     stacked: Boolean = false,
+    /** Solo sale en depuración o en el modo de pruebas: con su letra (GameUi.debugText). */
+    debug: Boolean = false,
 ) {
     WoodPanel(
         modifier
@@ -95,7 +97,7 @@ fun WoodButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) GameIconImage(icon, 28.dp, Modifier.padding(end = 8.dp))
-            OutlinedText(text, GameUi.title(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, outlineWidth = 4f)
+            OutlinedText(text, if (debug) GameUi.debugText(16.sp) else GameUi.title(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, outlineWidth = 4f)
         }
     }
 }

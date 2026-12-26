@@ -58,6 +58,7 @@ val PetSpecies.element: PetElement
         PetSpecies.crestedTit -> PetElement.earth
         PetSpecies.houseMartin -> PetElement.air
         PetSpecies.blackcap -> PetElement.darkness
+        PetSpecies.nuthatch -> PetElement.earth
     }
 
 /**
@@ -116,10 +117,14 @@ val PetSpecies.secondaryElements: List<PetElement>
         PetSpecies.crestedTit -> listOf(PetElement.electric)
         PetSpecies.houseMartin -> listOf(PetElement.water)
         PetSpecies.blackcap -> listOf(PetElement.light)
+        PetSpecies.nuthatch -> listOf(PetElement.air, PetElement.fire)
     }
 
 /**
  * Hasta qué nivel de habilidad **activa** puede usar de sus elementos secundarios: el de su rareza (común, la 1; legendaria,
  * la 5). La de nivel 6 es solo del elemento primario. Las pasivas no tienen tope (PetSkillsCatalog.canEverUse).
  */
-val PetSpecies.secondaryMaxLevel: Int get() = rarity.coerceAtMost(PetSkillsCatalog.MAX_SECONDARY_LEVEL)
+val PetSpecies.secondaryMaxLevel: Int get() = secondaryMaxLevelFor(rarity)
+
+/** Como [PetSpecies.secondaryMaxLevel], con la rareza [tier] de una mascota (las de cría tienen más que su especie: PetEntity.tier). */
+fun secondaryMaxLevelFor(tier: Int): Int = tier.coerceAtMost(PetSkillsCatalog.MAX_SECONDARY_LEVEL)

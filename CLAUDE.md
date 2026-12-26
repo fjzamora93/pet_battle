@@ -17,6 +17,11 @@ para comandos de compilación y reglas del juego.
   oscura (`InsetPanel`) con `GameUi.bodyText`/`noteText`. Los diálogos, con `GameDialog` (y los de sí
   o no, `ConfirmDialog`); campos de texto e interruptores, `GameTextField` y `GameSwitch`. Nada de
   diálogos ni controles de Material.
+- **Regla de oro, textos de depuración**: todo texto o botón que solo se vea en depuración (o que sea de pruebas) va con
+  su propio estilo, distinto de todo lo demás: **rojo y en Courier New** (`GameUi.debugText`, `DebugText`,
+  `WoodButton(debug = true)`), y solo se pinta con `LocalDebug.current`. Nunca con los estilos normales.
+- **Textos para el jugador**: frases muy cortas, que digan lo que algo hace (no lo que no hace), sin repetir ni detallar de más.
+- **Ventanas**: todo se ve de un vistazo en horizontal (800×400 dp), sin desplazamiento vertical; las listas largas, en una fila horizontal.
 
 ## Documentación
 

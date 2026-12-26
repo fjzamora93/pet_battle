@@ -4,12 +4,14 @@ import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
+import com.petbattle.shared_features.pet_skills.domain.learnedOf
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
 import com.petbattle.shared_features.pet_species.domain.rarity
 import com.petbattle.shared_features.pet_species.domain.biomes
 import com.petbattle.shared_features.pet_species.domain.diet
 import com.petbattle.shared_features.pet_species.domain.isChick
+import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import kotlin.random.Random
@@ -25,7 +27,8 @@ import kotlin.random.Random
  * El sorteo pesa la rareza de cada especie (SpeciesRarity.growthWeight): las comunes salen mucho
  * más que las raras. Solo entran las especies **desbloqueadas** (GameRules.unlockedSpecies: en la
  * partida normal, las iniciales y las compradas en la tienda).
- * Los polluelos con la especie ya decidida (de una pareja o de un huevo elegido) crecen a esa.
+ * Los polluelos con la especie ya decidida (de una pareja o de un huevo elegido) crecen a esa. Los de una pareja,
+ * además, heredan lo que sabían sus padres, que se van en ese momento (InheritanceRules).
  */
 object GrowthRules {
     /** Lo que tarda un polluelo en crecer desde que nace (también los del tutorial). */
@@ -75,9 +78,11 @@ object GrowthRules {
     /**
      * Un paso del crecimiento en [now]: a los polluelos sin hora de crecer se les pone (al nacer:
      * [GROWTH_MS]; los de partidas antiguas, lo que les faltaba por comer) y los que ya les toca y han
-     * comido ([hasEaten]), crecen. A nadie le falta más de [GROWTH_MS] (las partidas de cuando se tardaba más). Devuelve la partida y los avisos (LifeEvent.Grew).
+     * comido ([hasEaten]), crecen. A nadie le falta más de [GROWTH_MS] (las partidas de cuando se tardaba más). Devuelve la partida y los avisos
+     * (LifeEvent.Grew o, en los de una pareja, LifeEvent.LeftTheNest). Con [nestOnHold], los de una pareja esperan para
+     * crecer: sus padres no se pueden ir en mitad de un combate.
      */
-    fun step(gameState: GameStateEntity, now: Long, random: Random): Pair<GameStateEntity, List<LifeEvent>> {
+    fun step(gameState: GameStateEntity, now: Long, random: Random, nestOnHold: Boolean = false): Pair<GameStateEntity, List<LifeEvent>> {
         var state = gameState
         val events = mutableListOf<LifeEvent>()
         for (pet in gameState.pets.filter { it.species.isChick && !it.isEgg }) {
@@ -87,6 +92,17 @@ object GrowthRules {
                 state = state.replace(pet.copy(growsAt = now + GROWTH_MS * (LEGACY_MEALS_TO_GROW - eaten) / LEGACY_MEALS_TO_GROW))
             } else if (growsAt > now + GROWTH_MS) {
                 state = state.replace(pet.copy(growsAt = now + GROWTH_MS))
+            } else if (growsAt <= now && hasEaten(pet) && pet.isBredChild) {
+                if (nestOnHold) continue
+                val parents = InheritanceRules.parentsNow(state, pet)
+                val adult = grow(pet.copy(parents = parents), random)
+                state = InheritanceRules.leaveNest(state, adult, parents)
+                val p = adult.progression
+                events += LifeEvent.LeftTheNest(
+                    adult.id, adult.name, adult.species, parents.map { it.name }, adult.tier, p.level,
+                    skills = p.learnedSkillIds.size,
+                    upgrades = (p.learnedUpgrades.keys + p.upgrades.keys).sumOf { p.learnedOf(GameMode.normal, it).size },
+                )
             } else if (growsAt <= now && hasEaten(pet)) {
                 val adult = grow(pet, random, GameRules.unlockedSpecies(state))
                 state = state.replace(adult)
@@ -135,14 +151,18 @@ object GrowthRules {
 
     /**
      * El polluelo crece: nueva especie (la destinada si nació de una pareja o de un huevo elegido; si
-     * no, la que decide su comida, entre las de [unlocked]) y sus rasgos de nivel 0. Conserva nombre,
-     * estado y bioma.
+     * no, la que decide su comida, entre las de [unlocked]) y sus rasgos de nivel 0 o, si es de cría, la herencia de
+     * sus padres (InheritanceRules.inherit). Conserva nombre, estado, bioma y la rareza con la que nació.
      */
     fun grow(pet: PetEntity, random: Random, unlocked: Set<PetSpecies> = PetSpecies.adults.toSet()): PetEntity {
         val adult = pet.destinedSpecies ?: adultFor(pet.biome, pet.meals, random, unlocked)
-        return pet.copy(
-            species = adult, progression = PetProgressionEntity.forSpecies(adult),
-            meals = emptyMap(), destinedSpecies = null, growsAt = null,
+        val grown = pet.copy(species = adult, meals = emptyMap(), destinedSpecies = null, growsAt = null, parents = emptyList())
+        val own = PetProgressionEntity.forSpecies(adult, grown.tier)
+        if (!pet.isBredChild) return grown.copy(progression = own)
+        return grown.copy(
+            progression = InheritanceRules.inherit(own, pet.parents),
+            bond = maxOf(pet.bond, pet.parents.maxOf { it.bond }),
+            decoyRecord = maxOf(pet.decoyRecord, pet.parents.maxOf { it.decoyRecord }),
         )
     }
 }

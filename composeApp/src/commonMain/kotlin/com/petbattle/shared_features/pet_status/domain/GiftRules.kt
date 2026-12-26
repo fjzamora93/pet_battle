@@ -14,7 +14,7 @@ import kotlin.random.Random
  *   probabilidad depende de sus corazones ([chance]). La primera vez solo pone en marcha el reloj.
  *   Funciona igual con la app cerrada (la tirada se hace al volver).
  * - **Qué trae:** una pluma de colección de su especie ([FEATHER_CHANCE]; rareza entre 1 y la de su
- *   especie, FeatherRules.drop), monedas ([COINS_CHANCE]; de [MIN_COINS] a [MAX_COINS]) o un manjar
+ *   especie, o la suya si es de cría; FeatherRules.drop), monedas ([COINS_CHANCE]; de [MIN_COINS] a [MAX_COINS]) o un manjar
  *   (el resto), que se guarda y la come cualquier especie (FoodBalance.RARE_TREAT_SATIETY).
  * - **Cómo se recoge:** cae al suelo de su bioma ([GroundGift]) y se queda allí hasta que se toca
  *   ([pickUp]). Mientras no se recoja, esa mascota no trae otro.
@@ -59,7 +59,7 @@ object GiftRules {
             val roll = random.nextDouble()
             state = FeatherRules.dropGift(state, pet, now, random) {
                 when {
-                    roll < FEATHER_CHANCE -> it.copy(feather = FeatherRules.drop(pet.species, random))
+                    roll < FEATHER_CHANCE -> it.copy(feather = FeatherRules.drop(pet.species, random, pet.tier))
                     roll < FEATHER_CHANCE + COINS_CHANCE -> it.copy(coins = random.nextInt(MIN_COINS, MAX_COINS + 1))
                     else -> it.copy(rareTreat = true)
                 }
@@ -75,7 +75,7 @@ object GiftRules {
             if (pet.lastGiftRollAt != 0L && now - pet.lastGiftRollAt < TEST_FEATHER_INTERVAL_MS) continue
             state = state.replace(pet.copy(lastGiftRollAt = now))
             if (pet.lastGiftRollAt == 0L) continue
-            state = FeatherRules.dropGift(state, state.byId(pet.id)!!, now, random) { it.copy(feather = FeatherRules.drop(pet.species, random)) }
+            state = FeatherRules.dropGift(state, state.byId(pet.id)!!, now, random) { it.copy(feather = FeatherRules.drop(pet.species, random, pet.tier)) }
         }
         return state
     }

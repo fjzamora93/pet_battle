@@ -2,6 +2,8 @@ package com.petbattle.shared_features.pet_status.domain
 
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
+import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
+import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_skills.domain.learnedFor
 import com.petbattle.shared_features.pet_skills.domain.withLearned
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
@@ -10,7 +12,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 /**
  * **Entrenamiento**: lo que tarda una mascota en **aprender** una mejora de habilidad que le enseña una
  * pluma de colección (FeatherRules.give). Dura [durationOf] (más cuanto más profunda en el árbol: 5 min
- * el centro, 30 min el rango 1, 2 h el 2, 6 h el 3 y 12 h el 4). Mientras entrena:
+ * el centro, 30 min el rango 1, 2 h el 2, 6 h el 3 y 12 h el 4, en el que ahora no hay ninguna). Mientras entrena:
  * - **no puede combatir** (GameRules.canFight) ni jugar con el señuelo, ni aprender otra mejora (una a
  *   la vez por mascota; otras mascotas pueden entrenar a la vez); sí se la puede cuidar;
  * - con diamantes se puede terminar ya ([finishNow], DiamondRules.speedUpCost de lo que falta).
@@ -28,8 +30,8 @@ object TrainingRules {
         else -> 12L * 3_600_000
     }
 
-    /** Lo que se tarda en entrenar [upgrade]. */
-    fun durationOf(upgrade: SkillUpgrade): Long = durationOf(upgrade.rank)
+    /** Lo que se tarda en entrenar [upgrade] de [skill]. */
+    fun durationOf(skill: PetSkillEntity, upgrade: SkillUpgrade): Long = durationOf(SkillUpgrades.rankOf(skill, upgrade))
 
     /** Lo que le falta a [pet] para terminar su entrenamiento en [now] (0 si no entrena). */
     fun remainingMs(pet: PetEntity, now: Long): Long = ((pet.training?.endsAt ?: now) - now).coerceAtLeast(0)

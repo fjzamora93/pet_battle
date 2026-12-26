@@ -51,7 +51,7 @@ fun OptionsButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp =
 }
 
 /**
- * Ventana de opciones: el sonido y, solo en las compilaciones de depuración ([testing] no es null), el interruptor del
+ * Ventana de opciones: el sonido; mientras dura el tutorial ([onSkipTutorial] no es null), el botón de omitirlo; y, solo en las compilaciones de depuración ([testing] no es null), el interruptor del
  * **modo de pruebas** ([onTesting]; PetController.startTestMode).
  */
 @Composable
@@ -61,14 +61,16 @@ fun OptionsDialog(
     onDismiss: () -> Unit,
     testing: Boolean? = null,
     onTesting: (Boolean) -> Unit = {},
+    onSkipTutorial: (() -> Unit)? = null,
 ) {
     GameDialog(onDismiss = onDismiss, title = "Opciones", maxWidth = 360.dp) {
         OptionRow("Sonido", soundEnabled, onSoundEnabled)
+        if (onSkipTutorial != null) WoodButton("Omitir tutorial", onSkipTutorial, Modifier.fillMaxWidth())
         if (testing != null) {
-            OptionRow("Activar modo de pruebas", testing, onTesting)
+            OptionRow("Activar modo de pruebas", testing, onTesting, debug = true)
             Text(
                 if (testing) "Nada se está guardando. Al desactivarlo vuelve tu partida." else "Lo que hagas en él no se guarda.",
-                style = GameUi.noteText(13.sp),
+                style = GameUi.debugText(12.sp),
             )
         }
     }
@@ -76,13 +78,13 @@ fun OptionsDialog(
 
 /** Una opción de sí o no: su nombre y su interruptor. */
 @Composable
-private fun OptionRow(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+private fun OptionRow(label: String, checked: Boolean, onChecked: (Boolean) -> Unit, debug: Boolean = false) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         // Se estrecha en pantallas pequeñas (reloj) en vez de recortar el interruptor.
         modifier = Modifier.fillMaxWidth().clickable { onChecked(!checked) },
     ) {
-        Text(label, style = GameUi.text(18.sp), modifier = Modifier.weight(1f))
+        Text(label, style = if (debug) GameUi.debugText(15.sp) else GameUi.text(18.sp), modifier = Modifier.weight(1f))
         GameSwitch(checked, onChecked)
     }
 }

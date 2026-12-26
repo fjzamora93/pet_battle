@@ -18,6 +18,7 @@ import com.petbattle.shared_features.pet_status.domain.LifeEvent
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
 import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -45,6 +46,7 @@ class TestModeTest {
     @Test fun everyPointOfTheCampaignGivesAConsistentGame() {
         var levels = 0
         var known = 0
+        var before = listOf(0, 0, 0)
         for (point in CampaignStart.points.map { it.index } + CampaignCatalog.nodes.size) {
             val state = CampaignStart.at(GameStateEntity.newGuidedGame, point, now) { it.name }
             val bosses = CampaignCatalog.nodes.take(point).count { it.isBoss }
@@ -70,7 +72,7 @@ class TestModeTest {
                 assertEquals(p.level, p.skillPoints + p.upgrades.values.sumOf { SkillUpgrades.costOf(it) })
                 for ((id, chosen) in p.upgrades) {
                     val skill = PetSkillsCatalog.combatSkill(id)!!
-                    chosen.indices.forEach { i -> assertTrue(SkillUpgrades.canUnlock(skill, chosen.take(i), chosen[i])) }
+                    chosen.indices.forEach { i -> assertTrue(SkillUpgrades.canAssign(skill, chosen.take(i), chosen[i])) }
                     assertTrue(p.learnedUpgrades[id]!!.containsAll(chosen))
                 }
             }
@@ -79,12 +81,15 @@ class TestModeTest {
             val totalLevels = state.pets.sumOf { it.progression.level }
             val totalKnown = state.pets.sumOf { it.progression.learnedSkillIds.size }
             assertTrue(totalLevels >= levels && totalKnown >= known, "en $point: $totalLevels niveles y $totalKnown habilidades (antes $levels y $known)")
-            // Todas las especies, y todos los biomas menos el de pago, desde cualquier punto.
-            assertEquals(PetSpecies.adults.toSet(), GameRules.unlockedSpecies(state))
-            assertTrue(Biome.entries.all { it in state.unlockedBiomes || DiamondRules.isPremium(it) })
+            // Solo lo de esas alturas: más especies, biomas y plumas cuanto más lejos, y nunca el bioma de pago.
+            val unlocked = listOf(GameRules.unlockedSpecies(state).size, state.unlockedBiomes.size, state.feathers.sumOf { it.count })
+            assertTrue(unlocked.zip(before).all { (a, b) -> a >= b }, "en $point: $unlocked (antes $before)")
+            if (bosses == 0) assertEquals(listOf(SpeciesCardRules.starters.size, 1, 0), unlocked)
+            assertFalse(DiamondRules.premiumBiome in state.unlockedBiomes)
+            before = unlocked
             levels = totalLevels
             known = totalKnown
-            println("jefe ${bosses + 1}: niveles ${state.pets.map { it.progression.level }}, habilidades ${state.pets.map { it.progression.learnedSkillIds.size }}, especies ${GameRules.unlockedSpecies(state).size}")
+            println("jefe ${bosses + 1}: niveles ${state.pets.map { it.progression.level }}, habilidades ${state.pets.map { it.progression.learnedSkillIds.size }}, especies, biomas y plumas $unlocked")
         }
     }
 

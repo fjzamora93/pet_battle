@@ -146,7 +146,10 @@ enum class PetSpecies {
     houseMartin,
 
     /** Curruca capirotada: gris olivácea, con el capirote negro (hoja pet_curruca_capirotada). */
-    blackcap;
+    blackcap,
+
+    /** Trepador azul: azul grisáceo y de vientre anaranjado, con el antifaz negro (hoja pet_trepador). */
+    nuthatch;
 
     // Las especies retiradas (cardenal, ampelis, carbonero americano, pinzón, colibrí, petirrojo americano, zorzal y
     // chucao) se convierten al cargar una partida en una de estas (ver LocalPetRepository).
@@ -213,6 +216,7 @@ val PetSpecies.biomes: List<Biome>
         PetSpecies.crestedTit -> listOf(Biome.mediterraneanForest, Biome.highlands, Biome.woodland)
         PetSpecies.houseMartin -> listOf(Biome.urban, Biome.grassland, Biome.coast, Biome.highlands, Biome.riverside)
         PetSpecies.blackcap -> listOf(Biome.woodland, Biome.riverside, Biome.urban, Biome.mediterraneanForest, Biome.dehesa)
+        PetSpecies.nuthatch -> listOf(Biome.woodland, Biome.mediterraneanForest, Biome.dehesa, Biome.riverside)
     }
 
 /**
@@ -269,6 +273,7 @@ val PetSpecies.diet: List<Food>
         PetSpecies.crestedTit -> listOf(Food.insects, Food.seeds)
         PetSpecies.houseMartin -> listOf(Food.insects)
         PetSpecies.blackcap -> listOf(Food.fruit, Food.insects)
+        PetSpecies.nuthatch -> listOf(Food.nuts, Food.insects, Food.seeds)
     }
 
 /**
@@ -315,6 +320,7 @@ val PetSpecies.rarity: Int
         PetSpecies.magpie -> 3
         PetSpecies.crestedTit -> 3
         PetSpecies.greatBustard -> 4
+        PetSpecies.nuthatch -> 4
         PetSpecies.hoopoe -> 5
         // Luz
         PetSpecies.whiteDove -> 1

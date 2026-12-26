@@ -21,9 +21,6 @@ import com.petbattle.design_system.components.WoodPanel
 import com.petbattle.features.biome.presentation.game.HandTool
 import com.petbattle.shared_features.pet_food.presentation.icon
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
-import androidx.compose.ui.unit.sp
-import com.petbattle.design_system.GameUi
-import com.petbattle.design_system.components.OutlinedText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 
@@ -62,15 +59,11 @@ fun ActionBar(
     onDecoy: (() -> Unit)? = null,
     /** Si el señuelo se puede usar ahora: mientras entrena una mejora, sale apagado con el reloj de arena. */
     decoyEnabled: Boolean = true,
-    /** Barras de energía guardadas (rutina diaria); con alguna sale su botón, con la cantidad. */
-    energyBars: Int = 0,
-    /** Usa una barra de energía con [pet]. */
-    onEnergyBar: () -> Unit = {},
 ) {
     val sleeping = pet.needs.isSleeping
     val food = (handTool as? HandTool.FoodItem)?.food
     BoxWithConstraints(modifier) {
-        val count = 3 + (if (energyBars > 0) 1 else 0) + (if (onDecoy != null) 1 else 0)
+        val count = 3 + (if (onDecoy != null) 1 else 0)
         // Alto fijo: márgenes (4 + 4), relleno de la tarjeta (6 + 6), hueco hasta combatir (10) y combatir.
         val fixed = 30.dp + CombatButtonSize + CareSpacing * (count - 1)
         val size = if (constraints.hasBoundedHeight) ((maxHeight - fixed) / count).coerceIn(CareButtonMinSize, CareButtonSize) else CareButtonSize
@@ -84,13 +77,6 @@ fun ActionBar(
                         size = size,
                     )
                     WoodIconButton(GameIcon.Wash, "Limpiar", onClean, size = size, selected = handTool == HandTool.Water)
-                    // Barra de energía: llena la energía al momento (se ganan en el cofre de la rutina diaria).
-                    if (energyBars > 0) {
-                        Box {
-                            WoodIconButton(GameIcon.Energy, "Barra de energía", onEnergyBar, size = size)
-                            OutlinedText("$energyBars", GameUi.title(13.sp), Modifier.align(Alignment.BottomEnd))
-                        }
-                    }
                     // El señuelo: práctica de puntería con las habilidades equipadas.
                     onDecoy?.let {
                         WoodIconButton(
