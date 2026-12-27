@@ -59,7 +59,6 @@ import com.petbattle.features.combat.presentation.game.DuelGame
 import com.petbattle.features.combat.presentation.game.drawDuel
 import com.petbattle.features.combat.presentation.rememberDuelSprites
 import com.petbattle.features.combat.presentation.skillSound
-import com.petbattle.features.decoy.domain.DecoyCard
 import com.petbattle.features.decoy.domain.DecoyChest
 import com.petbattle.features.decoy.domain.DecoyKind
 import com.petbattle.features.decoy.domain.DecoyModifier
@@ -69,7 +68,8 @@ import com.petbattle.features.decoy.domain.DecoyRules
 import com.petbattle.features.decoy.domain.DecoySpec
 import com.petbattle.features.decoy.domain.DecoyWave
 import com.petbattle.features.decoy.presentation.widgets.DECOY_HEARTBEAT_SECONDS
-import com.petbattle.features.decoy.presentation.widgets.DecoyCardTile
+import com.petbattle.features.decoy.presentation.widgets.face
+import com.petbattle.design_system.components.CardPicker
 import com.petbattle.design_system.components.ChestImage
 import com.petbattle.design_system.components.TreasureChest
 import com.petbattle.design_system.components.chestPrizes
@@ -200,9 +200,8 @@ fun DecoyScreen(controller: PetController, onExit: () -> Unit, onSound: (SoundEf
             .apply {
                 onImpact = { skill, element -> skillSound(skill, element)?.let(onSound) }
                 // Los controles como los dejó el jugador la última vez (los mismos que en el combate).
-                manualMovement = gameState.combatControls.manualMovement
                 firstSlotManual = gameState.combatControls.firstSlotManual
-                autoAttack = gameState.combatControls.autoAttack
+                setMode(gameState.combatControls.mode)
             }
         DecoySession(controller, pet.id, game, run, best)
     }
@@ -422,11 +421,11 @@ private fun DecoyContent(
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 Canvas(
                     Modifier.fillMaxSize().pointerInput(game) {
-                        // Al tocar, la manual hacia ese punto de la arena (como en el duelo).
+                        // Al tocar, vuela hasta ese punto de la arena o ataca hacia él (como en el duelo).
                         detectTapGestures(onPress = { at ->
                             if (size.height > 0) {
                                 val unitsPerPixel = DuelBalance.ARENA_HEIGHT / size.height
-                                game.tapManual(at.x * unitsPerPixel, at.y * unitsPerPixel)
+                                game.tap(at.x * unitsPerPixel, at.y * unitsPerPixel)
                             }
                         })
                     },
@@ -611,31 +610,11 @@ private fun ChestProgress(run: DecoyRun, round: Int) {
     }
 }
 
-/** Cada 5 oleadas: todas las cartas que quedan, para elegir una. Se marca tocándola y se confirma con el botón. */
+/** Cada 5 oleadas: dos cartas al azar, para elegir una. Se marca tocándola y se confirma con el botón. */
 @Composable
 internal fun DecoyCardPicker(run: DecoyRun, round: Int, modifier: Modifier) {
-    var selected by remember(round) { mutableStateOf<DecoyCard?>(null) }
-    WoodPanel(modifier) {
-        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedText("¡$round oleadas! Elige una carta", GameUi.title(20.sp))
-            // Todas en una fila, repartiéndose el ancho.
-            InsetPanel(padding = PaddingValues(horizontal = 4.dp)) {
-                Row {
-                    for (card in run.cardChoices) {
-                        DecoyCardTile(
-                            card, selected == card, dimmed = selected != null && selected != card, onClick = { selected = card },
-                            Modifier.weight(1f, fill = false),
-                        )
-                    }
-                }
-            }
-            val card = selected
-            WoodButton(
-                if (card == null) "Toca una carta" else "Quedarme con ${card.label}",
-                card?.let { { run.pick(it) } }, icon = if (card == null) null else GameIcon.Play,
-            )
-        }
-    }
+    val choices = run.cardChoices
+    CardPicker("¡$round oleadas! Elige una carta", choices.map { it.face }, round, onPick = { run.pick(choices[it]) }, modifier)
 }
 
 /** El resumen de la partida: oleadas, derribados, récord (modo normal), premios y el cofre. */

@@ -45,7 +45,7 @@ resiste a otros.
 1. **Antes de empezar** eliges la pasiva y las dos activas de entre las que **ha aprendido** tu
    mascota (no solo las equipadas).
 2. **Oleada.** Entran los señuelos, corre el reloj y tu pájaro rebota y dispara como en el duelo
-   (la automática sola, la manual con el dedo; con el joystick si el movimiento es manual).
+   (la automática sola, la manual tocando la arena; con el ataque automático, se toca para moverse).
 3. **Fin de la oleada:**
    - Si derribas todos antes de tiempo, hay una **pausa corta**: cobras las virutas (sección 6),
      ves el aviso de lo que viene y puedes **cambiar habilidades**.
@@ -137,7 +137,7 @@ Desde la oleada 11, una de cada tres oleadas lleva un **modificador**, avisado e
 Para que cada partida sea distinta:
 
 - Cada capa que quitas da **virutas** (solo valen dentro de la partida).
-- Cada **5 oleadas**, en la pausa, eliges **1 de 3 cartas** al azar que duran hasta el final de
+- Cada **5 oleadas**, en la pausa, eliges **1 de 2 cartas** al azar que duran hasta el final de
   la partida. Ejemplos:
   - **Perforar:** cada proyectil atraviesa 1 señuelo más.
   - **Afilado:** los golpes eficaces quitan 3 capas en vez de 2.

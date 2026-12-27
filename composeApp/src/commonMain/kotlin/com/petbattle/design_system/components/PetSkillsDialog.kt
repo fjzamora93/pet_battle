@@ -40,11 +40,10 @@ fun PetSkillsDialog(
         onUpgrade = { skillId, upgrade -> controller.upgradeSkill(pet.id, skillId, upgrade) },
         diamonds = gameState.diamonds,
         onFinishTraining = { controller.finishTrainingNow(pet.id) },
-        onResetSkillPoints = { controller.resetSkillPoints(pet.id) },
-        onRefundUpgrade = { skillId, upgrade -> controller.refundUpgrade(pet.id, skillId, upgrade) },
+        onResetUpgrades = { controller.resetUpgrades(pet.id) },
+        onRemoveUpgrade = { skillId, upgrade -> controller.removeUpgrade(pet.id, skillId, upgrade) },
         feathers = gameState.feathers,
         onLearnUpgrade = { skillId, upgrade -> controller.learnUpgrade(pet.id, skillId, upgrade) },
-        reset = SkillResetInfo.of(gameState, pet),
         onDismiss = onDismiss,
         // Con los números reales de la mascota (sus stats de combate y sus mejoras de ahora).
         info = { skill ->

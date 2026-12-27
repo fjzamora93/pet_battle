@@ -4,6 +4,7 @@ import com.petbattle.shared_features.species_cards.domain.CardPack
 import com.petbattle.shared_features.pet_status.domain.ChestReward
 import com.petbattle.features.biome.presentation.widgets.DailyChestDialog
 import com.petbattle.features.biome.presentation.WaitDialog
+import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.design_system.components.UpgradeConstellation
 import com.petbattle.shared_features.pet_status.domain.PetNameError
@@ -40,6 +41,7 @@ import com.petbattle.features.decoy.presentation.DecoyCardPicker
 import com.petbattle.features.decoy.presentation.DecoyResult
 import com.petbattle.features.decoy.presentation.DecoyPause
 import com.petbattle.features.decoy.domain.DecoyRules
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import com.petbattle.features.decoy.presentation.DecoyScreen
 import com.petbattle.features.decoy.presentation.widgets.DecoyHeartbeat
@@ -53,9 +55,25 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_status.application.PetController
 import com.petbattle.shared_features.pet_status.data.LocalPetRepository
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
+import com.petbattle.shared_features.pet_status.domain.entities.CombatMode
 import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.tutorial.domain.TutorialRules
+import com.petbattle.features.combat.domain.BetaCampaign
+import com.petbattle.features.combat.domain.DuelSetup
+import com.petbattle.features.combat.presentation.game.BetaRun
+import com.petbattle.features.combat.presentation.game.DuelGame
+import com.petbattle.features.combat.presentation.widgets.BetaPause
+import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
+import com.petbattle.shared_features.pet_species.presentation.label
+import com.petbattle.shared_features.pet_status.domain.CampaignStart
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.size
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -64,8 +82,8 @@ import java.io.File
 import kotlin.test.Test
 
 /**
- * Capturas del tutorial (cada paso, con su franja y su flecha), de migrar, del combate (los dos
- * interruptores y los rivales con forma de señuelo) y del minijuego del señuelo, tocando los botones como
+ * Capturas del tutorial (cada paso, con su franja y su flecha), de migrar, del combate (los tres
+ * modos y los rivales con forma de señuelo) y del minijuego del señuelo, tocando los botones como
  * un jugador. Se guardan en build/visual/new-*.png para revisarlas a ojo.
  */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -90,15 +108,6 @@ class NewScreensVisualTest {
             scene.render(t)
             t += 30_000_000L
             scene.sendPointerEvent(PointerEventType.Release, at)
-            wait()
-        }
-
-        /** Arrastra de ([x0], [y0]) a ([x1], [y1]) y lo mantiene [frames] fotogramas. */
-        fun drag(x0: Int, y0: Int, x1: Int, y1: Int, frames: Int) {
-            scene.sendPointerEvent(PointerEventType.Press, Offset(x0 * 2f, y0 * 2f))
-            scene.sendPointerEvent(PointerEventType.Move, Offset(x1 * 2f, y1 * 2f))
-            wait(frames)
-            scene.sendPointerEvent(PointerEventType.Release, Offset(x1 * 2f, y1 * 2f))
             wait()
         }
 
@@ -214,6 +223,26 @@ class NewScreensVisualTest {
         biome("tuto-12-despertar", start.with(robin.copy(needs = robin.needs.copy(isSleeping = true))))
     }
 
+    /** Libro en el modo de pruebas: lo que se equipa va al hueco seleccionado, la habilidad 1, aunque la 2 esté vacía. */
+    @Test
+    fun theSkillsBookEquipsIntoTheSelectedSlot() {
+        val oriole = adult(PetSpecies.goldenOriole, "Oro")
+        val moved = oriole.copy(progression = oriole.progression.copy(manualSkillId = PetSkillsCatalog.judgment.id))
+        for (pet in listOf(oriole, moved)) {
+            val equipped = mutableListOf<Pair<String, Int>>()
+            play({ SkillsDialog(pet, { id, slot -> equipped += id to slot }, {}, initialSelected = PetSkillsCatalog.judgment) }) {
+                tap(540, 174) // Equipar
+                // Con la habilidad 2 seleccionada, a la 2 (o nada, si ya está en ella).
+                tap(682, 56)
+                tap(728, 272)
+                tap(540, 174)
+                if (pet == moved) shot("libro-hueco-2")
+            }
+            assertEquals(listOf(PetSkillsCatalog.judgment.id to PetSkillsCatalog.AUTO_SLOT) +
+                (if (pet == moved) emptyList() else listOf(PetSkillsCatalog.judgment.id to PetSkillsCatalog.MANUAL_SLOT)), equipped)
+        }
+    }
+
     @Test
     fun rendersTheMigrationAndTheInfoTab() {
         val gull = adult(PetSpecies.blackHeadedGull, "Mar")
@@ -246,7 +275,7 @@ class NewScreensVisualTest {
     }
 
     @Test
-    fun rendersTheCombatWithItsSwitchesAndDecoyRivals() {
+    fun rendersTheCombatWithItsModesAndDecoyRivals() {
         val robin = adult(PetSpecies.robin, "Rojo", stage = 0)
         val guided = controllerOf(start.with(robin))
         play({ CombatScreen(guided, onExit = {}) }) {
@@ -255,25 +284,27 @@ class NewScreensVisualTest {
             shot("combate-2-mapa")
             tap(70, 140)
             shot("combate-2b-equipo")
-            tap(506, 258)
+            tap(736, 220)
             wait(30)
             shot("combate-2c-practicas-1")
-            tap(500, 48)
+            tap(460, 40)
             shot("combate-2c-practicas-2")
-            tap(765, 99)
+            // Ataque automático: se mueve tocando la arena.
+            tap(710, 85)
             shot("combate-2c-practicas-3")
-            drag(709, 188, 735, 170, 45)
+            tap(350, 120)
             shot("combate-2c-practicas-4")
-            tap(500, 48)
+            tap(200, 300)
             shot("combate-2c-practicas-5")
-            tap(765, 60)
+            // Movimiento automático: se ataca tocando la arena.
+            tap(710, 40)
             shot("combate-2c-practicas-6")
             for (i in 1..12) {
                 tap(120 + i * 35, 200)
                 wait(20)
             }
             shot("combate-2c-practicas-7")
-            tap(500, 48)
+            tap(460, 40)
             shot("combate-2c-practicas-8-de-verdad")
         }
         // El segundo jefe del tutorial, el último: se puede llevar a los dos.
@@ -304,10 +335,66 @@ class NewScreensVisualTest {
             wait(60)
             shot("combate-4-duelo")
             // Los dos interruptores: cada toque, uno.
-            tap(740, 110)
+            tap(740, 150)
             shot("combate-5-ataque")
-            tap(740, 148)
+            tap(740, 110)
             shot("combate-6-movimiento")
+            tap(605, 330)
+            shot("combate-7-mejoras")
+        }
+    }
+
+    /** La campaña Beta: sus modos, el mapa y la pausa entre oleadas (la carta, el equipo y las compras). */
+    @Test
+    fun rendersTheBetaCampaign() {
+        val state = CampaignStart.at(GameStateEntity.newGame.copy(gameMode = GameMode.normal), 80, now) { it.label }
+        val controller = controllerOf(state)
+        play({ CombatScreen(controller, onExit = {}) }) {
+            shot("beta-1-modo")
+            tap(400, 262)
+            shot("beta-2-mapa")
+            tap(116, 200)
+            shot("beta-2b-equipo")
+            tap(736, 220)
+            wait(30)
+            shot("beta-2c-duelo")
+            tap(700, 155)
+            wait(200)
+            tap(605, 200)
+            shot("beta-2d-stats")
+            tap(605, 330)
+            shot("beta-2e-mejoras")
+            tap(690, 135)
+            shot("beta-2f-mejora")
+        }
+        val members = state.pets.sortedByDescending { it.progression.level }.take(3)
+        val team = members.map { DuelSetup.player(it, state) }
+        val waves = BetaCampaign.waves(CampaignCatalog.nodes[80], state.pets, 100.0, { it.label }, kotlin.random.Random(1))
+        val run = BetaRun(team, kotlin.random.Random(1))
+        val game = DuelGame(team[0], waves[0][0], kotlin.random.Random(1), reserves = team.drop(1), waves = waves, beta = run)
+        repeat(16) { run.hit() }
+        game.opponents.forEach { it.health = 0.0 }
+        game.update(1e-3)
+        play({
+            var frame by remember { mutableStateOf(0L) }
+            LaunchedEffect(Unit) { while (true) withFrameNanos { frame = it } }
+            Box(Modifier.size(604.dp, 384.dp), Alignment.Center) { BetaPause(game, run, frame) }
+        }) {
+            shot("beta-3-carta")
+            tap(250, 200)
+            shot("beta-4-carta-elegida")
+            game.pickCard(run.cardChoices.first())
+            wait()
+            shot("beta-5-pausa")
+            tap(245, 135)
+            shot("beta-6-mejora")
+            // Comprar, tocando el botón.
+            tap(505, 270)
+            assertTrue(run.gold < 16)
+            shot("beta-6b-comprada")
+            game.switchTo(team[1].petId!!)
+            wait()
+            shot("beta-7-otra")
         }
     }
 
@@ -337,8 +424,9 @@ class NewScreensVisualTest {
         val skill = PetSkillsCatalog.combatSkills.first { it.range == SkillRange.short && it.element == PetElement.fire }
         play({
             UpgradeConstellation(
-                skill, chosen = listOf(SkillUpgrade.burst, SkillUpgrade.bounce), learned = emptyList(), free = true, canAfford = true,
-                pointsText = null, onUnlock = {}, onReset = {}, onClose = {},
+                skill, chosen = listOf(SkillUpgrade.burst), learned = listOf(SkillUpgrade.burst), free = false,
+                onUnlock = {}, onRemove = {}, onReset = {}, onClose = {},
+                learnFeather = FeatherRules.featherFor(skill), learnFeathers = 2, onLearn = {},
             )
         }) {
             shot("arbol-1")
@@ -369,20 +457,20 @@ class NewScreensVisualTest {
             wait(30)
             shot("decoy-3-jugando")
             // Los mismos controles que en el combate.
-            tap(764, 116)
-            drag(710, 215, 740, 180, 20)
+            tap(710, 135)
+            tap(350, 120)
             shot("decoy-3-moviendo")
-            assertTrue(controller.gameState.value!!.combatControls.manualMovement)
+            assertTrue(controller.gameState.value!!.combatControls.mode == CombatMode.attack)
             // El reloj de la oleada baja y, al final, late.
             for (i in 1..4) {
                 wait(40)
                 shot("decoy-4-reloj-$i")
             }
         }
-        val run = DecoyRun({ _, _ -> error("sin señuelos") }, daily = true).apply { cardChoices = DecoyCard.entries }
+        val run = DecoyRun({ _, _ -> error("sin señuelos") }, daily = true).apply { cardChoices = listOf(DecoyCard.hourglass, DecoyCard.doubleEdge) }
         play({ Box(Modifier.fillMaxSize(), Alignment.Center) { DecoyCardPicker(run, 5, Modifier) } }) {
             shot("decoy-5-cartas")
-            tap(400, 190)
+            tap(350, 190)
             shot("decoy-6-carta-elegida")
         }
         // La pausa con la oleada de más tipos distintos, todos nuevos: cabe sin desplazarse.
@@ -407,8 +495,8 @@ class NewScreensVisualTest {
         val chosen = listOf(SkillUpgrade.areaOfEffect)
         play({
             UpgradeConstellation(
-                skill = PetSkillsCatalog.fireTower, chosen = chosen, learned = chosen + SkillUpgrade.replica, free = false, canAfford = true,
-                pointsText = "2 puntos de habilidad", onUnlock = {}, onReset = {}, onClose = {}, diamonds = 135,
+                skill = PetSkillsCatalog.fireTower, chosen = chosen, learned = chosen, free = false,
+                onUnlock = {}, onRemove = {}, onReset = {}, onClose = {}, diamonds = 135,
             )
         }) {
             tap(400, 132)

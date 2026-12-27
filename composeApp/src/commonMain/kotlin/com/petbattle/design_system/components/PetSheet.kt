@@ -67,10 +67,10 @@ fun PetSheet(
     // Ya va sobre una superficie oscura: sin más cajas.
     Column {
         LevelLine(pet, onSpeedUp)
-        // Modo de pruebas: el nivel se cambia a mano (no se gana experiencia), y con él los puntos de habilidad.
+        // Modo de pruebas: el nivel se cambia a mano (no se gana experiencia).
         if (onChangeLevel != null) {
             Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Nivel ${pet.progression.level} · ${pet.progression.skillPoints} pts", style = GameUi.text(13.sp), modifier = Modifier.weight(1f))
+                Text("Nivel ${pet.progression.level}", style = GameUi.text(13.sp), modifier = Modifier.weight(1f))
                 WoodButton("−", if (pet.progression.level > 0) ({ onChangeLevel(-1) }) else null)
                 WoodButton("+", if (pet.progression.level < PetProgression.MAX_LEVEL) ({ onChangeLevel(1) }) else null)
             }

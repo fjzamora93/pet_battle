@@ -4,7 +4,7 @@ import com.petbattle.shared_features.diamonds.domain.DiamondRules
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_food.domain.Food
 import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEntity
-import com.petbattle.shared_features.pet_skills.domain.learnedOf
+import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.SpeciesRarity
 import com.petbattle.shared_features.pet_species.domain.rarity
@@ -101,7 +101,7 @@ object GrowthRules {
                 events += LifeEvent.LeftTheNest(
                     adult.id, adult.name, adult.species, parents.map { it.name }, adult.tier, p.level,
                     skills = p.learnedSkillIds.size,
-                    upgrades = (p.learnedUpgrades.keys + p.upgrades.keys).sumOf { p.learnedOf(GameMode.normal, it).size },
+                    upgrades = p.upgradesFor(GameMode.normal).values.sumOf { it.size },
                 )
             } else if (growsAt <= now && hasEaten(pet)) {
                 val adult = grow(pet, random, GameRules.unlockedSpecies(state))

@@ -62,7 +62,7 @@ enum class DecoyModifier(val label: String, val hint: String) {
     countdown("Contrarreloj", "La mitad de tiempo, pero si los derribas todos recuperas 2 vidas."),
 }
 
-/** Carta de mejora de la partida (cada 5 oleadas se elige una, la que se quiera; ver DecoyRules.cardChoices). */
+/** Carta de mejora de la partida (cada 5 oleadas se elige una entre dos al azar; ver DecoyRules.cardChoices). */
 enum class DecoyCard(val label: String, val text: String, val maxCopies: Int = 1) {
     pierce("Perforar", "Cada proyectil atraviesa 1 señuelo más.", maxCopies = 2),
     sharpen("Afilado", "Los golpes eficaces quitan 3 capas en vez de 2."),
@@ -96,7 +96,7 @@ enum class DecoyCard(val label: String, val text: String, val maxCopies: Int = 1
  *   sí. Cada [BOSS_EVERY] niveles sale el gran señuelo.
  * - Cada golpe quita 1 capa; si es débil, [WEAK_LAYERS] (con Afilado, 3); si resiste, 1, pero solo
  *   acierta con [RESISTED_HIT_CHANCE]. Tras un golpe el señuelo no pierde otra capa en [HIT_GRACE_SECONDS].
- * - Cada [CARD_EVERY] oleadas aguantadas se elige una carta, la que se quiera de las que quedan.
+ * - Cada [CARD_EVERY] oleadas aguantadas se elige una carta entre [CARD_CHOICES] al azar de las que quedan.
  * - Premio: **ánimo por tiempo jugado para todas las mascotas**, [HAPPINESS_PER_TICK] cada
  *   [HAPPINESS_TICK_SECONDS] s de oleada (no en las pausas), al momento. No gasta energía ni da XP.
  */
@@ -146,6 +146,9 @@ object DecoyRules {
 
     /** Cada cuántas oleadas superadas se elige una carta. */
     const val CARD_EVERY = 5
+
+    /** Cartas entre las que se elige cada vez. */
+    const val CARD_CHOICES = 2
 
     /** Vidas que da la carta Corazón de madera, y las que devuelve superar una Contrarreloj. */
     const val HEART_LIVES = 3
@@ -303,9 +306,9 @@ object DecoyRules {
     /** Si tras superar la oleada [number] toca elegir carta. */
     fun cardAfter(number: Int): Boolean = number % CARD_EVERY == 0
 
-    /** Las cartas que aún se pueden coger con [owned]: se elige una de ellas, la que se quiera. */
-    fun cardChoices(owned: List<DecoyCard>): List<DecoyCard> =
-        DecoyCard.entries.filter { c -> owned.count { it == c } < c.maxCopies }
+    /** [CARD_CHOICES] cartas distintas al azar de las que aún se pueden coger con [owned]: se elige una de ellas. */
+    fun cardChoices(owned: List<DecoyCard>, random: Random): List<DecoyCard> =
+        DecoyCard.entries.filter { c -> owned.count { it == c } < c.maxCopies }.shuffled(random).take(CARD_CHOICES)
 
     /** Semilla del reto diario del día [day] (días desde 1970). */
     fun dailySeed(day: Long): Int = (day * 2654435761L xor 0x5DEECE66DL).toInt()

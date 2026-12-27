@@ -10,7 +10,6 @@ import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.features.decoy.domain.DecoyRules
 import com.petbattle.shared_features.pet_status.domain.entities.DecoySettings
 import com.petbattle.shared_features.pet_skills.domain.upgradesFor
-import com.petbattle.shared_features.pet_skills.domain.withUpgrades
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_status.domain.entities.GameMode
@@ -466,7 +465,8 @@ object GameRules {
      * no llevan otra ([withBasic]). El progreso de la campaña de cuando los primeros jefes tenían dos
      * escenarios intermedios pasa al recorrido de ahora (CampaignCatalog.fromOldProgress). Las partidas de
      * antes de las cartas de especies conservan las que ya tenían (SpeciesCardRules.adopt). Las mejoras del árbol de
-     * antes de las activas 1, 2 y 3 pasan al de ahora (UpgradeMigration). A las nacidas de cría se les pone su marca (InheritanceRules.markBred).
+     * antes de las activas 1, 2 y 3 pasan al de ahora (UpgradeMigration). A las nacidas de cría se les pone su marca (InheritanceRules.markBred). En la partida normal, las mejoras de cuando
+     * había puntos de habilidad pasan a las aprendidas (LearnedUpgradesMigration).
      */
     fun migrate(gameState: GameStateEntity): GameStateEntity {
         val pets = gameState.pets
@@ -487,7 +487,7 @@ object GameRules {
             freeEggUsed = gameState.freeEggUsed || gameState.pets.isNotEmpty(),
             campaignProgress = gameState.oldCampaignProgress?.let(CampaignCatalog::fromOldProgress) ?: gameState.campaignProgress,
             oldCampaignProgress = null,
-        ).let(SpeciesCardRules::adopt)
+        ).let(SpeciesCardRules::adopt).let { if (it.gameMode == GameMode.normal) LearnedUpgradesMigration.migrate(it) else it }
     }
 
     /** [pet] con la básica de su elemento equipada si no lleva otra activa en su hueco (PetSkillsCatalog.withBasicEquipped). */
@@ -524,17 +524,14 @@ object GameRules {
 
     /**
      * Partida normal: quita de sus huecos las activas que ya no puede usar (PetSkillsCatalog.canEverUse: de un
-     * secundario, por encima de su tope) y le devuelve los puntos que tuviera asignados en ellas. No las olvida.
+     * secundario, por encima de su tope). No las olvida.
      */
     private fun withoutUnusable(pet: PetEntity): PetEntity {
         if (pet.isEgg || pet.species.isChick) return pet
         val p = pet.progression
         fun usable(id: String?) = PetSkillsCatalog.combatSkill(id)?.let { PetSkillsCatalog.canEverUse(p, it) } == true
-        val kept = p.upgrades.filterKeys(::usable)
-        val points = (p.upgrades - kept.keys).values.sumOf { it.size } * SkillUpgrades.UPGRADE_COST
         val next = p.copy(
             autoSkillId = p.autoSkillId?.takeIf(::usable), manualSkillId = p.manualSkillId?.takeIf(::usable),
-            upgrades = kept, skillPoints = p.skillPoints + points,
         )
         return if (next == p) pet else pet.copy(progression = next)
     }
@@ -647,8 +644,7 @@ object GameRules {
 
     /**
      * Experiencia de un duelo para la mascota [petId]: [baseXp] multiplicada por lo bien cuidada
-     * que está (PetCare.xpFor: proporcional al cuidado, de nada a × 1,5). Cada nivel que sube le da
-     * PetProgression.SKILL_POINTS_PER_LEVEL puntos de habilidad. Solo en la partida normal: en el
+     * que está (PetCare.xpFor: proporcional al cuidado, de nada a × 1,5). Solo en la partida normal: en el
      * modo de pruebas no se gana experiencia (el nivel se cambia a mano, [changeLevelForTesting]).
      * Devuelve la partida y lo ganado.
      */
@@ -658,7 +654,7 @@ object GameRules {
         val xp = PetCare.xpFor(baseXp, pet.needs)
         val before = pet.progression
         val after = PetProgression.gainXp(before, xp)
-        return gameState.replace(pet.copy(progression = after)) to XpAward(xp, after.skillPoints - before.skillPoints)
+        return gameState.replace(pet.copy(progression = after)) to XpAward(xp, after.level - before.level)
     }
 
 
@@ -703,8 +699,7 @@ object GameRules {
 
     /**
      * **Modo de pruebas:** sube ([delta] > 0) o baja ([delta] < 0) a mano el nivel de la mascota
-     * [petId], entre 0 y PetProgression.MAX_LEVEL. Sus puntos de habilidad suben o bajan igual
-     * (PetProgression.SKILL_POINTS_PER_LEVEL por nivel, sin bajar de 0) y la experiencia vuelve a 0.
+     * [petId], entre 0 y PetProgression.MAX_LEVEL. La experiencia vuelve a 0.
      * En la partida normal, en huevos y en polluelos no hace nada.
      */
     fun changeLevelForTesting(gameState: GameStateEntity, petId: String, delta: Int): GameStateEntity {
@@ -713,8 +708,7 @@ object GameRules {
         val p = pet.progression
         val level = (p.level + delta).coerceIn(0, PetProgression.MAX_LEVEL)
         if (level == p.level) return gameState
-        val points = (p.skillPoints + (level - p.level) * PetProgression.SKILL_POINTS_PER_LEVEL).coerceAtLeast(0)
-        return gameState.replace(pet.copy(progression = p.copy(level = level, xp = 0, skillPoints = points)))
+        return gameState.replace(pet.copy(progression = p.copy(level = level, xp = 0)))
     }
 
     /**
@@ -732,7 +726,7 @@ object GameRules {
      * (PetSkillsCatalog.PASSIVE_SLOT, AUTO_SLOT o MANUAL_SLOT; por defecto, el de su columna:
      * PetSkillsCatalog.slotOf), sustituyendo a la que hubiera en él. Las pasivas solo van en el
      * pasivo; cualquier activa puede ir en cualquiera de los dos de activas, y si ya la llevaba en
-     * el otro, se cambia de hueco (pueden ir dos del mismo nivel). No hace nada si no existe, no la puede usar en el modo de la partida
+     * el otro, se **intercambian** (pueden ir dos del mismo nivel). No hace nada si no existe, no la puede usar en el modo de la partida
      * (PetSkillsCatalog.canEquip: en la normal, solo las que conoce), no cabe en ese hueco
      * (PetSkillsCatalog.fitsInSlot), ya está en ese hueco o es el de la habilidad 2 y aún está
      * bloqueado ([isManualSlotUnlocked]).
@@ -751,11 +745,13 @@ object GameRules {
         if (!PetSkillsCatalog.fitsInSlot(p, skill, target)) return gameState
         // La habilidad 2 está bloqueada hasta aprender el primer cono (partida normal).
         if (target == PetSkillsCatalog.MANUAL_SLOT && !isManualSlotUnlocked(gameState)) return gameState
-        fun keep(id: String?) = id.takeIf { it != skill.id }
+        // La que estaba en el otro hueco se cambia por la que hubiera en este.
+        fun other(inOther: String?, inTarget: String?) = if (inOther == skill.id) inTarget else inOther
+        if (target != PetSkillsCatalog.PASSIVE_SLOT && PetSkillsCatalog.equippedSlot(p, skill) == target) return gameState
         val next = when (target) {
             PetSkillsCatalog.PASSIVE_SLOT -> p.copy(passiveSkillId = skill.id)
-            PetSkillsCatalog.AUTO_SLOT -> p.copy(autoSkillId = skill.id, manualSkillId = keep(p.manualSkillId))
-            else -> p.copy(manualSkillId = skill.id, autoSkillId = keep(p.autoSkillId))
+            PetSkillsCatalog.AUTO_SLOT -> p.copy(autoSkillId = skill.id, manualSkillId = other(p.manualSkillId, p.autoSkillId))
+            else -> p.copy(manualSkillId = skill.id, autoSkillId = other(p.autoSkillId, p.manualSkillId))
         }.let(PetSkillsCatalog::withBasicEquipped)
         return if (next == p) gameState else gameState.replace(pet.copy(progression = next))
     }
@@ -834,7 +830,7 @@ object GameRules {
      * Resultado de un **entrenamiento** (o de un combate del modo de pruebas) ganado o perdido por
      * el equipo [team] (ids): solo el oro (GameRules.duelGold, con el 50 % de más si todo el equipo
      * está bien cuidado). En el entrenamiento **no se aprende** nada (las habilidades se aprenden en
-     * la campaña, [campaignOutcome]) y no da puntos de habilidad: se ganan al subir de nivel.
+     * la campaña, [campaignOutcome]).
      */
     fun trainingOutcome(gameState: GameStateEntity, team: List<String>, won: Boolean): GameStateEntity =
         awardGold(gameState, duelGold(won, wellCaredTeam(gameState, team)))
@@ -897,121 +893,45 @@ object GameRules {
     }
 
     /**
-     * **Asigna** un punto de habilidad a la mejora [upgrade] del árbol de la habilidad [skillId] de la
-     * mascota [petId]: al momento, pagando SkillUpgrades.UPGRADE_COST punto. En la partida normal la
-     * mejora tiene que estar **aprendida** (con una pluma y su entrenamiento: FeatherRules.give) y tener
-     * asignada alguna de las anteriores de su rama, y en las activas 1, 2 y 3 ninguna otra del mismo rango
-     * (SkillUpgrades.canAssign; las nacidas de cría, con sus ramas heredadas a la vez). En el modo de pruebas es gratis y en cualquier orden, pero también una por rango. Se puede aunque la mascota esté entrenando otra.
+     * **Modo de pruebas**: si a la mascota [petId] se le puede poner la mejora [upgrade] de la habilidad [skillId]: gratis,
+     * sin aprenderla y en cualquier orden, pero también una por rango en las activas 1, 2 y 3 (SkillUpgrades.canAssign;
+     * las nacidas de cría, con sus ramas heredadas a la vez). En la partida normal las mejoras no se ponen ni se quitan:
+     * se aprenden (FeatherRules.give) y funcionan siempre.
      */
     fun canUpgradeSkill(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): Boolean {
-        val pet = gameState.byId(petId)?.takeIf { !it.isEgg && !it.species.isChick } ?: return false
-        val skill = PetSkillsCatalog.combatSkill(skillId) ?: return false
-        val p = pet.progression
         val mode = gameState.gameMode
-        if (!SkillUpgrades.hasTree(skill) || !PetSkillsCatalog.canEquip(p, skill, mode)) return false
-        val normal = mode == GameMode.normal
-        val chosen = p.upgradesFor(mode)[skillId].orEmpty()
-        if (!SkillUpgrades.canAssign(skill, chosen, upgrade, anyOrder = !normal, inherited = pet.inheritedFor(mode, skillId))) return false
-        if (normal && upgrade !in p.learnedOf(mode, skillId)) return false
-        return !normal || p.skillPoints >= SkillUpgrades.UPGRADE_COST
+        if (mode == GameMode.normal) return false
+        val pet = gameState.byId(petId)?.takeIf { !it.isEgg && !it.species.isChick } ?: return false
+        val skill = PetSkillsCatalog.combatSkill(skillId)?.takeIf(SkillUpgrades::hasTree) ?: return false
+        val chosen = pet.progression.testUpgrades[skillId].orEmpty()
+        return SkillUpgrades.canAssign(skill, chosen, upgrade, anyOrder = true, inherited = pet.inheritedFor(mode, skillId))
     }
 
-    /** Asigna el punto ([canUpgradeSkill]); si no se puede, no cambia nada. */
+    /** Modo de pruebas: pone la mejora ([canUpgradeSkill]); si no se puede, no cambia nada. */
     fun upgradeSkill(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): GameStateEntity {
         if (!canUpgradeSkill(gameState, petId, skillId, upgrade)) return gameState
         val pet = gameState.byId(petId)!!
-        val mode = gameState.gameMode
         val p = pet.progression
-        val upgrades = p.upgradesFor(mode)
-        val cost = if (mode == GameMode.normal) SkillUpgrades.UPGRADE_COST else 0
-        val next = p.copy(skillPoints = p.skillPoints - cost).withUpgrades(mode, upgrades + (skillId to upgrades[skillId].orEmpty() + upgrade))
-        return gameState.replace(pet.copy(progression = next))
+        return gameState.replace(pet.copy(progression = p.copy(testUpgrades = p.testUpgrades + (skillId to p.testUpgrades[skillId].orEmpty() + upgrade))))
     }
 
-    /**
-     * Oro que cuesta **recuperar el punto de una mejora** asignada ([refundUpgrade]); resetearlas
-     * todas ([resetSkillPoints]) cuesta lo mismo por cada una. Los puntos gastados solo se recuperan
-     * así, pagando: se piensa bien en qué gastarlos (y, si falta oro, se compra con diamantes).
-     */
-    const val SKILL_REFUND_GOLD = 100
-
-    /** Oro que cuesta recuperar [count] mejoras: [SKILL_REFUND_GOLD] cada una en la partida normal; gratis en la de pruebas. */
-    fun refundPrice(gameState: GameStateEntity, count: Int) =
-        if (gameState.gameMode == GameMode.normal) count * SKILL_REFUND_GOLD else 0
-
-    /** Cuántas mejoras quitaría resetear a [pet]: las asignadas de **todas** sus habilidades (del modo actual). */
-    fun resettableUpgrades(gameState: GameStateEntity, pet: PetEntity): Int =
-        pet.progression.upgradesFor(gameState.gameMode).values.sumOf { it.size }
-
-    /**
-     * Puntos de habilidad que devolvería resetear a [pet] ([resetSkillPoints]): los de las mejoras de
-     * **todas** sus habilidades. En el modo de pruebas, 0 (eran gratis).
-     */
-    fun refundableSkillPoints(gameState: GameStateEntity, pet: PetEntity): Int =
-        if (gameState.gameMode != GameMode.normal) 0 else resettableUpgrades(gameState, pet) * SkillUpgrades.UPGRADE_COST
-
-    /** Si [pet] tiene algo que resetear: alguna mejora asignada (del modo actual). */
-    fun hasSkillUpgrades(gameState: GameStateEntity, pet: PetEntity): Boolean = resettableUpgrades(gameState, pet) > 0
-
-    /** Lo que cuesta resetear a [pet]: [refundPrice] de todas sus mejoras ([resettableUpgrades]). */
-    fun skillResetPrice(gameState: GameStateEntity, pet: PetEntity) = refundPrice(gameState, resettableUpgrades(gameState, pet))
-
-    /** Si se puede resetear a [petId]: tiene algo que resetear y alcanza el oro ([skillResetPrice]). */
-    fun canResetSkillPoints(gameState: GameStateEntity, petId: String): Boolean {
-        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return false
-        return hasSkillUpgrades(gameState, pet) && gameState.gold >= skillResetPrice(gameState, pet)
-    }
-
-    /**
-     * **Resetea los puntos de habilidad** de la mascota [petId], pagando [skillResetPrice] de oro
-     * ([SKILL_REFUND_GOLD] por mejora): quita el punto de las mejoras de **todas** sus habilidades y le
-     * devuelve los puntos ([refundableSkillPoints]), para volver a repartirlos. Al momento; las mejoras
-     * siguen aprendidas y el entrenamiento en curso sigue. No hace nada si no se puede ([canResetSkillPoints]).
-     */
-    fun resetSkillPoints(gameState: GameStateEntity, petId: String): GameStateEntity {
-        if (!canResetSkillPoints(gameState, petId)) return gameState
-        val pet = gameState.byId(petId)!!
+    /** Modo de pruebas: quita la mejora [upgrade] de la habilidad [skillId] de [petId]. En la partida normal no hace nada. */
+    fun removeUpgrade(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): GameStateEntity {
+        val pet = gameState.byId(petId)?.takeIf { gameState.gameMode != GameMode.normal } ?: return gameState
         val p = pet.progression
-        val progression = p.copy(skillPoints = p.skillPoints + refundableSkillPoints(gameState, pet)).withUpgrades(gameState.gameMode, emptyMap())
-        return gameState.copy(gold = gameState.gold - skillResetPrice(gameState, pet)).replace(pet.copy(progression = progression))
+        val rest = p.testUpgrades[skillId].orEmpty() - upgrade
+        return gameState.replace(pet.copy(progression = p.copy(testUpgrades = if (rest.isEmpty()) p.testUpgrades - skillId else p.testUpgrades + (skillId to rest))))
     }
 
-    /**
-     * Si se puede **recuperar** la mejora [upgrade] de la habilidad [skillId] de [petId] ([refundUpgrade]):
-     * la tiene aprendida, ninguna otra que tenga depende solo de ella (SkillUpgrades.canRemove; en el
-     * modo de pruebas, cualquiera) y alcanza el oro ([refundPrice] de una).
-     */
-    fun canRefundUpgrade(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): Boolean {
-        val pet = gameState.byId(petId)?.takeIf { !it.isEgg } ?: return false
-        val chosen = pet.progression.upgradesFor(gameState.gameMode)[skillId].orEmpty()
-        if (upgrade !in chosen) return false
-        val skill = PetSkillsCatalog.combatSkill(skillId) ?: return false
-        if (gameState.gameMode == GameMode.normal && !SkillUpgrades.canRemove(skill, chosen, upgrade)) return false
-        return gameState.gold >= refundPrice(gameState, 1)
+    /** Modo de pruebas: quita las mejoras de todas las habilidades de [petId]. En la partida normal no hace nada. */
+    fun resetUpgrades(gameState: GameStateEntity, petId: String): GameStateEntity {
+        val pet = gameState.byId(petId)?.takeIf { gameState.gameMode != GameMode.normal } ?: return gameState
+        return gameState.replace(pet.copy(progression = pet.progression.copy(testUpgrades = emptyMap())))
     }
-
-    /**
-     * **Recupera** el punto de la mejora [upgrade] de la habilidad [skillId] de [petId]: al momento, se lo
-     * quita (sigue aprendida, para volver a asignárselo cuando se quiera) y se lo devuelve, pagando [SKILL_REFUND_GOLD] de oro (en el modo de pruebas, gratis y sin punto: no
-     * costó). No hace nada si no se puede ([canRefundUpgrade]).
-     */
-    fun refundUpgrade(gameState: GameStateEntity, petId: String, skillId: String, upgrade: SkillUpgrade): GameStateEntity {
-        if (!canRefundUpgrade(gameState, petId, skillId, upgrade)) return gameState
-        val pet = gameState.byId(petId)!!
-        val mode = gameState.gameMode
-        val p = pet.progression
-        val upgrades = p.upgradesFor(mode)
-        val rest = upgrades[skillId].orEmpty() - upgrade
-        val points = if (mode == GameMode.normal) SkillUpgrades.UPGRADE_COST else 0
-        val progression = p.copy(skillPoints = p.skillPoints + points)
-            .withUpgrades(mode, if (rest.isEmpty()) upgrades - skillId else upgrades + (skillId to rest))
-        return gameState.copy(gold = gameState.gold - refundPrice(gameState, 1)).replace(pet.copy(progression = progression))
-    }
-
 }
 
 /** Lo que se aprende al vencer a un jefe de la campaña: [pet] (ya con ella) ha aprendido [skill]. */
 data class CampaignLearning(val pet: PetEntity, val skill: PetSkillEntity)
 
-/** Lo que gana una mascota con la experiencia de un duelo: [xp] y los puntos de habilidad de los niveles que ha subido. */
-data class XpAward(val xp: Int, val skillPoints: Int)
+/** Lo que gana una mascota con la experiencia de un duelo: [xp] y los niveles que ha subido. */
+data class XpAward(val xp: Int, val levels: Int)

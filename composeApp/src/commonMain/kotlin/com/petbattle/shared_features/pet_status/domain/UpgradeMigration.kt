@@ -12,8 +12,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 /**
  * Las partidas de cuando las activas 1, 2, 3 y 5 tenían el árbol común pasan al suyo (SkillUpgrades.hasShotTree y
  * hasAreaTree), sin perder nada:
- * - lo **asignado** que sigue en el árbol se queda, lo que ha cambiado por otra cosa pasa a ella ([renamed]) y lo demás
- *   devuelve su punto;
+ * - lo que tenía su punto y sigue en el árbol se queda, y lo que ha cambiado por otra cosa pasa a ella ([renamed]);
  * - se saben **tantas** mejoras como antes: las que siguen y, por las que ya no están, otras del árbol nuevo, en orden;
  * - la que se estuviera entrenando pasa a otra del árbol nuevo, con el tiempo que le quedaba.
  *
@@ -40,7 +39,6 @@ object UpgradeMigration {
             val kept = SkillUpgrades.assignable(skill, assigned.map { renamed(skill, it) })
             next = next.copy(
                 upgrades = next.upgrades.with(id, kept),
-                skillPoints = next.skillPoints + (assigned.size - kept.size) * SkillUpgrades.UPGRADE_COST,
                 learnedUpgrades = next.learnedUpgrades.with(id, learned(skill, p.learnedUpgrades[id].orEmpty() + assigned)),
             )
         }

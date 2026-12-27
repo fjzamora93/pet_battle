@@ -68,12 +68,11 @@ class TestModeTest {
                 assertTrue(p.learnedSkillIds.all { id -> taught.any { it.id == id } }, "$point ${pet.name}")
                 val equipped = listOfNotNull(p.passiveSkillId, p.autoSkillId, p.manualSkillId).map { PetSkillsCatalog.combatSkill(it)!! }
                 assertTrue(equipped.all { PetSkillsCatalog.knows(p, it) })
-                // Un punto por nivel, repartido entre los gastados y los que queden, y las mejoras respetan su árbol.
-                assertEquals(p.level, p.skillPoints + p.upgrades.values.sumOf { SkillUpgrades.costOf(it) })
-                for ((id, chosen) in p.upgrades) {
+                // Como mucho una mejora por nivel, y respetan su árbol.
+                assertTrue(p.learnedUpgrades.values.sumOf { it.size } <= p.level)
+                for ((id, chosen) in p.learnedUpgrades) {
                     val skill = PetSkillsCatalog.combatSkill(id)!!
                     chosen.indices.forEach { i -> assertTrue(SkillUpgrades.canAssign(skill, chosen.take(i), chosen[i])) }
-                    assertTrue(p.learnedUpgrades[id]!!.containsAll(chosen))
                 }
             }
             if (!GameRules.isManualSlotUnlocked(state)) assertTrue(state.pets.all { it.progression.manualSkillId == null })

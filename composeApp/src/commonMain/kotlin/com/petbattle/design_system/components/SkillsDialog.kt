@@ -96,12 +96,12 @@ fun SkillsDialog(
     initialSelected: PetSkillEntity? = null,
     /** La descripción técnica y los números clave de cada habilidad con los stats de esta mascota. */
     info: ((PetSkillEntity) -> SkillInfo)? = null,
-    /** Modo de la partida: decide qué se puede equipar y si las mejoras cuestan puntos. */
+    /** Modo de la partida: decide qué se puede equipar y si las mejoras se ponen gratis o se aprenden. */
     gameMode: GameMode? = GameMode.test,
-    /** Comprar una mejora de una habilidad: (id de la habilidad, mejora elegida). */
+    /** Modo de pruebas: pone una mejora de una habilidad: (id de la habilidad, mejora elegida). */
     onUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
-    /** Resetea, pagando oro, las mejoras de todas sus habilidades y devuelve sus puntos (GameRules.resetSkillPoints). */
-    onResetSkillPoints: () -> Unit = {},
+    /** Modo de pruebas: quita las mejoras de todas sus habilidades. */
+    onResetUpgrades: () -> Unit = {},
     /** Vacía un hueco (PetSkillsCatalog.PASSIVE_SLOT, AUTO_SLOT o MANUAL_SLOT). */
     onUnequip: (Int) -> Unit = {},
     /** Si el hueco de la habilidad 2 ya se puede usar (GameRules.isManualSlotUnlocked); si no, sale con candado. */
@@ -110,10 +110,8 @@ fun SkillsDialog(
     diamonds: Int = 0,
     /** Termina ya, con diamantes, la mejora que está entrenando. */
     onFinishTraining: () -> Unit = {},
-    /** Recupera, pagando oro, el punto de una mejora aprendida: (id de la habilidad, mejora). */
-    onRefundUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
-    /** Lo que da y cuesta el reset: puntos que devuelve, precio en oro, oro que hay y si hay algo que resetear. */
-    reset: SkillResetInfo = SkillResetInfo(),
+    /** Modo de pruebas: quita una mejora: (id de la habilidad, mejora). */
+    onRemoveUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
     /** Las plumas de la bolsa (para aprender mejoras desde el árbol). */
     feathers: List<FeatherStack> = emptyList(),
     /** Aprende una mejora gastando una pluma de la bolsa que sirva: (id de la habilidad, mejora). */
@@ -128,31 +126,7 @@ fun SkillsDialog(
         onDismissRequest = onDismiss,
         properties = gameDialogProperties(dismissOnClickOutside = false),
     ) {
-        SkillsBook(pet, onEquip, onDismiss, initialSelected, info, gameMode, onUpgrade, onResetSkillPoints, onUnequip, manualUnlocked, diamonds, onFinishTraining, reset, onRefundUpgrade, feathers, onLearnUpgrade, initialTree, familySkills, lessonSkill, lessonUpgrade)
-    }
-}
-
-/**
- * Lo que enseña el Reset del árbol de mejoras: si hay algo que resetear ([available]), los [points]
- * que devuelve, su [price] en oro y el [gold] que hay (GameRules.resetSkillPoints).
- */
-data class SkillResetInfo(
-    val available: Boolean = false,
-    val points: Int = 0,
-    val price: Int = 0,
-    val gold: Int = 0,
-    /** Oro que cuesta recuperar una sola mejora (GameRules.refundUpgrade). */
-    val perUpgrade: Int = 0,
-) {
-    companion object {
-        /** El reset de [pet] en la partida [gameState]. */
-        fun of(gameState: GameStateEntity, pet: PetEntity) = SkillResetInfo(
-            available = GameRules.hasSkillUpgrades(gameState, pet),
-            points = GameRules.refundableSkillPoints(gameState, pet),
-            price = GameRules.skillResetPrice(gameState, pet),
-            gold = gameState.gold,
-            perUpgrade = GameRules.refundPrice(gameState, 1),
-        )
+        SkillsBook(pet, onEquip, onDismiss, initialSelected, info, gameMode, onUpgrade, onResetUpgrades, onUnequip, manualUnlocked, diamonds, onFinishTraining, onRemoveUpgrade, feathers, onLearnUpgrade, initialTree, familySkills, lessonSkill, lessonUpgrade)
     }
 }
 
@@ -162,14 +136,14 @@ data class SkillResetInfo(
  * derecha, arriba, los tres huecos en una fila (**Pasiva**, **Habilidad 1** y **Habilidad 2**, con
  * el icono de la equipada o vacíos en gris) y
  * la X para volver ([onDismiss]); debajo, el detalle de la habilidad tocada: icono y nombre, el botón
- * del **árbol de mejoras** con los puntos libres (toda la pantalla pasa a ser la constelación:
+ * del **árbol de mejoras** (toda la pantalla pasa a ser la constelación:
  * UpgradeConstellation), sus números clave, su descripción, el efecto de su elemento aparte, sus
- * mejoras equipadas y, si no está equipada, dónde ponerla.
+ * mejoras y, si no está equipada, dónde ponerla.
  *
  * **Un toque en un hueco** lo selecciona (y enseña su habilidad); **doble toque**, lo vacía ([onUnequip]).
- * **Doble toque en la cuadrícula**: si ya está equipada, la quita; si no, la pone en su hueco: la
- * pasiva en el pasivo y la activa en el hueco de activas seleccionado si está libre, si no en el primero
- * libre y, con los dos ocupados, en el seleccionado (de entrada, la habilidad 1). Qué se puede equipar depende del modo de
+ * **Doble toque en la cuadrícula**: la pone en su hueco (la pasiva, en el pasivo; la activa, siempre en el
+ * hueco de activas seleccionado: de entrada, la habilidad 1) y, si ya estaba en ese mismo hueco, la quita.
+ * Si estaba en el otro de activas, las dos se intercambian. Qué se puede equipar depende del modo de
  * la partida ([gameMode]): en el de pruebas, todas; en la normal, solo las que conoce. De las demás, las
  * que ya conoce alguna otra de tus mascotas se ven oscurecidas y se pueden consultar (con un **candado**
  * si no son de sus elementos: nunca las aprenderá) y las que no conoce ninguna son un **signo de
@@ -188,13 +162,12 @@ fun SkillsBook(
     info: ((PetSkillEntity) -> SkillInfo)? = null,
     gameMode: GameMode? = GameMode.test,
     onUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
-    onResetSkillPoints: () -> Unit = {},
+    onResetUpgrades: () -> Unit = {},
     onUnequip: (Int) -> Unit = {},
     manualUnlocked: Boolean = true,
     diamonds: Int = 0,
     onFinishTraining: () -> Unit = {},
-    reset: SkillResetInfo = SkillResetInfo(),
-    onRefundUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
+    onRemoveUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
     feathers: List<FeatherStack> = emptyList(),
     onLearnUpgrade: (String, SkillUpgrade) -> Unit = { _, _ -> },
     initialTree: Boolean = false,
@@ -218,20 +191,13 @@ fun SkillsBook(
     }
     // Habilidad cuyo árbol de mejoras ocupa toda la pantalla (null: el libro).
     var treeFor by remember { mutableStateOf(initialSelected?.takeIf { initialTree }) }
-    // Hueco de activas seleccionado: donde va el doble toque con los dos ocupados (de entrada, la habilidad 1).
+    // Hueco de activas seleccionado: donde van las activas que se equipan (de entrada, la habilidad 1).
     var selectedSlot by remember { mutableStateOf(PetSkillsCatalog.AUTO_SLOT) }
 
-    /** Hueco donde va [skill] con doble toque (ver el KDoc de SkillsBook). */
+    /** Hueco donde va [skill] al equiparla: el pasivo o el de activas seleccionado, esté libre u ocupado. */
     fun targetFor(skill: PetSkillEntity): Int {
         if (PetSkillsCatalog.isPassive(skill)) return PetSkillsCatalog.PASSIVE_SLOT
-        val actives = listOfNotNull(PetSkillsCatalog.AUTO_SLOT, PetSkillsCatalog.MANUAL_SLOT.takeIf { manualUnlocked })
-        val chosen = selectedSlot.takeIf { it in actives }
-        val free = actives.filter { equippedIn(p, it) == null }
-        return when {
-            chosen != null && chosen in free -> chosen
-            free.isNotEmpty() -> free.first()
-            else -> chosen ?: PetSkillsCatalog.AUTO_SLOT
-        }
+        return if (selectedSlot == PetSkillsCatalog.MANUAL_SLOT && !manualUnlocked) PetSkillsCatalog.AUTO_SLOT else selectedSlot
     }
 
     /** Pone [skill] en el hueco [slot] (por defecto, [targetFor]). */
@@ -246,7 +212,6 @@ fun SkillsBook(
         val tree = treeFor
         if (tree != null) {
             val free = gameMode != GameMode.normal
-            val points = p.skillPoints
             // La pluma que gasta aprender en esta habilidad (su elemento y su nivel) y cuántas hay.
             val needed = FeatherRules.featherFor(tree)
             // Abierto directamente en el árbol (desde la bolsa de plumas): volver cierra el libro y se
@@ -259,10 +224,9 @@ fun SkillsBook(
                 learned = p.learnedOf(gameMode, tree.id),
                 inherited = pet.inheritedFor(gameMode, tree.id),
                 free = free,
-                canAfford = free || points >= SkillUpgrades.UPGRADE_COST,
-                pointsText = skillPointsText(points),
                 onUnlock = { onUpgrade(tree.id, it) },
-                onReset = onResetSkillPoints,
+                onRemove = { onRemoveUpgrade(tree.id, it) },
+                onReset = onResetUpgrades,
                 onClose = closeTree,
                 training = training?.takeIf { it.skillId == tree.id }?.upgrade,
                 trainingRemainingMs = TrainingRules.remainingMs(pet, now),
@@ -271,12 +235,7 @@ fun SkillsBook(
                 speedUpCost = TrainingRules.speedUpCost(pet, now),
                 diamonds = diamonds,
                 onSpeedUp = onFinishTraining,
-                canReset = reset.available,
-                resetPoints = reset.points,
-                resetPrice = reset.price,
-                gold = reset.gold,
-                refundPrice = reset.perUpgrade,
-                onRefund = { onRefundUpgrade(tree.id, it) },
+                canReset = p.upgradesFor(gameMode).values.any { it.isNotEmpty() },
                 learnFeather = needed,
                 learnFeathers = feathers.firstOrNull { it.feather == needed }?.count ?: 0,
                 onLearn = { onLearnUpgrade(tree.id, it) },
@@ -295,10 +254,10 @@ fun SkillsBook(
                 selected = selected,
                 slotOf = { skill -> PetSkillsCatalog.equippedSlot(p, skill) },
                 onSelect = { selected = it },
-                // Doble toque: la equipa o, si ya lo está, la quita.
+                // Doble toque: la equipa en su hueco o, si ya está en él, la quita.
                 onDoubleTap = { skill ->
                     val inSlot = PetSkillsCatalog.equippedSlot(p, skill)
-                    if (inSlot != null) {
+                    if (inSlot != null && inSlot == targetFor(skill)) {
                         selected = skill
                         onUnequip(inSlot)
                     } else tryEquip(skill)
@@ -340,7 +299,7 @@ fun SkillsBook(
             }
         }
         val detail = @Composable {
-            DetailPanel(pet, selected, { skill -> tryEquip(skill) }, Modifier.fillMaxWidth(), info, gameMode, onOpenTree = { treeFor = it }, status = selected?.let(::statusOf) ?: SkillStatus.unlocked, pointEquip = lesson != null && selected == lesson, pointTree = lessonUpgrade != null && training == null && selected == lessonUpgrade)
+            DetailPanel(pet, selected, { skill -> tryEquip(skill) }, Modifier.fillMaxWidth(), info, gameMode, onOpenTree = { treeFor = it }, status = selected?.let(::statusOf) ?: SkillStatus.unlocked, targetSlot = selected?.let(::targetFor), pointEquip = lesson != null && selected == lesson, pointTree = lessonUpgrade != null && training == null && selected == lessonUpgrade)
         }
         if (wide) {
             Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -545,9 +504,9 @@ private fun slotLabel(slot: Int) = when (slot) {
 /**
  * Panel de detalle de la habilidad tocada: icono y nombre en
  * una fila; debajo, **Equipar** (en el hueco que toque, como el doble toque: SkillsBook.targetFor;
- * apagado si ya está equipada) y **Mejorar** (abre el árbol de mejoras, con los puntos libres); luego
+ * apagado si ya está equipada) y **Mejoras** (abre el árbol de mejoras); luego
  * sus números clave y su descripción. [hidden]: no se dice cuál es; [pointEquip] y [pointTree]: el tutorial señala
- * Equipar o Mejorar.
+ * Equipar o Mejoras.
  */
 @Composable
 private fun DetailPanel(
@@ -559,6 +518,8 @@ private fun DetailPanel(
     gameMode: GameMode?,
     onOpenTree: (PetSkillEntity) -> Unit,
     status: SkillStatus,
+    /** Hueco al que iría la habilidad: si ya está en él, el botón sale apagado. */
+    targetSlot: Int? = null,
     pointEquip: Boolean = false,
     pointTree: Boolean = false,
 ) {
@@ -580,19 +541,19 @@ private fun DetailPanel(
         }
         val p = pet.progression
         val canEquip = PetSkillsCatalog.canEquip(p, selected, gameMode)
-        val inSlot = PetSkillsCatalog.equippedSlot(p, selected)
+        val equipped = PetSkillsCatalog.equippedSlot(p, selected).let { it != null && it == targetSlot }
         // Icono y nombre.
         Row(verticalAlignment = Alignment.CenterVertically) {
             selected.icon?.let { Image(painterResource(it), null, Modifier.size(40.dp)) }
             Text(selected.name, style = GameUi.text(17.sp), modifier = Modifier.padding(start = 8.dp).weight(1f))
         }
         // Las acciones, justo bajo el nombre (a la vista sin bajar): Equipar (apagado si ya lo está) y
-        // Mejorar, que abre el árbol y lleva los puntos libres; un solo camino al árbol.
+        // Mejoras, que abre el árbol; un solo camino al árbol.
         if (canEquip) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WoodButton(if (inSlot == null) "Equipar" else "Equipada", if (inSlot == null) ({ onEquip(selected) }) else null, Modifier.tutorialPointer(pointEquip, ArrowSide.below).weight(1f).fillMaxHeight())
+                WoodButton(if (equipped) "Equipada" else "Equipar", if (equipped) null else ({ onEquip(selected) }), Modifier.tutorialPointer(pointEquip, ArrowSide.below).weight(1f).fillMaxHeight())
                 WoodButton(
-                    if (p.skillPoints > 0) "Mejorar (${p.skillPoints})" else "Mejorar",
+                    "Mejoras",
                     if (SkillUpgrades.hasTree(selected)) ({ onOpenTree(selected) }) else null,
                     Modifier.tutorialPointer(pointTree, ArrowSide.below).weight(1f).fillMaxHeight(),
                     icon = GameIcon.Constellation,
@@ -632,7 +593,7 @@ private fun DetailPanel(
                 Modifier.fillMaxWidth().clip(boxShape).background(GameUi.Inset).border(1.dp, GameUi.SurfaceEdge, boxShape).padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text("Mejoras equipadas", style = GameUi.text(13.sp, GameUi.Gold))
+                Text("Mejoras aprendidas", style = GameUi.text(13.sp, GameUi.Gold))
                 for (u in chosen) {
                     Text(
                         buildAnnotatedString {
@@ -653,9 +614,6 @@ private fun whyDisabled(p: PetProgressionEntity, skill: PetSkillEntity): String 
     skill.range == SkillRange.special -> "La de nivel 6 es solo para quien tiene este elemento de primario."
     else -> "Es de un elemento secundario: por su rareza, solo llega a la activa de nivel ${p.secondaryMaxLevel}."
 }
-
-/** "1 punto de habilidad", "3 puntos de habilidad". */
-private fun skillPointsText(points: Int) = if (points == 1) "1 punto de habilidad" else "$points puntos de habilidad"
 
 /** Hueco vacío o bloqueado: gris apagado, para que se vea que no hay nada. */
 private val EmptySlot = Color(0xFF4A4A4E)

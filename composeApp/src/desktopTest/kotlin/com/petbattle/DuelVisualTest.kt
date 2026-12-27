@@ -227,6 +227,30 @@ class DuelVisualTest {
     }
 
     @Test
+    fun rendersTheDarkMarkAndTheDarkBirds() {
+        // Ejército espectral: varios pájaros oscuros rebotando, uno recién salido del enemigo marcado.
+        val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.darkShade, PetSkillsCatalog.spectralArmy), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))
+        game.resize(1280.0 / 720, DuelGame.birdSizeFor(720 / DuelBalance.ARENA_HEIGHT, 176))
+        for (f in game.flyers) { f.vx = 0.0; f.vy = 0.0; f.paralyzedLeft = 100.0 }
+        game.player.x = 250.0; game.player.y = 450.0
+        game.opponent.x = 1200.0; game.opponent.y = 300.0
+        game.player.darkBirdsReleased = 6
+        game.player.paralyzedLeft = 0.0
+        game.player.cooldown = 1e9
+        game.player.manualCooldown = 0.0
+        assertTrue(game.tapManual(900.0, 300.0))
+        game.player.paralyzedLeft = 100.0
+        repeat(180) { game.update(1.0 / 60) }
+        repeat(2) {
+            game.shots += DuelShot(DuelSide.Player, PetSkillsCatalog.darkShade, game.opponent.x, game.opponent.y, 1.0, 0.0)
+            game.update(1.0 / 60)
+        }
+        repeat(15) { game.update(1.0 / 60) }
+        assertTrue(game.opponent.isDarkened && game.darkBirds.isNotEmpty())
+        assertTrue(render(game, "duel-dark-birds").length() > 0)
+    }
+
+    @Test
     fun rendersGaleWhirls() {
         // Vendaval: un remolino creciendo donde se lanzó y otro ya al máximo, volando hacia el rival.
         val game = DuelGame(fighter(PetSpecies.crow, PetSkillsCatalog.gale, null), fighter(PetSpecies.kestrel, PetSkillsCatalog.earthRock, null), Random(3))

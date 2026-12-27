@@ -32,7 +32,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.petbattle.design_system.components.DuelSidebar
-import com.petbattle.design_system.components.FolderTabs
+import com.petbattle.design_system.components.SideFolderTabs
+import com.petbattle.design_system.components.SideTab
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,20 +63,27 @@ import com.petbattle.core.ui.PlatformBackHandler
 import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
 import com.petbattle.design_system.components.WoodIconButton
+import com.petbattle.features.combat.domain.BetaCampaign
 import com.petbattle.features.combat.domain.DuelBalance
 import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.features.combat.domain.CampaignBoss
 import com.petbattle.features.combat.domain.DuelLoadout
 import com.petbattle.features.combat.domain.DuelSetup
 import com.petbattle.shared_features.pet_skills.domain.CampaignCatalog
+import com.petbattle.features.combat.presentation.game.BetaRun
 import com.petbattle.features.combat.presentation.game.DuelGame
 import com.petbattle.features.combat.presentation.game.DuelSide
 import com.petbattle.features.combat.presentation.game.DuelSprites
 import com.petbattle.features.combat.presentation.game.drawDuel
+import com.petbattle.features.combat.presentation.widgets.BetaGold
+import com.petbattle.features.combat.presentation.widgets.BetaPause
+import com.petbattle.features.combat.presentation.widgets.CombatUpgrades
+import com.petbattle.features.combat.presentation.widgets.canBuySomething
 import com.petbattle.features.combat.presentation.widgets.DuelResult
 import com.petbattle.features.combat.presentation.widgets.FighterCard
 import com.petbattle.design_system.components.DuelControls
 import com.petbattle.shared_features.pet_status.domain.entities.CombatControls
+import com.petbattle.shared_features.pet_status.domain.entities.CombatMode
 import com.petbattle.features.combat.presentation.widgets.FrenzyBanner
 import com.petbattle.features.combat.presentation.widgets.FrenzyTint
 import com.petbattle.features.combat.presentation.widgets.RivalSkillsDialog
@@ -119,11 +127,10 @@ import kotlin.math.min
 
 /**
  * Combate contra un pájaro rival (ver DuelSetup). Tu **equipo** son hasta 3 mascotas que luchan
- * por turnos, en el orden elegido (TeamPickerDialog): cuando una cae, sale la siguiente. Los
- * pájaros vuelan y lanzan su habilidad automática solos (DuelGame); el jugador lanza la activa
- * (si la tiene equipada) tocando la pantalla, hacia el punto tocado. En la pestaña Controles de la
- * barra lateral puede poner en automático el ataque, el movimiento, los dos o ninguno (el movimiento
- * manual, con un joystick) y elegir cuál de sus dos habilidades es la manual (todo se recuerda de un
+ * por turnos, en el orden elegido (TeamPickerDialog): cuando una cae, sale la siguiente. En la
+ * pestaña Controles de la barra lateral se elige qué hace sola tu mascota (CombatMode): moverse (y se
+ * ataca tocando la arena, con la habilidad manual), atacar (y se mueve tocando la arena) o las dos
+ * cosas; atacando a mano, también cuál de sus dos habilidades es la manual (todo se recuerda de un
  * combate a otro). Puede salir en cualquier
  * momento con el botón de cerrar o el de atrás.
  *
@@ -132,16 +139,18 @@ import kotlin.math.min
  * último, en una misma pantalla, el orden del equipo y quién es el rival (TeamPickerDialog), con
  * el play para empezar. Al acabar se anuncia el ganador y se
  * vuelve solo al cabo de unos segundos. La experiencia (1 por cada golpe del equipo,
- * PetProgression.XP_PER_DUEL_HIT, por lo bien cuidada que esté: PetCare.xpFor), los puntos de
- * habilidad si sube de nivel y lo que se aprende son solo para la mascota que gana (la que deja sin
+ * PetProgression.XP_PER_DUEL_HIT, por lo bien cuidada que esté: PetCare.xpFor) y lo que se aprende son solo para la mascota que gana (la que deja sin
  * vida al rival); además, el oro (con el 50 % de más si todo el equipo está bien cuidado) y, para
  * las que han luchado, lo que gasta el duelo (energía y aseo), su deseo de pelear cumplido y, la
  * ganadora, vínculo (CareRules.afterDuel).
  *
+ * La **campaña Beta** (BetaCampaign) usa el mismo mapa, el mismo progreso y los mismos premios que la campaña; entre
+ * oleadas, sale su pausa (BetaPause).
+ *
  * Durante el **tutorial** (TutorialRules) solo se puede jugar el punto de la campaña que toca, contra el
  * jefe sale solo el pájaro de la etapa (contra el 2.º se anima a llevar a los dos), los rivales tienen menos
  * vida y daño y, antes del primer combate, hay uno de **prácticas** ([CombatLessonStep]) que enseña los
- * dos modos automáticos y obliga a mover y a atacar a mano. [tutorialSeen] recuerda que ya se ha hecho.
+ * tres modos y obliga a mover y a atacar a mano. [tutorialSeen] recuerda que ya se ha hecho.
  */
 @Composable
 fun CombatScreen(
@@ -190,13 +199,14 @@ fun CombatScreen(
         return
     }
     val node = campaignNode?.let { CampaignCatalog.nodes[it] }
-    if (chosen == DuelMode.Campaign && node == null) {
+    if (chosen.isCampaign && node == null) {
         // El mapa de la campaña, a pantalla completa. En el modo de pruebas, todo desbloqueado.
         CampaignMap(
             progress = if (normalGame) state.campaignProgress else CampaignCatalog.nodes.size,
             onPick = { campaignNode = it },
             onBack = { mode = null },
             only = lessonNode,
+            title = if (chosen == DuelMode.CampaignBeta) "Campaña Beta" else "Campaña",
         )
         return
     }
@@ -238,6 +248,8 @@ fun CombatScreen(
     val waves = remember(pet.id, chosen, rivalSkills, node) {
         val strongest = fighters.sortedByDescending { it.progression.level }.take(DuelSetup.MAX_TEAM)
         when {
+            node != null && chosen == DuelMode.CampaignBeta ->
+                BetaCampaign.waves(node, state.pets, playerHealth = strongest.maxOf { fighterOf(it).baseHealth }, nameOf = { it.label })
             // Un jefe de la campaña, o las oleadas de un escenario intermedio.
             node != null && node.isBoss -> listOf(listOf(CampaignBoss.boss(node.level, state.pets, nameOf = { it.label })))
             node != null -> CampaignBoss.stageWaves(
@@ -255,7 +267,8 @@ fun CombatScreen(
             else wave.map { it.copy(health = it.health * health, stats = it.stats.copy(damage = it.stats.damage * damage)) }
         }
     }
-    val rival = waves.first().first()
+    // El primero en salir; en la Beta, contra un jefe, el jefe, que sale el último.
+    val rival = (if (node?.isBoss == true) waves.last() else waves.first()).first()
 
     /**
      * El rival contra el equipo [members]: en el entrenamiento de pruebas, del nivel de la de más
@@ -295,7 +308,7 @@ fun CombatScreen(
             onExhausted = { tired = it.id },
             onBack = {
                 when {
-                    chosen == DuelMode.Campaign -> campaignNode = null
+                    chosen.isCampaign -> campaignNode = null
                     chosen.pickRivalSkills -> rivalSkills = null
                     else -> mode = null
                 }
@@ -325,17 +338,15 @@ fun CombatScreen(
         // En el entrenamiento de pruebas, el rival al nivel del equipo que lucha.
         val opponent = rivalFor(members)
         val fightWaves = if (opponent === rival) waves else listOf(listOf(opponent))
-        DuelGame(players.first(), opponent, reserves = players.drop(1), waves = fightWaves).apply {
+        DuelGame(players.first(), opponent, reserves = players.drop(1), waves = fightWaves, beta = if (chosen == DuelMode.CampaignBeta) BetaRun(players) else null).apply {
             onImpact = { skill, element -> skillSound(skill, element)?.let(onSound) }
             // Los controles como los dejó el jugador la última vez.
-            manualMovement = state.combatControls.manualMovement
             firstSlotManual = state.combatControls.firstSlotManual
-            autoAttack = state.combatControls.autoAttack
+            setMode(state.combatControls.mode)
             // Las prácticas empiezan con todo en automático.
             if (practicing) {
                 practice = true
-                manualMovement = false
-                autoAttack = true
+                setMode(CombatMode.combat)
             }
         }
     }
@@ -346,18 +357,19 @@ fun CombatScreen(
         onControls = { if (!practicing) controller.rememberCombatControls(it) },
         onFinished = { won ->
             // La ganadora (la que lucha al acabar) se lleva la experiencia de todo el equipo, según
-            // lo bien cuidada que esté (y los puntos de habilidad si sube de nivel). En la campaña,
+            // lo bien cuidada que esté. En la campaña,
             // la habilidad del jefe la aprende una de las que han luchado contra él. Perdiendo, solo
             // el oro (con el 50 % de más si todo el equipo estaba bien cuidado).
             val winnerId = game.player.fighter.petId ?: members.first().id
             val team = members.map { it.id }
             val wellCared = GameRules.wellCaredTeam(state, team)
-            val baseXp = if (won) game.teamHits * PetProgression.XP_PER_DUEL_HIT else 0
+            val hitsXp = if (chosen == DuelMode.CampaignBeta) BetaCampaign.xpFor(game.teamHits) else game.teamHits * PetProgression.XP_PER_DUEL_HIT
+            val baseXp = if (won) hitsXp else 0
             val award = if (baseXp > 0) controller.awardDuelXp(winnerId, baseXp) else XpAward(0, 0)
             // Luchar gasta energía y aseo, cumple el deseo de pelear (se gane o se pierda) y da vínculo a la ganadora.
             controller.afterDuel(game.fought.toList(), winnerId.takeIf { won }, won)
             // En el modo de pruebas, la campaña no cuenta: ni progreso ni habilidades (como un entrenamiento).
-            if (chosen == DuelMode.Campaign && node != null && normalGame) {
+            if (chosen.isCampaign && node != null && normalGame) {
                 // La primera victoria contra un jefe da cartas de su especie (SpeciesCardRules).
                 val cards = controller.gameState.value?.takeIf { won }?.let { SpeciesCardRules.bossReward(it, node.index) }
                 val learning = controller.rewardCampaign(node.index, won, game.fought, winnerId, team)
@@ -373,10 +385,10 @@ fun CombatScreen(
                     "+$count ${if (count == 1) "carta" else "cartas"} de ${species.label.lowercase()}" + if (forSale) ". ¡Ya está a la venta!" else ""
                 }
                 val message = listOfNotNull(learned, cardsText).joinToString("\n").ifEmpty { null }
-                DuelRewards(message, award.skillPoints, award.xp, GameRules.duelGold(won, wellCared), wellCared)
+                DuelRewards(message, award.levels > 0, award.xp, GameRules.duelGold(won, wellCared), wellCared)
             } else {
                 controller.rewardTraining(team, won)
-                DuelRewards(null, award.skillPoints, award.xp, GameRules.duelGold(won, wellCared), wellCared)
+                DuelRewards(null, award.levels > 0, award.xp, GameRules.duelGold(won, wellCared), wellCared)
             }
         },
         // En los entrenamientos, el rival con el modelo de referencia (tu mascota, con el suyo).
@@ -406,23 +418,23 @@ private fun DuelContent(
     onControls: (CombatControls) -> Unit,
     onPracticeDone: () -> Unit = {},
 ) {
-    // El paso de las prácticas (null: un combate de verdad), lo que se ha movido el joystick y los disparos.
+    // El paso de las prácticas (null: un combate de verdad) y los toques en la arena de este paso.
     var lesson by remember { mutableStateOf(CombatLessonStep.entries.first().takeIf { game.practice }) }
-    var steered by remember { mutableStateOf(0.0) }
-    var shots by remember { mutableStateOf(0) }
+    var taps by remember { mutableStateOf(0) }
     fun nextLesson() {
+        taps = 0
         val next = lesson?.next
         if (next == null) onPracticeDone() else lesson = next
     }
-    /** En las prácticas, los ataques lanzados a mano (tocando la arena o el joystick) hacen avanzar el paso. */
-    fun countShot(fired: Boolean) {
-        if (fired && lesson == CombatLessonStep.shoot && ++shots >= CombatLessonStep.SHOTS) nextLesson()
+    /** Un toque en la arena: mueve o ataca (DuelGame.tap). En las prácticas, los que hacen algo cuentan para el paso. */
+    fun tapArena(x: Double, y: Double) {
+        if (game.tap(x, y) && lesson?.asksTaps == true && ++taps >= CombatLessonStep.TAPS) nextLesson()
     }
     var frame by remember { mutableLongStateOf(0L) }
     // La pestaña de la barra lateral: los controles, de entrada.
     var tab by remember { mutableStateOf(SidebarTab.controls) }
     var winner by remember { mutableStateOf<DuelSide?>(null) }
-    var rewards by remember { mutableStateOf(DuelRewards(null, 0, 0, 0, false)) }
+    var rewards by remember { mutableStateOf(DuelRewards(null, false, 0, 0, false)) }
 
     LaunchedEffect(game) {
         var last = 0L
@@ -431,10 +443,6 @@ private fun DuelContent(
                 val dt = if (last == 0L) 0.0 else (now - last) / 1e9
                 last = now
                 game.update(min(dt, 0.05))
-                if (lesson == CombatLessonStep.steer && game.isSteering) {
-                    steered += min(dt, 0.05)
-                    if (steered >= CombatLessonStep.STEER_SECONDS) nextLesson()
-                }
                 winner = game.winner
                 frame++
             }
@@ -455,11 +463,11 @@ private fun DuelContent(
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Canvas(
                 Modifier.fillMaxSize().pointerInput(game) {
-                    // Al tocar (en cuanto baja el dedo), la activa hacia ese punto de la arena.
+                    // Al tocar (en cuanto baja el dedo), vuela hasta ese punto de la arena o ataca hacia él.
                     detectTapGestures(onPress = { at ->
                         if (size.height > 0) {
                             val unitsPerPixel = DuelBalance.ARENA_HEIGHT / size.height
-                            countShot(game.tapManual(at.x * unitsPerPixel, at.y * unitsPerPixel))
+                            tapArena(at.x * unitsPerPixel, at.y * unitsPerPixel)
                         }
                     })
                 },
@@ -488,50 +496,54 @@ private fun DuelContent(
                 // Las prácticas del tutorial: lo que toca ahora.
                 lesson?.let { step ->
                     CombatLessonCard(step, ::nextLesson, Modifier.align(Alignment.TopCenter).padding(start = 52.dp))
-                    if (step == CombatLessonStep.shoot) TutorialArrow(Modifier.align(Alignment.Center))
+                    if (step.asksTaps) TutorialArrow(Modifier.align(Alignment.Center))
                 }
+                // Campaña Beta: entre oleadas, la carta, las compras y quién sale.
+                game.beta?.takeIf { winner == null && it.phase == BetaRun.Phase.Pause }?.let { BetaPause(game, it, frame, Modifier.align(Alignment.Center)) }
                 winner?.let { side ->
                     val fighter: DuelFighter = if (side == DuelSide.Player) game.player.fighter else game.opponent.fighter
                     val won = side == DuelSide.Player
                     DuelResult(
                         won, fighter.name, rewards.gold, onExit,
                         game.playerStats, game.opponentStats, game.totalFightSeconds, Modifier.align(Alignment.Center),
-                        skillPoints = rewards.skillPoints, message = rewards.message, xp = rewards.xp,
+                        levelUp = rewards.levelUp, message = rewards.message, xp = rewards.xp,
                         wellCaredBonus = rewards.wellCared,
                     )
                 }
             }
         }
-        // Barra lateral, con dos pestañas: los controles (de entrada) y los stats del combate.
-        DuelSidebar {
+        // Barra lateral, con sus pestañas a la izquierda, como el cajón del bioma: controles (de entrada), stats y mejoras.
+        DuelSidebar(tabbed = true) {
             frame // el tiempo y las fichas cambian en cada fotograma
-            // El tiempo que queda (al acabarse, gana el que más vida tenga); en rojo los últimos 10 s.
-            if (winner == null && !game.practice) {
-                val left = ceil(game.timeLeft).toInt()
-                Text(
-                    "Tiempo ${left / 60}:${(left % 60).toString().padStart(2, '0')}",
-                    style = GameUi.text(15.sp, if (left <= 10) GameUi.Danger else GameUi.TextLight),
-                )
-            }
-            // Con oleadas (escenarios intermedios), en cuál vas y cuántos rivales quedan en pie.
-            if (game.waveCount > 1 || game.opponents.size > 1) {
-                Text(
-                    "Oleada ${game.wave} de ${game.waveCount} · rivales: ${game.opponents.count { it.alive }}",
-                    style = GameUi.text(13.sp, GameUi.Gold),
-                )
-            }
-            // Pestañas de carpeta: la elegida se funde con su página.
-            FolderTabs(
-                listOf("Controles", "Stats"), tab.ordinal, { tab = SidebarTab.entries[it] },
-                Modifier.fillMaxWidth().weight(1f),
+            SideFolderTabs(
+                SidebarTab.entries.map { SideTab(it.icon, it.label, badge = it == SidebarTab.upgrades && game.canBuySomething()) },
+                tab.ordinal, { tab = SidebarTab.entries[it] }, Modifier.fillMaxSize(),
             ) {
+                // El tiempo que queda (al acabarse, gana el que más vida tenga); en rojo los últimos 10 s.
+                // En la Beta, al lado, el oro del combate.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (winner == null && !game.practice) {
+                        val left = ceil(game.timeLeft).toInt()
+                        Text(
+                            "Tiempo ${left / 60}:${(left % 60).toString().padStart(2, '0')}",
+                            style = GameUi.text(15.sp, if (left <= 10) GameUi.Danger else GameUi.TextLight),
+                        )
+                    }
+                    game.beta?.let { BetaGold(it.gold) }
+                }
+                // Con oleadas (escenarios intermedios), en cuál vas y cuántos rivales quedan en pie.
+                if (game.waveCount > 1 || game.opponents.size > 1) {
+                    Text(
+                        "Oleada ${game.wave} de ${game.waveCount} · rivales: ${game.opponents.count { it.alive }}",
+                        style = GameUi.text(12.sp, GameUi.Gold), maxLines = 1,
+                    )
+                }
                 when (tab) {
                     SidebarTab.controls -> DuelControls(
                         game, frame, onControls,
                         modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 4.dp),
                         lesson = lesson,
                         onLessonDone = ::nextLesson,
-                        onShoot = { countShot(game.tapManualAimed()) },
                     )
                     SidebarTab.stats -> Column(
                         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
@@ -548,6 +560,7 @@ private fun DuelContent(
                             Text("Esperan: " + waiting.joinToString(", ") { it.name }, style = GameUi.noteText(13.sp))
                         }
                     }
+                    SidebarTab.upgrades -> CombatUpgrades(game, frame, Modifier.fillMaxWidth().weight(1f), narrow = true)
                 }
             }
         }
@@ -555,14 +568,14 @@ private fun DuelContent(
 }
 
 /** Las pestañas de la barra lateral del duelo. */
-private enum class SidebarTab { controls, stats }
+private enum class SidebarTab(val icon: GameIcon, val label: String) {
+    controls(GameIcon.Combat, "Controles"),
+    stats(GameIcon.Info, "Stats"),
+    upgrades(GameIcon.Constellation, "Mejoras"),
+}
 
-/**
- * Lo que se lleva tu equipo además del oro: en la campaña, el aviso de quién ha aprendido la
- * habilidad del jefe ([message]); los puntos de habilidad (entrenamiento) y la experiencia de la ganadora.
- */
-/** Lo ganado en un duelo: el mensaje de la campaña, los puntos de habilidad (por subir de nivel), la XP, el oro y si llevaba el 50 % de más por equipo bien cuidado. */
-private data class DuelRewards(val message: String?, val skillPoints: Int, val xp: Int, val gold: Int, val wellCared: Boolean)
+/** Lo ganado en un duelo: el mensaje de la campaña (quién ha aprendido la habilidad del jefe), si la ganadora sube de nivel, su XP, el oro y si llevaba el 50 % de más por equipo bien cuidado. */
+private data class DuelRewards(val message: String?, val levelUp: Boolean, val xp: Int, val gold: Int, val wellCared: Boolean)
 
 /** El fondo de la arena ([background]), detrás de los modales del principio. */
 @Composable

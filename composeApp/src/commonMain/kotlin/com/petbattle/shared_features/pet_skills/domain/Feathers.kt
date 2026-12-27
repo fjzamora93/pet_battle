@@ -78,8 +78,7 @@ enum class FeatherRefusal {
 }
 
 /**
- * Plumas: un inventario de consumibles. Cada una **enseña una mejora** de habilidad (el primer paso
- * de las mejoras; el segundo, asignarle un punto de habilidad: SkillUpgrades) y se gasta al hacerlo.
+ * Plumas: un inventario de consumibles. Cada una **enseña una mejora** de habilidad (SkillUpgrades) y se gasta al hacerlo.
  * Ver docs/reglas-de-combate.md y docs/reglas-de-cuidado.md.
  * - Hay 40 clases: 8 elementos × 5 rarezas ([all]). Se acumulan en la bolsa
  *   ([GameStateEntity.feathers]) por elemento y rareza.
@@ -131,7 +130,7 @@ object FeatherRules {
      * el modo de la partida).
      */
     fun learnable(gameState: GameStateEntity, pet: PetEntity, skill: PetSkillEntity): List<SkillUpgrade> =
-        SkillUpgrades.learnable(skill, pet.progression.learnedOf(gameState.gameMode, skill.id))
+        SkillUpgrades.learnable(skill, pet.progression.learnedOf(gameState.gameMode, skill.id), pet.inheritedFor(gameState.gameMode, skill.id))
 
     /** Si [feather] sirve para [skill]: del mismo elemento y de rareza igual a su nivel. */
     fun fits(feather: FeatherEntity, skill: PetSkillEntity): Boolean = featherFor(skill) == feather

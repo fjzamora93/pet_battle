@@ -41,7 +41,7 @@ class DuelResultVisualTest {
                     DuelResult(
                         game.winner == DuelSide.Player, "Pico", 12, {},
                         game.playerStats, game.opponentStats, game.totalFightSeconds, Modifier.align(Alignment.Center),
-                        xp = 30, skillPoints = 1, wellCaredBonus = true, message = "¡Pico aprende Garras eléctricas!",
+                        xp = 30, levelUp = true, wellCaredBonus = true, message = "¡Pico aprende Garras eléctricas!",
                     )
                 }
             }

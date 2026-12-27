@@ -119,23 +119,41 @@ class DuelChainLine(
 }
 
 /**
- * Espectro: la copia negra de su dueño, que rebota por la arena en la dirección ([dirX], [dirY])
- * hasta que toca al rival.
+ * Pájaro oscuro: rebota por los bordes en la dirección ([dirX], [dirY]) hasta que toca a un enemigo. Sale de un
+ * enemigo con la marca de oscuridad ([from]) al golpearlo con otra habilidad de oscuridad (y durante
+ * DuelBalance.DARK_BIRD_GRACE_SECONDS no puede tocarlo) o del Ejército espectral ([from] null). [size] es su
+ * tamaño (dibujo y alcance) sobre el de un pájaro y [damage], lo que multiplican su daño las mejoras. Ver
+ * DuelGame.updateDarkBirds.
  */
-class DuelClone(
+class DuelDarkBird(
     val owner: DuelSide,
-    val skill: PetSkillEntity,
+    val from: DuelFlyer?,
     var x: Double,
     var y: Double,
     var dirX: Double,
     var dirY: Double,
-    /** Tamaño sobre el normal (la oscuridad crece, ver DuelGame.darkGrowth): dibujo y alcance del golpe. */
-    val size: Double = 1.0,
+    val size: Double = DuelBalance.DARK_BIRD_SIZE,
+    val damage: Double = 1.0,
 ) {
     var age = 0.0
 
-    /** Segundos hasta que lanza la otra habilidad de su dueño (ver DuelGame.updateClones). */
-    var castIn = DuelBalance.CLONE_FIRST_CAST_SECONDS
+    /** Recién salido: aún no puede golpear a [from]. */
+    val inGrace get() = from != null && age < DuelBalance.DARK_BIRD_GRACE_SECONDS
+}
+
+/**
+ * Ejército espectral de [caster]: le quedan [left] pájaros oscuros por soltar, uno cada [interval] segundos (el
+ * primero, al lanzarlo), con el tamaño y el daño de sus mejoras. Ver DuelGame.updateArmies.
+ */
+class DuelSpectralArmy(
+    val caster: DuelFlyer,
+    var left: Int,
+    val interval: Double,
+    val size: Double,
+    val damage: Double,
+) {
+    val owner get() = caster.side
+    var nextIn = 0.0
 }
 
 /**

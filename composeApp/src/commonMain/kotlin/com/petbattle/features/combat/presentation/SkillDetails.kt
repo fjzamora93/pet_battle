@@ -13,7 +13,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSk
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.ParalyzeEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.SlowEffect
-import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SpectralArmySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.FrostTouchSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.JudgmentSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.HeatLaserSkill
@@ -63,7 +63,7 @@ fun duelSkillStats(skill: PetSkillEntity, stats: PetCombatStats, upgrades: List<
         is PurgatorySkill -> DuelBalance.PURGATORY_DAMAGE_FACTOR
         is ChainLightningSkill -> DuelBalance.CHAIN_BOLT_DAMAGE_FACTOR
         is MeteorShowerSkill -> DuelBalance.METEOR_DAMAGE_FACTOR
-        is DarkCloneSkill -> DuelBalance.CLONE_DAMAGE_FACTOR
+        is SpectralArmySkill -> DuelBalance.DARK_BIRD_DAMAGE_FACTOR
         JudgmentSkill -> DuelBalance.AREA_DAMAGE_FACTOR
         is TornadoSkill, is PrismSkill -> null
         is FrostTouchSkill, is VampirismSkill -> 1.0
@@ -162,7 +162,7 @@ private fun duelSkillParts(skill: PetSkillEntity): Pair<String, String?> {
         is MeteorShowerSkill -> "Lluvia de meteoritos en puntos al azar."
         is TornadoSkill -> "Tornado que atrae a los enemigos cercanos."
         is VampirismSkill -> "Virotes de sangre te rodean y salen disparados al lanzarla. Cerca del enemigo, tu robo de vida se mantiene."
-        is DarkCloneSkill -> "Copia que rebota por la arena: golpea al enemigo y te pasa parte de su confianza."
+        is SpectralArmySkill -> "Durante ${special.seconds.fmt()} s invoca tantos pájaros oscuros como hayas soltado en el combate. Sin ninguno, lanza una Pesadilla."
         is HeatLaserSkill -> "Proyectil que deja el suelo ardiendo donde choca con el borde."
         is IceNeedleSkill -> "Proyectil que al impactar se parte en esquirlas de hielo, que enfrían y se clavan en el borde."
         is LightBeamSkill -> "Apunta con un láser y dispara un rayo que cruza la pantalla. Absorbe ataques enemigos para hacerse más fuerte."
@@ -202,7 +202,7 @@ private fun duelSkillParts(skill: PetSkillEntity): Pair<String, String?> {
         }
     }
     return when (skill.special) {
-        is TornadoSkill, is PrismSkill, is DarkCloneSkill -> how to null
+        is TornadoSkill, is PrismSkill -> how to null
         else -> how to effect
     }
 }
@@ -252,7 +252,9 @@ private fun elementEffectText(element: PetElement, projectile: Boolean): String 
                 "La que sobra es daño extra." +
                 if (projectile) "\nLa confianza es también la probabilidad de absorber ataques." else ""
         PetElement.darkness ->
-            "−${CONFIDENCE_LOSS.fmt()} de confianza (hasta −${pct(1 - DuelBalance.MIN_CONFIDENCE_FRACTION)}) y +${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s a sus recargas."
+            "+${DuelBalance.DARK_SILENCE_SECONDS.fmt()} s a sus recargas. Las activas dejan una marca ${DuelBalance.DARK_MARK_SECONDS.fmt()} s; mientras dura:\n" +
+                "· −${CONFIDENCE_LOSS.fmt()} de confianza por golpe (hasta −${pct(1 - DuelBalance.MIN_CONFIDENCE_FRACTION)}).\n" +
+                "· Cada golpe suelta un pájaro oscuro que rebota hasta golpear y marcar."
         PetElement.blood ->
             "Robo de vida: daño en $dot s; te curas el ${pct(DuelBalance.BLOOD_HEAL_FRACTION)} " +
                 "(+${pct(DuelBalance.BLOOD_HEAL_PER_HIT)} por acierto, hasta el ${pct(DuelBalance.BLOOD_HEAL_MAX)})."

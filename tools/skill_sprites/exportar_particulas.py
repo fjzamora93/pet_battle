@@ -45,7 +45,7 @@ DRAWN = {
     "air_chain_lightning": "Los rayos entre nodos.",
     "water_frost_touch": "Los virotes que giran usan la fila 0.",
     "blood_vampirism": "El círculo de succión.",
-    "darkness_clone": "La copia es el pájaro oscurecido.",
+    "darkness_clone": "Los pájaros oscuros son el pájaro que los suelta, oscurecido; al golpear, la fila de impacto.",
     "light_prism": "El prisma alrededor del pájaro.",
 }
 RING = "Anillo: en el duelo solo se pinta la fila 0, girando alrededor del pájaro; al apagarse se abre y se desvanece (AuraBreak)."

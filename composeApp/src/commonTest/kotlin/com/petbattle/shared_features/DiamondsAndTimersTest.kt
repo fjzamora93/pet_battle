@@ -20,6 +20,7 @@ import com.petbattle.shared_features.pet_status.domain.GrowthRules
 import com.petbattle.shared_features.pet_status.domain.LifeEvent
 import com.petbattle.shared_features.pet_status.domain.TrainingRules
 import com.petbattle.shared_features.pet_skills.domain.learnedOf
+import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import com.petbattle.shared_features.pet_skills.domain.FeatherRefusal
 import com.petbattle.shared_features.pet_skills.domain.FeatherRules
 import com.petbattle.shared_features.pet_skills.domain.FeatherEntity
@@ -39,10 +40,10 @@ class DiamondsAndTimersTest {
     private val now = 1_767_268_800_000L
     private val normal = GameStateEntity.newGame.copy(gameMode = GameMode.normal, gold = 100)
 
-    private fun withAdult(state: GameStateEntity, species: PetSpecies = PetSpecies.kestrel, skillPoints: Int = 5): GameStateEntity {
+    private fun withAdult(state: GameStateEntity, species: PetSpecies = PetSpecies.kestrel): GameStateEntity {
         val pet = PetEntity.newborn("Fuego", species, now, id = "fuego", biome = Biome.grassland)
         return state.copy(
-            pets = state.pets + pet.copy(progression = pet.progression.copy(skillPoints = skillPoints)),
+            pets = state.pets + pet,
             activeId = pet.id,
         )
     }
@@ -202,18 +203,16 @@ class DiamondsAndTimersTest {
         val training = learnWithFeather(state)
         val pet = training.byId("fuego")!!
         assertTrue(pet.isTraining)
-        assertEquals(5, pet.progression.skillPoints, "aprender no gasta puntos")
         assertTrue(pet.progression.learnedOf(GameMode.normal, burn).isEmpty(), "aún no la sabe")
         assertEquals(now + TrainingRules.durationOf(0), pet.training!!.endsAt)
         assertFalse(GameRules.canFight(pet))
         assertEquals("Está entrenando una mejora", GameRules.whyCantFight(pet))
         // Una a la vez.
         assertEquals(FeatherRefusal.training, FeatherRules.refusal(training, pet, FeatherEntity(PetElement.fire, 1)))
-        // Al terminar, la sabe (sin punto asignado) y vuelve a poder combatir.
+        // Al terminar, la sabe y vuelve a poder combatir.
         val (done, events) = TrainingRules.step(training, now + TrainingRules.durationOf(0))
         val trained = done.byId("fuego")!!
         assertEquals(listOf(SkillUpgrade.burst), trained.progression.learnedOf(GameMode.normal, burn))
-        assertTrue(trained.progression.upgrades[burn].isNullOrEmpty())
         assertTrue(GameRules.canFight(trained))
         assertEquals(listOf<LifeEvent>(LifeEvent.TrainingDone("fuego", "Fuego", burn, SkillUpgrade.burst)), events)
         // Más profundas, más largas.
@@ -223,7 +222,7 @@ class DiamondsAndTimersTest {
         assertEquals(30 * 60_000L, durations[1])
     }
 
-    @Test fun learningCanBeFinishedWithDiamondsAndResettingPointsDoesNotTouchIt() {
+    @Test fun learningCanBeFinishedWithDiamonds() {
         val burn = PetSkillsCatalog.fireBurn.id
         val training = learnWithFeather(withAdult(normal))
         val cost = TrainingRules.speedUpCost(training.byId("fuego")!!, now)
@@ -232,17 +231,10 @@ class DiamondsAndTimersTest {
         assertEquals(2, paid.diamonds)
         val learned = TrainingRules.step(paid, now).first
         assertEquals(listOf(SkillUpgrade.burst), learned.byId("fuego")!!.progression.learnedOf(GameMode.normal, burn))
-        // Asignar el punto es al momento, aunque esté aprendiendo otra.
-        val assigned = GameRules.upgradeSkill(learnWithFeather(learned, SkillUpgrade.pierce), "fuego", burn, SkillUpgrade.burst)
-        val pet = assigned.byId("fuego")!!
+        // Sabida, funciona aunque esté aprendiendo otra.
+        val pet = learnWithFeather(learned, SkillUpgrade.pierce).byId("fuego")!!
         assertTrue(pet.isTraining)
-        assertEquals(listOf(SkillUpgrade.burst), pet.progression.upgrades[burn])
-        assertEquals(4, pet.progression.skillPoints)
-        // Resetear (con oro) devuelve el punto al momento, sin cancelar lo que aprende ni olvidar lo aprendido.
-        val reset = GameRules.resetSkillPoints(assigned.copy(gold = GameRules.SKILL_REFUND_GOLD), "fuego").byId("fuego")!!
-        assertTrue(reset.isTraining)
-        assertEquals(5, reset.progression.skillPoints)
-        assertEquals(listOf(SkillUpgrade.burst), reset.progression.learnedOf(GameMode.normal, burn))
+        assertEquals(listOf(SkillUpgrade.burst), pet.progression.upgradesFor(GameMode.normal)[burn])
     }
 
     @Test fun aTrainingPetDoesNotAskToPracticeNorWishToFight() {

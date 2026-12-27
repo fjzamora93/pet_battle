@@ -7,7 +7,7 @@ import com.petbattle.shared_features.pet_species.domain.PetSpecies
 /**
  * Un punto del recorrido de la campaña: un **jefe** ([isBoss], que enseña la habilidad del
  * escenario [level]) o uno de los **escenarios intermedios** que hay antes de él ([stage], 1 o 2),
- * que solo dan oro, experiencia y puntos de habilidad. [index] es su puesto en el recorrido.
+ * que solo dan oro y experiencia. [index] es su puesto en el recorrido.
  */
 data class CampaignNode(val index: Int, val level: Int, val isBoss: Boolean, val stage: Int = 0)
 

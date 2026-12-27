@@ -224,9 +224,9 @@ class ShopVisualTest {
             UpgradeConstellation(
                 skill = skill,
                 chosen = chosen,
-                learned = chosen + SkillUpgrade.pierce + SkillUpgrade.replica2,
-                free = false, canAfford = true, pointsText = "2 puntos de habilidad",
-                onUnlock = {}, onReset = {}, onClose = {},
+                learned = chosen,
+                free = false,
+                onUnlock = {}, onRemove = {}, onReset = {}, onClose = {},
                 training = SkillUpgrade.staticCharge.takeIf { skill == PetSkillsCatalog.electricBolt }, trainingRemainingMs = 1_200_000, trainingProgress = 0.33f,
                 speedUpCost = 9, diamonds = 135,
             )
@@ -235,8 +235,8 @@ class ShopVisualTest {
         val center = listOf(SkillUpgrade.areaOfEffect, SkillUpgrade.cooldown)
         for (skill in listOf(PetSkillsCatalog.shadows, PetSkillsCatalog.runeCircle)) snapshot("tree-${skill.id}") {
             UpgradeConstellation(
-                skill = skill, chosen = center, learned = center + SkillUpgrade.mark, free = false, canAfford = true,
-                pointsText = "2 puntos de habilidad", onUnlock = {}, onReset = {}, onClose = {}, diamonds = 135,
+                skill = skill, chosen = center, learned = center, free = false,
+                onUnlock = {}, onRemove = {}, onReset = {}, onClose = {}, diamonds = 135,
             )
         }
     }

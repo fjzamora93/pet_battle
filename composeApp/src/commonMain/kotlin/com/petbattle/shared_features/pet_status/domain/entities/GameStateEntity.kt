@@ -152,13 +152,35 @@ data class GameStateEntity(
 data class RivalSkillIds(val passive: String? = null, val auto: String? = null, val manual: String? = null)
 
 /**
+ * Quién maneja a tu pájaro en el combate y en el señuelo: solo se elige uno. Nunca se llevan a mano el
+ * movimiento y el ataque a la vez: lo que queda a mano ([manualMovement], volar; sin [autoAttack], atacar)
+ * se hace tocando la arena, y en [combat] no hay nada que tocar.
+ */
+enum class CombatMode(val label: String, val hint: String, val manualMovement: Boolean, val autoAttack: Boolean) {
+    movement("Movimiento automático", "Toca para atacar", manualMovement = false, autoAttack = false),
+    attack("Ataque automático", "Toca para moverte", manualMovement = true, autoAttack = true),
+    combat("Combate automático", "Lucha solo", manualMovement = false, autoAttack = true),
+}
+
+/**
  * Preferencias de los controles del combate (pestaña Controles de la barra lateral):
- * [manualMovement], si tu pájaro se mueve con el joystick en vez de volar solo (por defecto, solo);
+ * [manualMovement], si tu pájaro se mueve a mano, tocando la arena, en vez de volar solo (por defecto, solo);
  * [firstSlotManual], si la habilidad 1 va como manual y la 2 como automática (por defecto, al revés);
  * [autoAttack], si las dos habilidades se lanzan solas (por defecto, la manual se lanza tocando).
+ * Se guardan sueltos, como siempre, para leer las partidas antiguas; se usan con [mode].
  */
 @Serializable
-data class CombatControls(val manualMovement: Boolean = false, val firstSlotManual: Boolean = false, val autoAttack: Boolean = false)
+data class CombatControls(val manualMovement: Boolean = false, val firstSlotManual: Boolean = false, val autoAttack: Boolean = false) {
+    constructor(mode: CombatMode, firstSlotManual: Boolean) : this(mode.manualMovement, firstSlotManual, mode.autoAttack)
+
+    /** El modo elegido. Las partidas antiguas con todo a mano (ya no se puede) pasan a mover a mano. */
+    val mode: CombatMode
+        get() = when {
+            manualMovement -> CombatMode.attack
+            autoAttack -> CombatMode.combat
+            else -> CombatMode.movement
+        }
+}
 
 /**
  * Lo que recuerda el minijuego del señuelo (ver DecoyRules): el nivel de dificultad más alto que ha

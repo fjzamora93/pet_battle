@@ -17,8 +17,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
  *   la vez por mascota; otras mascotas pueden entrenar a la vez); sí se la puede cuidar;
  * - con diamantes se puede terminar ya ([finishNow], DiamondRules.speedUpCost de lo que falta).
  * Al terminar ([step]), la mejora pasa a las **aprendidas** de su habilidad (en el modo en que se
- * empezó) y se avisa (LifeEvent.TrainingDone). Asignarle su punto de habilidad, o quitárselo, no lleva
- * tiempo (GameRules.upgradeSkill, GameRules.refundUpgrade).
+ * empezó) y se avisa (LifeEvent.TrainingDone): desde entonces funciona siempre en combate.
  */
 object TrainingRules {
     /** Lo que se tarda en entrenar una mejora de rango [rank] (0 = el centro del árbol). */

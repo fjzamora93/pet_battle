@@ -32,10 +32,10 @@ import kotlin.random.Random
  *   suelen criar a esas alturas ([teamSize]): las cuatro iniciales y una del último elemento que ha entrado.
  * - **Combates**: cada punto superado cuesta [WINS_PER_NODE] victorias de media (se repite alguno para entrenar) y
  *   cada una da [XP_PER_WIN] de experiencia a una sola mascota: la de menos nivel de las que se tenían entonces. Los
- *   niveles salen de ahí con las reglas de siempre (PetProgression.gainXp), y con ellos los puntos de habilidad.
+ *   niveles salen de ahí con las reglas de siempre (PetProgression.gainXp).
  * - **Habilidades**: cada jefe enseña la suya a una mascota que pueda aprenderla (la que menos sepa). Se equipan
  *   las de más nivel de cada hueco.
- * - **Mejoras**: todos los puntos de habilidad, gastados en las activas equipadas, respetando sus árboles.
+ * - **Mejoras**: una aprendida por nivel, en las activas equipadas, respetando sus árboles.
  * - **Cartas y especies**: las cartas de cada jefe vencido y un paquete normal por cada [BOSSES_PER_PACK] jefes; las
  *   especies completas con ellas, compradas.
  * - **Biomas**: uno comprado por cada [BOSSES_PER_BIOME] jefes, en su orden, y los de sus mascotas (nunca el de pago).
@@ -184,21 +184,19 @@ object CampaignStart {
         )
     }
 
-    /** [p] con todos sus puntos de habilidad gastados: más de la mitad en la automática y el resto en la manual. */
+    /** [p] con una mejora aprendida por nivel: más de la mitad en la automática y el resto en la manual. */
     private fun upgraded(p: PetProgressionEntity, random: Random): PetProgressionEntity {
         val actives = listOfNotNull(PetSkillsCatalog.autoSkillFor(p), PetSkillsCatalog.manualSkillFor(p)).filter(SkillUpgrades::learnableWithFeathers)
         var next = p
-        fun spend(skill: PetSkillEntity, points: Int) {
-            val before = next.upgrades[skill.id].orEmpty()
-            val after = SkillUpgrades.randomPath(skill, points, random, from = before)
-            next = next.copy(
-                skillPoints = next.skillPoints - (after.size - before.size) * SkillUpgrades.UPGRADE_COST,
-                upgrades = next.upgrades + (skill.id to after),
-                learnedUpgrades = next.learnedUpgrades + (skill.id to (next.learnedUpgrades[skill.id].orEmpty() + after).distinct()),
-            )
+        var left = p.level
+        fun learn(skill: PetSkillEntity, count: Int) {
+            val before = next.learnedUpgrades[skill.id].orEmpty()
+            val after = SkillUpgrades.randomPath(skill, count, random, from = before)
+            left -= after.size - before.size
+            if (after.isNotEmpty()) next = next.copy(learnedUpgrades = next.learnedUpgrades + (skill.id to after))
         }
-        actives.firstOrNull()?.let { spend(it, if (actives.size > 1) ceil(p.skillPoints * 0.6).toInt() else p.skillPoints) }
-        actives.drop(1).forEach { spend(it, next.skillPoints) }
+        actives.firstOrNull()?.let { learn(it, if (actives.size > 1) ceil(left * 0.6).toInt() else left) }
+        actives.drop(1).forEach { learn(it, left) }
         return next
     }
 }

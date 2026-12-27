@@ -109,8 +109,8 @@ fun SkillGrid(
 /**
  * Casilla de una habilidad según su [status]: la desbloqueada, a todo color; la que falta por aprender, algo oscurecida
  * y con un candado; la que nunca podrá usar, **en gris** y opaca; y la que no conoce nadie, solo un «?» (sobre el color de
- * su casilla o en gris, según si la podrá aprender). Si está en un hueco, aro dorado y el número de su hueco ([slot],
- * desde 0).
+ * su casilla o en gris, según si la podrá aprender). Si está en un hueco, aro dorado y la etiqueta de su hueco ([slot]): «P»
+ * la pasiva y «1» o «2» las activas, como se llaman sus huecos.
  */
 @Composable
 private fun SkillTile(
@@ -171,7 +171,7 @@ private fun SkillTile(
                 Modifier.align(Alignment.TopEnd).padding(2.dp).size(16.dp).clip(CircleShape).background(GameUi.Gold),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("${it + 1}", style = GameUi.ink(11.sp))
+                Text(if (it == PetSkillsCatalog.PASSIVE_SLOT) "P" else "$it", style = GameUi.ink(11.sp))
             }
         }
     }

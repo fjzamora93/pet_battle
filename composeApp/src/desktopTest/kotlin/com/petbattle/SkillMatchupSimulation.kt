@@ -12,6 +12,8 @@ import com.petbattle.shared_features.pet_skills.domain.element
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import java.io.File
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import kotlin.random.Random
 import kotlin.test.Test
 
@@ -224,8 +226,8 @@ class SkillMatchupSimulation {
         val out = File("build/sim").apply { mkdirs() }
         if (!File(out, trigger).exists()) return
         val lines = mutableListOf("element,winsShort,winsLong,draws,timeouts")
-        var seed = 1
-        for (e in PetElement.entries) {
+        lines += inParallel(PetElement.entries) { index, e ->
+            var seed = 1 + index * LEVEL_DUELS * 2
             val row = PetSkillsCatalog.combatGrid.first { it.first().element == e }
             val extra = common.map { PetSkillsCatalog.skillAt(row, it)!! }
             val short = listOf(PetSkillsCatalog.skillAt(row, SkillRange.short)!!) + extra
@@ -251,9 +253,22 @@ class SkillMatchupSimulation {
                     DuelSide.Opponent -> if (shortIsPlayer) winsLong++ else winsShort++
                 }
             }
-            lines += "${e.name},$winsShort,$winsLong,$draws,$timeouts"
+            "${e.name},$winsShort,$winsLong,$draws,$timeouts"
         }
         File(out, csvName).writeText(lines.joinToString("\n"))
+    }
+
+    /**
+     * [line] de cada elemento de [items], repartidos entre varios hilos (deja dos núcleos libres) y en
+     * el mismo orden. Cada uno calcula sus propias semillas, así que sale lo mismo que con un solo hilo.
+     */
+    private fun <T> inParallel(items: List<T>, line: (Int, T) -> String): List<String> {
+        val pool = Executors.newFixedThreadPool((Runtime.getRuntime().availableProcessors() - 2).coerceAtLeast(1))
+        try {
+            return pool.invokeAll(items.mapIndexed { i, item -> Callable { line(i, item) } }).map { it.get() }
+        } finally {
+            pool.shutdown()
+        }
     }
 
     /** El duelo acabó porque se agotó el tiempo (DuelBalance.FIGHT_TIME_LIMIT_SECONDS): ganó quien tenía más vida. */
@@ -263,7 +278,8 @@ class SkillMatchupSimulation {
      * Las habilidades de unas columnas ([ranges]: una sola, o una pasiva y una activa) de cada pareja de elementos distintos, una sola vez,
      * [LEVEL_DUELS] duelos, alternando en cada uno quién es el "jugador" y quién el "rival" (así el
      * lado no cuenta). Solo corre si existe build/sim/[trigger]. Guarda build/sim/[csvName] (a, b,
-     * victorias de a, de b, empates y duelos que acabaron por tiempo).
+     * victorias de a, de b, empates y duelos que acabaron por tiempo). Si el disparador lleva escrito un elemento
+     * (p. ej. "darkness"), solo repite sus parejas y deja las demás como estaban en el CSV.
      */
     private fun simulateColumn(ranges: List<SkillRange>, trigger: String, csvName: String) {
         val out = File("build/sim").apply { mkdirs() }
@@ -272,12 +288,14 @@ class SkillMatchupSimulation {
             val row = PetSkillsCatalog.combatGrid.first { it.first().element == e }
             ranges.map { PetSkillsCatalog.skillAt(row, it)!! }
         }
+        val only = File(out, trigger).readText().trim()
+        val before = File(out, csvName).takeIf { only.isNotEmpty() && it.exists() }?.readLines().orEmpty()
         val lines = mutableListOf("a,b,winsA,winsB,draws,timeouts")
-        var seed = 1
         val els = PetElement.entries
-        for (i in els.indices) for (j in i + 1 until els.size) {
-            val a = els[i]
-            val b = els[j]
+        val pairs = els.indices.flatMap { i -> (i + 1 until els.size).map { j -> els[i] to els[j] } }
+        lines += inParallel(pairs) { index, (a, b) ->
+            if (only != a.name && only != b.name) before.firstOrNull { it.startsWith("${a.name},${b.name},") }?.let { return@inParallel it }
+            var seed = 1 + index * LEVEL_DUELS
             var winsA = 0
             var winsB = 0
             var draws = 0
@@ -299,7 +317,7 @@ class SkillMatchupSimulation {
                     DuelSide.Opponent -> if (aIsPlayer) winsB++ else winsA++
                 }
             }
-            lines += "${a.name},${b.name},$winsA,$winsB,$draws,$timeouts"
+            "${a.name},${b.name},$winsA,$winsB,$draws,$timeouts"
         }
         File(out, csvName).writeText(lines.joinToString("\n"))
     }

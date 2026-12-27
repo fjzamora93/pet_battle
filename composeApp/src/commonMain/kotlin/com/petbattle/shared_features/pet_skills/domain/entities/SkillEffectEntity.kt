@@ -31,8 +31,8 @@ data class KnockbackEffect(val distance: Double) : SkillEffectEntity
 data class ParalyzeEffect(val seconds: Double) : SkillEffectEntity
 
 /**
- * Oscuridad: el daño y le baja la confianza [points] puntos (de 0 a 100) durante el resto del combate; se
- * acumula. Además, lo silencia (DuelBalance.DARK_SILENCE_SECONDS).
+ * Oscuridad: el daño y le baja la confianza [points] puntos (de 0 a 100) mientras dure la marca de
+ * oscuridad que dejan sus activas (DuelBalance.DARK_MARK_SECONDS); se acumula. Además, lo silencia (DuelBalance.DARK_SILENCE_SECONDS).
  */
 data class ConfidenceLossEffect(val points: Double) : SkillEffectEntity
 

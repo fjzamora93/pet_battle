@@ -134,9 +134,9 @@ private fun StartSummary(gameState: GameStateEntity, node: Int, modifier: Modifi
             }
         }
         val skills = state.pets.sumOf { it.progression.learnedSkillIds.size }
-        val upgrades = state.pets.sumOf { pet -> pet.progression.upgrades.values.sumOf { it.size } }
+        val upgrades = state.pets.sumOf { pet -> pet.progression.learnedUpgrades.values.sumOf { it.size } }
         SummaryLine(GameIcon.Skills, "Habilidades aprendidas", "$skills")
-        SummaryLine(GameIcon.Star, "Mejoras asignadas", "$upgrades")
+        SummaryLine(GameIcon.Star, "Mejoras aprendidas", "$upgrades")
         SummaryLine(GameIcon.FeatherAir, "Plumas en la bolsa", "${state.feathers.sumOf { it.count }}")
         SummaryLine(GameIcon.Coin, "Oro", "${state.gold}")
         SummaryLine(GameIcon.Cards, "Especies", "${GameRules.unlockedSpecies(state).size} de ${PetSpecies.adults.size}")

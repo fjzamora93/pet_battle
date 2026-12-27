@@ -471,7 +471,7 @@ def darkness_shadows():    # Tinieblas: zumbido inquietante que se hunde
     return (drone(glide(110, 55, d), d, 0.02, 1.06) * 0.6 + lp(noise(d), 400) * 0.6) * env(d, 0.15, 1.2)
 
 
-def darkness_clone():      # Espectro: susurro fantasma (sube y vuelve)
+def darkness_clone():      # Ejército espectral: susurro fantasma (sube y vuelve)
     d = 0.55
     fc = 500 + 1800 * np.sin(np.linspace(0, np.pi, n_of(d)))
     ghost = sweep_lp(noise(d), fc) - sweep_lp(noise(d), fc * 0.5)

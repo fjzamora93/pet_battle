@@ -32,19 +32,23 @@ import com.petbattle.features.combat.domain.DuelMode
 
 /**
  * Al entrar al combate, elige el modo ([onPick]): solo sus botones, sin explicaciones (ver
- * DuelMode). En la partida normal ([normalGame]): **entrenamiento** o **campaña**; en el modo de
- * pruebas: **combate rápido**, **entrenamiento** o **campaña**. La X de arriba sale del
+ * DuelMode). En la partida normal ([normalGame]): **entrenamiento**, **campaña** o **campaña Beta**; en el modo de
+ * pruebas, además, **combate rápido**. La X de arriba sale del
  * combate sin luchar ([onBack]). En el tutorial ([onlyCampaign]), solo se puede elegir la campaña. Se
  * pinta encima del fondo de la arena.
  */
 @Composable
 fun DuelModeDialog(onPick: (DuelMode) -> Unit, onBack: () -> Unit, normalGame: Boolean = false, onlyCampaign: Boolean = false) {
     GameDialog(onDismiss = onBack, title = "Modo de combate", maxWidth = 380.dp) {
-        val modes = if (normalGame) listOf("Entrenamiento" to DuelMode.Normal, "Campaña" to DuelMode.Campaign)
+        val modes = if (normalGame) listOfNotNull(
+            "Entrenamiento" to DuelMode.Normal, "Campaña" to DuelMode.Campaign,
+            ("Campaña Beta" to DuelMode.CampaignBeta).takeIf { !onlyCampaign },
+        )
         else listOf(
             "Combate rápido" to DuelMode.Quick,
             "Entrenamiento" to DuelMode.Training,
             "Campaña" to DuelMode.Campaign,
+            "Campaña Beta" to DuelMode.CampaignBeta,
         )
         for ((title, mode) in modes) {
             val campaign = mode == DuelMode.Campaign

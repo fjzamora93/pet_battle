@@ -137,11 +137,12 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
     drawBlasts(game, sprites, scale)
     drawCones(game, sprites, scale)
     drawTornadoes(game, sprites, scale)
-    for (c in game.clones) drawClone(game, c, sprites, scale)
+    for (b in game.darkBirds) drawDarkBird(game, b, sprites, scale)
     // Los láseres de la Lanza de luz, por detrás de los pájaros.
     for (l in game.aimLasers) drawAimLaser(game, l, scale)
     // El hilo del Encanto carmesí, por detrás de los pájaros.
     for (f in game.flyers) if (f.isCharmed) drawCharmLink(game, f, sprites, scale)
+    drawDestination(game, scale)
     for (f in game.flyers) {
         drawFlyer(game, f, sprites, text, scale)
     }
@@ -950,7 +951,7 @@ private fun DrawScope.drawLightning(x1: Double, y1: Double, x2: Double, y2: Doub
 /** Ángulo de caída de un meteorito (la distancia está en DuelBalance.METEOR_FALL_DISTANCE). */
 private val METEOR_FALL_DEGREES = (atan2(0.9, 0.45) * 180 / PI).toFloat()
 
-private val CloneTint = Color(0xE6180C24)
+private val ShadowTint = Color(0xE6180C24)
 
 /** Fila 0 de la hoja de partícula de [owner], centrada en [center] y en bucle. */
 private fun DrawScope.drawOwnSheet(sprites: DuelSprites, skill: PetSkillEntity, center: Offset, size: Float, time: Double, step: Double, alpha: Float) {
@@ -2017,24 +2018,40 @@ private fun DrawScope.drawFangs(k: ConeDraw, rules: FangsConeSkill) {
     }
 }
 
-/** Espectro: el propio pájaro, teñido de negro, volando hacia donde va. */
-private fun DrawScope.drawClone(game: DuelGame, c: DuelClone, sprites: DuelSprites, scale: Float) {
-    val owner = game.flyer(c.owner)
-    // Crece como los demás golpes de oscuridad (DuelClone.size).
-    val side = (game.birdSize * owner.fighter.species.spriteScale * c.size).toFloat() * scale
-    val center = Offset(c.x.toFloat() * scale, c.y.toFloat() * scale)
-    val right = c.dirX > 0
+/**
+ * Pájaro oscuro: la sombra pequeña del pájaro que lo soltó, envuelta en la niebla de la oscuridad. Al
+ * salir se va formando (empieza transparente).
+ */
+private fun DrawScope.drawDarkBird(game: DuelGame, b: DuelDarkBird, sprites: DuelSprites, scale: Float) {
+    val formed = min(1.0, 0.35 + 0.65 * b.age / DuelBalance.DARK_BIRD_GRACE_SECONDS).toFloat()
+    val center = Offset(b.x.toFloat() * scale, b.y.toFloat() * scale)
+    val halo = (game.birdSize * b.size * 0.6).toFloat() * scale
+    drawCircle(
+        Brush.radialGradient(listOf(Color(0xFFB45CFF).copy(alpha = 0.75f * formed), Color.Transparent), center, halo),
+        halo, center,
+    )
+    drawShadowBird(game, b.owner, b.x, b.y, b.dirX, b.dirY, b.size, formed, sprites, scale)
+}
+
+/** La sombra negra del pájaro de [ownerSide], en ([x], [y]) y volando hacia ([dirX], [dirY]). */
+private fun DrawScope.drawShadowBird(
+    game: DuelGame, ownerSide: DuelSide, x: Double, y: Double, dirX: Double, dirY: Double,
+    size: Double, alpha: Float, sprites: DuelSprites, scale: Float,
+) {
+    val owner = game.flyer(ownerSide)
+    val side = (game.birdSize * owner.fighter.species.spriteScale * size).toFloat() * scale
+    val center = Offset(x.toFloat() * scale, y.toFloat() * scale)
+    val right = dirX > 0
     val animation = when {
-        abs(c.dirY) > abs(c.dirX) * 1.6 -> if (c.dirY > 0) BirdAnimation.FlyFront else BirdAnimation.FlyBack
+        abs(dirY) > abs(dirX) * 1.6 -> if (dirY > 0) BirdAnimation.FlyFront else BirdAnimation.FlyBack
         else -> BirdAnimation.flySideways(right)
     }
     val (col, row) = animation.cell(animation.loopFrame(game.time + 0.3))
-    val fade = min(1.0, c.age / 0.3).toFloat()
     drawSpriteFrame(
-        sprites.birdOf(game.flyer(c.owner)), BirdSheet.FRAME_SIZE, col, row,
+        sprites.birdOf(owner), BirdSheet.FRAME_SIZE, col, row,
         center - Offset(side / 2, side / 2 + side * BirdSheet.BODY_OFFSET_Y), side,
-        flipX = animation.flipFor(right), alpha = 0.9f * fade,
-        colorFilter = ColorFilter.tint(CloneTint, BlendMode.SrcAtop), filterQuality = BirdSheet.FILTER,
+        flipX = animation.flipFor(right), alpha = alpha,
+        colorFilter = ColorFilter.tint(ShadowTint, BlendMode.SrcAtop), filterQuality = BirdSheet.FILTER,
     )
 }
 
@@ -2048,4 +2065,15 @@ private fun DrawScope.drawPrisms(game: DuelGame, sprites: DuelSprites, scale: Fl
         val fade = min(1.0, f.prismLeft / 0.5).toFloat()
         drawOwnSheet(sprites, prism, Offset(f.x.toFloat() * scale, f.y.toFloat() * scale), size, game.time, 0.08, 0.75f * fade)
     }
+}
+
+/** Con el movimiento manual, el punto al que va tu pájaro: un aro dorado que late, hasta que llega. */
+private fun DrawScope.drawDestination(game: DuelGame, scale: Float) {
+    val (x, y) = game.destination ?: return
+    val at = Offset(x.toFloat() * scale, y.toFloat() * scale)
+    val pulse = (0.5 + 0.5 * sin(game.time * 8)).toFloat()
+    val radius = (26f + 8f * pulse) * scale
+    drawCircle(Color.Black.copy(alpha = 0.45f), radius, at, style = Stroke(9f * scale))
+    drawCircle(Color(0xFFFFD24A), radius, at, style = Stroke(5f * scale))
+    drawCircle(Color(0xFFFFD24A), 7f * scale, at)
 }

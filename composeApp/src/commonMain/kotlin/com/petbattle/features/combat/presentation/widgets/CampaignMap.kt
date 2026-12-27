@@ -108,7 +108,7 @@ private fun zigzag(nodes: List<CampaignNode>, width: Dp): List<Pair<Dp, Dp>> {
  * Con [only] (el tutorial), solo se puede elegir ese punto, señalado con una flecha.
  */
 @Composable
-fun CampaignMap(progress: Int, onPick: (Int) -> Unit, onBack: () -> Unit, only: Int? = null) {
+fun CampaignMap(progress: Int, onPick: (Int) -> Unit, onBack: () -> Unit, only: Int? = null, title: String = "Campaña") {
     PlatformBackHandler(onBack)
     val nodes = CampaignCatalog.nodes
     val scroll = rememberScrollState()
@@ -181,7 +181,7 @@ fun CampaignMap(progress: Int, onPick: (Int) -> Unit, onBack: () -> Unit, only: 
             WoodIconButton(GameIcon.Close, "Volver", onBack, size = 44.dp)
             Spacer(Modifier.width(10.dp))
             Column {
-                OutlinedText("Campaña", GameUi.title(24.sp))
+                OutlinedText(title, GameUi.title(24.sp))
                 OutlinedText("Jefes vencidos: $bosses de ${CampaignCatalog.levels.size}", GameUi.title(14.sp, GameUi.Gold), outlineWidth = 4f)
             }
         }

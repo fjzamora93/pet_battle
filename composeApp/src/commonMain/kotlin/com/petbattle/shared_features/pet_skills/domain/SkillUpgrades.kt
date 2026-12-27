@@ -266,9 +266,9 @@ enum class ZoneKind {
  * - activa 3: **Rebote** (y de él Rebote II → III y Bifurcación → II), **Proyectil veloz** y **Réplica** (y de ella
  *   Réplica II y, en electricidad, Velocidad del rayo I → II).
  *
- * En él solo se puede asignar **una mejora de cada rango**: elegir una bloquea las demás del
- * mismo ([blockedBy]). Aprenderlas, en cambio, se pueden aprender todas. Excepción: las mascotas nacidas de cría
- * pueden llevar a la vez, y seguir hacia dentro, las ramas que **heredaron** de sus padres.
+ * En él solo se puede tener **una mejora de cada rango**: aprender una bloquea para siempre las demás del
+ * mismo ([blockedBy]). Excepción: las mascotas nacidas de cría pueden tener a la vez, y seguir hacia dentro, las
+ * ramas que **heredaron** de sus padres.
  *
  * Las **áreas** (activas 5) tienen otro ([hasAreaTree]): en el centro, Área de efecto; de él salen **Recarga I** (y de ella
  * la II), que se descuentan con cada acierto, **Marcar** y **Réplica**, que además deja una zona según el elemento
@@ -281,33 +281,28 @@ enum class ZoneKind {
  * ([optionsFor]). Para desbloquear una mejora hay que tener una de las anteriores de las que sale
  * ([SkillUpgrade.parents]).
  *
- * Dos pasos, en la partida normal:
- * 1. **Aprender** (desbloquear): una pluma de colección de rareza N enseña una mejora de la habilidad
- *    de **nivel N** del **elemento primario** del ave que la soltó (FeatherRules.give). La elige el
- *    jugador, pero en orden: una de las que ya se pueden aprender ([learnable]: el centro, o una que
- *    salga de otra ya aprendida). La mascota la entrena durante un tiempo (TrainingRules), que se
- *    puede acortar con diamantes. Una a una y para cada mascota. Las habilidades de nivel 6 no tienen
- *    plumas ([FEATHER_MAX_LEVEL]): sus mejoras se aprenderán de otra forma (docs/reglas-pendientes.md).
- * 2. **Asignar**: poner en una aprendida [UPGRADE_COST] punto de habilidad (los dan los niveles). Es
- *    al momento, y quitarlo también (pagando oro: GameRules.refundUpgrade).
+ * En la partida normal las mejoras se **aprenden** (se desbloquean) y, aprendidas, funcionan siempre: no se equipan ni
+ * se quitan (en la campaña Beta, además, se compran en cada combate: BetaCampaign). Una pluma de colección de rareza N enseña una mejora de la habilidad
+ * de **nivel N** del **elemento primario** del ave que la soltó (FeatherRules.give). La elige el
+ * jugador, pero en orden: una de las que ya se pueden aprender ([learnable]: el centro, o una que
+ * salga de otra ya aprendida y no esté bloqueada). La mascota la entrena durante un tiempo (TrainingRules), que se
+ * puede acortar con diamantes. Una a una y para cada mascota. Las habilidades de nivel 6 no tienen
+ * plumas ([FEATHER_MAX_LEVEL]): sus mejoras se aprenderán de otra forma (docs/reglas-pendientes.md).
  *
- * En el modo de pruebas se asignan gratis, sin aprenderlas y en cualquier orden.
+ * En el modo de pruebas se ponen y se quitan gratis, sin aprenderlas y en cualquier orden (GameRules.upgradeSkill).
  * Ver docs/habilidades.md y docs/reglas-de-combate.md.
  */
 object SkillUpgrades {
-    /** Puntos de habilidad que cuesta cada mejora. */
-    const val UPGRADE_COST = 1
-
     /** Nivel de habilidad más alto que tiene plumas (las rarezas van de 1 a 5; el nivel 6 no tiene). */
     const val FEATHER_MAX_LEVEL = 5
 
     /**
      * Las mejoras de [skill] que ya se pueden aprender con una pluma, con [learned] aprendidas: las que
-     * no sabe y salen del centro o de alguna ya aprendida (en orden, siguiendo las ramas; el jugador
-     * elige cuál). Aprender no bloquea nada ([blockedBy] es solo de asignar). Vacío si es de nivel 6 o ya las sabe todas.
+     * no sabe, salen del centro o de alguna ya aprendida (en orden, siguiendo las ramas; el jugador
+     * elige cuál) y no bloquea otra ([blockedBy], con las [inherited]). Vacío si es de nivel 6 o ya no le queda ninguna.
      */
-    fun learnable(skill: PetSkillEntity, learned: List<SkillUpgrade>): List<SkillUpgrade> =
-        if (!learnableWithFeathers(skill)) emptyList() else optionsFor(skill).filter { canUnlock(skill, learned, it) }
+    fun learnable(skill: PetSkillEntity, learned: List<SkillUpgrade>, inherited: List<SkillUpgrade> = emptyList()): List<SkillUpgrade> =
+        if (!learnableWithFeathers(skill)) emptyList() else optionsFor(skill).filter { canAssign(skill, learned, it, inherited = inherited) }
 
     /** Si las plumas pueden enseñar mejoras de [skill]: las de nivel 1 a [FEATHER_MAX_LEVEL]. */
     fun learnableWithFeathers(skill: PetSkillEntity): Boolean =
@@ -510,8 +505,8 @@ object SkillUpgrades {
     fun isProjectile(skill: PetSkillEntity): Boolean = skill.range in projectileRanges
 
     /**
-     * La mejora asignada (de [chosen]) que **bloquea** a [upgrade] en el árbol de [skill]: en las activas 1, 2 y 3 solo se
-     * puede asignar una de cada rango. null si no la bloquea ninguna (o si ya está asignada).
+     * La mejora que ya tiene (de [chosen]) y que **bloquea** a [upgrade] en el árbol de [skill]: en las activas 1, 2 y 3 solo se
+     * puede tener una de cada rango. null si no la bloquea ninguna (o si ya la tiene).
      *
      * [inherited]: las que heredó, si nació de cría (PetEntity.inheritedFor). Dos mejoras no se bloquean si las ramas
      * por las que se llega a ellas se separan en dos nodos **heredados**: puede llevar esas ramas a la vez y seguir hacia
@@ -528,15 +523,15 @@ object SkillUpgrades {
         }
     }
 
-    /** Si con [chosen] ya asignadas se le puede asignar un punto a [upgrade]: le toca ([canUnlock]) y no la bloquea otra ([blockedBy], con las [inherited]). */
+    /** Si con [chosen] ya puestas se puede tener también [upgrade]: le toca ([canUnlock]) y no la bloquea otra ([blockedBy], con las [inherited]). */
     fun canAssign(
         skill: PetSkillEntity, chosen: List<SkillUpgrade>, upgrade: SkillUpgrade, anyOrder: Boolean = false, inherited: List<SkillUpgrade> = emptyList(),
     ): Boolean = canUnlock(skill, chosen, upgrade, anyOrder) && blockedBy(skill, chosen, upgrade, inherited) == null
 
-    /** Las de [wanted] que se pueden tener asignadas a la vez en [skill], por orden: si dos se bloquean, la primera. */
-    fun assignable(skill: PetSkillEntity, wanted: List<SkillUpgrade>): List<SkillUpgrade> {
-        val chosen = mutableListOf<SkillUpgrade>()
-        while (true) chosen += wanted.firstOrNull { canAssign(skill, chosen, it) } ?: return chosen
+    /** Las de [wanted] que se pueden tener a la vez en [skill], por orden: si dos se bloquean, la primera. Las [inherited] que haya en [wanted], todas. */
+    fun assignable(skill: PetSkillEntity, wanted: List<SkillUpgrade>, inherited: List<SkillUpgrade> = emptyList()): List<SkillUpgrade> {
+        val chosen = wanted.filter { it in inherited }.toMutableList()
+        while (true) chosen += wanted.firstOrNull { canAssign(skill, chosen, it, inherited = inherited) } ?: return chosen
     }
 
     /**
@@ -550,8 +545,7 @@ object SkillUpgrades {
 
     /**
      * Si [upgrade] se puede quitar de [chosen] (las de [skill]) sin dejar colgada ninguna otra: cada una de las que
-     * quedan sigue teniendo alguna de las que sale ([parentsOf]) (o es del centro). Así se recuperan
-     * desde fuera hacia dentro, al revés de como se aprenden.
+     * quedan sigue teniendo alguna de las que sale ([parentsOf]) (o es del centro).
      */
     fun canRemove(skill: PetSkillEntity, chosen: List<SkillUpgrade>, upgrade: SkillUpgrade): Boolean {
         if (upgrade !in chosen) return false
@@ -559,7 +553,7 @@ object SkillUpgrades {
         return rest.all { u -> parentsOf(skill, u).let { from -> from.isEmpty() || from.any { it in rest } } }
     }
 
-    /** Las mejoras de [skill] a las que ya se les puede asignar un punto, con [chosen] asignadas ([canAssign]). */
+    /** Las mejoras de [skill] que ya se pueden añadir a [chosen] ([canAssign]). */
     fun unlockable(skill: PetSkillEntity, chosen: List<SkillUpgrade>): List<SkillUpgrade> =
         optionsFor(skill).filter { canAssign(skill, chosen, it) }
 
@@ -575,9 +569,6 @@ object SkillUpgrades {
         }
         return chosen
     }
-
-    /** Puntos que costaron las mejoras [chosen]. */
-    fun costOf(chosen: List<SkillUpgrade>): Int = chosen.size * UPGRADE_COST
 
     /** Factor de tamaño (zona de golpe y dibujo) con estas mejoras. */
     fun sizeFactor(upgrades: List<SkillUpgrade>): Double =
@@ -657,15 +648,13 @@ object SkillUpgrades {
     fun replicaPower(skill: PetSkillEntity): Double = if (hasShotTree(skill)) 1.0 else REPLICA_POWER
 }
 
-/** Las mejoras de la mascota en el modo [mode]: las de la partida normal o, aparte, las del de pruebas. */
+/** Las mejoras de la mascota que funcionan en el modo [mode], por habilidad: en la partida normal, todas las aprendidas; en el de pruebas, las puestas. */
 fun PetProgressionEntity.upgradesFor(mode: GameMode?): Map<String, List<SkillUpgrade>> =
-    if (mode == GameMode.normal) upgrades else testUpgrades
+    if (mode != GameMode.normal) testUpgrades
+    else if (upgrades.isEmpty()) learnedUpgrades
+    else (learnedUpgrades.keys + upgrades.keys).associateWith { (learnedUpgrades[it].orEmpty() + upgrades[it].orEmpty()).distinct() }
 
-/** La progresión con [upgrades] como mejoras del modo [mode]. */
-fun PetProgressionEntity.withUpgrades(mode: GameMode?, upgrades: Map<String, List<SkillUpgrade>>): PetProgressionEntity =
-    if (mode == GameMode.normal) copy(upgrades = upgrades) else copy(testUpgrades = upgrades)
-
-/** Las mejoras aprendidas de la mascota en el modo [mode] (sin contar las asignadas; ver [learnedOf]). */
+/** Las mejoras aprendidas con plumas de la mascota en el modo [mode] (ver [learnedOf]). */
 fun PetProgressionEntity.learnedFor(mode: GameMode?): Map<String, List<SkillUpgrade>> =
     if (mode == GameMode.normal) learnedUpgrades else testLearnedUpgrades
 
@@ -673,6 +662,6 @@ fun PetProgressionEntity.learnedFor(mode: GameMode?): Map<String, List<SkillUpgr
 fun PetProgressionEntity.withLearned(mode: GameMode?, learned: Map<String, List<SkillUpgrade>>): PetProgressionEntity =
     if (mode == GameMode.normal) copy(learnedUpgrades = learned) else copy(testLearnedUpgrades = learned)
 
-/** Las mejoras aprendidas de la habilidad [skillId] en el modo [mode]: las aprendidas y las asignadas. */
+/** Las mejoras que sabe de la habilidad [skillId] en el modo [mode]: las aprendidas y las puestas. */
 fun PetProgressionEntity.learnedOf(mode: GameMode?, skillId: String): List<SkillUpgrade> =
     (learnedFor(mode)[skillId].orEmpty() + upgradesFor(mode)[skillId].orEmpty()).distinct()

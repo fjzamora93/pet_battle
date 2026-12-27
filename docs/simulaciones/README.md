@@ -1,6 +1,6 @@
 # Simulaciones de equilibrio del duelo 1v1
 
-Última actualización: 2026-12-24.
+Última actualización: 2026-12-27.
 
 Este documento explica cómo se simulan los duelos para medir el equilibrio entre elementos, qué
 genera cada herramienta y el **historial de ajustes** de balance que se han hecho a partir de las
@@ -51,7 +51,7 @@ un test normal: cada parte solo corre si existe su fichero «disparador» en `co
 | `RUN_P2_2v3_5` | Como `P2_2v3_4`, con el área (`simulateAreaComboShortAgainstLongSameElement`) | `level_P2_2v3_5.csv` |
 
 Lo más cómodo es el script `tools/simulations/simular.sh`, que lo hace todo en local (Gradle para
-simular, Python para los PDF; unos 20 s): guarda los CSV anteriores en `composeApp/build/sim/antes/`,
+simular, Python para los PDF; las parejas se reparten entre varios hilos, con las mismas semillas y resultados que con uno solo): guarda los CSV anteriores en `composeApp/build/sim/antes/`,
 simula las activas pedidas, enseña la tabla de victorias y la de balance comparadas con las
 anteriores (`tools/simulations/resumen.py`) y regenera sus PDF. **Nunca se simula sin pasiva**: cada
 activa va con la pasiva de su nivel, la que ya tiene el pájaro cuando la consigue: **la activa 1 con
@@ -2167,7 +2167,159 @@ Fuera del tutorial los rivales no cambian: un pájaro de nivel 0 sigue sin poder
 El mismo día, los intermedios de las etapas 2 y 3 pasan de dos escenarios a **uno, con una sola oleada de un rival**
 (antes, cualquier tipo de oleada): con × 0,5 se ganan el **99,5 %** (etapa 2) y el **100 %** (etapa 3) de las veces y, sin rebajar, el 78 y el 90 %. Los jefes no cambian.
 
+### 99. Todas las columnas de nuevo, sin mejoras (2026-12-26)
+
+Sin cambios de balance: se repite todo tras los ajustes hechos desde el paso 96. Los que afectan a un
+pájaro **sin mejoras**: recarga de la activa 2 de 1,3 a 1,5 s y de la 3 de 2 a 2,5 s; proyectiles de las
+activas 1 a 3 de 600 a 800; Lenguas de fuego y Marea ya no atraviesan; solo la recarga más larga enfría
+a la otra; **Mariposas** en lugar de Ciclón y **Círculo de runas** en lugar de Parásito. 300 duelos por pareja.
+
+| % victorias | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre | A 120 s |
+|---|---|---|---|---|---|---|---|---|---|
+| P1_1 | 44 | 49 | 55 | 57 | 45 | 50 | 52 | 47 | 0 |
+| P1_2 | 46 | 42 | 62 | 53 | 50 | 54 | 35 | 57 | 0 |
+| P2_2 | 47 | 45 | 60 | 39 | 39 | 64 | 56 | 51 | 1 |
+| P2_3 | 48 | 39 | 69 | 38 | 45 | 56 | 55 | 51 | 0 |
+| P2_4 | 60 | 45 | 65 | 35 | 31 | 41 | 57 | 67 | 0 |
+| P2_3_4 | 38 | 40 | 61 | 57 | 50 | 60 | 47 | 47 | 5 |
+| P2_2_4 | 35 | 40 | 52 | 52 | 34 | 59 | 47 | 80 | 12 |
+| P2_5 | 84 | 48 | 79 | 21 | 9 | 44 | 69 | 47 | 0 |
+| P2_3_5 | 56 | 42 | 75 | 36 | 36 | 45 | 54 | 58 | 31 |
+| P2_2_5 | 63 | 35 | 69 | 32 | 31 | 51 | 49 | 69 | 20 |
+| P2_6 | 93 | 7 | 72 | 37 | 30 | 16 | 60 | 87 | 1249 |
+
+Balance (45–55); entre paréntesis, el último medido (pasos 85, 93, 95 y 96):
+
+| Balance | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P1_1 | −4 (−2) | 0 (−2) | +3 (+4) | +4 (−1) | −3 (−1) | 0 (−1) | +3 (+3) | −3 (0) |
+| P1_2 | −3 | −5 | +6 | +1 | +1 | +1 (−1) | −6 | +5 |
+| P2_2 | −1 | −3 | +5 | −5 | −4 | +5 (+4) | +3 | 0 |
+| P2_3 | −1 (+1) | −4 (−2) | +6 (+2) | −6 (−4) | −1 (−1) | +1 (+1) | +4 (+3) | +1 (0) |
+| P2_4 | +4 (+5) | −3 (−2) | +5 (+3) | −4 (−4) | −6 (−6) | −3 (−3) | +3 (+3) | +4 (+4) |
+| P2_3_4 | −5 (−3) | −4 (−4) | +3 (+1) | +2 (+1) | +1 (+1) | +1 (+3) | +2 (+1) | 0 (0) |
+| P2_2_4 | −6 | −3 | +1 | +2 | −6 | +5 (+1) | 0 | +7 |
+| P2_5 | +6 (+6) | 0 (+5) | +6 (+4) | −5 (−7) | −7 (−5) | −2 (−3) | +3 (+1) | −1 (−1) |
+| P2_3_5 | +3 (+4) | −4 (+4) | +7 (+5) | −6 (−7) | −4 (+2) | 0 (−3) | +1 (−4) | +3 (−1) |
+| P2_2_5 | +5 (+4) | −7 (+5) | +6 (+4) | −3 (−7) | −5 (+1) | +1 (−3) | −1 (−4) | +4 (0) |
+| P2_6 | +6 (+6) | −6 (−6) | +3 (+3) | −1 (−1) | −3 (−3) | −6 (−6) | +1 (+1) | +6 (+6) |
+| **Suma** | +4 | **−39** | **+51** | −21 | **−37** | +3 | +13 | +26 |
+
+(En P1_2, P2_2 y P2_2_4 el paso 95 solo dio el balance de la luz.)
+
+- **Electricidad**: balance positivo en las once columnas (de +1 a +7); es el problema más claro.
+- **Aire y tierra**: los más flojos. Con las activas 5 nuevas pierden lo que ganaban: aire con Mariposas,
+  de 75 a 48 % (67 → 42 % y 67 → 35 % con automática); tierra con Círculo de runas, de 28 a 9 %
+  (59 → 36 % y 57 → 31 %).
+- **Agua**: sigue baja, sobre todo en las activas 3 y 5 (aunque en la 5 sube de 10 a 21 % y de 16 a 36 %).
+- **Sangre**: Colmillo + Fauces gana a todos (72–98 %).
+- **Activa 6**: igual de rota que en el paso 85. El 15 % de los duelos acaba por tiempo; el Tornado no
+  gana más que por tiempo, contra la luz.
+- **Parejas extremas**: aire contra sangre con el cono (4 % solo, 2 % con la activa 2); tierra contra aire
+  con el cono (4 %); luz contra oscuridad con las activas 2 y 3 (80–94 %).
+
+**De dónde viene** (volviendo a poner cada valor de antes, por separado; no se queda):
+
+| % victorias | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| P1_2 ahora | 46 | 42 | 62 | 53 | 50 | 54 | 35 | 57 |
+| P1_2 con recargas de 1,3 y 2 s | 46 | 42 | 63 | 57 | 48 | 53 | 35 | 55 |
+| P1_2 con proyectiles a 600 | 46 | 42 | 53 | 57 | 55 | 54 | 35 | 58 |
+| P2_2 ahora | 47 | 45 | 60 | 39 | 39 | 64 | 56 | 51 |
+| P2_2 con recargas de 1,3 y 2 s | 43 | 48 | 61 | 41 | 42 | 62 | 49 | 54 |
+| P2_2 con proyectiles a 600 | 51 | 48 | 56 | 36 | 37 | 61 | 61 | 49 |
+| P2_3 ahora | 48 | 39 | 69 | 38 | 45 | 56 | 55 | 51 |
+| P2_3 con recargas de 1,3 y 2 s | 46 | 41 | 63 | 49 | 46 | 48 | 57 | 49 |
+| P2_3 con proyectiles a 600 | 56 | 40 | 60 | 29 | 47 | 60 | 54 | 53 |
+
+La electricidad es la que más gana con los proyectiles rápidos (4–9 puntos) y, en la activa 3, también con
+la recarga más larga (6). La recarga de 2,5 s le quita 11 puntos al agua en la activa 3; los proyectiles
+rápidos le dan 9.
+
+Mismo elemento, % del combo con la activa 2 / con la 3 (600 duelos por elemento):
+
+| Escenario | Fuego | Aire | Elec. | Agua | Tierra | Luz | Oscur. | Sangre |
+|---|---|---|---|---|---|---|---|---|
+| Sin pasivas | 25 / 75 | 34 / 66 | 23 / 77 | 47 / 53 | 34 / 66 | 48 / 52 | 10 / 90 | 70 / 30 |
+| Pasiva 1 | 25 / 75 | 36 / 64 | 24 / 76 | 48 / 52 | 36 / 64 | 47 / 53 | 13 / 87 | 70 / 30 |
+| Aura | 19 / 81 | 32 / 68 | 17 / 83 | 48 / 52 | 47 / 53 | 52 / 48 | 8 / 92 | 70 / 30 |
+| Aura + cono | 20 / 80 | 24 / 76 | 17 / 83 | 51 / 49 | 52 / 48 | 49 / 51 | 11 / 89 | 85 / 15 |
+| Aura + área | 25 / 75 | 28 / 72 | 28 / 72 | 58 / 42 | 55 / 45 | 57 / 43 | 15 / 85 | 59 / 41 |
+
+La activa 3 sigue siendo mejor que la 2 en fuego, aire, electricidad y oscuridad; en la sangre, al revés.
+Con el aura y el área, 452 de los 600 espejos de la tierra acaban por tiempo.
+
+### Paso 100: la campaña Beta (2026-12-27)
+
+`BetaSimulation` (se lanza con el fichero `composeApp/build/sim/RUN_BETA`, con el número de combates por punto dentro; tarda 1 min).
+Los **164 puntos** del recorrido, 6 combates en cada uno y en cada campaña, con la partida que se tendría al llegar
+(`CampaignStart.at`), las tres mascotas de más nivel y **todo en automático**. En la Beta, el jugador simulado coge una carta al azar,
+compra siempre lo más barato y cambia de mascota si a la suya le queda menos del 35 % de vida. Es la primera medida con todas las mejoras
+aprendidas funcionando.
+
+| Ajuste | Intermedios | Jefes |
+|---|---|---|
+| Campaña (no se toca) | 66 % | 87 % |
+| Beta, 1.ª: oleadas +3 y el jefe +2, vida × 0,4, jefe × 0,6 | 77 % | 70 % (nivel 6: 50 %) |
+| **Beta, 2.ª (la del juego)**: el jefe +1, vida × 0,42 y −0,03 por nivel, jefe × 0,5 | **80 %** | **84 %** |
+
+Con precios de 10, 15, 20 y 25 (en una primera prueba) solo se compraba **1** mejora por combate: bajan a **4, 6, 8 y 10**.
+
+Por nivel de la habilidad del jefe, victorias campaña / Beta, y en la Beta lo que se gana y se compra:
+
+| Nivel | Intermedios | Oro | Compradas | Segundos | Jefes | Oro | Compradas | Segundos |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 93 / 94 % | 33 | 3,7 | 104 | 77 / 90 % | 20 | 1,8 | 78 |
+| 2 | 78 / 88 % | 48 | 5,6 | 123 | 92 / 90 % | 37 | 3,9 | 115 |
+| 3 | 66 / 78 % | 57 | 6,1 | 136 | 90 / 85 % | 51 | 5,1 | 136 |
+| 4 | 51 / 74 % | 64 | 7,2 | 138 | 89 / 81 % | 52 | 5,6 | 138 |
+| 5 | 58 / 74 % | 60 | 7,4 | 123 | 79 / 79 % | 63 | 6,8 | 121 |
+| 6 | 43 / 64 % | 73 | 7,8 | 140 | 94 / 71 % | 90 | 7,0 | 159 |
+
+Aciertos por combate: 31 en la campaña y 40 en la Beta de media, así que cada uno da **0,8** de experiencia. Los dos últimos tramos
+(desde el punto 120) son los más difíciles en las dos: 25–50 % en los intermedios.
+
+### Paso 101: marca de oscuridad, pájaros oscuros y Ejército espectral (2026-12-27)
+
+La confianza que quita la oscuridad ya no dura todo el combate, solo mientras el enemigo lleva la marca (5 s); a cambio, cada golpe
+sobre un marcado suelta un pájaro oscuro (1 golpe). El Espectro pasa a Ejército espectral. % de victorias de la **oscuridad** contra cada
+elemento, antes (paso 99) → ahora, 300 duelos por pareja, sin mejoras:
+
+| Código | Fuego | Aire | Electricidad | Agua | Tierra | Luz | Sangre | Media |
+|---|---|---|---|---|---|---|---|---|
+| `P1_1` | 58 → 57 | 55 → 58 | 51 → 54 | 58 → 56 | 63 → 53 | 30 → 49 | 50 → 50 | 52 → 54 |
+| `P1_2` | 41 → 39 | 48 → 55 | 30 → 25 | 40 → 29 | 38 → 37 | 15 → 32 | 35 → 34 | 35 → 36 |
+| `P2_2` | 51 → 50 | 58 → 58 | 46 → 35 | 72 → 58 | 81 → 61 | 20 → 35 | 62 → 53 | 56 → 50 |
+| `P2_3` | 57 → 64 | 60 → 56 | 47 → 34 | 76 → 65 | 69 → 52 | 14 → 35 | 63 → 52 | 55 → 51 |
+| `P2_4` | 70 → 75 | 79 → 79 | 32 → 19 | 64 → 70 | 65 → 49 | 58 → 53 | 28 → 21 | 57 → 52 |
+| `P2_2_4` | 63 → 60 | 66 → 74 | 39 → 20 | 55 → 48 | 66 → 33 | 16 → 27 | 27 → 14 | 47 → 39 |
+| `P2_3_4` | 64 → 76 | 56 → 70 | 45 → 30 | 60 → 55 | 56 → 36 | 6 → 35 | 43 → 34 | 47 → 48 |
+| `P2_5` | 25 → 44 | 86 → 83 | 30 → 37 | 93 → 88 | 97 → 95 | 73 → 70 | 75 → 71 | 69 → 70 |
+| `P2_2_5` | 35 → 57 | 59 → 60 | 33 → 33 | 73 → 75 | 79 → 75 | 26 → 46 | 35 → 42 | 49 → 55 |
+| `P2_3_5` | 49 → 62 | 63 → 63 | 32 → 40 | 73 → 73 | 81 → 80 | 28 → 57 | 49 → 60 | 54 → 62 |
+| `P2_6` | 0 → 0 | 100 → 100 | 10 → 11 | 98 → 83 | 95 → 92 | 100 → 100 | 13 → 4 | 60 → 56 |
+
+- La media se mueve entre **−8 y +8 puntos** y se queda entre 36 y 70 %: **no se ajusta ningún número**.
+- **Mejora contra la luz** (hasta +29 puntos), que era su peor rival: el daño de los pájaros no depende de la confianza.
+- **Empeora contra la tierra y la electricidad** con activas rápidas: ya no acumula la confianza perdida para todo el duelo.
+- Lo más flojo es el combo de corto alcance y cono (`P2_2_4`, 39 %).
+- Oscuridad contra oscuridad, la activa 2 sigue muy por debajo de la 3: gana del 11 al 16 % según el combo (antes, del 8 al 15 %).
+
+Con un elemento escrito dentro del disparador (p. ej. `echo darkness > composeApp/build/sim/RUN_P2_3`) solo se repiten sus parejas
+y las demás se dejan como estaban: once códigos en 1 min.
+
 ## Pendiente
+
+Lo más reciente (pasos 99 y 100) manda sobre los números de los puntos de abajo:
+
+- **Campaña y Beta, desde el punto 120**: los intermedios se ganan poco en automático (25–50 %).
+- **Electricidad**: bajarla (balance positivo en las once columnas, +51 en total).
+- **Aire** (Mariposas) y **tierra** (Círculo de runas): subir sus activas 5, sobre todo con automática; el aire, además, en las activas 2, 3 y 4.
+- **Agua**: subir las activas 3 y 5.
+- **Sangre**: Colmillo + Fauces (80 %).
+- **Activa 6**: rehacer el equilibrio entera (fuego 93 %, sangre 87 %; aire 7 %, luz 16 %).
+
+Anteriores:
 
 - **Luz (activa 3)**: la Lanza de luz rehecha (quieta 0,5 s al apuntar): 37 % sola, 41 % con la pasiva 1 y 57 % con el anillo.
 - **Sangre**: dominante en todas las columnas que se miden solas (61–100 %) y aún más con la
@@ -2176,8 +2328,6 @@ El mismo día, los intermedios de las etapas 2 y 3 pasan de dos escenarios a **u
 - **Tierra P1** (Piel de piedra, antes Caparazón, 86 %): la resistencia acumulada en choques mutuos la hace casi
   imbatible sola.
 - **Láser de calor** (65 %, zonas de 5 s) algo alto en la activa 3.
-- **Activa 6**: Purgatorio 98 % y sangre 84 %; aire (7 %) y luz (12 %) muy bajos.
-- **Activa 5** (paso 96, área como manual): el agua, muy baja en todas (10 % con el aura, 16–27 % con automática); fuego, aire y electricidad, altos (56–80 %). Espejo de la tierra: casi todo por tiempo.
 - **Auras con la básica (P2 + 1)**: luz (67 %) y sangre (74 %) altas; agua (27 %) y fuego (33 %) muy bajos.
 - **Oscuridad**: con el crecimiento por confianza perdida, alta en las activas 1 y 2 (64–72 %; 62–74 % con la pasiva 1); en la 3, con la zona de golpe × 1,1 de la Pesadilla, 55–60 %.
 - **Sangre** (paso 71): con largo alcance + cono gana unos 25–28 puntos más que con solo largo alcance; con la curación baja se queda en 39 % con el aura + largo alcance y 50 % con el aura + básica.

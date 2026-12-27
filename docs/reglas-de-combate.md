@@ -7,14 +7,14 @@ día) están en [reglas-de-cuidado.md](reglas-de-cuidado.md). Lo que comparten l
 sistemas (cómo los cuidados afectan a los stats de combate y cómo el combate desgasta las
 necesidades) está en ambos documentos.
 
-Última actualización: 2026-12-26 (las **activas 5** tienen su propio árbol: recarga al acertar, **Marcar** y **Réplica** con una zona para todo el combate; el Parásito pasa a ser **Círculo de runas**; nueva especie: el **trepador azul**. Antes, la activa 5 de aire, Ciclón, pasa a ser **Mariposas**: un remolino de 2 s que reparte su daño en 4 golpes y desvía al enemigo con cada uno. Antes, la **barra de energía** ya no tiene botón en los cuidados: se ofrece al ir a combatir sin energía o al tocar la Energía; recargas de 1,5 s (activa 2) y 2,5 s (activa 3); con el ataque automático, solo la de **recarga más larga** enfría a la otra; Lenguas de fuego y Marea ya no atraviesan sin Penetración; mejoras nuevas **Rebote extendido** y **Precisión** (activa 2); las mitades de la **Bifurcación II** no encogen más y se juntan al cruzarse; las nacidas de cría pueden seguir por todas las ramas heredadas; el señuelo usa las habilidades equipadas y los mandos del combate. Antes, árbol de mejoras nuevo en las activas 1, 2 y 3 (**Estallido** en el centro; Rebote, Penetración, Proyectil veloz y Réplica), con una sola mejora por rango. Antes, 2026-12-25: botón **Omitir tutorial** en las opciones. Antes, el mismo día: la **cría** hereda el nivel, las habilidades y las mejoras de sus dos padres, y su rareza, más alta, sube el tope de sus elementos secundarios; el modo de pruebas empieza eligiendo por qué jefe se va, con solo lo desbloqueado hasta él. Antes, el mismo día: los escenarios cambian de nombre: el altiplano es la alta montaña y el bosque, el bosque atlántico; los cinco biomas nuevos no son escenario de ningún jefe. Antes, el mismo día: cambios de elemento y rareza: **avión común** a aire ★ (y una de las iniciales, también en el tutorial, en vez de la lavandera), **lavandera** a luz ★★, **mito** a luz ★★★, **mosquitero** a aire ★★★ y **jilguero** a fuego ★★. Antes, el mismo día: **dos elementos secundarios** en las épicas y las legendarias; de los secundarios solo se usan activas hasta el nivel de la rareza, y la 6 es solo del primario; estados de las casillas del libro (`SkillStatus`); los disparos de las activas 1, 2 y 3 van a 800 en vez de 600. Antes, el mismo día: el **modo de pruebas** desbloquea todas las especies y los biomas, menos el de pago, también desde un punto de la campaña. Antes, el mismo día: el **zarapito real** sustituye al ánade real, con su mismo elemento, rareza y alcance. Antes, el mismo día: **45 especies**: el avión común (aire ★★) y la curruca capirotada (oscuridad ★★), nuevas, y la curruca de antes pasa a llamarse «Curruca cabecinegra». Antes, 2026-12-24: **cartas de especies** en vez de vencer al jefe o pagar por desbloquearlas, con nivel de especie; cuatro especies iniciales; huevos de 5 min y polluelos de 15; toda espera a 1 diamante por minuto; se empieza con 85 diamantes; sugerencia de barra de energía; el modo de pruebas pasa a las opciones, solo en compilaciones de depuración. Antes, el mismo día: 43 especies: al menos una de cada rareza por elemento; tutorial de dos jefes que acaba con el señuelo, una pluma y la primera mejora, con 70 diamantes para acelerar las esperas, que ya duran lo normal; un toque en el joystick ataca apuntando solo; resumen del combate más corto; vidas del señuelo bajo la mascota. Antes, el mismo día: un solo escenario, de un rival, antes del 2.º y del 3.º jefe; prácticas antes del primer combate del tutorial y equipo de varios en el tercer jefe; tiempo de combate y puntos de vida a la vista; la básica viene equipada; el libro esconde lo que no conoce ninguna mascota; velocidad del proyectil de cada habilidad; elementos en la elección de equipo. Antes, el mismo día: interruptor de ataque automático; los rivales de los escenarios intermedios se ven como señuelos y solo usan habilidades de su elemento; tutorial con los tres primeros jefes; el señuelo, rehecho. Antes, el 2026-12-23: el señuelo da ánimo por tiempo jugado (+10 cada 10 s) y sus primeras oleadas solo traen señuelos que la mascota puede romper; los tipos salen antes con más nivel. Antes, el 2026-12-22: el señuelo pasa a ser incremental: vidas, capas, 12 tipos con debilidades y resistencias, reloj creciente, modificadores, cartas y virutas, cambio de habilidades y reto diario. Antes, el mismo día: combatir vuelve abajo a la izquierda del bioma; la bolsa de plumas, botón Plumas fijo abajo de la pestaña Combate del cajón, junto al libro. Antes, el mismo día: pestañas de carpeta en la barra lateral del combate; la pluma recogida enseña el nombre de su rareza y sus estrellas en el color de la rareza. Antes, el mismo día: el botón de combatir y la bolsa de plumas pasan a la pestaña Combate del cajón del bioma, con los tres huecos de habilidades, que abren el libro; la pluma recogida enseña su rareza en estrellas. Antes, el mismo día: el nivel se ve en el escudo de encima de cada mascota y la experiencia y el entrenamiento, en la pestaña Info del cajón del bioma; la pluma del suelo es solo su sprite y al recogerla se ve en grande; volver desde el árbol lleva a la bolsa. Antes, el mismo día: las plumas pasan a ser un consumible por elemento y rareza (sin especie ni álbum); se gastan desde el árbol de mejoras, al que lleva la bolsa. Antes, el mismo día: en el libro, Equipar y Mejorar van bajo el nombre y Mejorar lleva los puntos libres: un solo botón al árbol. Antes, el mismo día: la pluma solo la recibe una mascota cuyo **elemento primario** sea el del ave que la soltó; el secundario no cuenta. Antes, el mismo día: el jugador **elige** qué mejora aprende con cada pluma (en orden, siguiendo las ramas) y todas las estrellas del árbol se leen siempre; regla escrita: la pluma mejora la habilidad del **elemento primario del ave que la soltó** y del nivel de su rareza; en el modo de pruebas cada ave suelta una pluma cada minuto. Antes, el mismo día: las mejoras van en **dos pasos**: una **pluma** de N estrellas **enseña** una mejora de una habilidad de nivel N (una a una, con su tiempo de entrenamiento, que se acelera con diamantes) y luego se le **asigna un punto** al momento; quitar el punto también es al momento (100 de oro). Las plumas ya no dan puntos. Antes, el mismo día: las mejoras se recuperan pagando **100 de oro por mejora**, una a una o todas con Reset; vencer a un jefe pone su especie **a la venta** en la tienda, y hay que comprarla; entrenar una mejora sube el ánimo. Antes, el mismo día: los puntos gastados ya no se recuperan gratis: el **Reset** del árbol devuelve los de todas las habilidades por **500 de oro**; las especies de pago **no** se desbloquean al vencer a su jefe; entrenando una mejora tampoco se juega al señuelo; la moneda de pago es el **diamante** ([diamantes-y-pagos.md](diamantes-y-pagos.md)). Antes, el mismo día: las mejoras de habilidad se **entrenan**: tardan de 5 min a 12 h según su profundidad, se empiezan con **doble toque** en la estrella, la mascota no combate mientras tanto y se pueden terminar ya con ámbar (hoy, diamantes); el cofre trae ámbar; especies de pago desbloqueables con ámbar. Antes, el 2026-12-21: activa 3: su rama de daño pasa a Rebote, Rebote II y III, Bifurcación y Bifurcación II. Antes, el mismo día: Velocidad del rayo: el rayo de la Megalochispa cruza recto y la da al tocar a su dueño; la II atraviesa al rival. Antes, el mismo día: modos de prueba: combate rápido, entrenamiento y campaña; se quitan el combate normal y el entrenamiento básico; nuevas mejoras tras Réplica: Bruma, Bruma oscura, Estática y Velocidad del rayo I y II. Antes, el mismo día: libro: abajo del detalle, Equipar y Mejorar habilidad; el botón de los puntos dice «N puntos de habilidad» y en el árbol tienen una «i» que explica cómo funcionan; descripciones de las habilidades breves y sin números. Antes, el mismo día: barra lateral del combate con dos pestañas, Controles (de entrada) y Stats: el interruptor del movimiento automático, con un joystick para mover a tu pájaro en manual (a 285 unidades/s al fondo, quieto si no se toca y parado en los bordes), y la barra de habilidades, que pasa de la arena a la barra lateral; el movimiento y qué habilidad (1 o 2) es la manual se recuerdan de un combate a otro. Antes, el mismo día: elección del rival sin la lista de especies que pueden salir; el play de la elección del rival y de la del equipo, solo el icono, más grande y sin marco. Antes, el mismo día: en los entrenamientos del modo de pruebas, el doble toque quita la pasiva o la manual elegidas del rival. Antes, el mismo día: vida por nivel: 100 + 10 por nivel, y la satisfacción global da la parte con la que se empieza; el jefe, a tu nivel, con 12 por nivel; el daño ya no sube con el nivel (5 por golpe, lo suben las mejoras); dos activas del mismo nivel pueden ir equipadas (lanzar la manual sigue dejando la automática en enfriamiento completo); los jefes llevan una activa de las 1-3 y otra de las 4-6, como los demás rivales; libro: el botón del árbol enseña los puntos libres, las mejoras equipadas en una tarjeta, el efecto del elemento en una caja azul, un toque en un hueco lo selecciona y doble toque lo vacía, sin el modal del hueco, y el doble toque en una habilidad la pone en el hueco libre o en el seleccionado; aviso de especie desbloqueada al vencer a un jefe; huevo: fila de especies del bioma por rareza (siluetas para las bloqueadas; elegibles solo en el modo de pruebas), botón Crear mascota a todo el ancho y sin textos de ayuda. Antes, el mismo día: huecos del libro llamados Pasiva, Habilidad 1 y Habilidad 2; la habilidad 2 está bloqueada, con candado, hasta aprender el primer cono (en el modo de pruebas, abierta); doble toque en una equipada la quita; huecos vacíos en gris; el árbol de mejoras va a la derecha del nombre; descripción por párrafos con el efecto del elemento en una caja aparte; árbol de mejoras con los puntos siempre a la vista, sin botones de zoom y con fondo de cielo estrellado y constelaciones; especies bloqueadas hasta vencer a su jefe (al empezar, las comunes); el charco se deja aunque ninguna quiera bañarse. Antes, el mismo día: libro de habilidades simplificado: sin cabeceras P1, P2, 1…6, las pasivas sobre morado, iconos más grandes, los tres huecos en una fila con un modal para quitar la habilidad, pasarla al otro hueco o intercambiar automática y manual, y el detalle con el botón del árbol, los números y la descripción; cajón del bioma con pestañas Necesidades, Combate e i, dos stats por fila y plumas y libro siempre a la vista; el nivel del modo de pruebas se cambia en la ficha de la insignia; barra lateral del combate sin cajas, con los stats en dos columnas y las habilidades en iconos; menos márgenes en los diálogos. Antes, el mismo día: árbol de mejoras a pantalla completa, con arrastre en los dos ejes y zoom, flecha para volver al libro y, en la partida normal, «?» en las mejoras sin desbloquear; en el modo de pruebas, todas las mejoras se desbloquean en cualquier orden; ficha de la mascota en un modal al tocar la insignia de nivel, con los biomas de su especie, el sueño y la comida en iconos; diálogos de modo de partida y de combate solo con sus botones. Antes, el mismo día: modo de pruebas: nada cuesta oro, tampoco los huevos; cajón de la derecha de todo el alto, que se abre y cierra solo en horizontal, y cámara horizontal que sigue a la mascota seleccionada; icono del señuelo de acero con contorno. Antes, el mismo día: pantalla del bioma: cajón a la derecha, abierto de entrada y que se cierra con una flecha, con los estados de la mascota, el libro de habilidades y la bolsa de plumas; el señuelo, en la tarjeta de los cuidados, con botones más pequeños que no tapan la barra de arriba; modo de pruebas: todos los biomas abiertos. Antes, el mismo día: señuelos de acero (3 de vida), hierro oxidado (2) y madera (1), que cambian de material al perder cada vida. Antes, el mismo día: escenarios de los jefes en los cinco biomas: aire y electricidad en el altiplano, agua y sangre en el humedal, tierra y oscuridad en el bosque, fuego en la pradera y luz en la costa. Antes, el mismo día: barras de energía (cofre de la rutina diaria): llenan la energía al momento, para poder luchar; ganar un duelo con una mascota bien cuidada es una de las tareas diarias. Antes: fuera el pico y las garras: el duelo solo tiene el frenesí, ×1 durante la gracia y +5 % por segundo después, con el mismo resultado; con menos de 10 de energía no se puede luchar; el señuelo ya no gasta energía. Antes, el mismo día: dormida no pelea: sale apagada en la elección de equipo; la energía solo baja sola despierta en su horario de sueño, así que la gastan sobre todo los duelos; la siesta la recupera en 30 min. Antes, el mismo día: cuidados con 4 necesidades: daño ← hambre ×2 + aseo, confianza ← ánimo ×2 + aseo, velocidad ← energía y clima; el pico y las garras ya no son necesidad: en el duelo empiezan siempre en 100; el duelo gasta 10 de energía y 10 de aseo, cumple el deseo de pelear y da +1 de vínculo a la ganadora; regalos según el vínculo). 2026-12-20 (mejoras en árbol de constelación (rango 0 Área de efecto, en el anillo Choque en recarga; rangos 1 y 2 por ramas de velocidad, daño y utilidad, con réplica; rango 3: Romper, Rebote y Alcance); cada pluma da 1 punto de habilidad; rivales y jefes eligen mejoras respetando las ramas; el pato mandarín pasa a ser el ánade real, con los mismos valores; mejoras sin árbol: todas al mismo nivel, 1 punto cada una y cada una una vez; todas las habilidades tienen Tamaño (+30 % de zona de golpe) y Enfriamiento (−20 % de recarga); los rivales y jefes reparten sus mejoras así; las plumas regaladas caen al suelo del bioma hasta que se recogen; minijuego del señuelo (sección 4); plumas de colección: en la partida normal las mejoras se desbloquean con plumas, que regalan las mascotas bien cuidadas; quitado el modo defensa; modo de pruebas: no se gana experiencia y el nivel se sube y baja a mano, con sus puntos de habilidad; puntos de habilidad: 1 por cada nivel que se sube, la única forma de ganarlos (ya no los dan el entrenamiento ni los intermedios de la campaña); experiencia del duelo proporcional al cuidado de la ganadora (× 1,5 con todo lleno, nada sin cuidar); +50 % de oro si todo el equipo entra bien cuidado; jefes de luz por la nueva rareza de cada especie (jilguero, mosquitero, garza bueyera y paloma blanca); 3 especies nuevas: chotacabras y cárabo común (oscuridad) y garza bueyera (luz); áreas: réplica de la Torre de fuego y la Tormenta eléctrica, Ciclón sin espera, Anillo de hielo (antes Glaciación) y Parásito (antes Bicho): ver habilidades.md; 16 especies nuevas con sus elementos y alcance; jefes de la campaña de la especie más común a la más rara de cada elemento; Destello: estallido al colapsar de 1,875 veces su zona de golpe (antes 1,25; probado a 2,5, demasiado); campaña: nuevo orden dentro de cada elemento (básica o pasiva 1, activa 2, pasiva 2, activas 3 a 6; 56 escenarios); mapa de la campaña en zigzag, con desplazamiento vertical; el modo de pruebas tiene campaña, con todo el mapa abierto y sin progreso ni aprendizaje; campaña: los rivales ya no tienen tope de nivel, pero solo llevan habilidades ya enseñadas; el jefe reparte sus puntos en la habilidad que enseña, la mejor pasiva, la mejor activa y mejoras; Tormenta en abanico × 1,05 de largo (3,15 lados); Fauces: si el enemigo ya sufre robo de vida, cuenta como acierto (+5 % de curación) y lo consume de golpe en vez de aplicar otro; Deflagración × 0,75 de largo (2,25 lados); la oscuridad lanza los zarcillos sin canalizar; canalización de los conos: fuego y aire al instante, sangre 1 s, los demás 0,6 s; Zarcillos de oscuridad: +10° de abertura y más zarcillos por cada golpe de oscuridad del enemigo, hasta 9; lanzar la manual deja la automática en enfriamiento completo; tamaño por activa ajustado por simulación en las activas 1 y 2; curación de la sangre: 10 % de lo que quita cada tick con el primer acierto, +5 % por cada acierto siguiente, hasta el 100 %; Arenal: ya no ciega; Arenal: se abre según viaja, hasta × 1,5 de zona de golpe y × 0,5 de daño a los 5 lados; Perdigonada: 10 perdigonadas, una cada 0,2 s, de 0,5 golpes y 1/10 de la resistencia de un golpe de tierra cada una; largo de los conos: Deflagración 1,95 lados, Nevada 4,35, Perdigonada 2,55, Estallido solar 3,6, Fauces 3,6; curación de la sangre: un 10 % fijo del daño de cada tick, sin contar la resistencia del rival (antes 50 % +5 % por acierto, sin tope); Fauces × 1,3 (3,9 lados) y Nevada × 1,25 (3,75 lados); sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; las auras de los dos bandos se evalúan a la vez (antes la de tu pájaro iba primero y, al tocarse dos anillos, solo se apagaba la suya); congelación de 1 s (antes 0,5) en el Círculo polar y la Nevada; congelar quita el enfriado entero; simulación de aura + largo alcance + cono (P2_3_4); Perdigonada: 0,6 golpes por perdigonada; zarcillos de oscuridad hasta 0,9 veces el cono; largo de cada cono ajustado: Deflagración 2,7 lados, Nevada 3,3, Tormenta en abanico 2,76, Perdigonada 2,4, Estallido solar 3,3, Fauces 2,85; Perdigonada: 0,5 golpes por perdigonada; Fauces 2,46 lados; zarcillos de oscuridad hasta 1,08 veces el cono; conos más cortos: Tormenta en abanico 2,55 lados, Fauces 2,25 lados, Corriente infinita con lóbulos de 2,55 lados y ráfaga de 0,55 lados de radio; Nevada: golpea igual en todo el cono y a los 2 s estalla el frío: sin daño, enfría y congela 0,5 s a quien ya estuviera enfriado; simulaciones de pasiva 1 y aura con el cono (P1_4, P2_4); Perdigonada: 8 perdigonadas, una cada 0,25 s, de 0,25 golpes cada una, que siguen al rival sin salirse del cono de la anterior; la resistencia de la tierra, una vez; los conos avanzan como un proyectil desde donde se lanzan y el pájaro solo se para 0,6 s (el de luz, mientras avisa); la Corriente infinita es una ráfaga que recorre el infinito; conos rehechos, cada elemento con el suyo (ver habilidades.md): Deflagración, Nevada, Corriente infinita (despide siempre hacia atrás a quien la lanza y arrastra al golpeado con el flujo), Tormenta en abanico, Perdigonada, Estallido solar, Zarcillos de oscuridad y Fauces; Marea: salpicón final de 0,4 lados que enfría sin daño; Chispazo: estallido de 0,34 lados (antes 0,38); alcance corto: 2,5 lados (antes 3); la primera mejora de las activas 2 es velocidad o alcance (+0,5 lados, hasta 3); recarga de las activas 2 (corto alcance): 1,3 s, antes 1; Ventisca: crece a la ida y encoge a la vuelta, más parabólica, zona de golpe × 0,92; el sonido de cada habilidad suena al golpear, no al lanzarla; activas 2 con movimiento propio por elemento y zonas de golpe ajustadas; la básica del fuego se llama Bola de fuego y la del agua Disparo de agua; la activa 2 del fuego es Lenguas de fuego y la del agua Marea). 2026-12-18 (Megalochispa: 1,1 veces más rápida que un proyectil; tierra: la activa 3 Enraizar pasa a ser Arenal, que además ciega 0,5 s al enemigo (confianza a 0, falla todo); la básica se llama ahora Enraizar; esquirlas de la Aguja de hielo del tamaño de un proyectil normal (antes 0,6); los ataques helados por el Círculo polar llevan encima el bloque de hielo; agua: la pasiva 1 (Calado) pasa a llamarse Enfriar y la 2 (Enfriar) Círculo polar; «empapar» pasa a ser «enfriar»; el Círculo polar congela 0,5 s (inmóvil y sin atacar) al rival que toca si ya estaba enfriado, con partícula nueva de nieve que gira, icono nuevo y capa de congelado; las descripciones de los anillos ya no empiezan por «Anillo de…»; Pesadilla: zona de golpe × 1,1; esquirlas de la Aguja de hielo clavadas 30 s; Vendaval y Pesadilla se ven más grandes que su zona de golpe; Vendaval: remolino que crece 2 s donde se lanzó, sale hacia el enemigo y lo atrae mientras crece y vuela; sin retroceso; Pesadilla: al golpear vuelve en línea recta hacia donde estaba su dueño y sigue hasta salir de la pantalla; atraparla hace crítico el siguiente ataque lanzado, que lo gasta acierte o falle; brillo mientras está guardado). 2026-12-17 (Lanza de luz: quieto con el láser 0,5 s (antes 1); Lanza de luz: el rayo arcoíris también absorbe, con toda su estela; Lanza de luz: el rayo golpea con toda su estela, una vez a cada enemigo; Lanza de luz: el pájaro se queda quieto mientras apunta, el láser persigue al enemigo y se fija al disparar, y la estela del rayo se diluye hacia atrás; Lanza de luz rehecha: láser fino de 1 s que marca la dirección y absorbe (sin daño), luego un rayo arcoíris que golpea una vez, atraviesa y deja estela hasta salir de la pantalla, con partícula nueva; oscuridad: sus activas crecen +0,5 % por cada 1 % de confianza que le falta al enemigo (× 1,4 al mínimo); la Pesadilla vuelve a su tamaño normal; esquirlas de la Aguja de hielo clavadas 15 s (antes 5); Pesadilla: murciélago espectral 1,4 veces más grande (dibujo, zona de golpe e impacto; probado a 2×, demasiado), con partícula nueva; recarga de las activas 3 (largo alcance): 2 s, antes 1,5; Encanto carmesí: atrae 1 s y luego el hechizado sale despedido lejos, al azar en los 180° contrarios; Dardo de sangre pasa a ser Encanto carmesí: hechiza 1,5 s y el enemigo vuela hacia quien lo lanzó; resumen del final con las estadísticas de los dos bandos, se cierra con Aceptar; las esquirlas de la Aguja de hielo no vuelven a tocar al que golpeó la aguja hasta alejarse un pájaro; Láser de calor deja fuego 5 s donde choca con el borde; Aguja de hielo se parte en 2 esquirlas que se clavan 5 s en el borde y enfrían sin daño). 2026-12-16 (Megalochispa: todo el rayo golpea; su recarga no corre hasta que golpea o vuelve al pájaro; Círculo polar congela 2 s; Megalochispa: rayo del borde de la pantalla hasta quien lo lanza, que rebota en su dueño; el Velo estalla al tocar un ataque y se apaga; las auras tienen una mejora (en enfriamiento, chocar aplica la pasiva 1 de su elemento); descripciones técnicas en el libro; las auras se apagan siempre al tocar un ataque y no tienen árbol; Aura sagrada: solo absorbe con extra de luz; la seleccionada viene ya en el equipo; se recuerdan las habilidades elegidas para el rival; romper/absorber se ve junto a la habilidad, no como stat; auras: anillo entero y segundo efecto siempre; su árbol, un nivel). 2026-12-15 (auras: golpe de la pasiva 1 y rebote al tocar al rival, segundo efecto al tocar ataques; Caparazón → Piel de piedra, Piel de piedra → Geomancia, Drenar → Velo; las pasivas no vienen de base: se aprenden en los jefes de nivel 1, que llevan la pasiva 1 y la básica de su elemento; fuego: un acierto mientras arde hace estallar la quemadura; largo alcance pasa a ser la activa 3 y el cono la 4; cuadrícula en dos tablas: pasivas P1 al chocar y P2 halos, activas 1 a 6; tres huecos: pasiva, automática y manual; el choque solo golpea con la pasiva al chocar (un golpe entero de su elemento); campaña: primero pasivas y luego activas, en escalera; modo de pruebas: necesidades siempre al máximo y rival con o sin pasiva; aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
+Última actualización: 2026-12-27 (**marca de oscuridad**: las activas de oscuridad marcan 5 s, la confianza solo baja mientras dura y golpear a un marcado suelta un **pájaro oscuro**; Espectro pasa a ser **Ejército espectral**; en el libro, las activas van siempre al hueco seleccionado. Antes, el mismo día: en el combate, **tres pestañas verticales**: controles, stats y mejoras, donde se compran las de la Beta sin esperar a la pausa. Antes, el mismo día: el combate y el señuelo se manejan con **tres modos**, tocando la arena, sin joystick; **las mejoras aprendidas funcionan siempre**, sin puntos de habilidad; nueva **campaña Beta**; las cartas del señuelo, dos al azar. Antes, el 2026-12-26: las **activas 5** tienen su propio árbol: recarga al acertar, **Marcar** y **Réplica** con una zona para todo el combate; el Parásito pasa a ser **Círculo de runas**; nueva especie: el **trepador azul**. Antes, la activa 5 de aire, Ciclón, pasa a ser **Mariposas**: un remolino de 2 s que reparte su daño en 4 golpes y desvía al enemigo con cada uno. Antes, la **barra de energía** ya no tiene botón en los cuidados: se ofrece al ir a combatir sin energía o al tocar la Energía; recargas de 1,5 s (activa 2) y 2,5 s (activa 3); con el ataque automático, solo la de **recarga más larga** enfría a la otra; Lenguas de fuego y Marea ya no atraviesan sin Penetración; mejoras nuevas **Rebote extendido** y **Precisión** (activa 2); las mitades de la **Bifurcación II** no encogen más y se juntan al cruzarse; las nacidas de cría pueden seguir por todas las ramas heredadas; el señuelo usa las habilidades equipadas y los mandos del combate. Antes, árbol de mejoras nuevo en las activas 1, 2 y 3 (**Estallido** en el centro; Rebote, Penetración, Proyectil veloz y Réplica), con una sola mejora por rango. Antes, 2026-12-25: botón **Omitir tutorial** en las opciones. Antes, el mismo día: la **cría** hereda el nivel, las habilidades y las mejoras de sus dos padres, y su rareza, más alta, sube el tope de sus elementos secundarios; el modo de pruebas empieza eligiendo por qué jefe se va, con solo lo desbloqueado hasta él. Antes, el mismo día: los escenarios cambian de nombre: el altiplano es la alta montaña y el bosque, el bosque atlántico; los cinco biomas nuevos no son escenario de ningún jefe. Antes, el mismo día: cambios de elemento y rareza: **avión común** a aire ★ (y una de las iniciales, también en el tutorial, en vez de la lavandera), **lavandera** a luz ★★, **mito** a luz ★★★, **mosquitero** a aire ★★★ y **jilguero** a fuego ★★. Antes, el mismo día: **dos elementos secundarios** en las épicas y las legendarias; de los secundarios solo se usan activas hasta el nivel de la rareza, y la 6 es solo del primario; estados de las casillas del libro (`SkillStatus`); los disparos de las activas 1, 2 y 3 van a 800 en vez de 600. Antes, el mismo día: el **modo de pruebas** desbloquea todas las especies y los biomas, menos el de pago, también desde un punto de la campaña. Antes, el mismo día: el **zarapito real** sustituye al ánade real, con su mismo elemento, rareza y alcance. Antes, el mismo día: **45 especies**: el avión común (aire ★★) y la curruca capirotada (oscuridad ★★), nuevas, y la curruca de antes pasa a llamarse «Curruca cabecinegra». Antes, 2026-12-24: **cartas de especies** en vez de vencer al jefe o pagar por desbloquearlas, con nivel de especie; cuatro especies iniciales; huevos de 5 min y polluelos de 15; toda espera a 1 diamante por minuto; se empieza con 85 diamantes; sugerencia de barra de energía; el modo de pruebas pasa a las opciones, solo en compilaciones de depuración. Antes, el mismo día: 43 especies: al menos una de cada rareza por elemento; tutorial de dos jefes que acaba con el señuelo, una pluma y la primera mejora, con 70 diamantes para acelerar las esperas, que ya duran lo normal; un toque en el joystick ataca apuntando solo; resumen del combate más corto; vidas del señuelo bajo la mascota. Antes, el mismo día: un solo escenario, de un rival, antes del 2.º y del 3.º jefe; prácticas antes del primer combate del tutorial y equipo de varios en el tercer jefe; tiempo de combate y puntos de vida a la vista; la básica viene equipada; el libro esconde lo que no conoce ninguna mascota; velocidad del proyectil de cada habilidad; elementos en la elección de equipo. Antes, el mismo día: interruptor de ataque automático; los rivales de los escenarios intermedios se ven como señuelos y solo usan habilidades de su elemento; tutorial con los tres primeros jefes; el señuelo, rehecho. Antes, el 2026-12-23: el señuelo da ánimo por tiempo jugado (+10 cada 10 s) y sus primeras oleadas solo traen señuelos que la mascota puede romper; los tipos salen antes con más nivel. Antes, el 2026-12-22: el señuelo pasa a ser incremental: vidas, capas, 12 tipos con debilidades y resistencias, reloj creciente, modificadores, cartas y virutas, cambio de habilidades y reto diario. Antes, el mismo día: combatir vuelve abajo a la izquierda del bioma; la bolsa de plumas, botón Plumas fijo abajo de la pestaña Combate del cajón, junto al libro. Antes, el mismo día: pestañas de carpeta en la barra lateral del combate; la pluma recogida enseña el nombre de su rareza y sus estrellas en el color de la rareza. Antes, el mismo día: el botón de combatir y la bolsa de plumas pasan a la pestaña Combate del cajón del bioma, con los tres huecos de habilidades, que abren el libro; la pluma recogida enseña su rareza en estrellas. Antes, el mismo día: el nivel se ve en el escudo de encima de cada mascota y la experiencia y el entrenamiento, en la pestaña Info del cajón del bioma; la pluma del suelo es solo su sprite y al recogerla se ve en grande; volver desde el árbol lleva a la bolsa. Antes, el mismo día: las plumas pasan a ser un consumible por elemento y rareza (sin especie ni álbum); se gastan desde el árbol de mejoras, al que lleva la bolsa. Antes, el mismo día: en el libro, Equipar y Mejorar van bajo el nombre y Mejorar lleva los puntos libres: un solo botón al árbol. Antes, el mismo día: la pluma solo la recibe una mascota cuyo **elemento primario** sea el del ave que la soltó; el secundario no cuenta. Antes, el mismo día: el jugador **elige** qué mejora aprende con cada pluma (en orden, siguiendo las ramas) y todas las estrellas del árbol se leen siempre; regla escrita: la pluma mejora la habilidad del **elemento primario del ave que la soltó** y del nivel de su rareza; en el modo de pruebas cada ave suelta una pluma cada minuto. Antes, el mismo día: las mejoras van en **dos pasos**: una **pluma** de N estrellas **enseña** una mejora de una habilidad de nivel N (una a una, con su tiempo de entrenamiento, que se acelera con diamantes) y luego se le **asigna un punto** al momento; quitar el punto también es al momento (100 de oro). Las plumas ya no dan puntos. Antes, el mismo día: las mejoras se recuperan pagando **100 de oro por mejora**, una a una o todas con Reset; vencer a un jefe pone su especie **a la venta** en la tienda, y hay que comprarla; entrenar una mejora sube el ánimo. Antes, el mismo día: los puntos gastados ya no se recuperan gratis: el **Reset** del árbol devuelve los de todas las habilidades por **500 de oro**; las especies de pago **no** se desbloquean al vencer a su jefe; entrenando una mejora tampoco se juega al señuelo; la moneda de pago es el **diamante** ([diamantes-y-pagos.md](diamantes-y-pagos.md)). Antes, el mismo día: las mejoras de habilidad se **entrenan**: tardan de 5 min a 12 h según su profundidad, se empiezan con **doble toque** en la estrella, la mascota no combate mientras tanto y se pueden terminar ya con ámbar (hoy, diamantes); el cofre trae ámbar; especies de pago desbloqueables con ámbar. Antes, el 2026-12-21: activa 3: su rama de daño pasa a Rebote, Rebote II y III, Bifurcación y Bifurcación II. Antes, el mismo día: Velocidad del rayo: el rayo de la Megalochispa cruza recto y la da al tocar a su dueño; la II atraviesa al rival. Antes, el mismo día: modos de prueba: combate rápido, entrenamiento y campaña; se quitan el combate normal y el entrenamiento básico; nuevas mejoras tras Réplica: Bruma, Bruma oscura, Estática y Velocidad del rayo I y II. Antes, el mismo día: libro: abajo del detalle, Equipar y Mejorar habilidad; el botón de los puntos dice «N puntos de habilidad» y en el árbol tienen una «i» que explica cómo funcionan; descripciones de las habilidades breves y sin números. Antes, el mismo día: barra lateral del combate con dos pestañas, Controles (de entrada) y Stats: el interruptor del movimiento automático, con un joystick para mover a tu pájaro en manual (a 285 unidades/s al fondo, quieto si no se toca y parado en los bordes), y la barra de habilidades, que pasa de la arena a la barra lateral; el movimiento y qué habilidad (1 o 2) es la manual se recuerdan de un combate a otro. Antes, el mismo día: elección del rival sin la lista de especies que pueden salir; el play de la elección del rival y de la del equipo, solo el icono, más grande y sin marco. Antes, el mismo día: en los entrenamientos del modo de pruebas, el doble toque quita la pasiva o la manual elegidas del rival. Antes, el mismo día: vida por nivel: 100 + 10 por nivel, y la satisfacción global da la parte con la que se empieza; el jefe, a tu nivel, con 12 por nivel; el daño ya no sube con el nivel (5 por golpe, lo suben las mejoras); dos activas del mismo nivel pueden ir equipadas (lanzar la manual sigue dejando la automática en enfriamiento completo); los jefes llevan una activa de las 1-3 y otra de las 4-6, como los demás rivales; libro: el botón del árbol enseña los puntos libres, las mejoras equipadas en una tarjeta, el efecto del elemento en una caja azul, un toque en un hueco lo selecciona y doble toque lo vacía, sin el modal del hueco, y el doble toque en una habilidad la pone en el hueco libre o en el seleccionado; aviso de especie desbloqueada al vencer a un jefe; huevo: fila de especies del bioma por rareza (siluetas para las bloqueadas; elegibles solo en el modo de pruebas), botón Crear mascota a todo el ancho y sin textos de ayuda. Antes, el mismo día: huecos del libro llamados Pasiva, Habilidad 1 y Habilidad 2; la habilidad 2 está bloqueada, con candado, hasta aprender el primer cono (en el modo de pruebas, abierta); doble toque en una equipada la quita; huecos vacíos en gris; el árbol de mejoras va a la derecha del nombre; descripción por párrafos con el efecto del elemento en una caja aparte; árbol de mejoras con los puntos siempre a la vista, sin botones de zoom y con fondo de cielo estrellado y constelaciones; especies bloqueadas hasta vencer a su jefe (al empezar, las comunes); el charco se deja aunque ninguna quiera bañarse. Antes, el mismo día: libro de habilidades simplificado: sin cabeceras P1, P2, 1…6, las pasivas sobre morado, iconos más grandes, los tres huecos en una fila con un modal para quitar la habilidad, pasarla al otro hueco o intercambiar automática y manual, y el detalle con el botón del árbol, los números y la descripción; cajón del bioma con pestañas Necesidades, Combate e i, dos stats por fila y plumas y libro siempre a la vista; el nivel del modo de pruebas se cambia en la ficha de la insignia; barra lateral del combate sin cajas, con los stats en dos columnas y las habilidades en iconos; menos márgenes en los diálogos. Antes, el mismo día: árbol de mejoras a pantalla completa, con arrastre en los dos ejes y zoom, flecha para volver al libro y, en la partida normal, «?» en las mejoras sin desbloquear; en el modo de pruebas, todas las mejoras se desbloquean en cualquier orden; ficha de la mascota en un modal al tocar la insignia de nivel, con los biomas de su especie, el sueño y la comida en iconos; diálogos de modo de partida y de combate solo con sus botones. Antes, el mismo día: modo de pruebas: nada cuesta oro, tampoco los huevos; cajón de la derecha de todo el alto, que se abre y cierra solo en horizontal, y cámara horizontal que sigue a la mascota seleccionada; icono del señuelo de acero con contorno. Antes, el mismo día: pantalla del bioma: cajón a la derecha, abierto de entrada y que se cierra con una flecha, con los estados de la mascota, el libro de habilidades y la bolsa de plumas; el señuelo, en la tarjeta de los cuidados, con botones más pequeños que no tapan la barra de arriba; modo de pruebas: todos los biomas abiertos. Antes, el mismo día: señuelos de acero (3 de vida), hierro oxidado (2) y madera (1), que cambian de material al perder cada vida. Antes, el mismo día: escenarios de los jefes en los cinco biomas: aire y electricidad en el altiplano, agua y sangre en el humedal, tierra y oscuridad en el bosque, fuego en la pradera y luz en la costa. Antes, el mismo día: barras de energía (cofre de la rutina diaria): llenan la energía al momento, para poder luchar; ganar un duelo con una mascota bien cuidada es una de las tareas diarias. Antes: fuera el pico y las garras: el duelo solo tiene el frenesí, ×1 durante la gracia y +5 % por segundo después, con el mismo resultado; con menos de 10 de energía no se puede luchar; el señuelo ya no gasta energía. Antes, el mismo día: dormida no pelea: sale apagada en la elección de equipo; la energía solo baja sola despierta en su horario de sueño, así que la gastan sobre todo los duelos; la siesta la recupera en 30 min. Antes, el mismo día: cuidados con 4 necesidades: daño ← hambre ×2 + aseo, confianza ← ánimo ×2 + aseo, velocidad ← energía y clima; el pico y las garras ya no son necesidad: en el duelo empiezan siempre en 100; el duelo gasta 10 de energía y 10 de aseo, cumple el deseo de pelear y da +1 de vínculo a la ganadora; regalos según el vínculo). 2026-12-20 (mejoras en árbol de constelación (rango 0 Área de efecto, en el anillo Choque en recarga; rangos 1 y 2 por ramas de velocidad, daño y utilidad, con réplica; rango 3: Romper, Rebote y Alcance); cada pluma da 1 punto de habilidad; rivales y jefes eligen mejoras respetando las ramas; el pato mandarín pasa a ser el ánade real, con los mismos valores; mejoras sin árbol: todas al mismo nivel, 1 punto cada una y cada una una vez; todas las habilidades tienen Tamaño (+30 % de zona de golpe) y Enfriamiento (−20 % de recarga); los rivales y jefes reparten sus mejoras así; las plumas regaladas caen al suelo del bioma hasta que se recogen; minijuego del señuelo (sección 4); plumas de colección: en la partida normal las mejoras se desbloquean con plumas, que regalan las mascotas bien cuidadas; quitado el modo defensa; modo de pruebas: no se gana experiencia y el nivel se sube y baja a mano, con sus puntos de habilidad; puntos de habilidad: 1 por cada nivel que se sube, la única forma de ganarlos (ya no los dan el entrenamiento ni los intermedios de la campaña); experiencia del duelo proporcional al cuidado de la ganadora (× 1,5 con todo lleno, nada sin cuidar); +50 % de oro si todo el equipo entra bien cuidado; jefes de luz por la nueva rareza de cada especie (jilguero, mosquitero, garza bueyera y paloma blanca); 3 especies nuevas: chotacabras y cárabo común (oscuridad) y garza bueyera (luz); áreas: réplica de la Torre de fuego y la Tormenta eléctrica, Ciclón sin espera, Anillo de hielo (antes Glaciación) y Parásito (antes Bicho): ver habilidades.md; 16 especies nuevas con sus elementos y alcance; jefes de la campaña de la especie más común a la más rara de cada elemento; Destello: estallido al colapsar de 1,875 veces su zona de golpe (antes 1,25; probado a 2,5, demasiado); campaña: nuevo orden dentro de cada elemento (básica o pasiva 1, activa 2, pasiva 2, activas 3 a 6; 56 escenarios); mapa de la campaña en zigzag, con desplazamiento vertical; el modo de pruebas tiene campaña, con todo el mapa abierto y sin progreso ni aprendizaje; campaña: los rivales ya no tienen tope de nivel, pero solo llevan habilidades ya enseñadas; el jefe reparte sus puntos en la habilidad que enseña, la mejor pasiva, la mejor activa y mejoras; Tormenta en abanico × 1,05 de largo (3,15 lados); Fauces: si el enemigo ya sufre robo de vida, cuenta como acierto (+5 % de curación) y lo consume de golpe en vez de aplicar otro; Deflagración × 0,75 de largo (2,25 lados); la oscuridad lanza los zarcillos sin canalizar; canalización de los conos: fuego y aire al instante, sangre 1 s, los demás 0,6 s; Zarcillos de oscuridad: +10° de abertura y más zarcillos por cada golpe de oscuridad del enemigo, hasta 9; lanzar la manual deja la automática en enfriamiento completo; tamaño por activa ajustado por simulación en las activas 1 y 2; curación de la sangre: 10 % de lo que quita cada tick con el primer acierto, +5 % por cada acierto siguiente, hasta el 100 %; Arenal: ya no ciega; Arenal: se abre según viaja, hasta × 1,5 de zona de golpe y × 0,5 de daño a los 5 lados; Perdigonada: 10 perdigonadas, una cada 0,2 s, de 0,5 golpes y 1/10 de la resistencia de un golpe de tierra cada una; largo de los conos: Deflagración 1,95 lados, Nevada 4,35, Perdigonada 2,55, Estallido solar 3,6, Fauces 3,6; curación de la sangre: un 10 % fijo del daño de cada tick, sin contar la resistencia del rival (antes 50 % +5 % por acierto, sin tope); Fauces × 1,3 (3,9 lados) y Nevada × 1,25 (3,75 lados); sin frenesí si alguno de los que luchan lleva 3 habilidades equipadas; las auras de los dos bandos se evalúan a la vez (antes la de tu pájaro iba primero y, al tocarse dos anillos, solo se apagaba la suya); congelación de 1 s (antes 0,5) en el Círculo polar y la Nevada; congelar quita el enfriado entero; simulación de aura + largo alcance + cono (P2_3_4); Perdigonada: 0,6 golpes por perdigonada; zarcillos de oscuridad hasta 0,9 veces el cono; largo de cada cono ajustado: Deflagración 2,7 lados, Nevada 3,3, Tormenta en abanico 2,76, Perdigonada 2,4, Estallido solar 3,3, Fauces 2,85; Perdigonada: 0,5 golpes por perdigonada; Fauces 2,46 lados; zarcillos de oscuridad hasta 1,08 veces el cono; conos más cortos: Tormenta en abanico 2,55 lados, Fauces 2,25 lados, Corriente infinita con lóbulos de 2,55 lados y ráfaga de 0,55 lados de radio; Nevada: golpea igual en todo el cono y a los 2 s estalla el frío: sin daño, enfría y congela 0,5 s a quien ya estuviera enfriado; simulaciones de pasiva 1 y aura con el cono (P1_4, P2_4); Perdigonada: 8 perdigonadas, una cada 0,25 s, de 0,25 golpes cada una, que siguen al rival sin salirse del cono de la anterior; la resistencia de la tierra, una vez; los conos avanzan como un proyectil desde donde se lanzan y el pájaro solo se para 0,6 s (el de luz, mientras avisa); la Corriente infinita es una ráfaga que recorre el infinito; conos rehechos, cada elemento con el suyo (ver habilidades.md): Deflagración, Nevada, Corriente infinita (despide siempre hacia atrás a quien la lanza y arrastra al golpeado con el flujo), Tormenta en abanico, Perdigonada, Estallido solar, Zarcillos de oscuridad y Fauces; Marea: salpicón final de 0,4 lados que enfría sin daño; Chispazo: estallido de 0,34 lados (antes 0,38); alcance corto: 2,5 lados (antes 3); la primera mejora de las activas 2 es velocidad o alcance (+0,5 lados, hasta 3); recarga de las activas 2 (corto alcance): 1,3 s, antes 1; Ventisca: crece a la ida y encoge a la vuelta, más parabólica, zona de golpe × 0,92; el sonido de cada habilidad suena al golpear, no al lanzarla; activas 2 con movimiento propio por elemento y zonas de golpe ajustadas; la básica del fuego se llama Bola de fuego y la del agua Disparo de agua; la activa 2 del fuego es Lenguas de fuego y la del agua Marea). 2026-12-18 (Megalochispa: 1,1 veces más rápida que un proyectil; tierra: la activa 3 Enraizar pasa a ser Arenal, que además ciega 0,5 s al enemigo (confianza a 0, falla todo); la básica se llama ahora Enraizar; esquirlas de la Aguja de hielo del tamaño de un proyectil normal (antes 0,6); los ataques helados por el Círculo polar llevan encima el bloque de hielo; agua: la pasiva 1 (Calado) pasa a llamarse Enfriar y la 2 (Enfriar) Círculo polar; «empapar» pasa a ser «enfriar»; el Círculo polar congela 0,5 s (inmóvil y sin atacar) al rival que toca si ya estaba enfriado, con partícula nueva de nieve que gira, icono nuevo y capa de congelado; las descripciones de los anillos ya no empiezan por «Anillo de…»; Pesadilla: zona de golpe × 1,1; esquirlas de la Aguja de hielo clavadas 30 s; Vendaval y Pesadilla se ven más grandes que su zona de golpe; Vendaval: remolino que crece 2 s donde se lanzó, sale hacia el enemigo y lo atrae mientras crece y vuela; sin retroceso; Pesadilla: al golpear vuelve en línea recta hacia donde estaba su dueño y sigue hasta salir de la pantalla; atraparla hace crítico el siguiente ataque lanzado, que lo gasta acierte o falle; brillo mientras está guardado). 2026-12-17 (Lanza de luz: quieto con el láser 0,5 s (antes 1); Lanza de luz: el rayo arcoíris también absorbe, con toda su estela; Lanza de luz: el rayo golpea con toda su estela, una vez a cada enemigo; Lanza de luz: el pájaro se queda quieto mientras apunta, el láser persigue al enemigo y se fija al disparar, y la estela del rayo se diluye hacia atrás; Lanza de luz rehecha: láser fino de 1 s que marca la dirección y absorbe (sin daño), luego un rayo arcoíris que golpea una vez, atraviesa y deja estela hasta salir de la pantalla, con partícula nueva; oscuridad: sus activas crecen +0,5 % por cada 1 % de confianza que le falta al enemigo (× 1,4 al mínimo); la Pesadilla vuelve a su tamaño normal; esquirlas de la Aguja de hielo clavadas 15 s (antes 5); Pesadilla: murciélago espectral 1,4 veces más grande (dibujo, zona de golpe e impacto; probado a 2×, demasiado), con partícula nueva; recarga de las activas 3 (largo alcance): 2 s, antes 1,5; Encanto carmesí: atrae 1 s y luego el hechizado sale despedido lejos, al azar en los 180° contrarios; Dardo de sangre pasa a ser Encanto carmesí: hechiza 1,5 s y el enemigo vuela hacia quien lo lanzó; resumen del final con las estadísticas de los dos bandos, se cierra con Aceptar; las esquirlas de la Aguja de hielo no vuelven a tocar al que golpeó la aguja hasta alejarse un pájaro; Láser de calor deja fuego 5 s donde choca con el borde; Aguja de hielo se parte en 2 esquirlas que se clavan 5 s en el borde y enfrían sin daño). 2026-12-16 (Megalochispa: todo el rayo golpea; su recarga no corre hasta que golpea o vuelve al pájaro; Círculo polar congela 2 s; Megalochispa: rayo del borde de la pantalla hasta quien lo lanza, que rebota en su dueño; el Velo estalla al tocar un ataque y se apaga; las auras tienen una mejora (en enfriamiento, chocar aplica la pasiva 1 de su elemento); descripciones técnicas en el libro; las auras se apagan siempre al tocar un ataque y no tienen árbol; Aura sagrada: solo absorbe con extra de luz; la seleccionada viene ya en el equipo; se recuerdan las habilidades elegidas para el rival; romper/absorber se ve junto a la habilidad, no como stat; auras: anillo entero y segundo efecto siempre; su árbol, un nivel). 2026-12-15 (auras: golpe de la pasiva 1 y rebote al tocar al rival, segundo efecto al tocar ataques; Caparazón → Piel de piedra, Piel de piedra → Geomancia, Drenar → Velo; las pasivas no vienen de base: se aprenden en los jefes de nivel 1, que llevan la pasiva 1 y la básica de su elemento; fuego: un acierto mientras arde hace estallar la quemadura; largo alcance pasa a ser la activa 3 y el cono la 4; cuadrícula en dos tablas: pasivas P1 al chocar y P2 halos, activas 1 a 6; tres huecos: pasiva, automática y manual; el choque solo golpea con la pasiva al chocar (un golpe entero de su elemento); campaña: primero pasivas y luego activas, en escalera; modo de pruebas: necesidades siempre al máximo y rival con o sin pasiva; aire: retroceso al disparar, sin empujón; oscuridad: silencio 0,5 s; sangre: curación +5 % por acierto; luz: absorbe en vez de romper; electricidad +8 %; frenesí: gracia de 10 s y +5/s; luz: confianza extra; sangre y agua con los ticks del fuego; freno del agua acumulable, tope −50 %).
 
 Fuentes en el código:
 - Combate 1 contra 1 (duelo): `features/combat/domain/DuelBalance.kt`,
   `features/combat/domain/DuelSetup.kt`, `features/combat/presentation/game/DuelGame.kt`.
 - Habilidades, niveles y mejoras: `shared_features/pet_skills/domain/PetSkillsCatalog.kt`,
   `shared_features/pet_skills/domain/PetProgression.kt`, `shared_features/pet_skills/domain/SkillUpgrades.kt`.
-- Modo de la partida, premios y puntos de habilidad: `shared_features/pet_status/domain/GameRules.kt`
+- Modo de la partida, premios y mejoras: `shared_features/pet_status/domain/GameRules.kt`
   (`setGameMode`, `trainingOutcome`, `campaignOutcome`, `upgradeSkill`); entrenamiento de las mejoras:
   `shared_features/pet_status/domain/TrainingRules.kt`; rival del entrenamiento:
   `DuelSetup.normalOpponent`. Campaña: `shared_features/pet_skills/domain/CampaignCatalog.kt` y
@@ -65,15 +65,16 @@ quede**. En la barra lateral, debajo de tu ficha, se ve quién espera.
 
 **Modos de combate:** al entrar se elige el modo en un modal que se pinta encima del fondo de la
 arena (`DuelModeDialog`, `DuelMode`), solo con sus botones, sin explicaciones; su **X** de arriba (o atrás) sale al bioma sin luchar. En la
-**partida normal** hay dos: **Entrenamiento** (rival ajustado a tu equipo; se ganan oro,
-experiencia, pero no se aprende nada) y **Campaña** (escenarios contra
-jefes que enseñan habilidades; sección 1). En el **modo de pruebas**, estos tres:
+**partida normal** hay tres: **Entrenamiento** (rival ajustado a tu equipo; se ganan oro,
+experiencia, pero no se aprende nada), **Campaña** (escenarios contra
+jefes que enseñan habilidades; sección 1) y **Campaña Beta** (la misma, con otras reglas de combate; sección 1). En el **modo de pruebas**, estos cuatro:
 
 | Modo | Tu mascota | Habilidades | Rival |
 |---|---|---|---|
 | **Combate rápido** (`DuelMode.Quick`) | La que tengas en ese momento, sola: no se elige nada (ni equipo ni rival). Vida llena (100 + 10 por nivel) y stats al máximo | Sus tres huecos | Al azar, del **nivel de tu mascota** |
 | **Entrenamiento** (`DuelMode.Training`) | Eliges el equipo. Vida llena (100 + 10 por nivel) y stats al máximo | Sus tres huecos | Eliges su pasiva (o ninguna), su automática y su manual (o ninguna). Su nivel es el de **la mascota de más nivel que lleves** (`DuelSetup.atLevel`; la vista previa del equipo se ajusta al cambiarlo) |
 | **Campaña** | Vida llena (100 + 10 por nivel) y stats al máximo | Sus tres huecos | El jefe o las oleadas del punto elegido; el mapa entero está **abierto** (cualquier escenario). No cuenta para el progreso de la campaña ni enseña habilidades: solo da el oro, como un combate de pruebas |
+| **Campaña Beta** (`DuelMode.CampaignBeta`) | Como en la campaña | Como en la campaña, pero **sin mejoras** al empezar: se compran | Las oleadas de la Beta (sección 1), también con el mapa abierto |
 
 En el modo de pruebas tus mascotas tienen **siempre** los stats al máximo, también en el combate
 normal: sus necesidades están siempre a 100 (`GameRules.withTestNeeds`, también en el modo
@@ -94,7 +95,7 @@ el icono, sin marco (`PlayButton`; el mismo en la elección del equipo) para emp
 **modelo de referencia** (`BirdSheet.sheet`, en la arena y en la barra lateral); tu mascota
 sigue con el de su especie. El oro y la XP se ganan igual en los tres modos.
 
-**Efectos que duran el resto del combate** (confianza perdida, velocidad ganada, resistencia, frenesí…): duran solo **hasta que acaba ese duelo**. Al salir, la mascota está
+**Efectos que duran el resto del combate** (velocidad ganada, resistencia, frenesí…): duran solo **hasta que acaba ese duelo**. Al salir, la mascota está
 como entró; no se guarda nada de eso en la partida.
 
 **Desarrollo:**
@@ -104,25 +105,24 @@ como entró; no se guarda nada de eso en la partida.
   su velocidad se multiplica por un valor al azar entre **0,75 y 1,3** (sube o baja), siempre
   entre **170 y 400** unidades/s, y la dirección se desvía hasta **±0,3 rad** (sin quedarse casi
   horizontal o vertical). Salen hacia el centro en una diagonal al azar.
-- **Movimiento manual** (solo tu pájaro; por defecto, **automático**): en la pestaña Controles de la
-  barra lateral, el interruptor **Movimiento automático** apagado pasa a mover tu pájaro con un
-  **joystick** (`DuelGame.manualMovement`, `DuelGame.steer`). Va hacia donde apunta el joystick a
-  **285** unidades/s con el joystick al fondo (la media de 170 y 400, `MANUAL_FLIGHT_SPEED`; a
-  medias, la parte proporcional), por su factor de vuelo de ahora (aire, agua, tamaño), como el
-  automático. **Sin tocarlo se queda quieto**, y al llegar a un borde **se queda en él** (no
-  rebota). Paralizado, canalizando un cono o justo después de chocar tampoco se mueve; el retroceso
-  del aire lo mueve igual, y **hechizado** (Encanto carmesí) el hechizo manda: vuela hacia quien lo
-  hechizó. Al volver a automático sigue con la velocidad que llevaba. Vale para todo el equipo (las
-  que salen después, también) y **se recuerda** de un combate a otro (`CombatControls` en la partida).
-- **Ataque automático** (solo tu pájaro; por defecto, **apagado**): en la misma pestaña, encima del
-  otro, el interruptor **Ataque automático** encendido hace que **también la manual** se lance sola en
-  cuanto se recarga (`DuelGame.autoAttack`); tocar la pantalla ya no hace nada. Apagado, la manual se
-  lanza tocando: la pantalla, **hacia el punto tocado**, o el **joystick**, con un toque corto (hasta 0,25 s y sin
-  arrastrar; `DuelGame.tapManualAimed`), y entonces **apunta sola** al rival en pie más cercano, como el ataque
-  automático. **Con las dos lanzándose solas**, únicamente la de **recarga más larga** deja a la otra en enfriamiento completo
-  (con la misma recarga, ninguna): así las dos salen siempre, estén en el orden que estén. Vale también para los rivales. Los
-  dos interruptores son independientes y se recuerdan (`CombatControls`). Si la mascota solo lleva una
-  activa y es la automática, el interruptor sale encendido; al apagarlo, esa activa pasa a ser manual.
+- **Quién maneja a tu pájaro** (`CombatMode`, `DuelGame.setMode`): en la pestaña Controles de la barra lateral, tres
+  opciones de las que solo se elige **una** (`GameRadio`). Nunca se llevan a mano el movimiento y el ataque a la vez, y todo lo
+  que se hace a mano se hace **tocando la arena** (`DuelGame.tap`); no hay joystick:
+
+  | Modo | Vuela | Ataca | Tocar la arena |
+  |---|---|---|---|
+  | **Movimiento automático** (por defecto) | Solo | La habilidad manual, tú; la automática, sola | Lanza la manual **hacia ese punto** |
+  | **Ataque automático** | Tú | Solo, con las dos habilidades | Vuela **hasta ese punto** |
+  | **Combate automático** | Solo | Solo, con las dos habilidades | Nada |
+
+  Se recuerda de un combate a otro (`CombatControls`) y vale para todo el equipo.
+  - **Volar a un punto** (`DuelGame.flyTo`): va recto a **285** unidades/s (la media de 170 y 400, `MANUAL_FLIGHT_SPEED`) por su
+    factor de vuelo de ahora (aire, agua, tamaño), y al llegar **se queda quieto**. Un anillo dorado marca el punto; otro toque
+    lo cambia, y al cambiar de modo o de mascota se borra. Paralizado, canalizando un cono o justo después de
+    chocar no avanza; el retroceso del aire lo mueve igual, y **hechizado** (Encanto carmesí) vuela hacia quien lo hechizó.
+  - **Con las dos habilidades lanzándose solas**, solo la de **recarga más larga** deja a la otra en enfriamiento completo
+    (con la misma recarga, ninguna): así las dos salen siempre. Vale también para los rivales.
+  - Con el movimiento automático, si la mascota solo lleva **una activa**, es la manual.
 - **Tres huecos de habilidad** (catálogo en [habilidades.md](habilidades.md)):
   - La del hueco 1, **pasiva** (solo pasivas), no se lanza: la de **nivel 1** actúa **al
     chocar** con el rival (le aplica el efecto de su elemento: ver "Choques" abajo) y la de
@@ -146,7 +146,7 @@ como entró; no se guarda nada de eso en la partida.
     con la velocidad de ataque al máximo). Paralizado no se puede lanzar. Al empezar está lista
     a los **1 s**. **Lanzarla a mano deja la automática en enfriamiento completo**: su recarga
     empieza entera, como si la acabara de lanzar (`DuelGame.useManual`); la automática, en cambio,
-    no enfría la manual (con el ataque automático encendido manda la de recarga más larga, arriba). Así se evita lanzar las dos sin parar, conviene poner como manual la de
+    no enfría la manual (si se ataca en automático manda la de recarga más larga, arriba). Así se evita lanzar las dos sin parar, conviene poner como manual la de
     recarga más larga, hay que pensar cuándo lanzarla (también la IA) y hay menos habilidades a la
     vez en la pantalla. Vale también con dos activas del mismo nivel.
   - **Barra de habilidades** (`SkillBar`, abajo del todo en la pestaña Controles de la barra lateral): se ven **las dos** activas,
@@ -173,7 +173,7 @@ como entró; no se guarda nada de eso en la partida.
   proyectil que se lanza (disparos y virotes, uno a uno) tira una vez: con 70 de confianza, el
   70 % va directo al rival, sin desvío; el resto sale desviado lo justo para pasar de largo y no
   le puede dar aunque se cruce con él. Si tiene rebotes, al rebotar se vuelve a tirar. Las llamas
-  del Purgatorio, las copias del Espectro y el orbe del relámpago en cadena tiran igual al salir
+  del Purgatorio y el orbe del relámpago en cadena tiran igual al salir
   (si falla, salen desviados), pero como rebotan pueden acabar dándole.
 - **Daño de un golpe:** **5 × daño / daño máximo**, menos la **resistencia** de quien lo recibe.
   Como los dos tienen el mismo nivel, lo único que cuenta es cuánto le restan las necesidades (el
@@ -260,15 +260,16 @@ como entró; no se guarda nada de eso en la partida.
   gasta **10 de energía y 10 de aseo**, cumple su deseo de pelear si lo tenía y la ganadora gana
   **+1 de vínculo** (sección 4).
 - **Pantalla:** la arena ocupa casi todo; a la derecha, fuera de ella, una **barra lateral**
-  estrecha (180 dp, una sola superficie oscura, sin cajas) con el tiempo (y, con oleadas, en cuál vas)
-  arriba y **dos pestañas de carpeta** (`FolderTabs`: la elegida, con el borde dorado, se funde con su página, la otra queda
-  detrás): **Controles** (la de entrada: los interruptores del ataque y del movimiento automáticos, uno debajo del otro,
-  el joystick (siempre a la vista; atenuado y apagado con el movimiento automático) y, abajo del todo, la barra de habilidades: la
+  estrecha (216 dp) con **tres pestañas verticales** a su izquierda, como las del cajón del bioma (`SideFolderTabs`: solo su icono; la
+  elegida, con el borde dorado, se funde con su página). Arriba de la página, siempre, el tiempo (en la Beta, con el oro del combate) y, con
+  oleadas, en cuál vas. Las pestañas: **Mejoras** (`CombatUpgrades`: las de la mascota que lucha; en la Beta se **compran** ahí, y una
+  moneda en la pestaña avisa de que ya se puede), **Controles** (la de entrada: los tres modos, uno debajo del otro, con lo que hace tocar la arena
+  y, abajo del todo, la barra de habilidades: la
   automática, en gris y con un velo oscuro encima, sin tapar el aro de su recarga; la manual, a todo color; tocar una
   la hace la manual) y **Stats**, con la
   ficha del rival (arriba) y la tuya (abajo), separadas por una raya. Cada ficha, de arriba abajo: pájaro, nombre y nivel en una fila; **vida** (barra y "actual / máxima", que baja con cada golpe; la máxima es con la que empieza, y la barra es **más corta** si empieza con menos de 100: a la mitad de vida, la mitad de larga); con oleadas, encima, en cuál vas y cuántos rivales quedan; **stats** del
   momento, **dos por fila**, solo con su icono y su valor, **todos con su valor de ahora** (ataque = daño por golpe, con el frenesí; **frenesí**, ×; velocidad de ataque = ataques por segundo,
-  con lo ganado con la electricidad y lo que frena el agua; confianza, con lo que quita la oscuridad; resistencia; velocidad
+  con lo ganado con la electricidad y lo que frena el agua; confianza, con lo que quita la oscuridad mientras dura su marca; resistencia; velocidad
   de vuelo en % de la normal, con el aire, el agua y su tamaño; **velocidad de proyectil** de sus disparos de aire en % de la normal, con lo ganado con el aire; en **dorado** si está por encima de como empezó y en **rojo** si por debajo); y sus
   **habilidades** de ahora en iconos (la pasiva, si lleva, y las dos activas). Romper no es un stat del
   pájaro sino de cada habilidad: si una lo tiene (la mejora de Romper, solo en el cono), debajo de su icono se ve "rompe N %" (o
@@ -304,7 +305,7 @@ Lo que se supone al empezar en un punto (siempre sale lo mismo para el mismo pun
 | Mascotas | Las que se tengan, ya crecidas, y si faltan, hasta **1, 2, 3, 4 y 5** con 0, 1, 3, 7 y 15 jefes vencidos: las cuatro iniciales y una del último elemento que ha salido |
 | Nivel | **1,5 victorias por punto** del recorrido y **30 XP** por victoria, para la de menos nivel de las que se tenían entonces |
 | Habilidades | Cada jefe enseña la suya a una mascota que pueda aprenderla (la que menos sepa); se equipan las de más nivel |
-| Mejoras | Todos los puntos de habilidad gastados: el 60 % en la automática y el resto en la manual |
+| Mejoras | Una aprendida por cada nivel: el 60 % en la automática y el resto en la manual |
 | Cartas y especies | Las cartas de los jefes vencidos y un paquete normal por cada 2; las especies que se completan con ellas, compradas |
 | Biomas | La pradera, uno más por cada 2 jefes vencidos y los de sus mascotas; el de pago no (se puede probar a comprarlo) |
 | Plumas | Además de las gastadas en las mejoras, 1 sin gastar por cada jefe vencido, de las que regalarían sus mascotas |
@@ -314,10 +315,9 @@ Lo que se supone al empezar en un punto (siempre sale lo mismo para el mismo pun
 |---|---|---|
 | Se guarda | **Nada**: se juega sobre una copia en memoria de la partida y al desactivarlo o cerrar el juego se pierde (`PetController.persistent`) | Todo |
 | Habilidades | Todas, para todas las mascotas (cada una las equipa como quiera) | Solo las de sus elementos que conoce |
-| Mejoras | Gratis, sin aprenderlas y en cualquier orden (aparte de las de la partida normal: `testUpgrades`) | Se aprenden con plumas (con su tiempo) y se asigna 1 punto a cada una, por ramas |
-| Combate | Combate rápido, entrenamiento y la campaña con todo abierto (sección 0) | **Entrenamiento** o **Campaña** (abajo) |
+| Mejoras | Gratis, sin aprenderlas y en cualquier orden (aparte de las de la partida normal: `testUpgrades`) | Se aprenden con plumas (con su tiempo), por ramas; las aprendidas funcionan siempre |
+| Combate | Combate rápido, entrenamiento y la campaña con todo abierto (sección 0) | **Entrenamiento**, **Campaña** o **Campaña Beta** (abajo) |
 | Aprender | — | Solo en la campaña, venciendo a su jefe |
-| Puntos de habilidad | — | 1 por cada nivel que sube (sección 5) |
 
 Al pasar a la partida normal, cada mascota se desequipa lo que no conoce (ataca con su básica).
 
@@ -460,7 +460,7 @@ oscuridad y en la 5.ª la sangre.
 | 51 | Prisma | Luz · activa 6 | Cigüeña blanca |
 | 52 | Tinieblas | Oscuridad · activa 5 | Cárabo común |
 | 53 | Fauces | Sangre · activa 4 | Alcaudón |
-| 54 | Espectro | Oscuridad · activa 6 | Chotacabras |
+| 54 | Ejército espectral | Oscuridad · activa 6 | Chotacabras |
 | 55 | Hemorragia | Sangre · activa 5 | Quebrantahuesos |
 | 56 | Vampirismo | Sangre · activa 6 | Milano real |
 
@@ -473,8 +473,8 @@ la primera, y con 7 (el fuego), ninguna. Así cada especie sale al menos una
 vez y las raras (abejaruco, martín pescador, flamenco...) quedan para los escenarios avanzados. Su fuerza se
 calibra con **puntos de dificultad**, ocultos al jugador:
 - Cada habilidad aprendida vale **su nivel** dentro de su tabla (la pasiva de nivel 1 o la
-  básica, 1 punto; un aura, 2; la activa de nivel 4, 4). Cada **mejora** de una habilidad,
-  **1 punto**.
+  básica, 1 punto; un aura, 2; la activa de nivel 4, 4). Cada **mejora aprendida** de una habilidad,
+  **1 punto**; de una nacida de cría solo cuentan las que podría llevar otra cualquiera (una rama).
 - La referencia, entre todas tus mascotas (pueden ser de la misma o de varias), es la **pasiva de
   nivel más alto**, las **2 activas de nivel más alto** y las mejoras de las **2 habilidades más
   mejoradas** (que no tienen por qué ser esas). Por ejemplo, un aura, una activa de nivel 4 y otra
@@ -498,7 +498,7 @@ calibra con **puntos de dificultad**, ocultos al jugador:
      activas así (la primera, si no cabe ninguna, la básica de su elemento, gratis).
   4. Lo que quede, en **mejoras** de sus dos activas (1 punto cada una), de una en una y al azar,
      cada mejora una vez y respetando las ramas del árbol y, en las activas 1, 2 y 3, una por rango (`SkillUpgrades.unlockable`). Si aun así
-     sobran (ya no caben más), se quedan **sin repartir**.
+     sobran (ya no caben más), se quedan **sin repartir**. Los enemigos nunca llevan lo que da una **cría** (varias ramas) ni el nivel de especie.
 - Su **nivel** es el de tu mascota de más nivel, con todas sus necesidades al máximo. El **jefe** tiene
   **100 + 12 de vida por nivel** (`DuelBalance.BOSS_HEALTH_PER_LEVEL`): algo más que tus mascotas
   (10 por nivel), pero pueden entrar varias en el mismo combate.
@@ -546,6 +546,44 @@ golpea como a cualquier rival: solo cambia su aspecto, siempre el que va con su 
 |---|---|---|---|---|---|---|---|
 | Fuego | Hielo | Papel | Piedra | Acero | Espejo | Sombra | Hierro |
 
+**Campaña Beta** (`BetaCampaign`, `BetaRun`; `DuelMode.CampaignBeta`). Es **el mismo recorrido** que la campaña, con el mismo
+mapa, el mismo progreso y los mismos premios (oro, habilidad del jefe y cartas), pero otras reglas de combate. La campaña de
+siempre no cambia, y durante el tutorial solo está ella.
+
+- **Más oleadas, con menos vida.** Los enemigos se montan como en la campaña (con sus mejoras puestas desde el principio):
+
+  | Punto | Oleadas | Vida de los de las oleadas | Vida del jefe |
+  |---|---|---|---|
+  | Intermedio | El nivel de la habilidad del jefe **+ 3** (de 4 a 9) | × 0,42, y **−0,03** por cada nivel de más (× 0,27 en el 6) | — |
+  | Jefe | El nivel de su habilidad **+ 1** y, después, **el jefe solo** (de 3 a 8) | La misma | × 0,5 |
+
+- **Oro de combate.** Cada acierto de tu equipo da **1** (`GOLD_PER_HIT`). Se ve en la barra lateral, solo vale en ese combate y
+  no tiene que ver con el oro de la tienda.
+- **Tus mascotas empiezan sin mejoras.** Con el oro de combate se compran las que **ya han aprendido**, en el orden del árbol, **en cualquier momento**: luchando,
+  en la pestaña Mejoras (funcionan al instante), o en la pausa.
+  Cuestan **4, 6, 8 y 10** de oro según su rango (0, 1, 2 y 3). Cada mascota, las suyas, y duran hasta el final del combate. Una nacida
+  de cría puede comprar todas las ramas que heredó.
+- **Pausa después de cada oleada** (menos la última; `BetaPause`). La arena se vacía y espera al jugador:
+  1. **Una carta entre dos al azar** (`BetaCard`), que vale para todo el equipo hasta el final:
+
+     | Carta | Qué da | Veces |
+     |---|---|---|
+     | Garras afiladas | +15 % de daño | 4 |
+     | Ritmo | +15 % de velocidad de ataque | 4 |
+     | Plumas veloces | +20 % de velocidad de vuelo | 2 |
+     | Piel dura | +10 % de resistencia | 3 |
+     | Descanso | Todo el equipo recupera el 35 % de su vida | Sin límite |
+     | Sed de sangre | Cada acierto cura 1 de vida | 2 |
+     | Botín | +1 de oro por acierto | 2 |
+     | Doble filo | +35 % de daño, pero −15 % de resistencia | 1 |
+
+  2. **Cambiar de mascota** (y comprar mejoras de la elegida): la que se va guarda su vida, sus mejoras y lo que lleve
+     ganado, y puede volver. Las caídas no vuelven. Si cae la que lucha, sale la siguiente, como siempre.
+- **Experiencia**: **0,8** por acierto en vez de 1 (`XP_FACTOR`), porque en un combate más largo se acierta más: por punto del
+  recorrido se gana lo mismo que en la campaña.
+- **Equilibrio** (todo en automático; [simulaciones](simulaciones/README.md), paso 100): se gana el **80 %** de los intermedios
+  (66 % en la campaña) y el **84 %** de los jefes (87 %), y un combate dura unos 2 min.
+
 **Tutorial** (compartido con reglas-de-cuidado.md). Una **partida normal nueva** empieza guiada (`TutorialRules`, `GameStateEntity.tutorialStage`): los **dos
 primeros pájaros** se crían del elemento de uno de los dos primeros jefes de la campaña, para que cada
 uno aprenda su habilidad, y después se enseña a mejorarla. Las partidas ya empezadas, el modo de pruebas y el reloj no lo tienen; una
@@ -578,9 +616,8 @@ guardada sin empezar (sin mascotas), sí.
   acaba con diamantes (la cuenta atrás va encima del huevo o del polluelo). Para equipar, la flecha del libro señala primero la **habilidad**
   aprendida (no se abre ya elegida) y, al tocarla, el botón **Equipar**.
 - **Prácticas** antes del primer combate (`CombatLessonStep`; una sola vez, sin contar para nada: nadie
-  pierde vida ni corre el tiempo), paso a paso: **movimiento automático** (el joystick, apagado),
-  **manual** (hay que apagar el interruptor y mover 1,5 s con el joystick), **ataque automático** y
-  **manual** (hay que apagar el interruptor y disparar dos veces, tocando la pantalla o el joystick). Solo responde lo que
+  pierde vida ni corre el tiempo), paso a paso: ver el **combate automático**; elegir **Ataque automático** y
+  moverse tocando la pantalla (2 toques); elegir **Movimiento automático** y atacar tocándola (otros 2). Solo responde lo que
   toca en cada paso. Al acabar empieza el combate de verdad.
 - **Lo que no se puede** mientras dura: dar al polluelo otra comida que la de su etapa (y no crece hasta
   que come), comprar nada en la tienda (solo está el huevo sorpresa gratis) ni liberar o mudar a los guiados. Los guiados no bajan de **60 de
@@ -594,16 +631,11 @@ guardada sin empezar (sin mascotas), sí.
 - Las dos especies ya se pueden **elegir y consultar** en el panel de comprar huevos desde el principio:
   son de las cuatro iniciales.
 
-**Puntos de habilidad (partida normal).** Cada **nivel** que sube una mascota le da **1 punto de
-habilidad** (`PetProgression.SKILL_POINTS_PER_LEVEL`); es la única forma de ganarlos (las plumas no
-dan puntos: enseñan mejoras, abajo). Si sube de nivel al acabar un duelo, sale en el cartel del
-final. Se asignan a las mejoras ya aprendidas.
-
 **Mejoras: árbol de constelación** (`SkillUpgrade`, `SkillUpgrades`). Todas las habilidades de
 combate tienen un árbol de mejoras. Cada mejora tiene un **rango** (su profundidad: 0 en el centro;
-`SkillUpgrades.rankOf`) y un **tipo** (su rama). Cada una se compra **una vez**, por **1 punto de
-habilidad** (`UPGRADE_COST`), y para desbloquearla hay que tener **una de las anteriores de las que
-sale** (`SkillUpgrades.parentsOf`, `canUnlock`). En el modo de pruebas, gratis y **en
+`SkillUpgrades.rankOf`) y un **tipo** (su rama). Cada una se **aprende** una vez, con una pluma, y desde entonces
+**funciona siempre**: no hay puntos ni nada que equipar o quitar. Para aprenderla hay que tener **una de las anteriores de las que
+sale** (`SkillUpgrades.parentsOf`, `canUnlock`). En el modo de pruebas se ponen y se quitan gratis y **en
 cualquier orden**. Hay tres árboles: el de los **proyectiles** (activas 1, 2 y 3), el de las **áreas** (activas 5) y el de las demás.
 
 **Árbol de los proyectiles: activas 1 y 2** (`SkillUpgrades.hasShotTree`; Rebote extendido y Precisión, solo la 2):
@@ -624,10 +656,9 @@ cualquier orden**. Hay tres árboles: el de los **proyectiles** (activas 1, 2 y 
 | 3 | — | **Rebote III** (tras Rebote II) · **Bifurcación II** (tras Bifurcación) | **Velocidad del rayo II** (electricidad, tras la I) |
 
 **Una sola por rango** (`SkillUpgrades.blockedBy`, `canAssign`; solo en el árbol de los proyectiles):
-al asignar un punto a una mejora quedan **bloqueadas** las demás de su mismo rango. Con Réplica, por
-ejemplo, no se puede llevar ni Rebote ni Penetración. Así, una activa 1 o 2 lleva como mucho 3
-mejoras y una activa 3, 4. Para cambiar de rama hay que **recuperar** antes el punto (100 de oro).
-**Aprender** no bloquea nada: con plumas se pueden aprender todas. **Excepción, las nacidas de cría**
+aprender una mejora deja **bloqueadas para siempre** las demás de su mismo rango. Con Réplica, por
+ejemplo, no se puede aprender ni Rebote ni Penetración. Así, una activa 1 o 2 lleva como mucho 3
+mejoras y una activa 3, 4. **Excepción, las nacidas de cría**
 (`PetEntity.bornFromBreeding`): conservan a la vez todas las ramas que heredaron de sus padres
 (`PetProgressionEntity.inheritedUpgrades`) y pueden **seguir hacia dentro** en cada una; abrir al lado una rama que no heredaron
 sigue bloqueado. También se aplica en el modo de
@@ -671,7 +702,7 @@ pruebas y a los rivales y jefes.
   alcance recorren otra vez su alcance desde ahí, en línea recta.
 - **Partidas de antes** (`UpgradeMigration`): al cargar, en los proyectiles Área de efecto pasa a ser Estallido; en las áreas,
   Daño I pasa a ser Marcar y Potencia I, Réplica (en la de tierra, Gran círculo, y Potencia II, Petrificación). Lo que
-  sigue en el árbol se queda; lo demás asignado **devuelve su punto**. Se saben **tantas** mejoras como
+  sigue en el árbol se queda; lo demás se cambia. Se saben **tantas** mejoras como
   antes: por las que ya no están, otras del árbol nuevo. La que se estuviera entrenando pasa a otra, con el tiempo que le quedaba.
 - El rango 2 de la rama 1 **sustituye** al rango 1 (−20 % / +20 % en total, no −30 % / +30 %);
   la Zona de golpe **se suma** al Área de efecto (+25 % en total).
@@ -767,25 +798,19 @@ pruebas y a los rivales y jefes.
   anillo, su radio (`auraRadius`); cono, su largo; área, su círculo (también el Juicio); la pasiva 1,
   la distancia a la que el choque cuenta; y en las especiales con objetos propios, su radio de golpe
   (llamas del Purgatorio, virotes del Toque helado y del Vampirismo, meteoritos, tornado, orbe y
-  rayos del Relámpago en cadena, copia del Espectro). **Recarga** (`DuelFlyer.cooldownFactorOf`):
+  rayos del Relámpago en cadena, pájaros oscuros del Ejército espectral). **Recarga** (`DuelFlyer.cooldownFactorOf`):
   la recarga de la habilidad (la del anillo al apagarse, la de la manual y la automática), y también
   el ritmo de los meteoritos, el de los virotes que vuelven y, en la pasiva 1, el tiempo hasta poder
   volver a chocar.
 - **En el libro:** al tocar una habilidad, el detalle muestra bajo el nombre **Equipar** y
-  **Mejorar** (con los puntos libres entre paréntesis), que abre la
-  constelación, que ocupa **toda la pantalla** en lugar del libro, solo con una flecha para volver,
-  los **puntos de habilidad** ("N puntos de habilidad", siempre, también en el modo de pruebas) con
-  una **"i"** que explica cómo funcionan (los dos pasos: aprender con plumas, con su tiempo, y asignar
-  1 punto, que se gana al subir de nivel; son de la mascota, para el árbol de cualquiera de sus
-  habilidades; los asignados solo se recuperan pagando oro; en el modo de pruebas, que los puntos se
-  asignan gratis y sin aprender) y
-  Reset. Se mueve arrastrando en vertical y en horizontal y se acerca o aleja pellizcando
+  **Mejoras**, que abre la
+  constelación: ocupa **toda la pantalla** en lugar del libro, con una flecha para volver y una **"i"** que explica cómo se aprenden.
+  Se mueve arrastrando en vertical y en horizontal y se acerca o aleja pellizcando
   o con la rueda del ratón (sin botones). De fondo, un **cielo nocturno**: muchas estrellas pequeñas
   y unas pocas constelaciones de líneas finas en los bordes, que se mueve un poco al arrastrar.
   Cada nodo lleva su color de rama (velocidad y penetración cian, daño naranja, utilidad verde, centro dorado),
-  los que tienen su punto asignado brillan y los aprendidos a los que ya se les puede asignar laten.
-  Tocar fuera cierra el cartel de la elegida. Al tocar uno se ve abajo qué hace y el botón **Asignar · 1 punto** (`UpgradeConstellation`); un
-  **doble toque** en una estrella aprendida se lo asigna directamente. **Todas se leen siempre**
+  y los aprendidos brillan. Tocar fuera cierra el cartel de la elegida. Al tocar uno se ve abajo qué hace y si está aprendido
+  (`UpgradeConstellation`). En el modo de pruebas, el cartel lleva los botones de ponerla y quitarla, y el árbol, el de quitarlas todas. **Todas se leen siempre**
   (icono, nombre y qué hace), aprendidas o no, para decidir cuál aprender; las sin aprender salen
   apagadas. En la **partida normal**, si una sin aprender ya se puede aprender (sale del centro o de
   una aprendida), su detalle tiene el botón **Aprender · <tiempo>**, que gasta una pluma de la bolsa
@@ -793,7 +818,7 @@ pruebas y a los rivales y jefes.
   mascota ya está aprendiendo otra, que espere; si no sale de una aprendida, que antes va la anterior;
   en las de nivel 6, que no se aprenden con plumas.
 - Las que **bloquea** otra de su rango salen apagadas y con un **candado**; al tocarlas se ve cuál las bloquea. Antes de
-  asignar una, el detalle dice cuáles bloqueará.
+  aprender una, el detalle dice cuáles bloqueará.
 - Las partidas guardadas con el sistema de mejoras anterior al árbol las pierden al cargar (no hay partidas
   en producción).
 
@@ -816,7 +841,7 @@ por elemento. Los detalles y números, en [habilidades.md](habilidades.md).
 - **Arenal** (tierra, activa 3): un puñado de arena que golpea con el efecto de la tierra (daño y resistencia para quien lo lanza); ya no ciega. Según viaja, la arena se abre: a lo largo de 5 lados de recorrido su zona de golpe (y su dibujo) crece hasta × 1,5 y su daño baja hasta × 0,5 (`SandSkill.spreadBirds`, `maxSize`, `minDamage`); luego se queda así.
 - **Mariposas** (aire, activa 5): un remolino que dura **2 s** y golpea al aparecer y cada 0,5 s (4 golpes que se reparten el daño de un golpe
   en área). Cada golpe le **cambia la dirección** al enemigo: un **30 %** de las veces hacia el centro del remolino y las demás, al azar. Si se
-  mueve a mano, además pierde el joystick 0,5 s por golpe (se suman).
+  mueve a mano, además deja de avanzar 0,5 s por golpe (se suman).
 - **Círculo de runas** (tierra, activa 5; antes, Parásito): al caer (0,4 s), nueve piedras cierran el círculo durante **2 s**
   (`RUNE_CIRCLE_SECONDS`, `DuelGame.updateRunes`). El enemigo que queda **dentro** (con su centro en el círculo) recibe **todo el
   daño de golpe** (1,5 golpes) y no puede salir: **rebota** por dentro. El que choca **desde fuera** rebota en dirección contraria
@@ -827,8 +852,7 @@ por elemento. Los detalles y números, en [habilidades.md](habilidades.md).
 - **Lanza de luz** (luz, activa 3): al lanzarla, el pájaro se queda **quieto 0,5 s** (`LightBeamSkill.aimSeconds`) mientras un **láser fino** apunta al enemigo y lo persigue (con el desvío del tiro si falló); la dirección se fija al salir el rayo. No hace daño, pero es cuando absorbe: cada ataque enemigo que lo toca tira una vez el extra de luz y, si sale, desaparece y carga el rayo (+50 % de su daño, ×1,5). Luego sale un **rayo arcoíris** desde donde esté el pájaro: deja una estela de 5 pájaros (`LIGHT_BEAM_TRAIL_BIRDS`) que se diluye hacia atrás y **golpea con toda ella**, una vez a cada enemigo que la toque (sin tirar la puntería; los rebotes la renuevan) y se apaga al salir de la pantalla (`LIGHT_BEAM_FADE_SECONDS` 0,35 s). El rayo también absorbe con toda su estela, igual que el láser (una tirada por ataque), y lo absorbido carga sus golpes siguientes.
 **Plumas (partida normal)** (`FeatherRules`, `GiftRules`; compartido con reglas-de-cuidado.md y
 reglas-de-combate.md). Las plumas son un **bien consumible**: se acumulan en un inventario y se
-**gastan** para aprender mejoras de habilidad (el primer paso de las mejoras; el segundo, asignarle un
-punto de habilidad). Ya no hay colección ni álbum.
+**gastan** para aprender mejoras de habilidad. Ya no hay colección ni álbum.
 - **Qué es una pluma:** solo un **elemento** (uno de los 8) y una **rareza** (de 1 a 5 estrellas):
   40 clases (`FeatherRules.all`). Dos plumas del mismo elemento y rareza son la misma. Cada elemento
   tiene su sprite (`ui_feather_<elemento>`, `tools/ui_icons/generate_ui.py`) y la rareza la marca el
@@ -860,49 +884,27 @@ punto de habilidad). Ya no hay colección ni álbum.
   falta esta pluma". El jugador **elige la mejora**, en orden: el centro o una que salga de otra ya
   aprendida; una a una. La mascota tarda en aprenderla (de 5 min a 6 h según lo profunda que sea;
   con diamantes, al momento) y mientras no combate ni juega con el señuelo, pero sí se la cuida y su
-  ánimo sube. Después se le asigna un punto de habilidad (de los niveles), al momento.
+  ánimo sube. Al acabar, la mejora ya funciona.
 - **Modo de pruebas:** la bolsa tiene un botón **+1 de cada** (una de las 40) y otro para que la
   mascota seleccionada suelte una en el suelo. Además, **cada ave adulta suelta una pluma cada
   minuto** (`GiftRules.testStep`, `TEST_FEATHER_INTERVAL_MS`), sin condiciones y aunque tenga otras en
   el suelo (el modo de pruebas no se guarda). No hay monedas ni manjares de regalo.
 - Las partidas guardadas con plumas por especie las pierden (se guardan con otra clave).
 
-**Aprender y asignar una mejora** (`SkillUpgrades`, `GameRules.upgradeSkill`). Dos pasos:
-1. **Aprender** (desbloquear) con una pluma, como arriba. Se aprenden **una a una**, cada mascota las
-   suyas. **El jugador elige cuál**, pero **en orden**: solo las que ya se pueden aprender
-   (`SkillUpgrades.learnable`): el centro, o una que salga de otra ya aprendida (siguiendo las ramas,
-   como al asignar). Para decidir, todas las estrellas del árbol se leen siempre. Aprender **lleva tiempo** (abajo, "Entrenamiento") y no gasta
-   puntos. Las aprendidas se guardan aparte (`PetProgressionEntity.learnedUpgrades`); las que ya
-   tuvieran punto en partidas anteriores cuentan como aprendidas.
-2. **Asignar** 1 punto de habilidad a una aprendida: **al momento**, desde el árbol, siguiendo las
-   ramas (hace falta tener asignada una de las anteriores de las que sale, `SkillUpgrades.canUnlock`) y, en las activas 1, 2 y 3, **una sola de cada rango** (`canAssign`).
-   Solo las que tienen su punto funcionan en combate (`PetProgressionEntity.upgrades`). Se puede
-   aunque la mascota esté entrenando otra.
-
-- Las mejoras son de cada habilidad y de cada mascota, y se guardan en la partida. En el modo de
-  pruebas los puntos se asignan **gratis, sin aprenderlas y en cualquier orden**, y se guardan aparte
-  (`testUpgrades`, `testLearnedUpgrades`), sin tocar las de la normal; las plumas siguen enseñando
-  con su tiempo, para probarlo.
-- **Quitar el punto** también es al momento, pero solo **pagando oro**: **100 de oro por mejora**
-  (`GameRules.SKILL_REFUND_GOLD`), y se devuelve el punto. La mejora **sigue aprendida** (se le puede
-  volver a asignar cuando se quiera) y el entrenamiento en curso no se toca:
-  - **Una a una** (`GameRules.refundUpgrade`): al tocar una mejora asignada sale **Recuperar punto ·
-    100**. Solo las de fuera hacia dentro: no se puede quitar una de la que dependa otra asignada
-    (`SkillUpgrades.canRemove`; lo dice el detalle).
-  - **Todas a la vez** (`GameRules.resetSkillPoints`): el botón **Reset** del árbol (sale si la mascota
-    tiene algún punto asignado, de cualquier habilidad) quita los de **todas** sus habilidades, por
-    100 de oro por cada uno (`GameRules.skillResetPrice`).
-
-  Las dos piden confirmación; sin oro suficiente, el botón de confirmar sale apagado, dice cuánto
-  falta y recuerda que el oro se compra con diamantes ([diamantes-y-pagos.md](diamantes-y-pagos.md)).
-  En el modo de pruebas es gratis y no devuelve puntos (no costaron).
-- Los **puntos de habilidad** de la mascota se ven en el árbol de mejoras (partida normal), arriba
-  a la derecha.
+**Aprender una mejora** (`SkillUpgrades.learnable`). Se aprenden **una a una**, cada mascota las suyas, con una pluma, como arriba.
+**El jugador elige cuál**, pero en orden: el centro, o una que salga de otra ya aprendida. Para decidir, todas las estrellas del
+árbol se leen siempre. Las aprendidas se guardan en `PetProgressionEntity.learnedUpgrades` y **todas funcionan en combate** (en la campaña Beta,
+se compran en cada combate).
+- **Una sola rama:** en las activas 1, 2 y 3, **una sola de cada rango** (`SkillUpgrades.canAssign`): aprender una **bloquea para
+  siempre** las demás de su rango. Solo una **nacida de cría** puede tener varias ramas: las que heredó de sus padres.
+- **Modo de pruebas:** se ponen y se quitan gratis, sin aprenderlas y en cualquier orden, y se guardan aparte (`testUpgrades`,
+  `testLearnedUpgrades`), sin tocar las de la normal; las plumas siguen enseñando con su tiempo, para probarlo.
+- **Partidas de antes** (con puntos; `LearnedUpgradesMigration`): al cargar se quedan las que tenían punto y, después, las demás
+  aprendidas que quepan en la misma rama. Las que ya no caben **devuelven su pluma**.
 
 **Entrenamiento: aprender una mejora** (`TrainingRules`, `PetEntity.training`). Lo que enseña una
 pluma no se aprende al momento: la mascota lo **entrena** durante un tiempo que crece con el
-**rango** de la mejora (su profundidad en el árbol). Solo aprender lleva tiempo; asignar o quitar el
-punto, no.
+**rango** de la mejora (su profundidad en el árbol). 
 
 | Rango | 0 (centro) | 1 | 2 | 3 |
 |---|---|---|---|---|
@@ -917,8 +919,8 @@ punto, no.
   ("Está entrenando una mejora"). Tampoco **juega al señuelo** (su botón sale apagado, con un reloj de
   arena), ni lo pide ni desea pelear; sí se la puede **cuidar**. Entrenar la entretiene: su **ánimo
   sube +10 por hora** en vez de bajar, y con él su confianza (sección 4; reglas-de-cuidado.md).
-- Al acabar el tiempo (también con la app cerrada) la mejora queda **aprendida** (sin punto) y sale un
-  aviso que recuerda asignarle uno.
+- Al acabar el tiempo (también con la app cerrada) la mejora queda **aprendida**, ya funciona, y sale un
+  aviso.
 - **Terminar ya** con diamantes, según lo que falte ([diamantes-y-pagos.md](diamantes-y-pagos.md), sección 5;
   1 por minuto: 5 min = 5, 30 min = 30, 2 h = 120): desde la estrella que se entrena, desde la tarjeta "Entrenando …" del
   libro (botón **Ya**) o desde el reloj de arena de la pestaña Info del cajón del bioma (todo gasto de
@@ -926,7 +928,7 @@ punto, no.
 - Se ve: en el árbol, la estrella late con un aura de chispas y un arco dorado que se va llenando,
   con lo que falta debajo; al aprenderla, un destello. En el libro, una tarjeta bajo los huecos; en el
   bioma, chispas alrededor de la mascota y "Entrenando · …" en la pestaña Info de su panel.
-- No se puede cancelar (la pluma ya se gastó); el Reset de los puntos no le afecta.
+- No se puede cancelar (la pluma ya se gastó).
 
 **Rival del entrenamiento** (`DuelSetup.normalOpponent`): siempre **uno solo**, y siempre
 **igual de fuerte que tu mejor equipo posible o algo más** (nunca más débil). Como se ve antes de
@@ -1067,7 +1069,7 @@ campaña (sección 1):
 | Electricidad | Rayo | Paraliza 0,2 s y cada golpe da velocidad de ataque a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Tierra | Enraizar | Golpe normal; cada golpe de tierra da resistencia a quien lo da (ver [habilidades.md](habilidades.md)). |
 | Sangre | Sangría | **Robo de vida** sin daño al momento: el daño del golpe en 12 ticks de 0,25 s (3 s), +1 tick por cada acierto de sangre anterior; quien golpea se cura el 10 % de cada tick, +5 % con cada acierto de sangre siguiente (hasta el 100 %); se acumula como la quemadura. Es el elemento primario del cuervo y secundario de la urraca. |
-| Oscuridad | Sombra | Golpe normal y le quita **5 puntos de confianza** durante el resto del combate (se acumula) y lo **silencia 0,5 s** (ver [habilidades.md](habilidades.md)). Además, sus activas (proyectiles, cono, área y copia) salen **+0,5 % más grandes por cada 1 % de confianza que le falta al enemigo** (× 1,4 con la confianza al mínimo, 20 %; `DuelGame.darkGrowth`). |
+| Oscuridad | Sombra | Golpe normal, le deja la **marca de oscuridad** 5 s, le quita **5 puntos de confianza** mientras dure la marca (se acumula; al acabarse la recupera entera) y lo **silencia 0,5 s**. Golpear con oscuridad a un enemigo **ya marcado** suelta un **pájaro oscuro**, que rebota hasta golpear (1 golpe) y volver a marcar (ver [habilidades.md](habilidades.md)). Además, sus activas (proyectiles, cono y área) salen **+0,5 % más grandes por cada 1 % de confianza que le falta al enemigo** (× 1,4 con la confianza al mínimo, 20 %; `DuelGame.darkGrowth`). |
 | Luz | Resplandor | Golpe normal; cada acierto sube la confianza, y lo que pasa de 100 es crítico y probabilidad de absorber ataques enemigos (el proyectil suma el 50 % de su daño y crece un 50 %) (ver [habilidades.md](habilidades.md)). |
 
 
@@ -1111,16 +1113,15 @@ Los huecos:
   Lanzar la manual a mano deja la automática en enfriamiento completo (sección 0). Los **rivales y
   jefes** llevan siempre **una activa de las 1, 2 y 3** (recarga rápida, la automática) y **otra de
   las 4, 5 y 6** (recarga larga, la manual; `SkillRange.isManual`).
-- En el detalle (icono y nombre en una fila con el botón del **árbol de mejoras** a la derecha, que
-  enseña los **puntos de habilidad libres**; sus números clave dos por fila; su descripción, con un
+- En el detalle (icono y nombre en una fila con el botón del **árbol de mejoras** a la derecha; sus números clave dos por fila; su descripción, con un
   espacio entre párrafos; el **efecto de su elemento**, común a las de ese elemento, en una caja
-  azul aparte; y las **Mejoras equipadas** en otra tarjeta, en lista) hay, si no está equipada,
+  azul aparte; y las **Mejoras aprendidas** en otra tarjeta, en lista) hay, si no está equipada,
   "Equipar:" con un botón para cada hueco donde cabe.
 - **Un toque en un hueco** lo **selecciona** (aro blanco; de entrada, el de la habilidad 1) y enseña
   su habilidad; **doble toque** en un hueco lo **vacía**. **Doble toque en una habilidad** de la
-  cuadrícula: si ya está equipada, la **quita**; si no, la pasiva va al hueco pasivo y la activa al
-  hueco de activas seleccionado si está libre, si no al primero libre y, con los dos ocupados, al
-  **seleccionado** (sustituye a la que hubiera). Se guardan en
+  cuadrícula (o **Equipar**): la pasiva va al hueco pasivo y la activa, **siempre al hueco de activas
+  seleccionado** (sustituye a la que hubiera; si ya estaba en el otro, se **intercambian**). El doble
+  toque la **quita** si ya está en ese hueco. En la casilla sale su hueco: P, 1 o 2. Se guardan en
   `passiveSkillId`, `autoSkillId` y `manualSkillId`; las partidas anteriores pasan cada una al hueco
   de su columna (las auras que estuvieran en el automático o el manual, al pasivo).
 - Los **rivales** y los jefes siguen la idea de las columnas: una pasiva, una automática de las
@@ -1263,8 +1264,8 @@ reglas-de-combate.md). Oleadas de señuelos por capas, con debilidades y resiste
   («Siguiente oleada»), con lo que falta para el cofre y el aviso de la siguiente (sus tipos, con los
   elementos que les hacen más y los que resisten, y su modificador), a la derecha y a todo el alto, para que se vean todos. Ahí se cambian las habilidades
   (normal) o la mascota (diario). Superar las del gran señuelo devuelve **1 vida**.
-- **Cartas** (solo valen dentro de la partida): cada **5 oleadas** se elige **1 carta**, la que se
-  quiera de todas las que quedan (`DecoyRules.cardChoices`); se marca y se confirma. Dura toda la
+- **Cartas** (solo valen dentro de la partida): cada **5 oleadas** se elige **1 carta entre 2
+  al azar** de las que quedan (`DecoyRules.cardChoices`); se marca y se confirma. Dura toda la
   partida (`DecoyCard`):
   **Perforar** (cada proyectil atraviesa 1 señuelo más; hasta 2), **Afilado** (los golpes eficaces
   quitan 3), **Fragmentación** (al derribar uno, quita 1 capa a los que estén cerca), **Reloj de
@@ -1272,8 +1273,8 @@ reglas-de-combate.md). Oleadas de señuelos por capas, con debilidades y resiste
   (+50 % de velocidad de ataque, pero cada huida quita 1 vida más) y
   **Plumas veloces** (+25 % de velocidad de vuelo).
 - La mascota sale como al duelo (sus stats según sus cuidados; en el modo de pruebas, al máximo)
-  con sus habilidades, y se maneja **igual que en el combate**: a la derecha, el joystick, los interruptores de ataque y
-  movimiento automáticos y la barra de habilidades (`DuelControls`; sin las fichas de stats, que aquí no hay rival). La
+  con sus habilidades, y se maneja **igual que en el combate**: a la derecha, los tres modos (movimiento, ataque o
+  combate automático; lo que queda a mano, tocando la arena) y la barra de habilidades (`DuelControls`; sin las fichas de stats, que aquí no hay rival). La
   pasiva actúa al chocar. **La confianza cuenta** (falla igual que en
   el duelo). Los señuelos vuelan como un rival (con los stats de tu mascota y la velocidad de su
   tipo) pero **no atacan**.
@@ -1310,14 +1311,14 @@ reglas-de-combate.md). Oleadas de señuelos por capas, con debilidades y resiste
   cuidado (sección 4). En la partida normal, la **campaña** enseña la habilidad del jefe a una de
   las mascotas que lucharon y, la primera vez, da cartas de su especie (sección 1).
 - **Experiencia:** si ganas, la mascota ganadora recibe **1 XP por cada golpe** que haya dado
-  tu equipo entero en el duelo (`PetProgression.XP_PER_DUEL_HIT`), **multiplicada por lo bien
+  tu equipo entero en el duelo (`PetProgression.XP_PER_DUEL_HIT`; en la campaña Beta, 0,8), **multiplicada por lo bien
   cuidada que está** (× 1,5 × su nivel de cuidado: con todo lleno, × 1,5; sin cuidar, nada;
   `GameRules.awardDuelXp`, sección 4), también en el modo de pruebas (donde las necesidades están
   siempre llenas: × 1,5). Perdiendo, o saliendo antes de acabar, nadie gana experiencia.
 - Subir del nivel n al n+1 cuesta **10 × (n + 1)** XP (10, 20, 30…). La XP vuelve a 0 al
   subir. Nivel máximo: **10**.
 - **Cada nivel sube la vida máxima en 10** (100 en nivel 0, 200 en nivel 10; `DuelBalance.maxHealth`).
-  El daño no sube con el nivel: lo suben las mejoras, a las que se asignan los puntos de habilidad.
+  El daño no sube con el nivel: lo suben las mejoras. Subir de nivel no da puntos de habilidad: las mejoras solo se aprenden con plumas.
 **Nivel de especie** (`SpeciesLevels`; compartido por los documentos de cuidado y combate): de 0 a **5**. Cada nivel cuesta
 **2, 4, 6, 8 y 10** cartas de más (30 en total; en las iniciales cuentan todas). Mejora a **todas las mascotas de esa
 especie del jugador**, nunca a los rivales ni a los jefes, y es suave a propósito:
@@ -1340,8 +1341,6 @@ especie del jugador**, nunca a los rivales ni a los jefes, y es suave a propósi
 Una mascota de nivel 10 con su especie al máximo tiene 220 de vida en vez de 200. El rival del entrenamiento se
 calcula con la vida **sin** esta mejora, así que no se endurece por tenerla.
 
-- **Puntos de habilidad:** **1 por cada nivel que se sube** (`PetProgression.SKILL_POINTS_PER_LEVEL`),
-  la única forma de ganarlos; se asignan, al momento, a las mejoras ya aprendidas con plumas (sección 1).
 - **Diamantes:** el combate no da diamantes; solo el cofre de la rutina diaria (2, y algo más en los
   premios de racha) y la tienda ([diamantes-y-pagos.md](diamantes-y-pagos.md)). Sirven, entre otras
   cosas, para terminar ya el entrenamiento de una mejora (aprenderla).

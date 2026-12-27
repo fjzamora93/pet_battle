@@ -6,7 +6,7 @@ Este documento recoge el sistema de **pagos** del juego: los **diamantes** (la m
 afecta a los cuidados o al combate, también en [reglas-de-cuidado.md](reglas-de-cuidado.md) o
 [reglas-de-combate.md](reglas-de-combate.md)).
 
-Última actualización: 2026-12-26 (las **probabilidades** de los paquetes se ven siempre en la tienda, no solo en depuración. Antes, las **probabilidades** de los paquetes solo se ven en depuración; la barra de energía se ofrece al ir a combatir sin energía o al tocar la Energía; ventanas de huevos más cortas. Antes, ya no hay mejoras de rango 4, de 12 h. Antes, 2026-12-25: omitir el tutorial en depuración da 1000 diamantes. Antes, el mismo día: la especie de un huevo de pareja no se puede cambiar; el modo de pruebas con todo desbloqueado abre también el bioma de pago. Antes, el mismo día: el bioma de pago, el altiplano, pasa a llamarse alta montaña. Antes, el 2026-12-24: **cartas de especies** en vez de vencer al jefe o pagar por desbloquearlas, con nivel de especie; cuatro especies iniciales; huevos de 5 min y polluelos de 15; toda espera a 1 diamante por minuto; se empieza con 85 diamantes; sugerencia de barra de energía; el modo de pruebas pasa a las opciones, solo en compilaciones de depuración. Antes, el mismo día: el tutorial empieza con 70 diamantes y enseña a acelerar las esperas. Antes, el 2026-12-22: la tienda usa las pestañas de carpeta laterales del cajón: la X arriba y las cuatro pestañas repartiendo el alto; nombre de la pestaña y saldos en la cabecera de la página. Antes, el mismo día: las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
+Última actualización: 2026-12-27 (las mejoras ya no llevan puntos: desaparece recuperarlos con oro. Antes, el 2026-12-26: las **probabilidades** de los paquetes se ven siempre en la tienda, no solo en depuración. Antes, las **probabilidades** de los paquetes solo se ven en depuración; la barra de energía se ofrece al ir a combatir sin energía o al tocar la Energía; ventanas de huevos más cortas. Antes, ya no hay mejoras de rango 4, de 12 h. Antes, 2026-12-25: omitir el tutorial en depuración da 1000 diamantes. Antes, el mismo día: la especie de un huevo de pareja no se puede cambiar; el modo de pruebas con todo desbloqueado abre también el bioma de pago. Antes, el mismo día: el bioma de pago, el altiplano, pasa a llamarse alta montaña. Antes, el 2026-12-24: **cartas de especies** en vez de vencer al jefe o pagar por desbloquearlas, con nivel de especie; cuatro especies iniciales; huevos de 5 min y polluelos de 15; toda espera a 1 diamante por minuto; se empieza con 85 diamantes; sugerencia de barra de energía; el modo de pruebas pasa a las opciones, solo en compilaciones de depuración. Antes, el mismo día: el tutorial empieza con 70 diamantes y enseña a acelerar las esperas. Antes, el 2026-12-22: la tienda usa las pestañas de carpeta laterales del cajón: la X arriba y las cuatro pestañas repartiendo el alto; nombre de la pestaña y saldos en la cabecera de la página. Antes, el mismo día: las pestañas de la tienda van en el orden huevos, especies, diamantes y oro; los contadores siguen abriendo directamente la suya. Antes, el mismo día: todo gasto de diamantes se confirma antes en una ventana, también los biomas de pago; el reloj de arena de las esperas pasa a la pestaña Info del cajón. Antes, el mismo día: tienda rehecha: cuatro pestañas en una fila con los saldos, paquetes arriba y la urraca plegada debajo, biomas en su panel, "+" solo en los diamantes. Antes, el mismo día: los diamantes aceleran el **aprendizaje** de las mejoras (lo que enseña una pluma); asignar o quitar puntos es al momento. Antes, el mismo día: especies en dos pasos: vencer al jefe las pone a la venta y se
 compran con oro o diamantes; elegir la especie de un huevo que ya tienes; recuperar mejoras a 100 de
 oro cada una. Antes, el mismo día, primera versión: la moneda pasa de ámbar a **diamantes**, con la
 urraca como mascota de la tienda; el reset de los puntos de habilidad cuesta oro; las especies de pago
@@ -17,7 +17,6 @@ Fuentes en el código:
 - Saldo: `GameStateEntity.diamonds`; especies compradas: `GameStateEntity.purchasedSpecies`.
 - Esperas que se aceleran: `GameRules.hatchNow` (huevos), `GrowthRules.finishNow` (polluelos),
   `TrainingRules.finishNow` (mejoras de habilidad).
-- Recuperar mejoras (con oro): `GameRules.refundUpgrade` (una) y `GameRules.resetSkillPoints` (todas).
 - Paquetes y cartas: `shared_features/species_cards/domain/SpeciesCardRules.kt` (`CardPack`); nivel de especie:
   `SpeciesLevels.kt`, al lado.
 - Tienda de especies (con oro): `shared_features/pet_status/domain/SpeciesShopRules.kt`; especie de un huevo
@@ -122,8 +121,7 @@ con 1 segundo pendiente, 1 diamante. Vale para **todas** las esperas del juego:
 | Polluelo (solo se acelera el tiempo: si no ha comido, no crece hasta que coma) | 15 min | 15 |
 | Aprender una mejora de habilidad, según su rango | 5 min · 30 min · 2 h · 6 h | 5 · 30 · 120 · 360 |
 
-Criar un pájaro sin esperar cuesta, pues, 20. Solo **aprender** una mejora lleva tiempo: asignar o quitar el punto de
-habilidad es al momento. El reto diario del señuelo no es una espera que se acelere: repetirlo tiene su propio precio.
+Criar un pájaro sin esperar cuesta, pues, 20. El reto diario del señuelo no es una espera que se acelere: repetirlo tiene su propio precio.
 
 Dónde: tocar un huevo o el **reloj de arena** de la pestaña Info del cajón del bioma (tocar una
 mascota abre sus Necesidades) abren la espera (`SpeedUpDialog`); las mejoras, además, desde la tarjeta "Entrenando…" del libro
@@ -175,17 +173,6 @@ se giran al tocarlas; cada una enseña la barra de su especie y avisa si es nuev
 ## 7. Sumideros de oro que empujan a los diamantes
 
 - **Especies a la venta** (con sus cartas completas): de 25 a 400 (~1 a 7 días de oro jugando a diario).
-- **Recuperar puntos de habilidad** (árbol de mejoras): asignar un punto a una mejora aprendida es
-  al momento, y quitarlo también, pero solo pagando **100 de oro por mejora**
-  (`GameRules.SKILL_REFUND_GOLD`); la mejora sigue aprendida:
-  - **uno a uno** (`GameRules.refundUpgrade`, "Recuperar punto · 100" al tocar una asignada; de fuera
-    hacia dentro, sin dejar colgada otra);
-  - **todos a la vez** (`GameRules.resetSkillPoints`, botón **Reset**): los de todas sus habilidades,
-    por 100 cada uno (no toca lo que esté aprendiendo).
-
-  Gratis en el modo de pruebas. Una mascota con 10 mejoras cuesta 1000 de oro resetearla entera
-  (~17 días de oro, o ~140 diamantes: ~1,2 € en el paquete de 1200). Las dos piden confirmación y, si
-  falta oro, lo dicen y recuerdan que se consigue con diamantes.
 
 ## 8. La tienda
 
@@ -215,8 +202,7 @@ terminar ya una mejora desde el libro, y elegir la especie del huevo).
 - **Euros por paquete** (con los diamantes a 0,0124-0,0077 €): el normal, 0,15-0,25 €; el especial, 0,46-0,74 €; el
   legendario, 1,15-1,86 €.
 - **Paquetes gratis** (jugando a diario): ~14 normales y 1 especial a la semana, unas 47 cartas.
-- **Oro por diamante frente a los sumideros**: recuperar una mejora (100 de oro) son ~14-20 diamantes;
-  una especie de ★★★★★ (400), ~56-80.
+- **Oro por diamante frente a los sumideros**: una especie de ★★★★★ (400 de oro) son ~56-80 diamantes.
 - **Esperas**: un huevo y su polluelo cuestan 20, la cuarta parte del paquete de diamantes más pequeño (80). Las mejoras de
   rango alto (360 y 720) salen caras a propósito de la regla de 1 por minuto: son unos 3 y 6 € en el paquete de 1200.
 

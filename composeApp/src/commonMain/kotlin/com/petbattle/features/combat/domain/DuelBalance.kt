@@ -37,9 +37,9 @@ object DuelBalance {
     const val MAX_SPEED = 400.0
 
     /**
-     * Movimiento manual de tu pájaro (joystick): velocidad con el joystick al fondo (unidades/s),
-     * la media del rango de vuelo automático. Con el joystick a medias, la parte proporcional; se
-     * multiplica por su factor de vuelo de ahora (aire, agua, tamaño), como el vuelo automático.
+     * Movimiento manual de tu pájaro (hasta el punto tocado): velocidad (unidades/s), la media del
+     * rango de vuelo automático. Se multiplica por su factor de vuelo de ahora (aire, agua, tamaño),
+     * como el vuelo automático.
      */
     const val MANUAL_FLIGHT_SPEED = (MIN_SPEED + MAX_SPEED) / 2
 
@@ -355,11 +355,6 @@ object DuelBalance {
     /** Segundos tras un choque en los que no vuelven a chocar (para que no se queden pegados). */
     const val BUMP_COOLDOWN_SECONDS = 0.8
 
-    // --- Espectro (copias de oscuridad) ---------------------------------------------------------
-
-    /** Segundos hasta que una copia recién creada lanza por primera vez la otra habilidad de su dueño. */
-    const val CLONE_FIRST_CAST_SECONDS = 0.6
-
     // --- Hueco manual (activas de niveles 4, 5 y 6: se lanza al tocar la pantalla) -------------------------
 
 
@@ -468,11 +463,29 @@ object DuelBalance {
 
     // --- Oscuridad y luz -----------------------------------------------------------------
 
-    /** Segundos que se ve la capa de oscuridad sobre un pájaro tras perder confianza. */
-    const val STATUS_MARK_SECONDS = 1.0
+    /**
+     * Marca de oscuridad: segundos que dura la que dejan las activas de oscuridad y el pájaro oscuro (cada golpe
+     * la renueva). La confianza que quita la oscuridad solo falta mientras dura: al acabarse, vuelve.
+     */
+    const val DARK_MARK_SECONDS = 5.0
+
+    /** Daño del pájaro oscuro (sale de un enemigo marcado al golpearlo con oscuridad), en golpes. */
+    const val DARK_BIRD_DAMAGE_FACTOR = 1.0
+
+    /** Segundos de gracia del pájaro oscuro: recién salido, no puede golpear al enemigo del que ha salido. */
+    const val DARK_BIRD_GRACE_SECONDS = 1.0
+
+    /** Velocidad del pájaro oscuro (unidades por segundo), siempre la misma. */
+    const val DARK_BIRD_SPEED = 420.0
+
+    /** Tamaño del pájaro oscuro (dibujo y alcance del golpe) respecto al de quien lo soltó. */
+    const val DARK_BIRD_SIZE = 0.7
+
+    /** Distancia a la que golpea el pájaro oscuro, en fracción del lado del pájaro (× su tamaño). */
+    const val DARK_BIRD_HIT_FRACTION = 0.6
 
     /**
-     * Silencio de la oscuridad: cada golpe de oscuridad (también Velo y Espectro) suma estos
+     * Silencio de la oscuridad: cada golpe de oscuridad (también Velo) suma estos
      * segundos a la recarga en curso de todas las habilidades del que lo recibe (automática,
      * manual, halo que se esté recargando y virotes del Toque helado que falten). No es
      * permanente: solo retrasa lo que ya estaba recargándose.
@@ -529,12 +542,6 @@ object DuelBalance {
 
     /** Amarre: parte del daño del ataque atrapado que vuelve a quien lo lanzó (el resto lo recibes tú). */
     const val BIND_REFLECT_FRACTION = 0.5
-
-    /** Distancia a la que la copia del Espectro golpea al rival, en fracción del lado del pájaro. */
-    const val CLONE_HIT_FRACTION = 0.45
-
-    /** Daño del golpe de la copia del Espectro, en golpes. */
-    const val CLONE_DAMAGE_FACTOR = 1.0
 
     /** Radio del prisma (a esa distancia devuelve los proyectiles), en fracción del lado del pájaro. */
     const val PRISM_RADIUS_FRACTION = 0.55

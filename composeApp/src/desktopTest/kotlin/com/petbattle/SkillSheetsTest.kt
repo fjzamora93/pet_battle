@@ -47,7 +47,7 @@ class SkillSheetsTest {
             val rows = when {
                 name in elements -> 3
                 // Hojas propias con capa de estado (fila 2) sobre el pájaro afectado.
-                name == "skill_blood_charm" || name == "skill_water_healing" -> 3
+                name == "skill_blood_charm" || name == "skill_water_healing" || name == "skill_earth_bugs" -> 3
                 // Lenguas de fuego y Marea: la fila 2 es el trozo de estela.
                 name == "skill_fire_tongues" || name == "skill_water_tide" -> 3
                 // Deflagración: la fila 2 es el humo que deja el frente.

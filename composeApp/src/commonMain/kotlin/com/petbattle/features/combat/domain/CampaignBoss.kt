@@ -9,6 +9,8 @@ import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
 import com.petbattle.shared_features.pet_skills.domain.element
+import com.petbattle.shared_features.pet_skills.domain.upgradesFor
+import com.petbattle.shared_features.pet_status.domain.entities.GameMode
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_species.domain.PetSpecies
 import com.petbattle.shared_features.pet_species.domain.isChick
@@ -21,7 +23,8 @@ import kotlin.random.Random
  * jugador), sacados de tus mascotas ([difficultyPoints]):
  * - cada habilidad aprendida vale su **nivel** dentro de su tabla (SkillRange.level: la pasiva de
  *   nivel 1 o la básica, 1; un halo, 2; una activa de nivel 4, 4);
- * - cada **mejora** de una habilidad, 1 punto.
+ * - cada **mejora** aprendida de una habilidad, 1 punto (las que podría tener a la vez una mascota normal: las ramas de más
+ *   de una nacida de cría no cuentan, para que los rivales no suban con ellas).
  * La referencia son, entre todas tus mascotas (pueden ser de la misma o de varias), la **pasiva
  * de nivel más alto**, las **2 activas de nivel más alto** y las mejoras de las **2 habilidades
  * más mejoradas** (que no tienen por qué ser esas).
@@ -86,7 +89,9 @@ object CampaignBoss {
         val adults = pets.filter { !it.isEgg && !it.species.isChick }
         val known = adults.flatMap { pet -> PetSkillsCatalog.combatSkills.filter { PetSkillsCatalog.knows(pet.progression, it) } }
         val (passives, actives) = known.partition { PetSkillsCatalog.isPassive(it) }
-        val upgrades = adults.flatMap { pet -> pet.progression.upgrades.values.map { it.size } }
+        val upgrades = adults.flatMap { pet ->
+            pet.progression.upgradesFor(GameMode.normal).map { (id, known) -> PetSkillsCatalog.combatSkill(id)?.let { SkillUpgrades.assignable(it, known).size } ?: 0 }
+        }
         return (passives.maxOfOrNull { it.column } ?: 0) +
             actives.map { it.column }.sortedDescending().take(2).sum() +
             upgrades.sortedDescending().take(2).sum()
@@ -131,7 +136,9 @@ object CampaignBoss {
         playerHealth: Double,
         nameOf: (PetSpecies) -> String,
         random: Random = Random.Default,
-    ): List<List<DuelFighter>> = List(waveCount(level)) {
+        /** Cuántas (la campaña Beta tiene más). */
+        count: Int = waveCount(level),
+    ): List<List<DuelFighter>> = List(count) {
         val kind = if (CampaignCatalog.isEasyStage(level)) WaveKind.single else WaveKind.entries.random(random)
         List(kind.count) {
             val rival = stage(level, pets, nameOf, random)

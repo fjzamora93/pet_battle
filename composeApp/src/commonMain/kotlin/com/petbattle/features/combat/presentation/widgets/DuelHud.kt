@@ -307,8 +307,7 @@ private fun Double.format(decimals: Int): String {
 /**
  * Resumen del final, **corto** (cabe sin scroll en un móvil apaisado): si se ha ganado; en una fila, lo que
  * se lleva (el oro, [gold], con "+50 %" si todo el equipo estaba bien cuidado, [wellCaredBonus]; la
- * experiencia, [xp], de la ganadora, [winnerName]; los puntos de habilidad [skillPoints] si ha subido de
- * nivel) y lo que ha durado ([seconds]); en la campaña, quién ha aprendido la habilidad del jefe
+ * experiencia, [xp], de la ganadora, [winnerName]; y si ha subido de nivel, [levelUp]) y lo que ha durado ([seconds]); en la campaña, quién ha aprendido la habilidad del jefe
  * ([message]); y una tabla con lo de los dos bandos ([playerStats], [opponentStats]). No se cierra solo: se
  * vuelve con el botón Aceptar ([onExit]).
  */
@@ -322,7 +321,7 @@ fun DuelResult(
     opponentStats: DuelSideStats,
     seconds: Double,
     modifier: Modifier = Modifier,
-    skillPoints: Int = 0,
+    levelUp: Boolean = false,
     message: String? = null,
     xp: Int = 0,
     wellCaredBonus: Boolean = false,
@@ -348,7 +347,7 @@ fun DuelResult(
                     val total = seconds.toInt()
                     ResultItem(GameIcon.Coin, "Oro", "+$gold" + if (wellCaredBonus) " (+50 %)" else "", GameUi.Gold)
                     if (xp > 0) ResultItem(GameIcon.Star, "Experiencia", "$winnerName +$xp XP", GameUi.Gold)
-                    if (skillPoints > 0) ResultItem(GameIcon.Skills, "Sube de nivel", "¡Sube de nivel!", GameUi.Success)
+                    if (levelUp) ResultItem(GameIcon.Skills, "Sube de nivel", "¡Sube de nivel!", GameUi.Success)
                     ResultItem(GameIcon.Hourglass, "Duración", "${total / 60}:${(total % 60).toString().padStart(2, '0')}", GameUi.TextLight)
                 }
                 message?.let { Text(it, style = GameUi.bodyText(14.sp, GameUi.Success), textAlign = TextAlign.Center) }

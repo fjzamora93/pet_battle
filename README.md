@@ -45,8 +45,10 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
   dos primeros jefes (contra el segundo, los dos juntos). Luego, la primera oleada del señuelo da una pluma para aprender
   la primera mejora de una habilidad. Antes del primer combate, unas prácticas enseñan a mover y a
   atacar a mano y en automático. Se puede omitir en las opciones (en depuración, con 1000 de oro y 1000 diamantes).
-- **Combate**: dos interruptores, **Ataque automático** (apagado, se dispara tocando la pantalla, o con un toque en el joystick, que apunta solo) y
-  **Movimiento automático** (apagado, se vuela con el joystick).
+- **Combate**: tres modos, de los que se elige uno: **Movimiento automático** (se toca la pantalla para atacar), **Ataque automático**
+  (se toca para moverse) y **Combate automático** (lucha solo).
+- **Campaña Beta**: el recorrido y los premios de la campaña con otras reglas: más oleadas de enemigos con menos vida, oro por cada
+  acierto para comprar en el combate las mejoras aprendidas y, después de cada oleada, una carta entre dos y cambiar de mascota.
 - **El señuelo**: minijuego de oleadas. En el modo normal, las que aguante la mascota (cofre a las 10); el
   **reto diario**, 20 oleadas cada 20 h, cambiando de mascota, con un cofre que trae siempre una pluma. Se maneja como el combate, con las habilidades equipadas.
 - **Biomas**: hay diez: **pradera**, **bosque atlántico**, **bosque mediterráneo**, **dehesa**, **estepa**, **ribera**,
@@ -74,9 +76,8 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
 - **Esperas**: los huevos se incuban 5 min; el polluelo crece a los 15, si ha comido; las
   mejoras de habilidad que enseña una pluma se aprenden en 5 min a 6 h (la mascota no combate mientras). Tocar el huevo
   o el reloj de arena de la pestaña Info del cajón deja acabarlas con diamantes: **1 por minuto** que falte.
-  Mientras entrena, la mascota no combate ni juega al señuelo, pero su ánimo sube. Después se le
-  asigna a la mejora un punto de habilidad (de los niveles), al momento; quitarlo cuesta 100 de oro
-  por mejora (uno a uno o todos con Reset).
+  Mientras entrena, la mascota no combate ni juega al señuelo, pero su ánimo sube. Al acabar,
+  la mejora funciona siempre. En las activas 1, 2 y 3, aprender una rama bloquea las otras.
 - **Especies**: cuatro se tienen desde el principio (petirrojo, avión común, gaviota reidora y gorrión); las demás se
   desbloquean juntando sus **cartas** (paquetes normales, especiales y legendarios, comprados con diamantes o ganados
   jugando, y la primera victoria contra su jefe) y luego comprándolas con oro. Las cartas de más suben el **nivel de la
@@ -103,7 +104,7 @@ La partida se guarda sola: en Android en SharedPreferences y en escritorio en
 - **Reloj**: una sola pantalla, el bioma con una sola mascota visible (se cambia con un
   desplegable), a 30 fps; con alimentar, limpiar, dormir y habilidades. No hay combate.
 - **Progresión**: la mascota que gana un duelo se lleva 1 XP por golpe de su equipo, según lo
-  bien cuidada que esté; pasar del nivel n al n+1 cuesta 10·(n+1) XP y da 1 punto de habilidad.
+  bien cuidada que esté; pasar del nivel n al n+1 cuesta 10·(n+1) XP.
   Máximo nivel 10.
 - **Necesidades y stats de combate**: cada stat de combate rinde su total (según
   el nivel) por la media de sus necesidades: daño ← hambre (×2) y aseo; velocidad ← energía y

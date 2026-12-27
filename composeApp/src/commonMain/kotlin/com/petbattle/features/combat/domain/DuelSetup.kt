@@ -33,13 +33,20 @@ import kotlin.random.Random
  *   con el modelo de referencia (tu mascota, con el suyo).
  * - [Campaign]: un escenario de la campaña, contra su jefe o sus oleadas (en el modo de pruebas, con
  *   todo el mapa abierto y sin progreso).
+ * - [CampaignBeta]: lo mismo, con otras reglas (BetaCampaign): más oleadas, oro de combate y pausas entre ellas.
  * En el modo de pruebas tu equipo lucha siempre con la vida y los stats al máximo.
  */
 enum class DuelMode {
     Normal, Quick, Training,
 
     /** Un escenario de la campaña, contra su jefe (ver CampaignBoss). */
-    Campaign;
+    Campaign,
+
+    /** Un escenario de la campaña con las reglas de la Beta (ver BetaCampaign). */
+    CampaignBeta;
+
+    /** Se elige un punto del mapa de la campaña, y ganarlo cuenta para su progreso. */
+    val isCampaign: Boolean get() = this == Campaign || this == CampaignBeta
 
     /** Tu mascota lucha con la vida y los stats al máximo y el rival se dibuja con el modelo de referencia. */
     val maxStats: Boolean get() = this == Training

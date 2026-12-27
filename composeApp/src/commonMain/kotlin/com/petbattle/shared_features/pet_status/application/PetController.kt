@@ -450,22 +450,22 @@ class PetController(
         set(FeatherRules.add(gameState, feather))
     }
 
-    /** Asigna un punto de habilidad a una mejora aprendida (ver GameRules.upgradeSkill); se guarda al momento. */
+    /** Modo de pruebas: pone una mejora (ver GameRules.upgradeSkill). */
     fun upgradeSkill(petId: String, skillId: String, upgrade: SkillUpgrade) {
         val gameState = _gameState.value ?: return
         set(GameRules.upgradeSkill(gameState, petId, skillId, upgrade), saveNow = true)
     }
 
-    /** Recupera, pagando oro, el punto de una mejora asignada (ver GameRules.refundUpgrade); se guarda al momento. */
-    fun refundUpgrade(petId: String, skillId: String, upgrade: SkillUpgrade) {
+    /** Modo de pruebas: quita una mejora (ver GameRules.removeUpgrade). */
+    fun removeUpgrade(petId: String, skillId: String, upgrade: SkillUpgrade) {
         val gameState = _gameState.value ?: return
-        set(GameRules.refundUpgrade(gameState, petId, skillId, upgrade), saveNow = true)
+        set(GameRules.removeUpgrade(gameState, petId, skillId, upgrade), saveNow = true)
     }
 
-    /** Resetea, pagando oro, todos los puntos de habilidad de [petId] (ver GameRules.resetSkillPoints); se guarda al momento. */
-    fun resetSkillPoints(petId: String) {
+    /** Modo de pruebas: quita todas las mejoras de [petId] (ver GameRules.resetUpgrades). */
+    fun resetUpgrades(petId: String) {
         val gameState = _gameState.value ?: return
-        set(GameRules.resetSkillPoints(gameState, petId), saveNow = true)
+        set(GameRules.resetUpgrades(gameState, petId), saveNow = true)
     }
 
     /** Oro ganado (p. ej. enemigos derrotados). */
@@ -492,7 +492,7 @@ class PetController(
 
     /**
      * Experiencia de un duelo para la mascota [petId]: [baseXp] según lo bien cuidada que está, y
-     * los puntos de habilidad de los niveles que suba (ver GameRules.awardDuelXp). Devuelve lo ganado.
+     * los niveles que suba (ver GameRules.awardDuelXp). Devuelve lo ganado.
      */
     fun awardDuelXp(petId: String, baseXp: Int): XpAward {
         val gameState = _gameState.value ?: return XpAward(0, 0)

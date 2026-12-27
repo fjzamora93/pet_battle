@@ -8,7 +8,7 @@ import com.petbattle.shared_features.pet_skills.domain.entities.LightBeamSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.LifeStealEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
-import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SpectralArmySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.VeilSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.JudgmentSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
@@ -148,11 +148,14 @@ object PetSkillsCatalog {
         effect = LifeStealEffect,
     )
 
-    /** Oscuridad: le baja un poco la confianza (la probabilidad de acertar) durante el resto del combate y lo silencia 0,5 s. */
+    /**
+     * Oscuridad: deja la marca de oscuridad, le baja un poco la confianza (la probabilidad de acertar) mientras dure
+     * la marca y lo silencia 0,5 s.
+     */
     val darkShade = PetSkillEntity(
         id = "darkness_shade",
         name = "Sombra",
-        description = "Disparo de sombra. Reduce la confianza del objetivo y retrasa sus recargas.",
+        description = "Disparo de sombra. Marca al objetivo, reduce su confianza y retrasa sus recargas.",
         unlockLevel = 0,
         element = PetElement.darkness,
         range = SkillRange.basic,
@@ -250,7 +253,7 @@ object PetSkillsCatalog {
     )
     val darkGloom = combat(
         "darkness_gloom", "Penumbra",
-        "Al chocar con el enemigo, reduce su confianza y retrasa sus recargas.",
+        "Al chocar con el enemigo, retrasa sus recargas y, si está marcado, reduce su confianza.",
         PetElement.darkness, SkillRange.touch,
     )
     val bloodThorns = combat(
@@ -463,10 +466,11 @@ object PetSkillsCatalog {
         PetElement.blood, SkillRange.special, VampirismSkill(),
     )
 
-    // --- Oscuridad: van bajando la confianza del enemigo (acumulable y durante el resto del combate) -------
+    // --- Oscuridad: sus activas dejan la marca de oscuridad y, mientras dura, van bajando la confianza del
+    // enemigo; golpear a uno ya marcado suelta un pájaro oscuro (ver DuelGame.darkHit) -------
     // y cada golpe lo silencia: retrasa 0,5 s la recarga de todas sus habilidades.
     // Sombra, Orbe oscuro, Pesadilla y Tinieblas llevan el efecto básico de la oscuridad; Pesadilla,
-    // Velo y Espectro tienen además su propia lógica en el duelo.
+    // Velo y Ejército espectral tienen además su propia lógica en el duelo.
 
     val darkOrb = combat(
         "darkness_orb", "Orbe oscuro",
@@ -480,7 +484,7 @@ object PetSkillsCatalog {
     )
     val drain = combat(
         "darkness_drain", "Velo",
-        "Al tocar al enemigo, reduce su confianza. Al tocar un ataque, estalla y golpea a los enemigos cercanos; al reactivarse, es más grande.",
+        "Al tocar a un enemigo marcado, reduce su confianza. Al tocar un ataque, estalla y golpea a los enemigos cercanos; al reactivarse, es más grande.",
         PetElement.darkness, SkillRange.defensive, VeilSkill,
     )
     val shadows = combat(
@@ -488,10 +492,11 @@ object PetSkillsCatalog {
         "Tinieblas en el punto elegido: reducen la confianza de los enemigos dentro del círculo.",
         PetElement.darkness, SkillRange.area,
     )
-    val darkClone = combat(
-        "darkness_clone", "Espectro",
-        "Una copia de sombra rebota por la arena hasta tocar al enemigo y reduce su confianza.",
-        PetElement.darkness, SkillRange.special, DarkCloneSkill(),
+    // Conserva el id de cuando era el Espectro (está en las partidas guardadas y en sus imágenes y sonido).
+    val spectralArmy = combat(
+        "darkness_clone", "Ejército espectral",
+        "Durante 5 segundos invoca tantos pájaros oscuros como hayas soltado en el combate. Sin ninguno, lanza una Pesadilla.",
+        PetElement.darkness, SkillRange.special, SpectralArmySkill(),
     )
 
     // --- Luz: sus aciertos suben la confianza; el extra sobre 100 absorbe y es crítico (ver DuelGame) ---
@@ -535,7 +540,7 @@ object PetSkillsCatalog {
         listOf(earthShell, petrify, earthRock, stone, sand, earthCone, runeCircle, meteorShower),
         listOf(electricCharge, staticShock, electricBolt, electricSpark, megaspark, electricCone, electricStorm, chainLightning),
         listOf(lightGleam, sacredAura, lightGlare, flash, lightSpear, lightCone, judgment, prism),
-        listOf(darkGloom, drain, darkShade, darkOrb, nightmare, darkCone, shadows, darkClone),
+        listOf(darkGloom, drain, darkShade, darkOrb, nightmare, darkCone, shadows, spectralArmy),
         listOf(bloodThorns, bind, bloodLeech, bloodFang, bloodCharm, bloodCone, hemorrhage, vampirism),
     )
 

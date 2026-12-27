@@ -91,7 +91,7 @@ object TutorialTexts {
     val done = TutorialMessage(
         "¡Tutorial completado!",
         listOf(
-            GameIcon.Star to "Los puntos de habilidad activan las mejoras aprendidas.",
+            GameIcon.Star to "Con las plumas, tus pájaros aprenden mejoras.",
             GameIcon.Egg to "Ahora eliges tú: cría los pájaros que quieras.",
             GameIcon.Combat to "Sigue la campaña: cada jefe enseña una habilidad.",
             GameIcon.Confidence to "Cuida sus necesidades: un pájaro bien cuidado lucha mejor.",

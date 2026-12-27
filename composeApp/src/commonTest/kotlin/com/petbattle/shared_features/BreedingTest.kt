@@ -3,6 +3,8 @@ package com.petbattle.shared_features
 import com.petbattle.core.persistence.InMemoryKeyValueStore
 import com.petbattle.shared_features.biomes.domain.Biome
 import com.petbattle.shared_features.pet_food.domain.Food
+import com.petbattle.shared_features.pet_skills.domain.FeatherRules
+import com.petbattle.shared_features.pet_skills.domain.upgradesFor
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrade
 import com.petbattle.shared_features.pet_skills.domain.SkillUpgrades
@@ -76,8 +78,8 @@ class BreedingTest {
             it.copy(
                 bond = 10.0, decoyRecord = 40,
                 progression = it.progression.copy(
-                    level = 7, xp = 12, skillPoints = 1, learnedSkillIds = listOf(short.id), autoSkillId = short.id,
-                    upgrades = mapOf(basic.id to path(6, 1)), learnedUpgrades = mapOf(basic.id to path(6, 1)),
+                    level = 7, xp = 12, learnedSkillIds = listOf(short.id), autoSkillId = short.id,
+                    learnedUpgrades = mapOf(basic.id to path(6, 1)),
                 ),
             )
         }
@@ -87,7 +89,7 @@ class BreedingTest {
                 bond = 30.0, decoyRecord = 5,
                 training = SkillTraining(short.id, training, GameMode.normal, now, now + 1_000_000),
                 progression = it.progression.copy(
-                    level = 3, xp = 20, skillPoints = 3, learnedSkillIds = listOf(passive.id), passiveSkillId = passive.id,
+                    level = 3, xp = 20, learnedSkillIds = listOf(passive.id), passiveSkillId = passive.id,
                     learnedUpgrades = mapOf(basic.id to path(4, 9)),
                 ),
             )
@@ -100,11 +102,9 @@ class BreedingTest {
         assertEquals(PetSpecies.robin, child.species)
         assertEquals(7, p.level)
         assertEquals(12, p.xp)
-        assertEquals(3, p.skillPoints)
         assertEquals(setOf(short.id, passive.id), p.learnedSkillIds.toSet())
         assertEquals((path(6, 1) + path(4, 9)).toSet(), p.learnedUpgrades.getValue(basic.id).toSet())
         assertEquals(listOf<SkillUpgrade>(training), p.learnedUpgrades.getValue(short.id))
-        assertEquals(path(6, 1), p.upgrades.getValue(basic.id))
         assertEquals(short.id, p.autoSkillId)
         assertEquals(passive.id, p.passiveSkillId)
         assertEquals(30.0, child.bond)
@@ -121,7 +121,7 @@ class BreedingTest {
         val basic = fire.first { it.range == com.petbattle.shared_features.pet_skills.domain.SkillRange.basic }
         fun parent(id: String, level: Int, vararg upgrades: SkillUpgrade) = adult(id).let {
             it.copy(progression = it.progression.copy(
-                level = level, skillPoints = 5, upgrades = mapOf(basic.id to upgrades.toList()), learnedUpgrades = mapOf(basic.id to upgrades.toList()),
+                level = level, learnedUpgrades = mapOf(basic.id to upgrades.toList()),
             ))
         }
         val weak = parent("weak", 2, SkillUpgrade.burst, SkillUpgrade.pierce)
@@ -131,35 +131,24 @@ class BreedingTest {
         val grown = grow(laid).first
         val child = grown.pets.single()
         assertTrue(child.bornFromBreeding && !weak.bornFromBreeding)
-        // Las dos ramas siguen asignadas a la vez, sin puntos de vuelta.
+        // Las dos ramas funcionan a la vez.
         val both = setOf(SkillUpgrade.burst, SkillUpgrade.replica, SkillUpgrade.pierce)
-        assertEquals(both, child.progression.upgrades.getValue(basic.id).toSet())
+        assertEquals(both, child.progression.upgradesFor(GameMode.normal).getValue(basic.id).toSet())
         assertEquals(both, child.inheritedFor(GameMode.normal, basic.id).toSet())
-        assertEquals(5, child.progression.skillPoints)
-        // Aprende todas las demás con plumas: eso no las hace heredadas.
-        val all = SkillUpgrades.optionsFor(basic)
-        var state = grown.replace(child.copy(progression = child.progression.copy(learnedUpgrades = mapOf(basic.id to all))))
-        fun can(u: SkillUpgrade) = GameRules.canUpgradeSkill(state, child.id, basic.id, u)
-        fun assign(u: SkillUpgrade) { state = GameRules.upgradeSkill(state, child.id, basic.id, u) }
-        assertTrue(!can(SkillUpgrade.bounce), "una rama nueva, no")
-        // Sigue hacia dentro en las dos, pero en cada una solo por un lado.
-        assertTrue(can(SkillUpgrade.pierce2) && can(SkillUpgrade.split) && can(SkillUpgrade.replica2))
-        assign(SkillUpgrade.replica2)
-        assertTrue(can(SkillUpgrade.pierce2) && can(SkillUpgrade.split))
-        assign(SkillUpgrade.split)
-        assertTrue(!can(SkillUpgrade.pierce2))
-        assertEquals(5, state.pets.single().progression.upgrades.getValue(basic.id).size)
-        // Una que no nació de cría, con lo mismo aprendido, sigue con una por rango.
-        val plain = grown.replace(child.copy(
-            bornFromBreeding = false,
-            progression = child.progression.copy(upgrades = mapOf(basic.id to listOf(SkillUpgrade.burst, SkillUpgrade.pierce)), learnedUpgrades = mapOf(basic.id to all)),
+        /** [child] sabiendo además [more]. */
+        fun knowing(vararg more: SkillUpgrade) = child.copy(progression = child.progression.copy(
+            learnedUpgrades = mapOf(basic.id to child.progression.learnedUpgrades.getValue(basic.id) + more),
         ))
-        assertTrue(!GameRules.canUpgradeSkill(plain, child.id, basic.id, SkillUpgrade.replica))
-        // Y si la cría abre antes una rama que no heredó, esa sí bloquea a las heredadas.
-        val opened = grown.replace(child.copy(
-            progression = child.progression.copy(upgrades = mapOf(basic.id to listOf(SkillUpgrade.burst, SkillUpgrade.bounce)), learnedUpgrades = mapOf(basic.id to all)),
-        ))
-        assertTrue(!GameRules.canUpgradeSkill(opened, child.id, basic.id, SkillUpgrade.replica))
+        fun learnable(pet: PetEntity) = FeatherRules.learnable(grown, pet, basic).toSet()
+        // Sigue hacia dentro en las dos, pero en cada una solo por un lado; una rama nueva, no.
+        assertEquals(setOf(SkillUpgrade.pierce2, SkillUpgrade.split, SkillUpgrade.replica2), learnable(child))
+        assertEquals(setOf(SkillUpgrade.pierce2, SkillUpgrade.split), learnable(knowing(SkillUpgrade.replica2)))
+        assertEquals(emptySet(), learnable(knowing(SkillUpgrade.replica2, SkillUpgrade.split)))
+        // Una que no nació de cría, con una rama, no puede abrir la otra.
+        val plain = child.copy(
+            bornFromBreeding = false, progression = child.progression.copy(learnedUpgrades = mapOf(basic.id to listOf(SkillUpgrade.burst, SkillUpgrade.pierce))),
+        )
+        assertEquals(setOf(SkillUpgrade.pierce2, SkillUpgrade.split), learnable(plain))
     }
 
     @Test fun theBredPetsOfOldSavesAreMarkedWhenLoading() {

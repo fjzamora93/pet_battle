@@ -15,7 +15,7 @@ para comandos de compilación y reglas del juego.
 - **Legibilidad** (reglas de contraste en el KDoc de `GameUi`): sobre madera, solo títulos y etiquetas
   con contorno (`OutlinedText`) o tinta (`GameUi.ink`); los textos de lectura van en una superficie
   oscura (`InsetPanel`) con `GameUi.bodyText`/`noteText`. Los diálogos, con `GameDialog` (y los de sí
-  o no, `ConfirmDialog`); campos de texto e interruptores, `GameTextField` y `GameSwitch`. Nada de
+  o no, `ConfirmDialog`); campos de texto, interruptores y opciones de elegir una, `GameTextField`, `GameSwitch` y `GameRadio`; elegir una carta de mejora, `CardPicker`. Nada de
   diálogos ni controles de Material.
 - **Regla de oro, textos de depuración**: todo texto o botón que solo se vea en depuración (o que sea de pruebas) va con
   su propio estilo, distinto de todo lo demás: **rojo y en Courier New** (`GameUi.debugText`, `DebugText`,

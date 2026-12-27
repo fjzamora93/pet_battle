@@ -12,10 +12,9 @@ import com.petbattle.shared_features.pet_status.domain.entities.PetParent
 /**
  * La **herencia** de una cría. Al crecer se queda con lo mejor de sus dos padres:
  * - el **nivel** del que más tenga (con su experiencia);
- * - **todas** las habilidades y las mejoras que supieran entre los dos (también la que alguno estuviera entrenando), y
- *   las mejoras asignadas de los dos siguen asignadas, aunque sumen más que su nivel. Quedan apuntadas como **heredadas**
+ * - **todas** las habilidades y las mejoras que supieran entre los dos (también la que alguno estuviera entrenando). Las
+ *   mejoras quedan apuntadas como **heredadas**
  *   (PetProgressionEntity.inheritedUpgrades): entre ellas no se bloquean (SkillUpgrades.blockedBy);
- * - los puntos de habilidad sin gastar del que más tenga;
  * - el vínculo y el récord del señuelo más altos, y las habilidades equipadas del de más nivel.
  *
  * En ese momento los dos padres se **van para siempre** ([leaveNest]).
@@ -47,7 +46,6 @@ object InheritanceRules {
             own.copy(
                 level = best.level,
                 xp = best.xp,
-                skillPoints = all.maxOf { it.skillPoints },
                 learnedSkillIds = all.flatMap { it.learnedSkillIds }.distinct(),
                 upgrades = assigned,
                 learnedUpgrades = learned,

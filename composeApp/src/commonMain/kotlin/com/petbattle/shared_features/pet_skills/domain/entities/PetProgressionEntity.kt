@@ -14,8 +14,7 @@ import kotlinx.serialization.Serializable
 /**
  * Lo que una mascota puede hacer en combate y cuánto ha crecido: su elemento (tipo primario),
  * sus tipos secundarios y su tipo de alineamiento (que deciden las habilidades que puede
- * aprender), su nivel y su XP, y en la partida normal las habilidades que ha aprendido, sus
- * puntos de habilidad y las mejoras compradas. Separado del estado diario
+ * aprender), su nivel y su XP, y en la partida normal las habilidades y las mejoras que ha aprendido. Separado del estado diario
  * (hambre, cansancio...): las habilidades solo cambian peleando.
  */
 @Serializable
@@ -32,26 +31,19 @@ data class PetProgressionEntity(
      */
     val learnedSkillIds: List<String> = emptyList(),
     /**
-     * Puntos de habilidad: 1 por cada nivel que sube (PetProgression.SKILL_POINTS_PER_LEVEL). Se
-     * asignan a las mejoras ya aprendidas ([learnedUpgrades]) en la partida normal.
-     */
-    val skillPoints: Int = 0,
-    /**
-     * Partida normal: mejoras **asignadas** de cada habilidad (por id), las que tienen su punto de
-     * habilidad y funcionan en combate: nodos de su árbol de constelación (ver SkillUpgrades). Las
-     * mejoras del sistema anterior (`skillUpgrades`, `unlockedUpgrades`) ya no se leen.
+     * Obsoleto: las mejoras asignadas con puntos de habilidad de las partidas de cuando los había. Cuentan como
+     * aprendidas, y al cargar pasan a [learnedUpgrades] (LearnedUpgradesMigration).
      */
     val upgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
     /** Modo de pruebas: sus mejoras, gratis y aparte de las de la partida normal (no se mezclan). */
     val testUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
     /**
-     * Partida normal: mejoras **aprendidas** de cada habilidad (por id): las desbloqueadas con una
-     * pluma y ya entrenadas (FeatherRules.give, TrainingRules). Solo a estas se les puede asignar un
-     * punto ([upgrades]); quitar el punto no las olvida. Las asignadas también cuentan como aprendidas
-     * (las de partidas anteriores a este sistema).
+     * Partida normal: mejoras **aprendidas** de cada habilidad (por id), nodos de su árbol de constelación (ver
+     * SkillUpgrades): las desbloqueadas con una pluma y ya entrenadas (FeatherRules.give, TrainingRules). Funcionan
+     * siempre en combate.
      */
     val learnedUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
-    /** Modo de pruebas: sus mejoras aprendidas con plumas, aparte (ahí se asignan aunque no se hayan aprendido). */
+    /** Modo de pruebas: sus mejoras aprendidas con plumas, aparte (ahí se ponen aunque no se hayan aprendido). */
     val testLearnedUpgrades: Map<String, List<SkillUpgrade>> = emptyMap(),
     /**
      * Nacida de cría: las mejoras que **heredó** de sus padres (InheritanceRules), por id de habilidad. No se bloquean

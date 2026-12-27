@@ -209,14 +209,11 @@ val SpecialSkillEntity?.orbitingBolts: Int?
 data object VeilSkill : SpecialSkillEntity
 
 /**
- * Espectro (oscuridad, especial): cada vez que se lanza crea una copia negra del pájaro que
- * rebota por los bordes a [speedFactor] de su velocidad, sin límite de copias. Cada una dura
- * hasta que golpea al rival: le hace daño y le roba [confidenceSteal] de confianza.
+ * Ejército espectral (oscuridad, especial): a lo largo de [seconds] invoca tantos pájaros oscuros como hayan
+ * soltado hasta entonces, en el combate, sus golpes sobre enemigos marcados (DuelFlyer.darkBirdsReleased; los que
+ * invoca él no cuentan). Si aún no ha soltado ninguno, lanza una Pesadilla.
  */
-data class DarkCloneSkill(
-    val speedFactor: Double = 1.0,
-    val confidenceSteal: Double = 5.0,
-) : SpecialSkillEntity
+data class SpectralArmySkill(val seconds: Double = 5.0) : SpecialSkillEntity
 
 // --- Luz -----------------------------------------------------------------------------------
 

@@ -9,6 +9,7 @@ import com.petbattle.features.combat.domain.DuelLoadout
 import com.petbattle.features.combat.domain.DuelSetup
 import com.petbattle.features.combat.presentation.game.DuelChainBolt
 import com.petbattle.features.combat.presentation.game.DuelChainLine
+import com.petbattle.features.combat.presentation.game.DuelDarkBird
 import com.petbattle.features.combat.presentation.game.DuelEffect
 import com.petbattle.features.combat.presentation.game.DuelGame
 import com.petbattle.features.combat.presentation.game.DuelMeteor
@@ -25,12 +26,14 @@ import com.petbattle.shared_features.pet_skills.domain.entities.FrontConeSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PelletConeSkill
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_status.domain.entities.CombatControls
+import com.petbattle.shared_features.pet_status.domain.entities.CombatMode
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
 import com.petbattle.shared_features.pet_skills.domain.entities.ChainLightningSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.BindAuraSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.ConfidenceLossEffect
 import com.petbattle.shared_features.pet_skills.domain.entities.VampirismSkill
-import com.petbattle.shared_features.pet_skills.domain.entities.DarkCloneSkill
+import com.petbattle.shared_features.pet_skills.domain.entities.SpectralArmySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.VeilSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PrismSkill
 import com.petbattle.shared_features.pet_skills.domain.entities.FrostTouchSkill
@@ -590,7 +593,7 @@ class DuelGameTest {
         val mega = PetSkillsCatalog.megaspark
         val game = upgradedGame(mapOf(mega.id to toReplica + SkillUpgrade.lightningSpeed + SkillUpgrade.lightningRam))
         val me = game.player
-        // Quieto (movimiento manual sin tocar el joystick), con el rival lejos.
+        // Quieto (movimiento manual sin tocar la arena), con el rival lejos.
         game.manualMovement = true
         me.x = game.width * 0.3; me.y = game.height / 2
         game.opponent.x = game.width * 0.8; game.opponent.y = game.height * 0.1
@@ -664,7 +667,7 @@ class DuelGameTest {
             me.auraCooldown = 5.0
             game.opponent.x = me.x + game.birdSize * 0.5; game.opponent.y = me.y
             game.update(1e-4)
-            assertEquals(upgraded, game.opponent.confidence < 100.0, "mejora: $upgraded")
+            assertEquals(if (upgraded) 1 else 0, game.opponent.darkHitsTaken, "mejora: $upgraded")
         }
     }
 
@@ -858,21 +861,40 @@ class DuelGameTest {
     }
 
     @Test
-    fun tappingTheJoystickShootsAimingAtTheRival() {
-        val game = DuelGame(fighter(manual = PetSkillsCatalog.fireBurn), harmless(), Random(2))
-        game.player.x = 100.0; game.player.y = 100.0
-        game.opponent.x = 100.0; game.opponent.y = 400.0
-        game.player.manualCooldown = 0.0
-        assertTrue(game.tapManualAimed())
-        // Sale hacia el rival (justo debajo), y no se puede repetir hasta que se recarga.
-        val shot = game.shots.single { it.skill == PetSkillsCatalog.fireBurn }
-        assertEquals(0.0, shot.vx, 1e-6)
-        assertTrue(shot.vy > 0)
-        assertFalse(game.tapManualAimed())
-        // Con el ataque automático, el toque no hace nada.
-        game.player.manualCooldown = 0.0
-        game.autoAttack = true
-        assertFalse(game.tapManualAimed())
+    fun aTapMovesOrAttacksDependingOnTheModeButNeverBoth() {
+        fun game(mode: CombatMode) = DuelGame(fighter(skill = PetSkillsCatalog.fireBurn), harmless(), Random(2)).apply { setMode(mode) }
+        // Movimiento automático: la única activa pasa a ser la manual y el toque ataca.
+        val attacking = game(CombatMode.movement)
+        assertEquals(PetSkillsCatalog.fireBurn, attacking.player.manualSkill)
+        attacking.player.manualCooldown = 0.0
+        assertTrue(attacking.tap(500.0, 500.0))
+        assertNull(attacking.destination)
+        assertEquals(1, attacking.shots.size)
+        // Ataque automático: el toque mueve y la habilidad sale sola.
+        val moving = game(CombatMode.attack)
+        assertTrue(moving.tap(500.0, 500.0))
+        assertEquals(500.0 to 500.0, moving.destination)
+        assertTrue(moving.shots.isEmpty())
+        repeat(300) { moving.update(0.01) }
+        assertTrue(moving.playerStats.attacks > 0, "ataca sola")
+        // Combate automático: tocar no hace nada.
+        val alone = game(CombatMode.combat)
+        assertFalse(alone.tap(500.0, 500.0))
+        assertNull(alone.destination)
+        // Al cambiar de modo se olvida el punto.
+        moving.tap(500.0, 500.0)
+        moving.setMode(CombatMode.movement)
+        assertNull(moving.destination)
+    }
+
+    /** Las partidas antiguas guardaban los dos interruptores: cada combinación tiene su modo. */
+    @Test
+    fun theOldSwitchesBecomeOneMode() {
+        assertEquals(CombatMode.movement, CombatControls().mode)
+        assertEquals(CombatMode.combat, CombatControls(autoAttack = true).mode)
+        assertEquals(CombatMode.attack, CombatControls(manualMovement = true, autoAttack = true).mode)
+        assertEquals(CombatMode.attack, CombatControls(manualMovement = true).mode)
+        for (mode in CombatMode.entries) assertEquals(mode, CombatControls(mode, firstSlotManual = false).mode)
     }
 
     /** Un señuelo de [spec] como el del minijuego (sin habilidades). */
@@ -975,11 +997,12 @@ class DuelGameTest {
         game.update(1.0 / 60)
         assertEquals(DecoyRun.Phase.Fighting, run.phase)
         assertEquals(DecoyRules.layerBudget(2), game.opponents.size, "oleada 2: toda de madera")
-        // Al superar la 5, se elige la carta que se quiera de todas; Corazón de madera da sus vidas.
+        // Al superar la 5, se elige una de dos al azar; Corazón de madera da sus vidas.
         run.waveIndex = 4
         game.opponents.forEach { it.health = 0.0 }
         game.update(1.0 / 60)
-        assertEquals(DecoyCard.entries.toList(), run.cardChoices)
+        assertEquals(2, run.cardChoices.toSet().size)
+        run.cardChoices = listOf(DecoyCard.heart, DecoyCard.pierce)
         // Sin elegirla no se sigue.
         run.next()
         game.update(1.0 / 60)
@@ -991,6 +1014,16 @@ class DuelGameTest {
         run.next()
         game.update(1.0 / 60)
         assertEquals(DecoyRun.Phase.Fighting, run.phase)
+    }
+
+    @Test
+    fun theDecoyCardsAreTwoAtRandomAmongTheOnesLeft() {
+        val all = (1..60).map { DecoyRules.cardChoices(emptyList(), Random(it)) }
+        assertTrue(all.all { it.toSet().size == DecoyRules.CARD_CHOICES })
+        assertEquals(DecoyCard.entries.toSet(), all.flatten().toSet(), "todas acaban saliendo")
+        val owned = DecoyCard.entries.filter { it.maxCopies == 1 } + List(2) { DecoyCard.pierce }
+        assertEquals(setOf(DecoyCard.hourglass, DecoyCard.heart), DecoyRules.cardChoices(owned, Random(1)).toSet())
+        assertEquals(DecoyRules.cardChoices(emptyList(), Random(7)), DecoyRules.cardChoices(emptyList(), Random(7)), "el reto del día, igual para todos")
     }
 
     @Test
@@ -1478,16 +1511,92 @@ class DuelGameTest {
     }
 
     @Test
-    fun darknessShotsLowerTheRivalsConfidenceForGoodAndItStacks() {
+    fun darknessLowersTheRivalsConfidenceOnlyWhileItsMarkLastsAndItStacks() {
         val points = (PetSkillsCatalog.darkOrb.effect as ConfidenceLossEffect).points
         val game = DuelGame(fighter(skill = PetSkillsCatalog.darkOrb), harmless(), Random(1))
         val start = game.opponent.confidence
         game.shootRival(PetSkillsCatalog.darkOrb)
+        assertEquals(DuelBalance.DARK_MARK_SECONDS, game.opponent.darkMark, 1e-3, "marcado")
+        game.player.nightmareCrit = false
         game.shootRival(PetSkillsCatalog.nightmare)
+        game.darkBirds.clear()
+        game.player.paralyzedLeft = 1e9
         assertEquals(start - 2 * points, game.opponent.confidence, 1e-9)
         assertTrue(game.opponent.hitChance < 1.0)
         game.update(5.0 / 60)
-        assertEquals(start - 2 * points, game.opponent.confidence, 1e-9, "no se recupera")
+        assertEquals(start - 2 * points, game.opponent.confidence, 1e-9)
+        // Al acabarse la marca, recupera toda la confianza que le quitó la oscuridad.
+        game.run(DuelBalance.DARK_MARK_SECONDS)
+        assertFalse(game.opponent.isDarkened)
+        assertEquals(start, game.opponent.confidence, 1e-9, "la recupera")
+    }
+
+    /** Un duelo con los dos quietos y lejos, para que los pájaros oscuros vuelen sin tocar a nadie. */
+    private fun markDuel(passive: PetSkillEntity? = null): DuelGame {
+        val game = DuelGame(fighter(skill = PetSkillsCatalog.darkShade).copy(passiveSkill = passive), harmless(), Random(5))
+        for (f in game.flyers) { f.paralyzedLeft = 1e9; f.vx = 0.0; f.vy = 0.0 }
+        game.player.x = 200.0; game.player.y = 200.0
+        game.opponent.x = game.width - 300.0; game.opponent.y = game.height / 2
+        return game
+    }
+
+    @Test
+    fun hittingAMarkedEnemyWithDarknessReleasesADarkBirdThatHitsOnceAndMarksItAgain() {
+        val game = markDuel()
+        val rival = game.opponent
+        game.shootRival(PetSkillsCatalog.darkShade)
+        assertTrue(game.darkBirds.isEmpty(), "el primer golpe solo marca")
+        game.shootRival(PetSkillsCatalog.darkShade)
+        val bird = game.darkBirds.single()
+        assertEquals(1, game.player.darkBirdsReleased)
+        // Gracia: encima del enemigo del que ha salido, no le golpea.
+        val health = rival.health
+        val steps = (DuelBalance.DARK_BIRD_GRACE_SECONDS * 60).toInt() - 2
+        repeat(steps) { bird.x = rival.x; bird.y = rival.y; game.update(1.0 / 60) }
+        assertEquals(health, rival.health, 1e-9, "tiempo de gracia")
+        assertTrue(bird in game.darkBirds)
+        // Pasada, 1 golpe y renueva la marca; ni suelta otro pájaro ni quita más confianza.
+        val confidence = rival.confidence
+        repeat(4) { bird.x = rival.x; bird.y = rival.y; if (game.darkBirds.isNotEmpty()) game.update(1.0 / 60) }
+        assertTrue(game.darkBirds.isEmpty(), "se gasta al golpear, sin soltar otro")
+        assertEquals(health - game.hitDamage(game.player), rival.health, 0.05)
+        assertEquals(DuelBalance.DARK_MARK_SECONDS, rival.darkMark, 0.1)
+        assertEquals(confidence, rival.confidence, 1e-9)
+        assertEquals(1, game.player.darkBirdsReleased)
+    }
+
+    @Test
+    fun darkBirdsBounceInsideTheArenaUntilTheyHitAndCanHitOtherEnemiesAtOnce() {
+        val game = markDuel()
+        repeat(2) { game.shootRival(PetSkillsCatalog.darkShade) }
+        val bird = game.darkBirds.single()
+        game.opponent.x = -10_000.0
+        repeat(1200) {
+            game.update(1.0 / 60)
+            assertTrue(bird.x in 0.0..game.width && bird.y in 0.0..game.height)
+        }
+        assertTrue(bird in game.darkBirds, "no desaparece sola")
+        assertFalse(DuelDarkBird(DuelSide.Player, null, 0.0, 0.0, 1.0, 0.0).inGrace, "sin enemigo de origen no hay gracia")
+    }
+
+    @Test
+    fun darknessPassivesDoNotMarkButHitHarderOnAMarkedEnemy() {
+        val game = markDuel(passive = PetSkillsCatalog.darkGloom)
+        val rival = game.opponent
+        fun bump() {
+            game.player.bumpCooldown = 0.0; rival.bumpCooldown = 0.0
+            game.player.x = rival.x - 20.0; game.player.y = rival.y
+            game.update(1.0 / 60)
+        }
+        bump()
+        assertTrue(rival.health < rival.maxHealth, "choca")
+        assertFalse(rival.isDarkened)
+        assertEquals(100.0, rival.confidence, 1e-9, "sin marca no quita confianza")
+        game.shootRival(PetSkillsCatalog.darkShade)
+        assertTrue(rival.isDarkened)
+        bump()
+        assertEquals(1, game.darkBirds.size, "sobre un marcado, suelta el pájaro")
+        assertEquals(90.0, rival.confidence, 1e-9)
     }
 
     @Test
@@ -1950,17 +2059,17 @@ class DuelGameTest {
         assertEquals(1.4, game.darkGrowth(me, PetSkillsCatalog.nightmare), 1e-9)
         // Solo la oscuridad.
         assertEquals(1.0, game.darkGrowth(me, PetSkillsCatalog.earthRock), 1e-9)
-        // Así salen sus proyectiles, conos, áreas y copias.
+        // Así salen sus proyectiles, conos y áreas.
         me.paralyzedLeft = 0.0
         rival.paralyzedLeft = 1e9
-        for (skill in listOf(PetSkillsCatalog.nightmare, PetSkillsCatalog.darkCone, PetSkillsCatalog.shadows, PetSkillsCatalog.darkClone)) {
+        for (skill in listOf(PetSkillsCatalog.nightmare, PetSkillsCatalog.darkCone, PetSkillsCatalog.shadows)) {
             val g = DuelGame(fighter(skill = skill), harmless(), Random(2))
             g.opponent.paralyzedLeft = 1e9
             g.opponent.confidence = g.opponent.fighter.stats.maxConfidence * 0.5
             g.player.cooldown = 0.0
             g.player.manualCooldown = 0.0
             g.update(1.0 / 60)
-            val size = g.shots.firstOrNull()?.sizeFactor ?: g.cones.firstOrNull()?.size ?: g.blasts.firstOrNull()?.size ?: g.clones.firstOrNull()?.size
+            val size = g.shots.firstOrNull()?.sizeFactor ?: g.cones.firstOrNull()?.size ?: g.blasts.firstOrNull()?.size
             assertEquals(1.25, assertNotNull(size, skill.name), 1e-9, skill.name)
         }
     }
@@ -2501,31 +2610,39 @@ class DuelGameTest {
     }
 
     @Test
-    fun specterCopiesHaveNoLimitLastUntilTheyHitAndThenStealConfidence() {
-        val rules = PetSkillsCatalog.darkClone.special as DarkCloneSkill
-        val game = DuelGame(fighter(manual = PetSkillsCatalog.darkClone), harmless(), Random(4))
-        // El rival quieto y fuera de la arena, para que ninguna copia le toque.
+    fun spectralArmySummonsAsManyDarkBirdsAsReleasedBeforeOverFiveSeconds() {
+        val seconds = (PetSkillsCatalog.spectralArmy.special as SpectralArmySkill).seconds
+        val game = DuelGame(fighter(manual = PetSkillsCatalog.spectralArmy), harmless(), Random(4))
+        // El rival quieto y fuera de la arena, para que ningún pájaro le toque.
         game.opponent.paralyzedLeft = 1e9
         game.opponent.x = -10_000.0
+        game.player.cooldown = 1e9
         game.run(1.1)
-        repeat(4) {
-            game.player.manualCooldown = 0.0
-            assertTrue(game.tapManual(game.width / 2, game.height / 2))
-        }
-        game.run(60.0)
-        assertEquals(4, game.clones.size, "sin límite y no desaparecen solas")
-
-        // Al tocar al rival: daño, le roba confianza y desaparece (cada copia que le toque).
-        val clone = game.clones.first()
-        game.opponent.x = clone.x
-        game.opponent.y = clone.y
+        // Sin haber soltado ninguno, lanza una Pesadilla.
+        game.player.manualCooldown = 0.0
+        assertTrue(game.tapManual(game.width / 2, game.height / 2))
+        assertEquals(PetSkillsCatalog.nightmare, game.shots.single().skill)
+        assertTrue(game.armies.isEmpty() && game.darkBirds.isEmpty())
+        game.shots.clear()
+        // Con 5 soltados, 5 más, repartidos en su tiempo; los que invoca no cuentan para la siguiente vez.
+        game.player.darkBirdsReleased = 5
+        game.player.manualCooldown = 0.0
+        assertTrue(game.tapManual(game.width / 2, game.height / 2))
+        game.update(1.0 / 60)
+        assertEquals(1, game.darkBirds.size, "el primero, al momento")
+        game.run(seconds / 2)
+        assertEquals(3, game.darkBirds.size)
+        game.run(seconds / 2)
+        assertEquals(5, game.darkBirds.size)
+        assertTrue(game.armies.isEmpty())
+        assertEquals(5, game.player.darkBirdsReleased)
+        // Al tocar al rival (aquí no hay gracia): daño y marca.
+        val bird = game.darkBirds.first()
+        game.opponent.x = bird.x; game.opponent.y = bird.y
         val health = game.opponent.health
         game.update(1e-4)
-        assertTrue(clone !in game.clones)
-        val hits = 4 - game.clones.size
-        assertTrue(game.opponent.health < health)
-        assertEquals(100.0 - rules.confidenceSteal * hits, game.opponent.confidence, 1e-9)
-        assertEquals(100.0 + rules.confidenceSteal * hits, game.player.confidence, 1e-9)
+        assertTrue(bird !in game.darkBirds)
+        assertTrue(game.opponent.health < health && game.opponent.isDarkened)
     }
 
     @Test
@@ -2905,29 +3022,33 @@ class DuelGameTest {
     }
 
     @Test
-    fun withManualMovementThePlayerStaysStillAndFollowsTheJoystickUpToTheEdge() {
+    fun withManualMovementThePlayerFliesToTheTappedPointAndStaysThere() {
         val game = DuelGame(harmless(), harmless(), Random(1))
+        // Volando solo, no va a ningún punto.
+        assertFalse(game.flyTo(10.0, 10.0))
         game.manualMovement = true
         val p = game.player
         val (x, y) = p.x to p.y
-        // Sin tocar el joystick, quieto.
+        // Sin tocar, quieto.
         game.run(1.0)
         assertEquals(x, p.x, 1e-9)
         assertEquals(y, p.y, 1e-9)
-        // Hacia la izquierda: avanza y se queda en el borde, sin rebotar.
-        game.steer(-5.0, 0.0)
-        assertEquals(-1.0, game.steerX, 1e-9)
+        // Vuela en línea recta hasta el punto y se para en él.
+        assertTrue(game.flyTo(x + 200.0, y))
         game.run(0.1)
-        assertTrue(p.x < x)
+        assertTrue(p.x > x && p.x < x + 200.0)
         assertEquals(y, p.y, 1e-9)
+        game.run(3.0)
+        assertEquals(x + 200.0, p.x, 1e-9)
+        assertNull(game.destination)
+        // Tocando fuera de su sitio, llega hasta el borde, sin rebotar.
+        game.flyTo(-500.0, y)
         game.run(10.0)
         val edge = p.x
-        game.run(1.0)
-        assertEquals(edge, p.x, 1e-9)
-        assertTrue(edge < game.birdSize)
+        assertNull(game.destination)
+        assertTrue(edge > 0.0 && edge < game.birdSize)
         // De vuelta a automático, vuela solo otra vez.
         game.manualMovement = false
-        game.steer(0.0, 0.0)
         game.run(0.5)
         assertTrue(hypot(p.x - edge, p.y - y) > 1.0)
     }
@@ -3061,19 +3182,6 @@ class DuelGameTest {
         game.update(DuelBalance.DOT_TICK_SECONDS + 1e-3)
         assertTrue(game.opponent.health < before, "le roba vida en ticks")
         assertTrue(game.player.health > 50.0, "y se cura")
-    }
-
-    @Test
-    fun theSpectreClonesCastTheOwnersOtherSkill() {
-        val game = DuelGame(fighter(skill = PetSkillsCatalog.fireTongues, manual = PetSkillsCatalog.darkClone), harmless(), Random(3))
-        game.opponent.x = -10_000.0
-        game.opponent.paralyzedLeft = 1e9
-        game.player.cooldown = 1e9 // la automática no dispara: lo que salga, lo lanza la copia
-        game.player.manualCooldown = 0.0
-        assertTrue(game.tapManual(game.width, game.height / 2))
-        assertEquals(1, game.clones.size)
-        game.update(DuelBalance.CLONE_FIRST_CAST_SECONDS + 0.01)
-        assertTrue(game.shots.any { it.skill == PetSkillsCatalog.fireTongues }, "la copia dispara la bola de fuego")
     }
 
     @Test
@@ -3235,7 +3343,7 @@ class DuelGameTest {
         me.x = game.width * 0.3; me.y = game.height / 2
         game.blasts += DuelBlast(DuelSide.Opponent, PetSkillsCatalog.runeCircle, me.x, me.y)
         game.opponent.y = game.height * 0.1
-        game.steer(1.0, 0.0)
+        game.flyTo(game.width, me.y)
         game.runFor(DuelBalance.AREA_DELAY_SECONDS * 0.1)
         val x = me.x
         val center = game.blasts.single().x
@@ -3424,10 +3532,9 @@ class DuelGameTest {
     }
 
     @Test
-    fun theButterfliesTakeTheJoystickAwayWhileTheyDistract() {
+    fun theButterfliesTakeTheControlAwayWhileTheyDistract() {
         val game = DuelGame(harmless(), fighter(manual = PetSkillsCatalog.butterflies), Random(5))
         game.manualMovement = true
-        game.steer(0.0, 0.0)
         game.player.x = game.width / 2
         game.player.y = game.height / 2
         game.opponent.paralyzedLeft = 1e9
@@ -3435,7 +3542,7 @@ class DuelGameTest {
         val (x, y) = game.player.x to game.player.y
         repeat(20) { game.update(0.01) }
         assertTrue(game.player.distractedLeft > 0.0)
-        assertTrue(hypot(game.player.x - x, game.player.y - y) > 10.0, "vuela solo, sin tocar el joystick")
+        assertTrue(hypot(game.player.x - x, game.player.y - y) > 10.0, "vuela solo, sin tocar la arena")
         game.blasts.clear()
         repeat(60) { game.update(0.01) }
         val rest = game.player.x to game.player.y
@@ -3644,14 +3751,15 @@ class DuelGameTest {
         game.update(1e-4)
         assertTrue(shot in game.shots, "no lo para")
         assertTrue(game.opponent.health < 100.0, "el estallido le hace daño")
-        assertTrue(game.opponent.confidence < 100.0, "con el efecto de la oscuridad")
+        assertEquals(1, game.opponent.darkHitsTaken, "con el efecto de la oscuridad")
         assertTrue(me.auraCooldown > 0.0, "se apaga como todas")
         assertTrue(game.effects.any { it.kind == DuelEffect.Kind.VeilBurst && it.size == radius * DuelBalance.VEIL_BURST_RADIUS_FACTOR })
         assertTrue(game.effects.none { it.kind == DuelEffect.Kind.AuraBreak })
         assertEquals(radius + game.birdSize * DuelBalance.VEIL_GROWTH_PER_CATCH, game.auraRadius(me), 1e-6, "vuelve más grande")
         me.auraCooldown = 0.0
         game.opponent.confidence = 100.0
-        // Al tocar al rival: Penumbra (le quita confianza), sin robarla.
+        game.opponent.darkMark = DuelBalance.DARK_MARK_SECONDS
+        // Al tocar al rival marcado: Penumbra (le quita confianza), sin robarla.
         game.shots.clear()
         val mine = me.confidence
         game.opponent.x = me.x + game.auraRadius(me); game.opponent.y = me.y

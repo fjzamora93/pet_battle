@@ -19,11 +19,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -32,129 +33,53 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
 
 /** Radio de las esquinas de las pestañas y de la página. */
 private val TabRadius = 10.dp
 
-/** Hueco entre pestañas. */
-private val TabGap = 3.dp
-
 /** Grosor del borde de pestañas y página. */
 private val TabStroke = 1.5.dp
 
-/** Cuánto más bajas quedan las pestañas no elegidas (como si estuvieran detrás). */
+/** Cuánto más metidas quedan las pestañas no elegidas (como si estuvieran detrás). */
 private val TabSink = 5.dp
 
 /** Color de las pestañas de detrás: más oscuro que la página. */
 private val TabBack = Color(0xFF261910)
 
+/** Ancho de la columna de lengüetas de [SideFolderTabs]. */
+val SideFolderTabsRail = 36.dp
+
+/** Una pestaña de [SideFolderTabs]: su icono y su nombre (al leerla en voz alta); con [badge], una moneda en la esquina: hay algo que comprar. */
+data class SideTab(val icon: GameIcon, val label: String, val badge: Boolean = false)
+
 /**
- * Pestañas **de carpeta**: una fila de lengüetas con las esquinas de arriba redondeadas pegada a
- * una página. La elegida, con el borde dorado de acento, es del mismo color que la página y se funde con ella (su borde no la
- * cierra por abajo: el borde de arriba de la página se corta bajo ella); las demás quedan más
- * bajas, más oscuras y detrás, con el borde de la página por delante. [content] es la página de la
- * pestaña [selected] (de [labels]); tocar una lengüeta llama a [onSelect] con su índice.
+ * Unas pestañas de carpeta **laterales** siempre abiertas (las del cajón del bioma, sin la flecha): a la izquierda, las
+ * lengüetas de [tabs] con su icono, que se reparten todo el alto; a su derecha, la página de la [selected] ([content]).
  */
 @Composable
-fun FolderTabs(
-    labels: List<String>,
+fun SideFolderTabs(
+    tabs: List<SideTab>,
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val page = GameUi.Raised
-    val edge = GameUi.SurfaceEdge
-    Column(modifier) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(TabGap),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            labels.forEachIndexed { i, label ->
-                val on = i == selected
-                Text(
-                    label,
-                    style = GameUi.text(13.sp, if (on) GameUi.Gold else GameUi.TextMuted),
-                    maxLines = 1,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(top = if (on) 0.dp else TabSink)
-                        .drawBehind { drawTab(if (on) page else TabBack, if (on) GameUi.Gold else edge) }
-                        .clip(RoundedCornerShape(topStart = TabRadius, topEnd = TabRadius))
-                        .clickable { onSelect(i) }
-                        .padding(vertical = if (on) 7.dp else 5.dp, horizontal = 4.dp),
-                )
-            }
+    val folder = rememberSideFolderState()
+    Row(modifier) {
+        SideFolderRail(tabs.size, selected, merged = true, folder, onSelect, Modifier.width(SideFolderTabsRail)) { i, merged ->
+            GameIconImage(tabs[i].icon, 26.dp, Modifier.alpha(if (merged) 1f else 0.7f), tabs[i].label)
+            if (tabs[i].badge) GameIconImage(GameIcon.Coin, 16.dp, Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 2.dp))
         }
         Column(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .drawBehind { drawPage(page, edge, labels.size, selected) }
-                .padding(6.dp),
+            Modifier.weight(1f).fillMaxHeight().sideFolderPage(folder, merged = true).padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
             content = content,
         )
     }
-}
-
-/** Una lengüeta: relleno [fill] con las esquinas de arriba redondeadas y borde [edge] por arriba y los lados (abierta por abajo). */
-private fun DrawScope.drawTab(fill: Color, edge: Color) {
-    val s = TabStroke.toPx()
-    val r = TabRadius.toPx()
-    val w = size.width
-    val h = size.height
-    val half = s / 2
-    val outline = Path().apply {
-        moveTo(half, h)
-        lineTo(half, r)
-        arcTo(Rect(half, half, half + 2 * (r - half), half + 2 * (r - half)), 180f, 90f, false)
-        lineTo(w - r, half)
-        arcTo(Rect(w - half - 2 * (r - half), half, w - half, half + 2 * (r - half)), 270f, 90f, false)
-        lineTo(w - half, h)
-    }
-    val body = Path().apply {
-        addPath(outline)
-        close()
-    }
-    drawPath(body, fill)
-    drawPath(outline, edge, style = Stroke(s))
-}
-
-/**
- * La página: relleno [fill] con las esquinas de abajo redondeadas y borde [edge] por los lados,
- * abajo y arriba, salvo bajo la lengüeta [selected] de las [count] (por ahí sigue la pestaña).
- */
-private fun DrawScope.drawPage(fill: Color, edge: Color, count: Int, selected: Int) {
-    val s = TabStroke.toPx()
-    val r = TabRadius.toPx()
-    val gap = TabGap.toPx()
-    val w = size.width
-    val h = size.height
-    val half = s / 2
-    val outline = Path().apply {
-        moveTo(half, 0f)
-        lineTo(half, h - r)
-        arcTo(Rect(half, h - half - 2 * (r - half), half + 2 * (r - half), h - half), 180f, -90f, false)
-        lineTo(w - r, h - half)
-        arcTo(Rect(w - half - 2 * (r - half), h - half - 2 * (r - half), w - half, h - half), 90f, -90f, false)
-        lineTo(w - half, 0f)
-    }
-    drawPath(Path().apply { addPath(outline); close() }, fill)
-    drawPath(outline, edge, style = Stroke(s))
-    // Borde de arriba, cortado bajo la lengüeta elegida (las lengüetas reparten el ancho a partes iguales).
-    val tab = (w - gap * (count - 1)) / count
-    val left = selected * (tab + gap)
-    val right = left + tab
-    if (selected > 0) drawLine(edge, Offset(0f, half), Offset(left + s, half), s)
-    if (selected < count - 1) drawLine(edge, Offset(right - s, half), Offset(w, half), s)
 }
 
 /**

@@ -5,17 +5,13 @@ import com.petbattle.shared_features.pet_skills.domain.entities.PetProgressionEn
 /**
  * Experiencia y niveles. La da el duelo (XP_PER_DUEL_HIT por golpe del equipo). Subir del nivel n al n+1 cuesta
  * `10 * (n + 1)` XP (10, 20, 30...), y el contador de XP vuelve a 0 en cada subida de nivel.
- * El nivel 10 es el máximo. Cada subida de nivel da [SKILL_POINTS_PER_LEVEL] puntos de habilidad:
- * es la única forma de conseguirlos.
+ * El nivel 10 es el máximo.
  */
 object PetProgression {
     const val MAX_LEVEL = 10
 
     /** Experiencia por cada golpe que da tu mascota en un duelo. */
     const val XP_PER_DUEL_HIT = 1
-
-    /** Puntos de habilidad por cada nivel que se sube (la única forma de ganarlos). */
-    const val SKILL_POINTS_PER_LEVEL = 1
 
     /** XP necesarios para pasar de [level] al siguiente; 0 en el máximo. */
     fun xpToNextLevel(level: Int) = if (level >= MAX_LEVEL) 0 else 10 * (level + 1)
@@ -28,12 +24,12 @@ object PetProgression {
         return if (need == 0) 1.0 else skills.xp.toDouble() / need
     }
 
-    /** Suma [amount] XP; el sobrante tras una subida de nivel se descarta. Subir da sus puntos de habilidad. */
+    /** Suma [amount] XP; el sobrante tras una subida de nivel se descarta. */
     fun gainXp(skills: PetProgressionEntity, amount: Int): PetProgressionEntity {
         if (amount <= 0 || isMaxLevel(skills)) return skills
         val xp = skills.xp + amount
         val need = xpToNextLevel(skills.level)
         return if (xp < need) skills.copy(xp = xp)
-        else skills.copy(level = skills.level + 1, xp = 0, skillPoints = skills.skillPoints + SKILL_POINTS_PER_LEVEL)
+        else skills.copy(level = skills.level + 1, xp = 0)
     }
 }
