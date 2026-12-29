@@ -5,16 +5,15 @@ Uso:
     python3 tools/skill_sprites/generate_skills.py          # todo
     python3 tools/skill_sprites/generate_skills.py blood    # solo lo de un elemento
     python3 tools/skill_sprites/generate_skills.py cone     # solo los iconos de los conos
-    python3 tools/skill_sprites/generate_skills.py absorb   # solo las hojas de luz cargada
+    python3 tools/skill_sprites/generate_skills.py upgrade  # solo las hojas de las mejoras
 
 Genera:
 - el icono `skill_icon_<id>.png` de cada habilidad (192 px, con contorno oscuro como los iconos
   ui_*), dibujado aquí;
-- las hojas de partícula `skill_<id>.png` (fila 0 proyectil, fila 1 impacto) y las de elemento
-  `skill_<elemento>.png` (más la fila 2, capa de estado), cuyas animaciones están en
-  particles.py: 6 frames de 128 px por fila (192 las grandes, particles.frame_for);
-- las hojas auxiliares de luz cargada `skill_<id>_absorb.png` (una fila en bucle: se dibujan
-  detrás de un proyectil de luz que ha absorbido un ataque; ver particles.ABSORB_SHEETS);
+- la hoja de partícula `skill_<id>.png` de cada habilidad, con las 8 filas de particles.ROWS
+  (proyectil, impacto, estado, estela, especial, canalización, estallido y segundo estado; las que
+  no usa, transparentes), cuyas animaciones están en particles.py: 6 frames de 128 px por fila (192
+  las grandes, particles.frame_for);
 - las hojas de las mejoras del árbol `upgrade_<id>.png` (una fila en bucle: las brumas y las capas
   de Estática y Velocidad del rayo; ver particles.UPGRADE_SHEETS);
 - `ui_skills.png`: el icono de dos espadas cruzadas del botón de habilidades.
@@ -1117,6 +1116,15 @@ SKILLS = [
 FORGE_SHEETS = {"fire_burn"}
 
 
+def scenario_sheets():
+    """Habilidades con hoja hecha con Scenario (`scenario/skill_<id>.png`, montada con
+    `scenario_sheet.py`): este script no las toca. Para volver a la procedural, borra su hoja."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenario")
+    if not os.path.isdir(folder):
+        return set()
+    return {f[len("skill_"):-len(".png")] for f in os.listdir(folder) if f.startswith("skill_") and f.endswith(".png")}
+
+
 def render(fn, size, t, icon, outline):
     big = Image.new("RGBA", (size * SS, size * SS), (0, 0, 0, 0))
     fn(Pen(big, outline), t, icon)
@@ -1202,17 +1210,12 @@ def main(only=None):
     for skill_id, icon in SKILLS:
         if wanted(skill_id):
             render(icon, ICON, 0.1, True, 0.035).save(os.path.join(OUT, f"skill_icon_{skill_id}.png"), optimize=True)
-    for skill_id, rows in particles.SKILL_SHEETS.items():
-        if skill_id in FORGE_SHEETS or not wanted(skill_id):
-            continue  # su hoja la monta forge_sheet.py con frames de Forge
-        particles.sheet(rows, particles.frame_for(skill_id)).save(os.path.join(OUT, f"skill_{skill_id}.png"), optimize=True)
-    # Hojas auxiliares de luz cargada (absorción): `python3 generate_skills.py absorb` genera solo estas.
-    for skill_id, rows in particles.ABSORB_SHEETS.items():
-        if only == "absorb" or wanted(skill_id):
-            particles.sheet(rows, particles.frame_for(skill_id)).save(os.path.join(OUT, f"skill_{skill_id}_absorb.png"), optimize=True)
-    for skill_id, rows in particles.REBOUND_SHEETS.items():
-        if wanted(skill_id):
-            particles.sheet(rows, particles.frame_for(skill_id)).save(os.path.join(OUT, f"skill_{skill_id}_rebound.png"), optimize=True)
+    # Una hoja por habilidad, con las filas de particles.ROWS (`generate_skills.py fire` solo las del fuego).
+    scenario = scenario_sheets()
+    for skill_id in particles.SKILL_ROWS:
+        if skill_id in FORGE_SHEETS or skill_id in scenario or not (wanted(skill_id) or only == particles.element_of(skill_id)):
+            continue  # las de Forge las monta forge_sheet.py, y las de Scenario, scenario_sheet.py
+        particles.skill_sheet(skill_id).save(os.path.join(OUT, f"skill_{skill_id}.png"), optimize=True)
     # Hojas de las mejoras del árbol (Bruma, Estática, Velocidad del rayo): `generate_skills.py upgrade`.
     for upgrade_id, rows in particles.UPGRADE_SHEETS.items():
         if only in (None, "upgrade"):
@@ -1220,12 +1223,6 @@ def main(only=None):
     if only == "upgrade":
         print(f"Generado (upgrade) en {os.path.relpath(OUT, ROOT)}")
         return
-    if only == "absorb":
-        print(f"Generado (absorb) en {os.path.relpath(OUT, ROOT)}")
-        return
-    for element, rows in particles.ELEMENT_SHEETS.items():
-        if wanted(element):
-            particles.sheet(rows, particles.frame_for(element)).save(os.path.join(OUT, f"skill_{element}.png"), optimize=True)
     # Iconos de elemento dibujados aquí (los usan también sus pasivas 1: Descarga y Espinas).
     for element, fn in (("electric", electric_element), ("blood", blood_element)):
         if wanted(element):

@@ -2,7 +2,9 @@
 
 `air_zephyr`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (aire); su fila 2 es la capa de estado (—).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
-- Dibujado por código: Anillo: en el duelo solo se pinta la fila 0, girando alrededor del pájaro; al apagarse se abre y se desvanece (AuraBreak).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Céfiro: corrientes de viento girando alrededor del pájaro (centro libre), con hojas en órbita.
+- Fila 1, impacto: Céfiro: ráfaga en remolino que se abre en espiral y lanza hojas hacia fuera.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

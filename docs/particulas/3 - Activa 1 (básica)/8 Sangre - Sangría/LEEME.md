@@ -2,5 +2,10 @@
 
 `blood_leech`
 
-- `particula_elemento.png`: la del elemento (sangre); se usa en lugar de una propia; su fila 2 es la capa de estado (sangrando).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Básica (Sangría): una gota de sangre que vuela, con gotitas detrás.
+- Fila 1, impacto: Básica (Sangría): salpicadura de gotas que salen en todas direcciones y caen.
+- Fila 2, estado: Capa de ensangrentado: gotas de sangre finas y con volumen (borde oscuro, centro más claro y un brillo blanco), sin el contorno grueso del juego, que brotan del cuerpo, resbalan dejando un reguero fino y caen; abajo salpican en gotitas.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

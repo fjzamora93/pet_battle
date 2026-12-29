@@ -2,7 +2,12 @@
 
 `blood_charm`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (sangre); su fila 2 es la capa de estado (sangrando).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
-- Dibujado por código: Su hoja tiene fila 2: los corazones que giran sobre el hechizado. El hilo que lo une a quien lo hechizó (carmesí, ondulante, con halo rosa) se dibuja por código, y por él viajan corazones alados de su fila 0 en pequeño (drawCharmLink).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Encanto carmesí: corazón de sangre con alas de murciélago que late y bate las alas, la punta hacia delante.
+- Fila 1, impacto: Encanto carmesí: el hechizo prende.
+- Fila 2, estado: Capa de ensangrentado: gotas de sangre finas y con volumen (borde oscuro, centro más claro y un brillo blanco), sin el contorno grueso del juego, que brotan del cuerpo, resbalan dejando un reguero fino y caen; abajo salpican en gotitas.
+- Fila 3, estela: Encanto carmesí, el hilo que une al hechizado con quien lo hechizó: hilo carmesí con halo rosa.
+- Fila 7, segundo estado: Encanto carmesí, capa de hechizado (encima del pájaro, que queda en el centro): tres corazones que giran sobre su cabeza como un halo y laten, con destellos.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

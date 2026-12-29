@@ -2,6 +2,11 @@
 
 `light_cone`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (luz); su fila 2 es la capa de estado (—).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Estallido solar: un destello de sol etéreo, sin contorno: brillo blando, rayos finos que laten y un núcleo blanco.
+- Fila 1, impacto: Estallido solar al golpear: un fogonazo blando que se abre en un anillo de luz.
+- Fila 3, estela: Estallido solar, un trozo de la onda de luz: en lo alto (y < 0) el frente blanco; debajo, el arcoíris de un prisma del rojo al violeta y un resplandor dorado que se apaga hacia atrás.
+- Fila 5, canalización: Estallido solar, el aviso mientras canaliza: una línea dorada fina que parpadea (el juego la repite del pico al final del cono, en varias direcciones).
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

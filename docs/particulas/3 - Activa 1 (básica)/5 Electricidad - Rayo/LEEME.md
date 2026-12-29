@@ -2,5 +2,9 @@
 
 `electric_bolt`
 
-- `particula_elemento.png`: la del elemento (electricidad); se usa en lugar de una propia; su fila 2 es la capa de estado (paralizado).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Electricidad estática: bola chisporroteante con arcos cortos que cambian en cada frame.
+- Fila 1, impacto: Electricidad estática: fogonazo con descargas ramificadas que parpadean.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

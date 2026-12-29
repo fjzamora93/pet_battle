@@ -1576,7 +1576,7 @@ class DuelGameTest {
             assertTrue(bird.x in 0.0..game.width && bird.y in 0.0..game.height)
         }
         assertTrue(bird in game.darkBirds, "no desaparece sola")
-        assertFalse(DuelDarkBird(DuelSide.Player, null, 0.0, 0.0, 1.0, 0.0).inGrace, "sin enemigo de origen no hay gracia")
+        assertFalse(DuelDarkBird(DuelSide.Player, PetSkillsCatalog.darkShade, null, 0.0, 0.0, 1.0, 0.0).inGrace, "sin enemigo de origen no hay gracia")
     }
 
     @Test
@@ -3441,7 +3441,7 @@ class DuelGameTest {
         val rival = game.opponent
         fun put(kind: ZoneKind, x: Double, y: Double) {
             game.zones.clear()
-            game.zones += DuelZone(DuelSide.Player, kind, x, y, game.birdSize * DuelBalance.AREA_RADIUS_FRACTION)
+            game.zones += DuelZone(DuelSide.Player, zoneSkill(kind), kind, x, y, game.birdSize * DuelBalance.AREA_RADIUS_FRACTION)
         }
         // Electricidad: vuela más rápido quien la dejó.
         val speed = me.currentFlightFactor
@@ -3472,7 +3472,7 @@ class DuelGameTest {
         // Nube de sangre: quien la dejó se cura un 50 % más.
         fun healed(x: Double): Double {
             val g = areaGame(PetSkillsCatalog.hemorrhage)
-            g.zones += DuelZone(DuelSide.Player, ZoneKind.blood, x, g.opponent.y, g.birdSize * DuelBalance.AREA_RADIUS_FRACTION)
+            g.zones += DuelZone(DuelSide.Player, PetSkillsCatalog.hemorrhage, ZoneKind.blood, x, g.opponent.y, g.birdSize * DuelBalance.AREA_RADIUS_FRACTION)
             g.player.health = g.maxOf()
             g.tapManual(g.opponent.x, g.opponent.y)
             g.runFor(3.0)
@@ -3807,4 +3807,13 @@ class DuelGameTest {
         // Pantalla pequeña (360 px): a 1:1 serían 440 unidades; se queda en el máximo.
         assertEquals(DuelBalance.MAX_BIRD_SIZE, DuelGame.birdSizeFor(0.4, 176), 1e-9)
     }
+}
+
+/** La activa 5 que deja la zona [kind] con su Réplica (SkillUpgrades.zoneOf): su hoja pinta la zona. */
+internal fun zoneSkill(kind: ZoneKind) = when (kind) {
+    ZoneKind.blood -> PetSkillsCatalog.hemorrhage
+    ZoneKind.light -> PetSkillsCatalog.judgment
+    ZoneKind.static -> PetSkillsCatalog.electricStorm
+    ZoneKind.heat -> PetSkillsCatalog.fireTower
+    ZoneKind.mist -> PetSkillsCatalog.glaciation
 }

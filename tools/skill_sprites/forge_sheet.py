@@ -9,10 +9,11 @@ sobre él (denoising 0,45) para que la forma se mantenga y solo cambien las llam
 Uso:
     python3 tools/skill_sprites/forge_sheet.py fire_burn
 
-Hoja resultante (skill_<id>.png): particles.COLUMNS columnas x 2 filas de particles.FRAME px.
-Fila 0: el proyectil en bucle; entre cada par de frames de Forge se intercala un fundido de
-los dos, para tener 6 frames distintos con solo 3 fuentes (1, 1-2, 2, 2-3, 3, 3-1), y se
-añaden unas chispas que se desprenden por detrás. Fila 1: el impacto de particles.py.
+Hoja resultante (skill_<id>.png): particles.COLUMNS columnas y las filas de particles.ROWS, de
+particles.FRAME px. Fila 0: el proyectil en bucle; entre cada par de frames de Forge se intercala
+un fundido de los dos, para tener 6 frames distintos con solo 3 fuentes (1, 1-2, 2, 2-3, 3, 3-1),
+y se añaden unas chispas que se desprenden por detrás. Las demás filas (impacto, estado,
+estallido...), las de particles.py.
 """
 import math
 import os
@@ -45,6 +46,10 @@ def embers(t):
 
 def main():
     skill_id = sys.argv[1]
+    if skill_id in gs.scenario_sheets():
+        # Su hoja ya viene de Scenario: no se pisa (borra scenario/skill_<id>.png para volver a Forge).
+        print("se queda la hoja de Scenario:", skill_id)
+        return
     sources = sorted((HERE / "forge").glob(f"{skill_id}_*.png"))
     frames = [cut_out(Image.open(f).convert("RGB")) for f in sources]
     # Recorte común a todos los frames: así el proyectil no "salta" entre uno y otro.
@@ -63,13 +68,12 @@ def main():
         loop.append(Image.blend(f, small[(i + 1) % len(small)], 0.5))
     loop = (loop * COLUMNS)[:COLUMNS]
 
-    impact_fn = [fn for fn, looped in pt.SKILL_SHEETS[skill_id] if not looped][0]
-    sheet = Image.new("RGBA", (FRAME * COLUMNS, FRAME * 2), (0, 0, 0, 0))
+    # Las demás filas (impacto, estado, estallido...), las de particles.py; la del proyectil, la de Forge.
+    sheet = pt.skill_sheet(skill_id)
     for col in range(COLUMNS):
         t = col / COLUMNS
         sheet.alpha_composite(pt.render(embers(t), t), (col * FRAME, 0))
         sheet.alpha_composite(loop[col], (col * FRAME + (FRAME - size[0]) // 2, (FRAME - size[1]) // 2))
-        sheet.alpha_composite(pt.render(impact_fn, (col + 0.5) / COLUMNS, seed=col), (col * FRAME, FRAME))
     out = os.path.join(gs.OUT, f"skill_{skill_id}.png")
     sheet.save(out, optimize=True)
     print("ok", os.path.relpath(out, gs.ROOT), sheet.size)

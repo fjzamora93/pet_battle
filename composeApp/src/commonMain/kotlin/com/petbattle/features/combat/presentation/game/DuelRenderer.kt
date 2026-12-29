@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
@@ -13,9 +12,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -70,21 +67,15 @@ import kotlin.random.Random
 
 /**
  * Imágenes del duelo, cargadas una vez por la pantalla: el fondo, la hoja de cada pájaro (las
- * de tu equipo y las de los rivales, por especie: [team] y [opponents]), las hojas de partícula de las habilidades de los dos ([sheets], por id de habilidad) y las de los
- * elementos (las de las básicas y sus capas de estado: quemado, ralentizado...).
+ * de tu equipo y las de los rivales, por especie: [team] y [opponents]) y la hoja de partícula de cada
+ * habilidad de los dos ([sheets], por id de habilidad). Todo lo que se ve de una habilidad sale de su
+ * hoja (ver [ParticleSheet]): su proyectil, su impacto, el estado que pone, su estela...
  */
 class DuelSprites(
     val background: ImageBitmap,
     val team: Map<PetSpecies, ImageBitmap>,
     val opponents: Map<PetSpecies, ImageBitmap>,
     val sheets: Map<String, ImageBitmap>,
-    val elements: Map<PetElement, ImageBitmap>,
-    /** Hojas auxiliares de luz cargada, por id de habilidad (ver DuelShot.isCharged). */
-    val absorbs: Map<String, ImageBitmap> = emptyMap(),
-    /** Hojas de rebote de los anillos (una fila), por id del anillo (ver DuelShot.reboundOf). */
-    val rebounds: Map<String, ImageBitmap> = emptyMap(),
-    /** Hoja de las Lenguas de fuego: sus llamas (fila 0) brotan en los estallidos en llamas, sea cual sea el ataque. */
-    val flameTongues: ImageBitmap? = null,
     /**
      * Hojas del señuelo por nombre de fichero (DecoyKind.sheet: ver tools/decoy_sprites). Se elige
      * por el tipo que se ve con sus capas (DuelGame.decoySheetOf), así que el acero, al perder una,
@@ -105,26 +96,113 @@ class DuelSprites(
         else if (f.side == DuelSide.Opponent) opponents[f.fighter.species] ?: opponents.values.first()
         else team[f.fighter.species] ?: team.values.first()
 
-    /** Hoja de partícula de [skill]: la suya o, si no tiene (las básicas), la de su elemento. */
-    fun sheetOf(skill: PetSkillEntity?): ImageBitmap? =
-        skill?.let { sheets[it.id] ?: it.element?.let(elements::get) }
+    /** Hoja de partícula de [skill] (null si no está cargada). */
+    fun sheetOf(skill: PetSkillEntity?): ImageBitmap? = skill?.let { sheets[it.id] }
 }
 
 /**
- * Hojas de partícula (`skill_<elemento>.png` y `skill_<id>.png`): 6 columnas; fila 0
- * proyectil, fila 1 impacto, fila 2 capa de estado (solo las de elemento). El lado del frame
- * se deduce del ancho.
+ * Hojas de partícula (`skill_<id>.png`, una por habilidad): 6 columnas y las mismas 8 filas en todas
+ * (las que una habilidad no usa son transparentes). El lado del frame se deduce del ancho. Las
+ * genera tools/skill_sprites (particles.ROWS). Lo único que se dibuja por código son los avisos de
+ * juego (los aros de alcance, la mira de Marcar...), nunca una partícula.
  */
 internal object ParticleSheet {
     const val COLUMNS = 6
+    const val ROWS = 8
+
+    /** El proyectil en bucle (el anillo de las pasivas 2, la carga de un área). */
     const val PROJECTILE_ROW = 0
+
+    /** El impacto, de principio a fin. */
     const val IMPACT_ROW = 1
+
+    /** El estado que pone sobre el pájaro golpeado (ardiendo, enfriado, marcado, sangrando), en bucle. */
     const val STATUS_ROW = 2
+
+    /** La estela, o el tramo que se repite a lo largo de un haz o de un camino, en bucle. */
+    const val TRAIL_ROW = 3
+
+    /** Su partícula propia: luz cargada, rebote, la zona que deja en el suelo..., en bucle. */
+    const val SPECIAL_ROW = 4
+
+    /** La canalización: lo que se ve antes de lanzarla, en bucle. */
+    const val CHANNEL_ROW = 5
+
+    /** El estallido (la quemadura que se colapsa, el frío de la Nevada), de principio a fin. */
+    const val BURST_ROW = 6
+
+    /** El segundo estado (congelado, petrificado, hechizado, crítico guardado), en bucle. */
+    const val SECOND_STATUS_ROW = 7
 
     /** Lado con el que se dibuja una partícula (unidades de arena). */
     const val SIZE = 84f
 
     fun frameOf(image: ImageBitmap) = image.width / COLUMNS
+}
+
+/** El frame [col] (en bucle) de la fila [row] de [image], centrado en [center], de lado [size] y girado [degrees]. */
+private fun DrawScope.drawRowFrame(image: ImageBitmap, row: Int, col: Int, center: Offset, size: Float, degrees: Float = 0f, alpha: Float = 1f) {
+    if (alpha <= 0f || size <= 1f) return
+    rotate(degrees, pivot = center) {
+        drawSpriteFrame(
+            image, ParticleSheet.frameOf(image), col.mod(ParticleSheet.COLUMNS), row,
+            center - Offset(size / 2, size / 2), size, alpha = alpha.coerceIn(0f, 1f), filterQuality = FilterQuality.Medium,
+        )
+    }
+}
+
+/** El frame que toca de una fila que se ve una vez (impacto, estallido) a la fracción [t] (0..1) de su vida. */
+private fun onceFrame(t: Double): Int = (t * ParticleSheet.COLUMNS).toInt().coerceIn(0, ParticleSheet.COLUMNS - 1)
+
+/**
+ * El frame [col] de la fila [row] de [image] estirado de [from] a [to] y de [thickness] de grueso (un
+ * tramo de haz o de camino: la fila está pensada para empalmar por los dos lados).
+ */
+private fun DrawScope.drawRowSegment(image: ImageBitmap, row: Int, col: Int, from: Offset, to: Offset, thickness: Float, alpha: Float = 1f) {
+    val length = (to - from).getDistance()
+    if (length < 0.5f || thickness < 0.5f || alpha <= 0f) return
+    val frame = ParticleSheet.frameOf(image)
+    rotate((atan2(to.y - from.y, to.x - from.x) * 180 / PI).toFloat(), pivot = from) {
+        drawImage(
+            image = image,
+            srcOffset = IntOffset(col.mod(ParticleSheet.COLUMNS) * frame, row * frame),
+            srcSize = IntSize(frame, frame),
+            dstOffset = IntOffset(from.x.roundToInt(), (from.y - thickness / 2).roundToInt()),
+            dstSize = IntSize(length.roundToInt() + 1, thickness.roundToInt()),
+            alpha = alpha.coerceIn(0f, 1f),
+            filterQuality = FilterQuality.Medium,
+        )
+    }
+}
+
+/** Tramos de la fila [row] repetidos de [from] a [to], cada uno de largo parecido a su grueso ([thickness]); [col0] cambia sus frames. */
+private fun DrawScope.drawRowTiled(image: ImageBitmap, row: Int, from: Offset, to: Offset, thickness: Float, alpha: Float, col0: Int) {
+    val length = (to - from).getDistance()
+    if (length < 1f) return
+    val tiles = max(1, (length / thickness.coerceAtLeast(1f)).roundToInt())
+    for (i in 0 until tiles) {
+        drawRowSegment(image, row, col0 + i, from + (to - from) * (i / tiles.toFloat()), from + (to - from) * ((i + 1) / tiles.toFloat()), thickness, alpha)
+    }
+}
+
+/** Un tramo de la fila [row] en cada segmento de la polilínea [pts], con el grueso [width] y la opacidad [alpha] del segmento i. */
+private fun DrawScope.drawRowPath(image: ImageBitmap, row: Int, pts: List<Offset>, col0: Int, width: (Int) -> Float, alpha: (Int) -> Float) {
+    for (i in 0 until pts.size - 1) drawRowSegment(image, row, col0 + i, pts[i], pts[i + 1], width(i), alpha(i))
+}
+
+/** La fila [row] de [image] estirada en el rectángulo [topLeft] × [size] (la columna de la Torre de fuego, el rayo de la Tormenta). */
+private fun DrawScope.drawRowRect(image: ImageBitmap, row: Int, col: Int, topLeft: Offset, size: Size, alpha: Float = 1f) {
+    if (size.width < 1f || size.height < 1f || alpha <= 0f) return
+    val frame = ParticleSheet.frameOf(image)
+    drawImage(
+        image = image,
+        srcOffset = IntOffset(col.mod(ParticleSheet.COLUMNS) * frame, row * frame),
+        srcSize = IntSize(frame, frame),
+        dstOffset = IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()),
+        dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+        alpha = alpha.coerceIn(0f, 1f),
+        filterQuality = FilterQuality.Medium,
+    )
 }
 
 /** Dibuja el duelo entero; [scale] son píxeles de pantalla por unidad de arena. */
@@ -139,7 +217,7 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
     drawTornadoes(game, sprites, scale)
     for (b in game.darkBirds) drawDarkBird(game, b, sprites, scale)
     // Los láseres de la Lanza de luz, por detrás de los pájaros.
-    for (l in game.aimLasers) drawAimLaser(game, l, scale)
+    for (l in game.aimLasers) drawAimLaser(game, l, sprites, scale)
     // El hilo del Encanto carmesí, por detrás de los pájaros.
     for (f in game.flyers) if (f.isCharmed) drawCharmLink(game, f, sprites, scale)
     drawDestination(game, scale)
@@ -150,24 +228,26 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
     for (m in game.marks) drawMark(m, game, scale)
 
     for (s in game.shots) {
-        // El rebote de un anillo usa su partícula de rebote (si la tiene) en vez de la del ataque.
-        val rebound = s.reboundOf?.let { sprites.rebounds[it.id] }
-        val image = rebound ?: sprites.sheetOf(s.skill) ?: continue
-        // Helado por un Círculo polar: el bloque de hielo encima de su cabeza (los rayos) o de él.
+        // El rebote de un anillo usa la fila especial de la hoja del anillo (si la tiene) en vez del proyectil del ataque.
+        val reboundSheet = s.reboundOf?.let { sprites.sheetOf(it) }
+        val rebound = reboundSheet != null
+        val image = reboundSheet ?: sprites.sheetOf(s.skill) ?: continue
+        val row = if (rebound) ParticleSheet.SPECIAL_ROW else ParticleSheet.PROJECTILE_ROW
+        // Helado por un Círculo polar: el bloque de hielo (segundo estado de su hoja) encima de su cabeza (los rayos) o de él.
         val head = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
         if (s.ray) {
             drawRay(s, image, scale)
-            if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, head, ParticleSheet.SIZE * 1.3f * scale)
+            if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, s.frozenSkill, head, ParticleSheet.SIZE * 1.3f * scale)
             continue
         }
         if (s.beam) {
             drawBeam(game, s, image, scale)
-            if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, head, ParticleSheet.SIZE * 1.3f * scale)
+            if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, s.frozenSkill, head, ParticleSheet.SIZE * 1.3f * scale)
             continue
         }
         if (s.skill.special is HeatLaserSkill) {
             drawHeatLaser(game, s, image, scale)
-            if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, head, ParticleSheet.SIZE * 1.3f * scale)
+            if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, s.frozenSkill, head, ParticleSheet.SIZE * 1.3f * scale)
             continue
         }
         // Los virotes de Vampirismo lanzados se ven más grandes; los de luz cargados, un 50 % más
@@ -184,7 +264,7 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
         }
         // El rayo de rebote es alargado: se dibuja más grande para que se vea el trazo (sin cambiar su zona de golpe).
         // El Arenal se abre según viaja (DuelGame.sandSize).
-        val size = ParticleSheet.SIZE * big * (if (rebound != null) REBOUND_DRAWN_LARGER else drawnLarger(s.skill)) * game.sandSize(s).toFloat() * scale
+        val size = ParticleSheet.SIZE * big * (if (rebound) REBOUND_DRAWN_LARGER else drawnLarger(s.skill)) * game.sandSize(s).toFloat() * scale
         val center = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
         val col = floor(s.age / 0.07).toInt() % ParticleSheet.COLUMNS
         val path = s.path
@@ -199,24 +279,14 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
         }
         // Lenguas de fuego y Marea: al acabar su alcance la cabeza ha estallado; solo queda la estela.
         if (path?.phase == ShortPath.Phase.Drain) continue
-        // Destello quieto al final de su alcance: un arcoíris girando a su alrededor.
-        if (path?.phase == ShortPath.Phase.Linger) drawLingerRainbow(game, center, size)
-        rotate(turn, pivot = center) {
-            // Luz cargada: su partícula auxiliar (corona con lo absorbido) detrás del proyectil.
-            val charged = if (s.isCharged) sprites.absorbs[s.skill.id] else null
-            if (charged != null) {
-                val aura = size * 1.25f
-                drawSpriteFrame(
-                    charged, ParticleSheet.frameOf(charged), col, 0,
-                    center - Offset(aura / 2, aura / 2), aura, alpha = fade, filterQuality = FilterQuality.Medium,
-                )
-            }
-            drawSpriteFrame(
-                image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
-                center - Offset(size / 2, size / 2), size, alpha = fade, filterQuality = FilterQuality.Medium,
-            )
+        // Destello quieto al final de su alcance: canaliza antes de colapsar (un arcoíris a su alrededor, fila de canalización).
+        if (path?.phase == ShortPath.Phase.Linger) {
+            drawRowFrame(image, ParticleSheet.CHANNEL_ROW, floor(game.time / 0.12).toInt(), center, size * 1.6f, (game.time * 60 % 360).toFloat())
         }
-        if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, center, max(size, ParticleSheet.SIZE * scale) * 1.3f)
+        // Luz cargada: la fila especial de su hoja (corona con lo absorbido) detrás del proyectil.
+        if (s.isCharged && !rebound) drawRowFrame(image, ParticleSheet.SPECIAL_ROW, col, center, size * 1.25f, turn, fade)
+        drawRowFrame(image, row, col, center, size, turn, fade)
+        if (s.frozenLeft > 0.0) drawFrozenBlock(game, sprites, s.frozenSkill, center, max(size, ParticleSheet.SIZE * scale) * 1.3f)
     }
 
     drawSpecials(game, sprites, scale)
@@ -235,7 +305,10 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
                     at - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,
                 )
             }
-            DuelEffect.Kind.FireBurst -> drawFireBurst(fx, at, game.birdSize.toFloat() * scale, sprites.flameTongues)
+            // Estallido en llamas (una quemadura que se colapsa, o la Antorcha): la fila de estallido de la habilidad.
+            DuelEffect.Kind.FireBurst -> sprites.sheetOf(fx.skill)?.let {
+                drawRowFrame(it, ParticleSheet.BURST_ROW, onceFrame(fx.age / fx.life), at, game.birdSize.toFloat() * scale * 2.4f)
+            }
             DuelEffect.Kind.VeilBurst -> drawVeilBurst(fx, game, sprites, scale)
             DuelEffect.Kind.AuraBreak -> drawAuraBreak(fx, game, sprites, scale)
             DuelEffect.Kind.DamageText, DuelEffect.Kind.HealText -> {
@@ -262,129 +335,48 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
 }
 
 /**
- * Estallido en llamas (una quemadura que se colapsa, ver DuelGame.burn): una deflagración blanda,
- * sin trazos duros. Un fogonazo blanco que ciega un instante; un resplandor que se abre;
- * bocanadas de llama de amarillo a naranja y rojo; lenguas de fuego ([tongues], las de las Lenguas
- * de fuego) que brotan hacia fuera, sobre todo hacia arriba; humo
- * que sube al final, y brasas que saltan y caen. [bird] es el lado del pájaro en píxeles.
- */
-private fun DrawScope.drawFireBurst(fx: DuelEffect, at: Offset, bird: Float, tongues: ImageBitmap?) {
-    val t = (fx.age / fx.life).toFloat().coerceIn(0f, 1f)
-    val e = 1f - (1f - t) * (1f - t)
-    val fade = 1f - t
-    // Siempre igual para el mismo estallido (no salta de un frame a otro).
-    val rnd = Random((fx.x * 7919 + fx.y * 104729).toInt())
-    // Resplandor y onda de calor.
-    val glow = bird * (0.6f + 0.7f * e)
-    drawCircle(
-        Brush.radialGradient(listOf(FireOrange.copy(alpha = 0.55f * fade), FireRed.copy(alpha = 0.2f * fade), Color.Transparent), at, glow),
-        glow, at,
-    )
-    // Llamaradas: bocanadas que salen del centro, suben y se apagan de amarillo a rojo.
-    val puffs = 11
-    for (k in 0 until puffs) {
-        val a = 2 * PI * k / puffs + rnd.nextDouble(-0.25, 0.25)
-        val reach = bird * (0.25f + 0.55f * e) * rnd.nextDouble(0.15, 1.1).toFloat()
-        val lift = bird * 0.45f * t * t
-        val c = at + Offset((cos(a) * reach).toFloat(), (sin(a) * reach * 0.8f).toFloat() - lift)
-        val r = bird * (0.16f + 0.2f * e) * rnd.nextDouble(0.8, 1.2).toFloat()
-        val hot = (1f - t * 1.6f).coerceIn(0f, 1f)
-        drawCircle(
-            Brush.radialGradient(
-                listOf(lerp(FireOrange, FireYellow, hot).copy(alpha = 0.85f * fade), lerp(FireRed, FireOrange, hot).copy(alpha = 0.5f * fade), Color.Transparent),
-                c, r,
-            ),
-            r, c,
-        )
-    }
-    // Lenguas de fuego (la cabeza de las Lenguas de fuego) que brotan del centro hacia fuera, sobre
-    // todo hacia arriba: crecen de golpe, se alejan y se apagan.
-    tongues?.let { image ->
-        for (k in 0 until 8) {
-            val up = k < 6
-            val a = if (up) -PI / 2 + (k - 2.5) * 0.5 + rnd.nextDouble(-0.12, 0.12) else PI / 2 + (k - 6.5) * 1.1
-            val grow = (t / 0.25f).coerceIn(0f, 1f)
-            val side = bird * (if (up) 0.75f else 0.5f) * (0.5f + 0.5f * grow) * (1f - 0.35f * t) * rnd.nextDouble(0.85, 1.15).toFloat()
-            val c = at + Offset(cos(a).toFloat(), sin(a).toFloat()) * (bird * (0.12f + 0.4f * e) + side * 0.3f)
-            val col = (floor(fx.age / 0.05).toInt() + k) % ParticleSheet.COLUMNS
-            // La hoja apunta con la cabeza a la derecha: se gira al revés para que la punta fina de
-            // la llama quede hacia fuera y la base, en el centro.
-            rotate((a * 180 / PI + 180).toFloat(), pivot = c) {
-                drawSpriteFrame(
-                    image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
-                    c - Offset(side / 2, side / 2), side, alpha = fade * (0.6f + 0.4f * fade), filterQuality = FilterQuality.Medium,
-                )
-            }
-        }
-    }
-    // Fogonazo: blanco y amarillo en el centro, se apaga enseguida.
-    val flash = (1f - t * 2.5f).coerceIn(0f, 1f)
-    val core = bird * (0.18f + 0.3f * (1f - e))
-    drawCircle(
-        Brush.radialGradient(listOf(lerp(FireYellow, Color.White, flash).copy(alpha = fade), FireYellow.copy(alpha = 0.8f * fade), Color.Transparent), at, core * 1.4f),
-        core * 1.4f, at,
-    )
-    // Humo que sube al final.
-    if (t > 0.45f) {
-        val u = (t - 0.45f) / 0.55f
-        for (k in 0 until 4) {
-            val c = at + Offset(bird * (-0.3f + 0.2f * k) + sin(k * 2.1f) * bird * 0.1f, -bird * (0.3f + 0.5f * u))
-            val r = bird * (0.18f + 0.14f * u)
-            drawCircle(Brush.radialGradient(listOf(FireSmoke.copy(alpha = 0.4f * (1f - u)), Color.Transparent), c, r), r, c)
-        }
-    }
-    // Brasas que saltan y caen.
-    for (k in 0 until 14) {
-        val a = rnd.nextDouble(0.0, 2 * PI)
-        val d = bird * (0.3f + 0.8f * e) * rnd.nextDouble(0.5, 1.0).toFloat()
-        val c = at + Offset((cos(a) * d).toFloat(), (sin(a) * d).toFloat() + bird * 0.6f * t * t)
-        drawCircle(if (t < 0.5f) FireYellow else FireOrange, bird * 0.025f * (1f - 0.5f * t) + 1f, c, alpha = fade)
-    }
-}
-
-/**
- * Láser de calor: un haz al rojo blanco que deja detrás la cabeza (hasta
- * DuelBalance.HEAT_LASER_TRAIL_BIRDS pájaros, sin pasar de donde salió o del último rebote), opaco
- * junto a la cabeza y apagándose hacia atrás: un halo naranja difuminado, el haz amarillo y un
- * núcleo blanco, que tiembla un poco. En la cabeza, la fila 0 de su hoja (la punta). Al salir de la
+ * Láser de calor: el haz que deja detrás la cabeza (hasta DuelBalance.HEAT_LASER_TRAIL_BIRDS pájaros,
+ * sin pasar de donde salió o del último rebote) son tramos de su estela (fila de estela), opacos junto
+ * a la cabeza y apagándose hacia atrás. En la cabeza, la fila 0 de su hoja (la punta). Al salir de la
  * pantalla sigue de largo (DuelShot.leaving), así que el haz no se corta en el borde.
  */
 private fun DrawScope.drawHeatLaser(game: DuelGame, s: DuelShot, image: ImageBitmap, scale: Float) {
     val head = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
     val start = Offset(s.trailX.toFloat() * scale, s.trailY.toFloat() * scale)
-    val full = (head - start).getDistance()
     val factor = s.sizeFactor.toFloat()
-    val length = min(full, (game.birdSize * DuelBalance.HEAT_LASER_TRAIL_BIRDS).toFloat() * scale)
-    if (length > 1f) {
-        val dir = (head - start) / full
-        val tail = head - dir * length
-        val w = (game.birdSize * 0.2).toFloat() * scale * factor * (1f + 0.08f * sin(game.time * 45).toFloat())
-        // Capas apiladas, de la más ancha y tenue a la más fina: juntas se difuminan hacia los
-        // bordes. Cada una, de transparente en la cola a opaca en la cabeza.
-        fun layer(color: Color, alpha: Float, width: Float) = drawLine(
-            Brush.linearGradient(listOf(color.copy(alpha = 0f), color.copy(alpha = alpha)), tail, head),
-            tail, head, strokeWidth = width, cap = StrokeCap.Butt,
-        )
-        for (i in 0 until 3) layer(FireOrange, 0.18f, w * (1.4f + 0.6f * i))
-        layer(FireYellow, 0.9f, w * 0.7f)
-        layer(Color.White, 1f, w * 0.28f)
-    }
+    val length = min((head - start).getDistance(), (game.birdSize * DuelBalance.HEAT_LASER_TRAIL_BIRDS).toFloat() * scale)
+    val col0 = floor(s.age / 0.05).toInt()
+    drawFadingTrail(image, head, start, length, (game.birdSize * 0.6).toFloat() * scale * factor, col0, 1f, thinning = 0f)
     if (s.leaving) return
     val headSize = ParticleSheet.SIZE * factor * scale
-    val col = floor(s.age / 0.05).toInt() % ParticleSheet.COLUMNS
     rotate((s.angle * 180 / PI).toFloat(), pivot = head) {
         drawSpriteFrame(
-            image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
+            image, ParticleSheet.frameOf(image), col0 % ParticleSheet.COLUMNS, ParticleSheet.PROJECTILE_ROW,
             head - Offset(headSize * 0.8f, headSize / 2), headSize, filterQuality = FilterQuality.Medium,
         )
     }
 }
 
-/** Colores del fuego para el estallido en llamas y el Láser de calor. */
-private val FireYellow = Color(0xFFFFD85A)
-private val FireOrange = Color(0xFFFF8A1E)
-private val FireRed = Color(0xFFD8321A)
-private val FireSmoke = Color(0xFF6E625E)
+/**
+ * La estela de un haz (fila de estela de [image]) de la cabeza [head] hacia [start], hasta [maxLength]:
+ * [pieces] tramos, cada uno más transparente (y, con [thinning], más fino) que el anterior.
+ */
+private fun DrawScope.drawFadingTrail(
+    image: ImageBitmap, head: Offset, start: Offset, maxLength: Float, thickness: Float, col0: Int, fade: Float,
+    pieces: Int = 10, thinning: Float = 0.45f,
+) {
+    val full = (head - start).getDistance()
+    if (full < 1f || maxLength < 1f) return
+    val dir = (start - head) / full
+    val piece = maxLength / pieces
+    for (k in 0 until pieces) {
+        val near = piece * k
+        if (near >= full) break
+        val far = min(full, piece * (k + 1))
+        val u = 1f - (near + far) / 2f / maxLength
+        drawRowSegment(image, ParticleSheet.TRAIL_ROW, col0 + k, head + dir * far, head + dir * near, thickness * (1f - thinning * (1f - u)), u * u * fade)
+    }
+}
 
 /** La imagen llenando toda la pantalla, centrada (lo que sobra queda fuera). */
 internal fun DrawScope.drawCover(image: ImageBitmap) {
@@ -478,8 +470,12 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         DuelParalysis.Petrified -> ColorFilter.tint(StoneTint, BlendMode.SrcAtop)
         null -> null
     }
-    // Pesadilla atrapada: el crítico guardado se ve como un brillo detrás del pájaro.
-    if (f.nightmareCrit && !lost) drawNightmareGlow(game, center, side)
+    // Pesadilla atrapada: el crítico guardado, detrás del pájaro (segundo estado de la hoja de la Pesadilla).
+    if (f.nightmareCrit && !lost) {
+        sprites.sheetOf(PetSkillsCatalog.nightmare)?.let {
+            drawRowFrame(it, ParticleSheet.SECOND_STATUS_ROW, floor(game.time / 0.1).toInt(), center, side * 1.1f)
+        }
+    }
     drawSpriteFrame(
         sprites.birdOf(f, game.decoySheetOf(f)), BirdSheet.FRAME_SIZE, col, row, topLeft, side,
         flipX = animation.flipFor(f.facingRight), alpha = alpha, colorFilter = tint, filterQuality = BirdSheet.FILTER,
@@ -539,27 +535,22 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         drawText(points, topLeft = at)
     }
 
-    fun overlay(element: PetElement, step: Double) {
-        val image = sprites.elements.getValue(element)
-        drawSpriteFrame(
-            image, ParticleSheet.frameOf(image), floor(game.time / step).toInt() % ParticleSheet.COLUMNS,
-            // Centrada en el cuerpo del pájaro, no en su casilla.
-            ParticleSheet.STATUS_ROW, center - Offset(side / 2, side / 2), side, filterQuality = FilterQuality.Medium,
-        )
+    // Lo que le pasa, con la hoja de la habilidad que se lo ha hecho: [row] (estado o segundo estado)
+    // centrado en el cuerpo del pájaro, no en su casilla.
+    fun overlay(skill: PetSkillEntity?, row: Int, step: Double, grow: Float = 1f, alpha: Float = 1f) {
+        val image = sprites.sheetOf(skill) ?: return
+        drawRowFrame(image, row, floor(game.time / step).toInt(), center, side * grow, alpha = alpha)
     }
-    val frozen = f.paralysis == DuelParalysis.Frozen
-    // Congelado: en vez de las gotas del enfriado, el bloque de hielo (fila 2 de la hoja del Círculo polar).
-    if (frozen) {
-        drawFrozenBlock(game, sprites, center, side)
-    } else if (f.isSlowed) {
-        overlay(PetElement.water, 0.15)
+    // Congelado: en vez del enfriado, el bloque de hielo de quien lo congeló (segundo estado). Petrificado: el bloque de piedra.
+    when (f.paralysis) {
+        DuelParalysis.Frozen -> overlay(f.paralysisSkill, ParticleSheet.SECOND_STATUS_ROW, 0.12)
+        DuelParalysis.Petrified -> overlay(f.paralysisSkill, ParticleSheet.SECOND_STATUS_ROW, 0.12, grow = 1.1f)
+        else -> if (f.isSlowed) overlay(f.slowSkill, ParticleSheet.STATUS_ROW, 0.15)
     }
-    // De piedra (Petrificación del Círculo de runas): el bloque de piedra de su hoja (fila 2).
-    if (f.paralysis == DuelParalysis.Petrified) drawStatusBlock(game, sprites, PetSkillsCatalog.runeCircle, center, side * 1.1f)
-    if (f.isBurning) overlay(PetElement.fire, 0.1)
-    if (f.isDarkened) overlay(PetElement.darkness, 0.1)
+    if (f.isBurning) overlay(f.burns.last().skill, ParticleSheet.STATUS_ROW, 0.1)
+    if (f.isDarkened) overlay(f.darkSkill, ParticleSheet.STATUS_ROW, 0.1)
     // Le están robando vida: gotitas de sangre.
-    if (f.isBleeding) overlay(PetElement.blood, 0.1)
+    f.bleed?.let { overlay(it.skill, ParticleSheet.STATUS_ROW, 0.1) }
     // Cargado de Estática: arcos azules alrededor; con la Velocidad del rayo, envuelto en rayos.
     fun upgradeLayer(id: String, step: Double, grow: Float) {
         val image = sprites.upgrades[id] ?: return
@@ -571,32 +562,17 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
     }
     if (f.staticCharged && !lost) upgradeLayer("static", 0.08, 1f)
     if (f.isLightningFast && !lost) upgradeLayer("lightning", 0.05, 1.3f)
-    // Hechizado (Encanto carmesí): corazones que giran sobre su cabeza (fila 2 de su hoja).
-    if (f.isCharmed) {
-        sprites.sheetOf(f.charmSkill)?.takeIf { it.height / ParticleSheet.frameOf(it) > ParticleSheet.STATUS_ROW }?.let { image ->
-            drawSpriteFrame(
-                image, ParticleSheet.frameOf(image), floor(game.time / 0.09).toInt() % ParticleSheet.COLUMNS,
-                ParticleSheet.STATUS_ROW, center - Offset(side / 2, side / 2), side,
-                alpha = charmFade(f), filterQuality = FilterQuality.Medium,
-            )
-        }
-    }
+    // Hechizado (Encanto carmesí): corazones que giran sobre su cabeza (segundo estado de su hoja).
+    if (f.isCharmed) overlay(f.charmSkill, ParticleSheet.SECOND_STATUS_ROW, 0.09, alpha = charmFade(f))
 }
 
 /**
- * Bloque de hielo (la capa de congelado del Círculo polar, fila 2 de su hoja) de lado [size]
- * centrado en [center]: sobre un pájaro congelado o un ataque helado.
+ * Bloque de hielo de [skill] (la capa de congelado, segundo estado de su hoja) de lado [size] centrado
+ * en [center]: sobre un ataque helado por un Círculo polar.
  */
-private fun DrawScope.drawFrozenBlock(game: DuelGame, sprites: DuelSprites, center: Offset, size: Float) =
-    drawStatusBlock(game, sprites, PetSkillsCatalog.healing, center, size)
-
-/** La capa de estado (fila 2) de la hoja de [skill], si la tiene, de lado [size] y centrada en [center]. */
-private fun DrawScope.drawStatusBlock(game: DuelGame, sprites: DuelSprites, skill: PetSkillEntity, center: Offset, size: Float) {
-    val image = sprites.sheetOf(skill)?.takeIf { it.height / ParticleSheet.frameOf(it) > ParticleSheet.STATUS_ROW } ?: return
-    drawSpriteFrame(
-        image, ParticleSheet.frameOf(image), floor(game.time / 0.12).toInt() % ParticleSheet.COLUMNS,
-        ParticleSheet.STATUS_ROW, center - Offset(size / 2, size / 2), size, filterQuality = FilterQuality.Medium,
-    )
+private fun DrawScope.drawFrozenBlock(game: DuelGame, sprites: DuelSprites, skill: PetSkillEntity?, center: Offset, size: Float) {
+    val image = sprites.sheetOf(skill) ?: return
+    drawRowFrame(image, ParticleSheet.SECOND_STATUS_ROW, floor(game.time / 0.12).toInt(), center, size)
 }
 
 /**
@@ -611,12 +587,11 @@ private const val BOOMERANG_SPIN_DEGREES = 900.0
 private const val GHOST_ALPHA = 0.5f
 
 /**
- * Estela de Lenguas de fuego o Marea ([s], recorrido [p]): trozos (fila 2 de su hoja) repartidos a
+ * Estela de Lenguas de fuego o Marea ([s], recorrido [p]): trozos (fila de estela de su hoja) repartidos a
  * lo largo del camino de la cola a la cabeza, más pequeños y transparentes hacia la cola; todo con la opacidad [fade].
  */
 private fun DrawScope.drawTrail(s: DuelShot, p: ShortPath, image: ImageBitmap, scale: Float, fade: Float) {
     val frame = ParticleSheet.frameOf(image)
-    if (image.height / frame <= ParticleSheet.STATUS_ROW) return
     val points = p.trailPoints()
     if (points.size < 2) return
     val lengths = points.zipWithNext().map { (a, b) -> hypot(b.first - a.first, b.second - a.second) }
@@ -641,28 +616,11 @@ private fun DrawScope.drawTrail(s: DuelShot, p: ShortPath, image: ImageBitmap, s
         val size = ParticleSheet.SIZE * (s.sizeFactor * s.skill.hitSize).toFloat() * (0.55f + 0.5f * along) * scale
         val at = Offset(((ax + (bx - ax) * k) * scale).toFloat(), ((ay + (by - ay) * k) * scale).toFloat())
         drawSpriteFrame(
-            image, frame, (col0 + i) % ParticleSheet.COLUMNS, ParticleSheet.STATUS_ROW,
+            image, frame, (col0 + i) % ParticleSheet.COLUMNS, ParticleSheet.TRAIL_ROW,
             at - Offset(size / 2, size / 2), size, alpha = (0.35f + 0.65f * along) * fade, filterQuality = FilterQuality.Medium,
         )
         d += gap
         i++
-    }
-}
-
-/**
- * Arcoíris del Destello quieto: un halo sutil alrededor de [center] (lado [size] de la partícula),
- * no un dibujo: anillos de arcoíris superpuestos, anchos y muy transparentes (para que el borde se
- * vea difuminado), que giran despacio y laten.
- */
-private fun DrawScope.drawLingerRainbow(game: DuelGame, center: Offset, size: Float) {
-    val pulse = 0.5f + 0.5f * sin(game.time * 2 * PI * 1.5).toFloat()
-    val radius = size * (0.5f + 0.04f * pulse)
-    val brush = Brush.sweepGradient(Rainbow + Rainbow.first(), center)
-    rotate((game.time * 60).toFloat(), center) {
-        // De ancho y casi invisible a fino y algo más visible: el halo se funde por los bordes.
-        for ((width, alpha) in listOf(0.3f to 0.07f, 0.2f to 0.09f, 0.12f to 0.12f, 0.05f to 0.16f)) {
-            drawCircle(brush, radius, center, alpha = alpha * (0.8f + 0.2f * pulse), style = Stroke(width = size * width))
-        }
     }
 }
 
@@ -679,35 +637,12 @@ private fun drawnLarger(skill: PetSkillEntity?): Float = (skill?.hitSize ?: 1.0)
 }
 
 /**
- * Crítico de la Pesadilla guardado: un halo magenta que late detrás del pájaro y tres motas que
- * giran a su alrededor, hasta que da el golpe crítico.
+ * Lanza de luz, fase de láser (canaliza): tramos de su fila de canalización de su dueño al borde,
+ * hacia donde apunta ahora. Se enciende poco a poco (más opaca y algo más ancha según se acerca el
+ * disparo) y parpadea al final. Si ya ha absorbido algo, es la estela arcoíris (fila de estela), más fina.
  */
-private fun DrawScope.drawNightmareGlow(game: DuelGame, center: Offset, side: Float) {
-    val pulse = (0.5 + 0.5 * sin(game.time * 2 * PI * 1.6)).toFloat()
-    val radius = side * (0.42f + 0.06f * pulse)
-    drawCircle(
-        Brush.radialGradient(
-            listOf(NightmareGlow.copy(alpha = 0.55f + 0.25f * pulse), NightmareGlow.copy(alpha = 0.25f), Color.Transparent),
-            center = center, radius = radius,
-        ),
-        radius, center,
-    )
-    for (i in 0 until 3) {
-        val angle = game.time * 3.0 + i * 2 * PI / 3
-        val at = center + Offset((cos(angle) * radius * 0.85f).toFloat(), (sin(angle) * radius * 0.85f).toFloat())
-        drawCircle(NightmareSpark.copy(alpha = 0.6f + 0.4f * pulse), side * 0.035f, at)
-    }
-}
-
-private val NightmareGlow = Color(0xFFC03CFF)
-private val NightmareSpark = Color(0xFFFFB8FF)
-
-/**
- * Lanza de luz, fase de láser: una línea fina de su dueño al borde, hacia donde apunta ahora. Se
- * enciende poco a poco (más opaca y algo más ancha según se acerca el disparo) y parpadea al final;
- * por ella corren motas de luz. Si ya ha absorbido algo, su halo cambia de color (arcoíris).
- */
-private fun DrawScope.drawAimLaser(game: DuelGame, l: DuelAimLaser, scale: Float) {
+private fun DrawScope.drawAimLaser(game: DuelGame, l: DuelAimLaser, sprites: DuelSprites, scale: Float) {
+    val image = sprites.sheetOf(l.skill) ?: return
     val owner = game.flyer(l.owner)
     val from = Offset(owner.x.toFloat() * scale, owner.y.toFloat() * scale)
     val dir = Offset(cos(l.angle).toFloat(), sin(l.angle).toFloat())
@@ -715,85 +650,37 @@ private fun DrawScope.drawAimLaser(game: DuelGame, l: DuelAimLaser, scale: Float
     val to = from + dir * (size.width + size.height)
     val u = (1 - l.left / l.seconds).toFloat().coerceIn(0f, 1f)
     val blink = if (u > 0.8f && floor(game.time / 0.05).toInt() % 2 == 0) 0.6f else 1f
-    val glowColor = if (l.charged) Rainbow[floor(game.time / 0.08).toInt().mod(Rainbow.size)] else LaserGlow
-    drawLine(glowColor.copy(alpha = (0.18f + 0.3f * u) * blink), from, to, strokeWidth = (5f + 6f * u) * scale, cap = StrokeCap.Round)
-    drawLine(LaserCore.copy(alpha = (0.55f + 0.45f * u) * blink), from, to, strokeWidth = (1.2f + 1.3f * u) * scale, cap = StrokeCap.Round)
-    // Motas de luz que corren por el láser.
-    val length = size.width + size.height
-    for (k in 0 until 6) {
-        val d = (((game.time * 900 + k * length / 6) % length)).toFloat()
-        drawCircle(LaserCore.copy(alpha = 0.8f * blink), (2f + 1.5f * u) * scale, from + dir * d)
-    }
+    val row = if (l.charged) ParticleSheet.TRAIL_ROW else ParticleSheet.CHANNEL_ROW
+    val thick = (if (l.charged) 7f + 6f * u else 9f + 9f * u) * scale
+    drawRowTiled(image, row, from, to, thick * 2.5f, (0.6f + 0.4f * u) * blink, floor(game.time / 0.06).toInt())
 }
 
 /**
- * Lanza de luz, rayo arcoíris: la estela, en bandas de colores del arcoíris con un halo blanco y
- * un núcleo brillante que reluce, se diluye poco a poco hacia atrás: opaca junto a la cabeza y
- * transparente a DuelBalance.LIGHT_BEAM_TRAIL_BIRDS pájaros de ella (o donde salió, o el último rebote, si está más
- * cerca). En la cabeza, la fila 0 de su hoja. Cuando la cabeza sale de la pantalla, lo que queda de
- * la estela se apaga (DuelBalance.LIGHT_BEAM_FADE_SECONDS).
+ * Lanza de luz, rayo arcoíris: la estela (tramos de su fila de estela) se diluye poco a poco hacia
+ * atrás: opaca junto a la cabeza y transparente a DuelBalance.LIGHT_BEAM_TRAIL_BIRDS pájaros de ella (o
+ * donde salió, o el último rebote, si está más cerca). En la cabeza, la fila 0 de su hoja. Cuando la
+ * cabeza sale de la pantalla, lo que queda de la estela se apaga (DuelBalance.LIGHT_BEAM_FADE_SECONDS).
  */
 private fun DrawScope.drawBeam(game: DuelGame, s: DuelShot, image: ImageBitmap, scale: Float) {
     val fade = if (s.fadeLeft >= 0.0) (s.fadeLeft / DuelBalance.LIGHT_BEAM_FADE_SECONDS).toFloat().coerceIn(0f, 1f) else 1f
     val start = Offset(s.trailX.toFloat() * scale, s.trailY.toFloat() * scale)
     val head = Offset(s.x.toFloat() * scale, s.y.toFloat() * scale)
     val maxLength = (game.birdSize * DuelBalance.LIGHT_BEAM_TRAIL_BIRDS).toFloat() * scale
-    val full = (head - start).getDistance()
-    val width = (game.birdSize * 0.32 * s.hitSizeFactor).toFloat() * scale
-    if (full > 1f) {
-        val dir = (head - start) / full
-        val normal = Offset(-dir.y, dir.x)
-        val band = width / Rainbow.size
-        val shimmer = sin(game.time * 14).toFloat() * 0.08f
-        // Tramos de la cabeza hacia atrás, cada uno más transparente y algo más fino.
-        val pieces = BEAM_TRAIL_PIECES
-        val piece = maxLength / pieces
-        for (k in 0 until pieces) {
-            val near = piece * k
-            if (near >= full) break
-            val far = minOf(full, piece * (k + 1))
-            val a = head - dir * near
-            val b = head - dir * far
-            val u = 1f - (near + far) / 2f / maxLength
-            val alpha = u * u * fade
-            val w = 0.55f + 0.45f * u
-            drawLine(Color.White.copy(alpha = 0.22f * alpha), a, b, strokeWidth = width * 1.7f * w, cap = StrokeCap.Butt)
-            for ((i, c) in Rainbow.withIndex()) {
-                val off = normal * ((-width / 2 + band * (i + 0.5f)) * w)
-                drawLine(c.copy(alpha = (0.78f + shimmer) * alpha), a + off, b + off, strokeWidth = band * 1.15f * w, cap = StrokeCap.Butt)
-            }
-            drawLine(Color.White.copy(alpha = 0.75f * alpha), a, b, strokeWidth = band * 0.9f * w, cap = StrokeCap.Butt)
-        }
-    }
+    val width = (game.birdSize * 0.55 * s.hitSizeFactor).toFloat() * scale
+    drawFadingTrail(image, head, start, maxLength, width, floor(game.time / 0.06).toInt(), fade, pieces = 14)
     if (s.fadeLeft >= 0.0) return
     val headSize = ParticleSheet.SIZE * 1.2f * s.hitSizeFactor.toFloat() * scale
-    val col = floor(s.age / 0.06).toInt() % ParticleSheet.COLUMNS
-    rotate((s.angle * 180 / PI).toFloat(), pivot = head) {
-        drawSpriteFrame(
-            image, ParticleSheet.frameOf(image), col, ParticleSheet.PROJECTILE_ROW,
-            head - Offset(headSize / 2, headSize / 2), headSize, filterQuality = FilterQuality.Medium,
-        )
-    }
+    val col = floor(s.age / 0.06).toInt()
+    drawRowFrame(image, ParticleSheet.PROJECTILE_ROW, col, head, headSize, (s.angle * 180 / PI).toFloat())
 }
-
-/** En cuántos tramos se diluye la estela del rayo arcoíris. */
-private const val BEAM_TRAIL_PIECES = 14
-
-/** Láser de la Lanza de luz y bandas del rayo arcoíris (de rojo a violeta). */
-private val LaserGlow = Color(0xFFFFE9A8)
-private val LaserCore = Color(0xFFFFFFF4)
-private val Rainbow = listOf(
-    Color(0xFFFF4D4D), Color(0xFFFF9F3D), Color(0xFFFFE14D), Color(0xFF5FE06A),
-    Color(0xFF4DB8FF), Color(0xFF6A6BFF), Color(0xFFB35CFF),
-)
 
 /** Opacidad del hechizo de [f]: se desvanece en su último 0,3 s. */
 private fun charmFade(f: DuelFlyer): Float = (f.charmLeft / 0.3).toFloat().coerceIn(0f, 1f)
 
 /**
- * Encanto carmesí: un hilo carmesí que ondula entre el hechizado [f] y quien lo hechizó, con un
- * halo rosa, y corazoncitos alados (la fila 0 de su hoja, en pequeño) que viajan por él hacia el
- * que lo atrae.
+ * Encanto carmesí: un hilo (tramos de la fila de estela de su hoja) que ondula entre el hechizado [f]
+ * y quien lo hechizó, y corazoncitos alados (la fila 0 de su hoja, en pequeño) que viajan por él
+ * hacia el que lo atrae.
  */
 private fun DrawScope.drawCharmLink(game: DuelGame, f: DuelFlyer, sprites: DuelSprites, scale: Float) {
     val charmer = f.charmedBy ?: return
@@ -805,18 +692,15 @@ private fun DrawScope.drawCharmLink(game: DuelGame, f: DuelFlyer, sprites: DuelS
     val dir = (to - from) / length
     val normal = Offset(-dir.y, dir.x)
     val amplitude = 7f * scale
-    val path = Path()
     val steps = 32
-    for (i in 0..steps) {
+    val points = (0..steps).map { i ->
         val u = i.toFloat() / steps
         // Ondula más en el centro y nada en los extremos; la onda corre hacia quien atrae.
         val wave = sin((u * 3f - game.time.toFloat() * 2.2f) * 2f * PI.toFloat()) * amplitude * sin(u * PI.toFloat())
-        val p = from + (to - from) * u + normal * wave
-        if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+        from + (to - from) * u + normal * wave
     }
-    drawPath(path, CharmGlow.copy(alpha = CharmGlow.alpha * alpha), style = Stroke(9f * scale, cap = StrokeCap.Round))
-    drawPath(path, CharmThread.copy(alpha = alpha), style = Stroke(2.6f * scale, cap = StrokeCap.Round))
     val image = sprites.sheetOf(f.charmSkill) ?: return
+    drawRowPath(image, ParticleSheet.TRAIL_ROW, points, floor(game.time / 0.07).toInt(), { 10f * scale }, { alpha })
     val size = ParticleSheet.SIZE * 0.75f * scale
     val degrees = (atan2(dir.y, dir.x) * 180 / PI).toFloat()
     for (k in 0 until 2) {
@@ -832,10 +716,6 @@ private fun DrawScope.drawCharmLink(game: DuelGame, f: DuelFlyer, sprites: DuelS
         }
     }
 }
-
-/** Hilo del Encanto carmesí: halo rosa y hilo carmesí. */
-private val CharmGlow = Color(0x55FF6EA0)
-private val CharmThread = Color(0xFFD42A5A)
 
 private val ShockTint = Color(0x99E2C8FF)
 private val FrozenTint = Color(0x8CA8DCFF)
@@ -853,9 +733,6 @@ private val RivalHealth = Color(0xFFE0533F)
 
 /** La flecha de la mascota seleccionada (el mismo amarillo que en el bioma). */
 private val SelectedArrow = Color(0xFFFFE066)
-private val ChainGlow = Color(0x66A569F5)
-private val ChainBody = Color(0xFFA569F5)
-private val ChainCore = Color(0xFFF4EBFF)
 
 /**
  * Lo que dejan en la arena las habilidades especiales, con la hoja de partícula de su dueño
@@ -896,8 +773,11 @@ private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: 
     }
 
     for (l in game.chainLines) {
+        val image = sprites.sheetOf(l.skill) ?: continue
         val alpha = (1 - l.age / l.life).toFloat().coerceIn(0f, 1f)
-        drawLightning(l.x1, l.y1, l.x2, l.y2, seed = floor(game.time / 0.05).toInt() * 31 + l.hashCode(), alpha = alpha, scale = scale)
+        val from = Offset(l.x1.toFloat() * scale, l.y1.toFloat() * scale)
+        val to = Offset(l.x2.toFloat() * scale, l.y2.toFloat() * scale)
+        drawRowTiled(image, ParticleSheet.TRAIL_ROW, from, to, 40f * scale * l.size.toFloat(), alpha, floor(game.time / 0.05).toInt() + l.hashCode())
     }
 
     for (c in game.chainBolts) {
@@ -924,27 +804,6 @@ private fun DrawScope.drawSpecials(game: DuelGame, sprites: DuelSprites, scale: 
         // Los de Vampirismo, más grandes también mientras giran.
         val orbitSize = if (b.skill.special is VampirismSkill) 1.1f else 0.7f
         sprite(b.skill, center, ParticleSheet.SIZE * orbitSize * b.size.toFloat() * scale, game.time, 0.07, degrees = degrees)
-    }
-}
-
-/** Rayo quebrado entre dos puntos de la arena (cambia de forma cada pocos frames). */
-private fun DrawScope.drawLightning(x1: Double, y1: Double, x2: Double, y2: Double, seed: Int, alpha: Float, scale: Float) {
-    val length = hypot(x2 - x1, y2 - y1)
-    if (length <= 0.0) return
-    val segments = (length / 45).toInt().coerceIn(3, 40)
-    val nx = -(y2 - y1) / length
-    val ny = (x2 - x1) / length
-    val random = Random(seed)
-    val path = Path()
-    for (i in 0..segments) {
-        val u = i.toDouble() / segments
-        val off = if (i == 0 || i == segments) 0.0 else random.nextDouble(-18.0, 18.0)
-        val x = ((x1 + (x2 - x1) * u + nx * off) * scale).toFloat()
-        val y = ((y1 + (y2 - y1) * u + ny * off) * scale).toFloat()
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    for ((color, width) in listOf(ChainGlow to 16f, ChainBody to 6f, ChainCore to 2.5f)) {
-        drawPath(path, color, alpha = alpha, style = Stroke(width * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -990,11 +849,8 @@ private fun DrawScope.drawRay(s: DuelShot, image: ImageBitmap, scale: Float) {
             )
         }
     }
-    // Fogonazo en la cabeza.
-    drawCircle(
-        Brush.radialGradient(listOf(Color.White, Color(0xFF7FB6FF).copy(alpha = 0.6f), Color.Transparent), head, thick * 0.45f),
-        radius = thick * 0.45f, center = head,
-    )
+    // Fogonazo en la cabeza (fila especial).
+    drawRowFrame(image, ParticleSheet.SPECIAL_ROW, flicker, head, thick * 1.1f)
 }
 
 /** Lo que va por debajo de los pájaros: las zonas de fuego y las auras. */
@@ -1023,103 +879,17 @@ private fun DrawScope.drawMist(m: DuelMist, game: DuelGame, sprites: DuelSprites
 }
 
 /**
- * Zona de la Réplica de una activa 5, del círculo en el que actúa, por debajo de los pájaros: una nube de sangre, un
- * suelo iluminado con rayos de luz, uno con chispas que saltan o uno que arde y ondula de calor. Aparece en medio segundo
- * y ya no se va.
+ * Zona de la Réplica de una activa 5, del círculo en el que actúa, por debajo de los pájaros: la fila
+ * especial de la hoja de su habilidad (una nube de sangre, un suelo iluminado, uno con chispas que
+ * saltan o uno que arde), con el círculo a 0,8 del borde del frame. Aparece en medio segundo y ya no se va.
  */
 private fun DrawScope.drawZone(z: DuelZone, sprites: DuelSprites, scale: Float) {
+    // Las Brumas van aparte ([drawMist]).
+    if (z.kind == ZoneKind.mist) return
+    val image = sprites.sheetOf(z.skill) ?: return
     val at = Offset(z.x.toFloat() * scale, z.y.toFloat() * scale)
     val r = z.radius.toFloat() * scale
-    val a = (z.age / 0.5).toFloat().coerceIn(0f, 1f)
-    val t = z.age
-    fun glow(inner: Color, outer: Color, grow: Float = 1.1f) = drawCircle(
-        Brush.radialGradient(0f to inner, 0.7f to outer, 1f to Color.Transparent, center = at, radius = r * grow), r * grow, at,
-    )
-    when (z.kind) {
-        ZoneKind.blood -> {
-            glow(Color(0xFF8E0F1E).copy(alpha = 0.4f * a), Color(0xFF5E0812).copy(alpha = 0.3f * a))
-            // La misma niebla de la Bruma, teñida de rojo.
-            sprites.upgrades["mist"]?.let { image ->
-                val size = r * 2.5f
-                drawSpriteFrame(
-                    image, ParticleSheet.frameOf(image), floor(t / 0.2).toInt() % ParticleSheet.COLUMNS, 0,
-                    at - Offset(size / 2, size / 2), size, alpha = 0.75f * a,
-                    colorFilter = ColorFilter.tint(Color(0xFFC21E33), BlendMode.Modulate), filterQuality = FilterQuality.Medium,
-                )
-            }
-        }
-        ZoneKind.light -> {
-            val pulse = 0.85f + 0.15f * sin(t * 2.2).toFloat()
-            glow(Color(0xFFFFF6C8).copy(alpha = 0.5f * a * pulse), Color(0xFFFFD75A).copy(alpha = 0.28f * a * pulse))
-            drawCircle(Color(0xFFFFF0B0).copy(alpha = 0.45f * a), r, at, style = Stroke(1.6f * scale))
-            // Rayos que giran despacio y motas que suben.
-            for (i in 0 until 8) {
-                val angle = t * 0.25 + i * PI / 4
-                drawLine(
-                    Color(0xFFFFF6C8).copy(alpha = 0.3f * a * pulse),
-                    at + Offset((cos(angle) * r * 0.35).toFloat(), (sin(angle) * r * 0.35).toFloat()),
-                    at + Offset((cos(angle) * r * 0.9).toFloat(), (sin(angle) * r * 0.9).toFloat()), 2.4f * scale, StrokeCap.Round,
-                )
-            }
-            for (i in 0 until 6) {
-                val u = ((t * 0.45 + i * 0.17) % 1.0).toFloat()
-                val x = at.x + r * 0.75f * (hash01(i * 7 + 3) * 2 - 1)
-                drawCircle(Color.White.copy(alpha = (1f - u) * 0.8f * a), 1.8f * scale, Offset(x, at.y + r * (0.45f - 0.9f * u)))
-            }
-        }
-        ZoneKind.static -> {
-            glow(Color(0xFF7FC4FF).copy(alpha = 0.26f * a), Color(0xFF3D74E0).copy(alpha = 0.24f * a))
-            drawCircle(Color(0xFFA9DBFF).copy(alpha = 0.4f * a), r, at, style = Stroke(1.4f * scale))
-            // Chispas quebradas que saltan entre dos puntos y cambian de sitio.
-            for (i in 0 until 5) {
-                val beat = floor(t / 0.11 + i * 0.37).toInt()
-                val seed = beat * 53 + i * 17
-                val from = hash01(seed) * 2 * PI
-                val to = from + 0.7 + hash01(seed + 1) * 1.2
-                val d1 = r * (0.3f + 0.6f * hash01(seed + 2))
-                val d2 = r * (0.3f + 0.6f * hash01(seed + 3))
-                val p1 = at + Offset((cos(from) * d1).toFloat(), (sin(from) * d1).toFloat())
-                val p2 = at + Offset((cos(to) * d2).toFloat(), (sin(to) * d2).toFloat())
-                val path = Path().apply {
-                    moveTo(p1.x, p1.y)
-                    for (k in 1..3) {
-                        val u = k / 4f
-                        lineTo(
-                            p1.x + (p2.x - p1.x) * u + r * 0.16f * (hash01(seed + 10 + k) - 0.5f) * 2,
-                            p1.y + (p2.y - p1.y) * u + r * 0.16f * (hash01(seed + 20 + k) - 0.5f) * 2,
-                        )
-                    }
-                    lineTo(p2.x, p2.y)
-                }
-                drawPath(path, Color(0xFF8FD3FF).copy(alpha = 0.4f * a), style = Stroke(4f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawPath(path, Color.White.copy(alpha = 0.85f * a), style = Stroke(1.4f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-        }
-        ZoneKind.heat -> {
-            val pulse = 0.85f + 0.15f * sin(t * 3).toFloat()
-            glow(Color(0xFFFFB04A).copy(alpha = 0.42f * a * pulse), Color(0xFFE5481B).copy(alpha = 0.3f * a))
-            // Ondas de calor que suben, y brasas.
-            for (i in 0 until 5) {
-                val u = ((t * 0.5 + i * 0.2) % 1.0).toFloat()
-                val y = at.y + r * (0.8f - 1.6f * u)
-                val half = r * 0.75f * kotlin.math.sqrt(max(0f, 1f - ((y - at.y) / r).let { it * it }))
-                val path = Path()
-                for (k in 0..12) {
-                    val x = at.x - half + 2 * half * k / 12
-                    val wave = y + r * 0.05f * sin(k * 1.1 + t * 6 + i).toFloat()
-                    if (k == 0) path.moveTo(x, wave) else path.lineTo(x, wave)
-                }
-                drawPath(path, Color(0xFFFFE0A0).copy(alpha = 0.5f * a * sin(u * PI).toFloat()), style = Stroke(2.2f * scale, cap = StrokeCap.Round))
-            }
-            for (i in 0 until 6) {
-                val u = ((t * 0.7 + i * 0.19) % 1.0).toFloat()
-                val x = at.x + r * 0.7f * (hash01(i * 5 + 1) * 2 - 1) + r * 0.06f * sin(t * 4 + i).toFloat()
-                drawCircle(Color(0xFFFFC94A).copy(alpha = (1f - u) * a), 1.7f * scale, Offset(x, at.y + r * (0.5f - 1.1f * u)))
-            }
-        }
-        // Las Brumas van aparte ([drawMist]).
-        ZoneKind.mist -> Unit
-    }
+    drawRowFrame(image, ParticleSheet.SPECIAL_ROW, floor(z.age / 0.12).toInt(), at, r * 2f / 0.8f, alpha = (z.age / 0.5).toFloat().coerceIn(0f, 1f))
 }
 
 /**
@@ -1143,35 +913,16 @@ private fun DrawScope.drawMark(m: DuelMark, game: DuelGame, scale: Float) {
 }
 
 /**
- * Zona de fuego del Láser de calor: un resplandor naranja con las llamas de la capa de estado del
- * fuego (fila 2 de su hoja de elemento) en bucle, del tamaño del círculo que quema. Aparece y se
- * apaga en medio segundo.
+ * Zona de fuego del Láser de calor: la fila especial de su hoja (un resplandor con llamas), del tamaño
+ * del círculo que quema (a 0,8 del borde del frame). Aparece y se apaga en medio segundo.
  */
 private fun DrawScope.drawFireZone(z: DuelFireZone, game: DuelGame, sprites: DuelSprites, scale: Float) {
     val rules = z.skill.special as? HeatLaserSkill ?: return
+    val image = sprites.sheetOf(z.skill) ?: return
     val center = Offset(z.x.toFloat() * scale, z.y.toFloat() * scale)
     val radius = (game.birdSize * rules.radiusFraction).toFloat() * scale
     val fade = min(min(1.0, z.age / 0.5), min(1.0, z.left / 0.5)).toFloat().coerceIn(0f, 1f)
-    drawCircle(
-        Brush.radialGradient(listOf(Color(0xFFFF8A2A).copy(alpha = 0.55f * fade), Color(0xFFFF4A10).copy(alpha = 0.25f * fade), Color.Transparent), center, radius * 1.2f),
-        radius = radius * 1.2f, center = center,
-    )
-    val image = sprites.elements[PetElement.fire] ?: return
-    // Varias llamas repartidas por el círculo (una en el centro y un anillo alrededor), cada una
-    // con su fase, para que parezca suelo ardiendo y no una sola llama.
-    val flames = 7
-    for (i in 0 until flames) {
-        val (dx, dy) = if (i == 0) 0f to 0f else {
-            val a = 2 * PI * (i - 1) / (flames - 1) + z.x * 0.01
-            (cos(a) * radius * 0.6f).toFloat() to (sin(a) * radius * 0.6f).toFloat()
-        }
-        val col = (floor(z.age / 0.08).toInt() + i * 2) % ParticleSheet.COLUMNS
-        val size = radius * (if (i == 0) 1.6f else 1.2f)
-        drawSpriteFrame(
-            image, ParticleSheet.frameOf(image), col, ParticleSheet.STATUS_ROW,
-            center + Offset(dx, dy) - Offset(size / 2, size / 2), size, alpha = fade, filterQuality = FilterQuality.Medium,
-        )
-    }
+    drawRowFrame(image, ParticleSheet.SPECIAL_ROW, floor(z.age / 0.08).toInt(), center, radius * 2f / 0.8f, alpha = fade)
 }
 
 /**
@@ -1275,11 +1026,7 @@ private fun DrawScope.drawBlasts(game: DuelGame, sprites: DuelSprites, scale: Fl
             drawCircle(Color.Black.copy(alpha = 0.1f + 0.15f * u), r, at)
             drawCircle(Color.White.copy(alpha = 0.2f + 0.3f * u), ring, at, style = Stroke(2f * scale))
             drawOwnSheet(sprites, b.skill, at, ring * 2f / 0.8f, b.age, 0.07, 0.55f + 0.45f * u)
-            if (b.skill.range == SkillRange.area) when (element) {
-                PetElement.fire -> drawFireColumn(at, r, u, b.age, scale)
-                PetElement.electric -> drawFallingBolt(at, r, u, b.age, scale)
-                else -> Unit
-            }
+            if (b.skill.range == SkillRange.area && element in CHANNEL_AREAS) drawAreaChannel(sprites, b, at, r, u)
             continue
         }
         if (b.isRunes) {
@@ -1306,8 +1053,7 @@ private fun DrawScope.drawBlasts(game: DuelGame, sprites: DuelSprites, scale: Fl
             drawCircle(Color.Black.copy(alpha = 0.12f + 0.18f * u), small, at)
             drawCircle(Color.White.copy(alpha = 0.25f + 0.4f * u), ring, at, style = Stroke(2.5f * scale))
             drawOwnSheet(sprites, b.skill, at, ring * 2f / 0.8f, b.age, 0.07, 0.6f + 0.4f * u)
-            if (element == PetElement.fire) drawFireColumn(at, small, u, b.age, scale)
-            else drawFallingBolt(at, small, u, b.age, scale)
+            if (element in CHANNEL_AREAS) drawAreaChannel(sprites, b, at, small, u)
         }
     }
 }
@@ -1327,71 +1073,30 @@ private fun DrawScope.drawButterflies(b: DuelBlast, sprites: DuelSprites, at: Of
     }
 }
 
-/**
- * Torre de fuego antes de estallar: una columna de llamas estrecha que sube desde el centro
- * ([at]) mientras se cierra el aro de radio [r] ([u]: 0 → 1).
- */
-private fun DrawScope.drawFireColumn(at: Offset, r: Float, u: Float, age: Double, scale: Float) {
-    val grow = 1f - (1f - u) * (1f - u)
-    val height = r * 2.3f * grow
-    if (height < 2f) return
-    val flicker = sin(age * 38).toFloat()
-    val halfW = r * (0.2f + 0.1f * grow) * (1f + 0.08f * flicker)
-    val top = at.y - height
-    fun flame(w: Float, h: Float): Path = Path().apply {
-        moveTo(at.x - w, at.y)
-        cubicTo(at.x - w * 1.2f, at.y - h * 0.45f, at.x - w * 0.5f + w * 0.2f * flicker, at.y - h * 0.8f, at.x + w * 0.15f * flicker, at.y - h)
-        cubicTo(at.x + w * 0.5f, at.y - h * 0.75f, at.x + w * 1.2f, at.y - h * 0.45f, at.x + w, at.y)
-        close()
-    }
-    drawCircle(Color(0xFFFF8A1E).copy(alpha = 0.35f * grow), halfW * 2.2f, at)
-    drawPath(
-        flame(halfW, height),
-        Brush.verticalGradient(
-            0f to Color(0xFFB3261E).copy(alpha = 0f), 0.35f to Color(0xFFE5481B).copy(alpha = 0.85f),
-            0.75f to Color(0xFFFF9A1F), 1f to Color(0xFFFFE07A),
-            startY = top, endY = at.y,
-        ),
-    )
-    drawPath(
-        flame(halfW * 0.5f, height * 0.75f),
-        Brush.verticalGradient(
-            0f to Color(0xFFFFE07A).copy(alpha = 0f), 0.5f to Color(0xFFFFF1B0).copy(alpha = 0.8f), 1f to Color.White,
-            startY = at.y - height * 0.75f, endY = at.y,
-        ),
-    )
-    // Chispas que suben.
-    for (i in 0 until 5) {
-        val k = ((age * 1.6 + i * 0.21) % 1.0).toFloat()
-        val x = at.x + halfW * 1.4f * sin(i * 2.3 + age * 5).toFloat()
-        drawCircle(Color(0xFFFFC94A).copy(alpha = (1f - k) * grow), 1.6f * scale, Offset(x, at.y - height * k * 1.1f))
-    }
-}
+/** Las áreas que canalizan antes de estallar (fila de canalización): la Torre de fuego y la Tormenta eléctrica. */
+private val CHANNEL_AREAS = setOf(PetElement.fire, PetElement.electric)
 
 /**
- * Tormenta eléctrica antes de estallar: un rayo que cae deprisa desde lo alto hasta el centro
- * ([at]) mientras se cierra el aro de radio [r] ([u]: 0 → 1); quebrado, y cambia de forma.
+ * Torre de fuego y Tormenta eléctrica antes de estallar (o de su réplica): la fila de canalización de
+ * su hoja, apoyada en el centro ([at]) mientras se cierra el aro de radio [r] ([u]: 0 → 1). El fuego,
+ * una columna de llamas que crece desde el suelo; la electricidad, un rayo que cae deprisa del cielo.
  */
-private fun DrawScope.drawFallingBolt(at: Offset, r: Float, u: Float, age: Double, scale: Float) {
-    // Cae deprisa: llega al centro al 85 % de la espera y allí se queda, crepitando.
-    val fall = (u / 0.85f).coerceAtMost(1f)
-    val startY = max(0f, at.y - r * 4f)
-    val tipY = startY + (at.y - startY) * fall
-    if (tipY - startY < 2f) return
-    val seed = floor(age * 24).toInt()
-    val segments = 9
-    val path = Path().apply {
-        moveTo(at.x, startY)
-        for (i in 1..segments) {
-            val y = startY + (tipY - startY) * i / segments
-            val jitter = if (i == segments && fall >= 1f) 0f else r * 0.28f * (hash01(seed * 31 + i) - 0.5f) * 2f
-            lineTo(at.x + jitter, y)
-        }
+private fun DrawScope.drawAreaChannel(sprites: DuelSprites, b: DuelBlast, at: Offset, r: Float, u: Float) {
+    val image = sprites.sheetOf(b.skill) ?: return
+    val col = floor(b.age / 0.06).toInt()
+    if (b.skill.element == PetElement.fire) {
+        // La llama ocupa 0,8 del alto del frame y su base está a 0,86: esa base queda en el centro del área.
+        val height = r * 2.3f * (1f - (1f - u) * (1f - u)) / 0.8f
+        val width = r * 1.25f
+        drawRowRect(image, ParticleSheet.CHANNEL_ROW, col, Offset(at.x - width / 2, at.y - height * 0.86f), Size(width, height))
+    } else {
+        // Cae deprisa: llega al centro al 85 % de la espera y allí se queda, crepitando.
+        val fall = (u / 0.85f).coerceAtMost(1f)
+        val startY = max(0f, at.y - r * 4f)
+        val tipY = startY + (at.y - startY) * fall
+        // La punta del rayo está a 0,89 del alto del frame.
+        drawRowRect(image, ParticleSheet.CHANNEL_ROW, col, Offset(at.x - r * 0.45f, startY), Size(r * 0.9f, (tipY - startY) / 0.89f))
     }
-    drawPath(path, Color(0xFF8FD3FF).copy(alpha = 0.35f), style = Stroke(9f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    drawPath(path, Color(0xFFFFF27A).copy(alpha = 0.8f), style = Stroke(4f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    drawPath(path, Color.White, style = Stroke(1.8f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    drawCircle(Color(0xFFFFF7C0).copy(alpha = 0.6f), r * 0.12f + r * 0.1f * fall, Offset(at.x, tipY))
 }
 
 /** Número pseudoaleatorio estable en [0, 1) para [n] (formas que cambian a saltos, sin Random). */
@@ -1402,8 +1107,9 @@ private fun hash01(n: Int): Float {
 }
 
 /**
- * Conos (activas de nivel 4): cada elemento se dibuja a su manera (ConeSpecial), con su hoja propia
- * (fila 0: su partícula; fila 1: el impacto; la Deflagración, fila 2: el humo).
+ * Conos (activas de nivel 4): cada elemento se dibuja a su manera (ConeSpecial), todo con su hoja
+ * (fila 0: su partícula; fila 1: el impacto; los tramos de rayo, viento, sombra o arañazo, la
+ * estela; los avisos y estallidos, sus filas).
  */
 private fun DrawScope.drawCones(game: DuelGame, sprites: DuelSprites, scale: Float) {
     for (c in game.cones) {
@@ -1423,7 +1129,7 @@ private fun DrawScope.drawCones(game: DuelGame, sprites: DuelSprites, scale: Flo
             is SolarBurstSkill -> drawSolarBurst(game, cone, rules)
             is ShadowTendrilsSkill -> drawTendrils(game, cone, rules)
             is FangsConeSkill -> drawFangs(cone, rules)
-            else -> drawWedge(cone, full, c.skill.element?.color ?: Color.White, 0.6f)
+            else -> Unit
         }
     }
 }
@@ -1435,26 +1141,6 @@ private class ConeDraw(val c: DuelCone, val image: ImageBitmap, val origin: Offs
 
     /** Punto a [d] px del pico en el ángulo [a] (radianes, absoluto). */
     fun at(a: Double, d: Float) = Offset(origin.x + d * cos(a).toFloat(), origin.y + d * sin(a).toFloat())
-}
-
-/** El abanico del cono hasta [length] px, de [color] y que se desvanece hacia el final. */
-private fun DrawScope.drawWedge(k: ConeDraw, length: Float, color: Color, alpha: Float) {
-    if (length <= 1f) return
-    val wedge = Path().apply {
-        moveTo(k.origin.x, k.origin.y)
-        for (i in 0..16) {
-            val p = k.at(k.c.angle - k.half + 2 * k.half * i / 16, length)
-            lineTo(p.x, p.y)
-        }
-        close()
-    }
-    drawPath(
-        wedge,
-        Brush.radialGradient(
-            0f to color.copy(alpha = alpha * k.fade), 0.75f to color.copy(alpha = alpha * 0.5f * k.fade), 1f to color.copy(alpha = 0f),
-            center = k.origin, radius = length,
-        ),
-    )
 }
 
 /** Un frame de la hoja del cono, centrado en [center], de lado [size] px y girado [degrees]. */
@@ -1478,16 +1164,6 @@ private fun ConeDraw.local(x: Float, y: Float): Offset {
     return Offset(origin.x + dx * x - dy * y, origin.y + dy * x + dx * y)
 }
 
-/** El abanico entero del cono hasta [radius] px (para rellenarlo con un degradado). */
-private fun ConeDraw.sector(radius: Float, spread: Double = half): Path = Path().apply {
-    moveTo(origin.x, origin.y)
-    for (i in 0..20) {
-        val p = at(c.angle - spread + 2 * spread * i / 20, radius)
-        lineTo(p.x, p.y)
-    }
-    close()
-}
-
 /** El arco del cono a [d] px del pico (de lado a lado de la abertura). */
 private fun ConeDraw.arc(d: Float, spread: Double = half): Path = Path().apply {
     for (i in 0..20) {
@@ -1496,37 +1172,15 @@ private fun ConeDraw.arc(d: Float, spread: Double = half): Path = Path().apply {
     }
 }
 
-/**
- * La franja del frente: un degradado de [color] que se enciende hacia el frente (a [front] px) y se
- * apaga detrás, en [band] px.
- */
-private fun DrawScope.drawFrontBand(k: ConeDraw, front: Float, band: Float, color: Color, alpha: Float) {
-    if (front <= 2f || alpha <= 0f) return
-    val r = front + band * 0.25f
-    val start = ((front - band) / r).coerceIn(0f, 0.98f)
-    val peak = (front / r).coerceIn(start + 0.01f, 0.995f)
-    drawPath(
-        k.sector(r),
-        Brush.radialGradient(
-            0f to Color.Transparent, start to Color.Transparent, peak to color.copy(alpha = alpha), 1f to Color.Transparent,
-            center = k.origin, radius = r,
-        ),
-    )
-}
-
-/** Un trazo que se afila: de [w0] px de ancho al principio a [w1] al final, de [color]. */
-private fun DrawScope.drawTapered(pts: List<Offset>, w0: Float, w1: Float, color: Color, alpha: Float) {
-    if (alpha <= 0f) return
-    for (i in 0 until pts.size - 1) {
-        val w = w0 + (w1 - w0) * i / (pts.size - 1).coerceAtLeast(1)
-        drawLine(color.copy(alpha = alpha.coerceIn(0f, 1f)), pts[i], pts[i + 1], w.coerceAtLeast(0.5f), cap = StrokeCap.Round)
-    }
-}
+/** Puntos del arco del cono a [d] px del pico (de lado a lado de la abertura, [n] tramos). */
+private fun ConeDraw.arcPoints(d: Float, n: Int = 12, spread: Double = half): List<Offset> =
+    (0..n).map { i -> at(c.angle - spread + 2 * spread * i / n, d) }
 
 /**
  * Nevada: una ventisca de copos nítidos que avanza abriéndose por el cono, cada vez más rala y
- * pequeña. Detrás del frente la nieve se queda cayendo despacio mientras la escarcha va cubriendo
- * los bordes del cono (aviso) hasta que estalla el frío ([drawFrostBurst]).
+ * pequeña, con puñados de granos de nieve (fila de estela). Detrás del frente la nieve se queda
+ * cayendo despacio mientras la escarcha (fila especial) va cubriendo los bordes del cono hasta que
+ * estalla el frío ([drawFrostBurst]).
  */
 private fun DrawScope.drawSnowCone(game: DuelGame, k: ConeDraw, rules: FrontConeSkill) {
     val front = game.coneLength(k.c).toFloat() * k.scale
@@ -1541,8 +1195,6 @@ private fun DrawScope.drawSnowCone(game: DuelGame, k: ConeDraw, rules: FrontCone
         ((k.c.age - rules.frontSeconds) / rules.lingerSeconds.coerceAtLeast(1e-6)).toFloat().coerceIn(0f, 1f)
     }
     if (burstAt != null) drawFrostBurst(k, rules, burstAt)
-    // Un velo frío muy tenue en la franja (no niebla).
-    drawFrontBand(k, front, band * 1.4f, Color(0xFFDDF2FF), 0.3f * (1f - u * 0.6f) * (if (moving) 1f else 1f - linger) * k.fade)
     val flake = ParticleSheet.SIZE * k.scale
     // La nieve que se queda: copos repartidos por lo recorrido que caen despacio, girando.
     for (i in 0 until 26) {
@@ -1568,24 +1220,22 @@ private fun DrawScope.drawSnowCone(game: DuelGame, k: ConeDraw, rules: FrontCone
         val alpha = (1f - 0.55f * u) * (1f - 0.5f * lag / (band * 1.3f)) * k.fade
         coneSprite(k, i, ParticleSheet.PROJECTILE_ROW, k.at(a, d), size, (k.c.age * (120 + 80 * coneNoise(i, 17))).toFloat() + i * 37f, alpha)
     }
-    for (i in 0 until 50) {
+    // Puñados de granos de nieve por la franja.
+    for (i in 0 until 10) {
         val d = front - band * 1.6f * coneNoise(i, 18)
         if (d <= 0f) continue
         val a = k.c.angle + (coneNoise(i, 19) * 2 - 1) * k.half
-        val alpha = (0.9f - 0.6f * u) * k.fade
-        drawCircle(Color(0xFF8CCBF0).copy(alpha = alpha * 0.6f), (2.6f + 1.6f * coneNoise(i, 20)) * k.scale, k.at(a, d))
-        drawCircle(Color.White.copy(alpha = alpha), (1.6f + 1.2f * coneNoise(i, 20)) * k.scale, k.at(a, d))
+        coneSprite(k, i + (k.c.age / 0.1).toInt(), ParticleSheet.TRAIL_ROW, k.at(a, d), flake * (0.8f + 0.4f * coneNoise(i, 20)), i * 47f, (0.9f - 0.6f * u) * k.fade)
     }
 }
 
 /**
  * El estallido de frío de la Nevada, sin bordes marcados (no debe verse un cono exacto): antes,
- * motas de escarcha que se van juntando por la zona y parpadean cada vez más (aviso); al estallar,
- * nubes heladas difusas que se encienden desde el pico hacia fuera y se deshacen, con esquirlas y
- * copos grandes que salen despedidos.
+ * motas de escarcha (fila especial) que se van juntando por la zona y parpadean cada vez más; al
+ * estallar, nubes heladas con esquirlas (fila de estallido) que se encienden desde el pico hacia
+ * fuera, y copos grandes (fila del impacto) que se abren.
  */
 private fun DrawScope.drawFrostBurst(k: ConeDraw, rules: FrontConeSkill, burstAt: Double) {
-    val ice = Color(0xFFBFE8FF)
     val flake = ParticleSheet.SIZE * k.scale
     // Un punto al azar de la zona (algo más allá de la abertura y del largo, para que no se vea el borde).
     fun spot(i: Int, salt: Int): Offset {
@@ -1603,33 +1253,22 @@ private fun DrawScope.drawFrostBurst(k: ConeDraw, rules: FrontConeSkill, burstAt
             val flicker = 0.6f + 0.4f * sin(k.c.age * (12 + 30 * w) + i * 1.3).toFloat()
             val alpha = w * flicker * k.fade
             val r = (18f + 26f * coneNoise(i, 43)) * k.scale * (0.6f + 0.4f * w)
-            drawCircle(Brush.radialGradient(listOf(ice.copy(alpha = 0.35f * alpha), ice.copy(alpha = 0f)), at, r), r, at)
+            coneSprite(k, i + (k.c.age / 0.1).toInt(), ParticleSheet.SPECIAL_ROW, at, r * 2.4f, 0f, alpha)
             if (i % 2 == 0) coneSprite(k, i, ParticleSheet.PROJECTILE_ROW, at, flake * (0.25f + 0.25f * w), i * 40f + k.c.age.toFloat() * 30f, alpha * 0.9f)
         }
         return
     }
     val t = ((k.c.age - burstAt) / rules.burstSeconds).toFloat().coerceIn(0f, 1f)
-    // Nubes heladas que se encienden de dentro afuera (según su distancia al pico) y se deshacen creciendo.
-    for (i in 0 until 26) {
+    // Nubes heladas con esquirlas (fila de estallido) que se encienden de dentro afuera (según su distancia al pico).
+    for (i in 0 until 12) {
         val at = spot(i, 50)
         val reach = ((at - k.origin).getDistance() / k.full).coerceIn(0f, 1.1f)
         val local = ((t - reach * 0.3f) / 0.7f).coerceIn(0f, 1f)
-        if (local <= 0f) continue
-        val alpha = sin(local * PI).toFloat() * k.fade
-        val r = (30f + 40f * coneNoise(i, 52)) * k.scale * (0.7f + 0.6f * local)
-        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.5f * alpha), ice.copy(alpha = 0.25f * alpha), ice.copy(alpha = 0f)), at, r), r, at)
+        if (local <= 0f || local >= 1f) continue
+        val r = (30f + 40f * coneNoise(i, 52)) * k.scale
+        coneSprite(k, onceFrame(local.toDouble()), ParticleSheet.BURST_ROW, at, r * 2.6f, i * 30f, k.fade)
     }
     val alpha = (1f - t) * k.fade
-    // Esquirlas de hielo que salen despedidas hacia fuera.
-    for (i in 0 until 14) {
-        val d0 = k.full * (0.15f + 0.8f * coneNoise(i, 32))
-        if (d0 > k.full * t / 0.35f) continue
-        val a = k.c.angle + (coneNoise(i, 33) * 2 - 1) * k.half * 1.1
-        val len = (10f + 14f * coneNoise(i, 34)) * k.scale
-        val out = d0 + 40f * k.scale * t
-        drawLine(Color(0xFF8CCBF0).copy(alpha = alpha * 0.8f), k.at(a, out), k.at(a, out + len), 4f * k.scale, cap = StrokeCap.Round)
-        drawLine(Color.White.copy(alpha = alpha), k.at(a, out), k.at(a, out + len), 2f * k.scale, cap = StrokeCap.Round)
-    }
     // Copos grandes que se abren (la hoja: fila del impacto).
     for (i in 0 until 7) {
         val at = spot(i, 35)
@@ -1641,20 +1280,14 @@ private fun DrawScope.drawFrostBurst(k: ConeDraw, rules: FrontConeSkill, burstAt
 }
 
 /**
- * Deflagración: un frente de llamas que avanza como una alfombra por el cono, con brasas que saltan
- * delante y el suelo chamuscado y el humo que sube detrás.
+ * Deflagración: un frente de llamas (fila 0, con su resplandor y sus brasas) que avanza como una
+ * alfombra por el cono, y el humo (fila de estela) que sube detrás.
  */
 private fun DrawScope.drawDeflagration(game: DuelGame, k: ConeDraw, rules: FrontConeSkill) {
     val front = game.coneLength(k.c).toFloat() * k.scale
     val band = game.coneBand().toFloat() * k.scale
     val done = ((k.c.age - rules.frontSeconds) / rules.lingerSeconds.coerceAtLeast(1e-6)).toFloat().coerceIn(0f, 1f)
     val col0 = floor(k.c.age / 0.07).toInt()
-    // Rastro de calor tenue por lo recorrido y el resplandor de la franja.
-    drawPath(
-        k.sector(front),
-        Brush.radialGradient(0f to Color(0x00FF7A1A), 1f to Color(0xFFFF7A1A).copy(alpha = 0.16f * (1f - done) * k.fade), center = k.origin, radius = front.coerceAtLeast(1f)),
-    )
-    drawFrontBand(k, front, band * 1.2f, Color(0xFFFFA43A), 0.6f * (1f - done) * k.fade)
     // Humo: bocanadas que nacen al pasar el frente y suben creciendo y desvaneciéndose.
     for (i in 0 until 18) {
         val d = k.full * (0.08f + 0.9f * coneNoise(i, 3))
@@ -1664,7 +1297,7 @@ private fun DrawScope.drawDeflagration(game: DuelGame, k: ConeDraw, rules: Front
         val a = k.c.angle + (coneNoise(i, 4) * 2 - 1) * k.half * 0.9
         val rise = Offset(sin(since * 3 + i).toFloat() * 5f * k.scale, -since * 45f * k.scale)
         val size = ParticleSheet.SIZE * k.scale * (1.0f + 1.4f * life) * (0.8f + 0.4f * coneNoise(i, 5))
-        coneSprite(k, col0 + i, 2, k.at(a, d) + rise, size, 0f, 0.9f * (1f - life) * k.fade)
+        coneSprite(k, col0 + i, ParticleSheet.TRAIL_ROW, k.at(a, d) + rise, size, 0f, 0.9f * (1f - life) * k.fade)
     }
     if (front <= 1f) return
     val flameAlpha = (1f - done) * k.fade
@@ -1681,28 +1314,17 @@ private fun DrawScope.drawDeflagration(game: DuelGame, k: ConeDraw, rules: Front
             coneSprite(k, col0 + i + row * 3, ParticleSheet.PROJECTILE_ROW, k.at(a, d), size, (a * 180 / PI).toFloat() + 90f, flameAlpha * (if (row == 0) 0.7f else 1f))
         }
     }
-    // Brasas que saltan delante del frente.
-    for (i in 0 until 16) {
-        val t = ((k.c.age * 2.5 + coneNoise(i, 7)) % 1.0).toFloat()
-        val a = k.c.angle + (coneNoise(i, 8) * 2 - 1) * k.half
-        val p = k.at(a, front + band * 0.5f * t) + Offset(0f, -18f * k.scale * t)
-        drawCircle(Color(0xFFFFD27A).copy(alpha = (1f - t) * flameAlpha), (2.5f - 1.2f * t) * k.scale, p)
-    }
 }
 
 /**
- * Tormenta en abanico: rayos quebrados y ramificados que nacen del pico y avanzan restallando por
- * el abanico; en su punta, chispazos y un arco eléctrico que los une. Al llegar al final siguen
- * restallando cada vez más tenues.
+ * Tormenta en abanico: rayos quebrados y ramificados (tramos de su fila de estela) que nacen del pico
+ * y avanzan restallando por el abanico; en su punta, chispazos y un arco eléctrico que los une. Al
+ * llegar al final siguen restallando cada vez más tenues.
  */
 private fun DrawScope.drawStormCone(game: DuelGame, k: ConeDraw, rules: StormConeSkill) {
     val front = game.coneLength(k.c).toFloat() * k.scale
     val after = ((k.c.age - rules.travelSeconds) / (rules.seconds - rules.travelSeconds)).toFloat().coerceIn(0f, 1f)
     val alpha = k.fade * (1f - 0.5f * after)
-    drawPath(
-        k.sector(front),
-        Brush.radialGradient(0f to Color(0x00FFE96B), 1f to Color(0xFFFFE96B).copy(alpha = 0.16f * alpha), center = k.origin, radius = front.coerceAtLeast(1f)),
-    )
     val tick = floor(k.c.age / 0.05).toInt()
     val ends = mutableListOf<Offset>()
     for (b in 0 until 6) {
@@ -1711,7 +1333,7 @@ private fun DrawScope.drawStormCone(game: DuelGame, k: ConeDraw, rules: StormCon
         val end = front * (0.88f + 0.12f * rnd.nextFloat())
         if (end < 4f) continue
         val pts = boltPath(k, a, end, rnd)
-        drawBolt(pts, k.scale, alpha)
+        drawBolt(k, pts, tick + b, k.scale, alpha)
         ends += pts.last()
         // Una rama desde un punto del rayo.
         val from = pts[3 + rnd.nextInt(4)]
@@ -1722,7 +1344,7 @@ private fun DrawScope.drawStormCone(game: DuelGame, k: ConeDraw, rules: StormCon
             Offset(from.x + d * cos(ba).toFloat(), from.y + d * sin(ba).toFloat()) +
                 if (i in 1..3) Offset((rnd.nextFloat() - 0.5f) * 14f * k.scale, (rnd.nextFloat() - 0.5f) * 14f * k.scale) else Offset.Zero
         }
-        drawBolt(branch, k.scale * 0.6f, alpha * 0.8f)
+        drawBolt(k, branch, tick + b + 3, k.scale * 0.6f, alpha * 0.8f)
     }
     // El arco que une las puntas, quebrado, y un chispazo en cada punta.
     if (ends.size > 1) {
@@ -1735,7 +1357,7 @@ private fun DrawScope.drawStormCone(game: DuelGame, k: ConeDraw, rules: StormCon
             }
             add(ends.last())
         }
-        drawBolt(arc, k.scale * 0.55f, alpha * 0.75f)
+        drawBolt(k, arc, tick + 5, k.scale * 0.55f, alpha * 0.75f)
     }
     for ((i, p) in ends.withIndex()) coneSprite(k, tick + i, ParticleSheet.PROJECTILE_ROW, p, ParticleSheet.SIZE * k.scale * 0.6f, 0f, alpha)
     coneSprite(k, tick, ParticleSheet.PROJECTILE_ROW, k.origin, ParticleSheet.SIZE * k.scale * 0.9f, 0f, alpha)
@@ -1753,18 +1375,15 @@ private fun boltPath(k: ConeDraw, a: Double, length: Float, rnd: Random): List<O
     }
 }
 
-/** Un rayo: halo amarillo ancho y tenue, cuerpo amarillo y núcleo blanco. */
-private fun DrawScope.drawBolt(pts: List<Offset>, scale: Float, alpha: Float) {
-    val path = Path().apply { pts.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
-    drawPath(path, Color(0xFFFFE14D).copy(alpha = 0.3f * alpha), style = Stroke(12f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    drawPath(path, Color(0xFFFFEE88).copy(alpha = 0.9f * alpha), style = Stroke(4f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    drawPath(path, Color.White.copy(alpha = alpha), style = Stroke(1.6f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round))
-}
+/** Un rayo por los puntos [pts]: un tramo de la fila de estela del cono en cada segmento. */
+private fun DrawScope.drawBolt(k: ConeDraw, pts: List<Offset>, col0: Int, scale: Float, alpha: Float) =
+    drawRowPath(k.image, ParticleSheet.TRAIL_ROW, pts, col0, { 14f * scale }, { alpha })
 
 /**
  * Corriente infinita: una ráfaga de viento recorre el infinito como un proyectil (primero el lóbulo
- * de delante y luego el de detrás). Lleva detrás una estela de corrientes que se afilan y, en la
- * cabeza, un remolino de aire con hojas girando. El camino que le queda se insinúa muy tenue.
+ * de delante y luego el de detrás). Lleva detrás una estela de corrientes que se afilan (fila de
+ * estela) y, en la cabeza, un remolino de aire (fila especial) con hojas girando. El camino que le
+ * queda se insinúa muy tenue (un aviso: por código).
  */
 private fun DrawScope.drawInfinity(game: DuelGame, k: ConeDraw, rules: InfinityWindSkill) {
     val a = game.coneFullLength(k.c) * rules.lobeFraction
@@ -1802,22 +1421,14 @@ private fun DrawScope.drawInfinity(game: DuelGame, k: ConeDraw, rules: InfinityW
             val off = lane * gust * 0.45f * (i / 24f) + sin(k.c.age * 9 + i * 0.6 + lane).toFloat() * 3f * k.scale
             Offset(p.x + nx * off, p.y + ny * off)
         }
-        drawTapered(pts, 1f * k.scale, (if (lane == 0) 9f else 5f) * k.scale, Color(0xFFDDF4FF), (if (lane == 0) 0.55f else 0.35f) * k.fade)
-        drawTapered(pts, 0.5f * k.scale, (if (lane == 0) 3f else 1.5f) * k.scale, Color.White, 0.7f * k.fade)
+        val thick = (if (lane == 0) 18f else 10f) * k.scale
+        val lanes = pts.size - 1
+        drawRowPath(k.image, ParticleSheet.TRAIL_ROW, pts, floor(k.c.age / 0.08).toInt() + lane, { i -> thick * (0.15f + 0.85f * i / lanes) }, { (if (lane == 0) 0.9f else 0.6f) * k.fade })
     }
-    // Cabeza: remolino de aire (arcos que giran) con hojas en órbita.
+    // Cabeza: remolino de aire (fila especial) con hojas en órbita.
     val c0 = world(head)
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFEAF8FF).copy(alpha = 0.55f * k.fade), Color(0xFFEAF8FF).copy(alpha = 0.2f * k.fade), Color.Transparent), c0, gust * 1.2f), gust * 1.2f, c0)
-    for (j in 0 until 3) {
-        val rot = (k.c.age * 600 + j * 120).toFloat()
-        drawArc(
-            Color.White.copy(alpha = 0.85f * k.fade), rot, 140f, false,
-            topLeft = c0 - Offset(gust * (0.5f + 0.18f * j), gust * (0.5f + 0.18f * j)),
-            size = androidx.compose.ui.geometry.Size(gust * (1f + 0.36f * j), gust * (1f + 0.36f * j)),
-            style = Stroke((5f - j) * k.scale, cap = StrokeCap.Round),
-        )
-    }
     val col0 = floor(k.c.age / 0.08).toInt()
+    coneSprite(k, col0, ParticleSheet.SPECIAL_ROW, c0, gust * 2.4f, (k.c.age * 600 % 360).toFloat(), k.fade)
     for (i in 0 until 6) {
         val ang = k.c.age * 9 + i * PI / 3
         val r = gust * (0.55f + 0.3f * coneNoise(i, 21))
@@ -1835,7 +1446,7 @@ private fun DrawScope.drawInfinity(game: DuelGame, k: ConeDraw, rules: InfinityW
 /**
  * Perdigonada: cada perdigonada sale con una nube de polvo desde donde estaba el pájaro y avanza
  * como un puñado de piedras (una grande delante y dos menores que se abren un poco), girando y con
- * su reguero de polvo; si da a alguien, revienta en grava ahí; si no, cae y se apaga al final.
+ * su reguero de polvo (fila de estela); si da a alguien, revienta en grava ahí; si no, cae y se apaga al final.
  */
 private fun DrawScope.drawPellets(game: DuelGame, k: ConeDraw, rules: PelletConeSkill) {
     val col0 = floor(k.c.age / 0.05).toInt()
@@ -1865,10 +1476,8 @@ private fun DrawScope.drawPellets(game: DuelGame, k: ConeDraw, rules: PelletCone
         val drop = Offset(0f, 30f * k.scale * gone * gone)
         val head = start + dir * reach + drop
         val trail = start + dir * (reach - 90f * k.scale).coerceAtLeast(0f) + drop
-        drawLine(
-            Brush.linearGradient(listOf(Color(0x00A88A5E), Color(0xFFA88A5E).copy(alpha = 0.55f * (1f - gone))), trail, head),
-            trail, head, 15f * k.scale, cap = StrokeCap.Round,
-        )
+        // Su reguero de polvo (fila de estela: de la cola, transparente, a la cabeza).
+        drawRowSegment(k.image, ParticleSheet.TRAIL_ROW, col0 + i, trail, head, 26f * k.scale, 1f - gone)
         // Cada perdigonada es distinta: de 2 a 5 piedras más, de tamaños, separaciones y giros al azar
         // (solo se ve: la zona de golpe es la de la línea de la perdigonada).
         val extra = 2 + (coneNoise(i, 60) * 4).toInt().coerceAtMost(3)
@@ -1887,20 +1496,22 @@ private fun DrawScope.drawPellets(game: DuelGame, k: ConeDraw, rules: PelletCone
 }
 
 /**
- * Estallido solar: primero el aviso (líneas doradas finas por el abanico que se encienden y un sol
- * que crece en el pico) y luego una onda de luz que recorre el cono, con una franja blanca en el
- * frente, el arcoíris de un prisma detrás y destellos que se encienden a su paso.
+ * Estallido solar: primero, mientras canaliza, el aviso (líneas doradas finas por el abanico, de su
+ * fila de canalización, y un sol que crece en el pico) y luego una onda de luz (tramos de su fila de
+ * estela a lo largo del frente: la franja blanca y el arcoíris de un prisma detrás) que recorre el
+ * cono, con destellos que se encienden a su paso.
  */
 private fun DrawScope.drawSolarBurst(game: DuelGame, k: ConeDraw, rules: SolarBurstSkill) {
     val sun = ParticleSheet.SIZE * k.scale
     if (k.c.age < rules.warnSeconds) {
         val u = (k.c.age / rules.warnSeconds).toFloat()
-        val flicker = 0.75f + 0.25f * sin(k.c.age * 60).toFloat()
+        val col = (k.c.age / 0.06).toInt()
+        val thick = 12f * k.scale
         for (i in 0..6) {
             val a = k.c.angle - k.half + 2 * k.half * i / 6
-            drawLine(Color(0xFFFFE9A8).copy(alpha = (0.2f + 0.6f * u) * flicker), k.origin, k.at(a, k.full), 2f * k.scale, cap = StrokeCap.Round)
+            drawRowTiled(k.image, ParticleSheet.CHANNEL_ROW, k.origin, k.at(a, k.full), thick, 0.2f + 0.7f * u, col + i)
         }
-        drawPath(k.arc(k.full), Color(0xFFFFE9A8).copy(alpha = 0.5f * u * flicker), style = Stroke(2f * k.scale, cap = StrokeCap.Round))
+        drawRowPath(k.image, ParticleSheet.CHANNEL_ROW, k.arcPoints(k.full), col, { thick }, { 0.6f * u })
         coneSprite(k, (k.c.age / 0.07).toInt(), ParticleSheet.PROJECTILE_ROW, k.origin, sun * (0.4f + 0.8f * u), (k.c.age * 90).toFloat(), u)
         return
     }
@@ -1908,19 +1519,19 @@ private fun DrawScope.drawSolarBurst(game: DuelGame, k: ConeDraw, rules: SolarBu
     val band = game.coneBand().toFloat() * k.scale
     val after = ((k.c.age - rules.warnSeconds - rules.waveSeconds) / 0.2).toFloat().coerceIn(0f, 1f)
     val alpha = k.fade * (1f - after)
-    // Luz dorada que queda detrás, cada vez más tenue.
-    drawPath(
-        k.sector(front),
-        Brush.radialGradient(0f to Color(0xFFFFF4C2).copy(alpha = 0.5f * alpha), 1f to Color(0xFFFFF4C2).copy(alpha = 0.15f * alpha), center = k.origin, radius = front.coerceAtLeast(1f)),
-    )
-    // El arcoíris del prisma detrás del frente: arcos de colores, del rojo (delante) al violeta.
-    for ((j, color) in SolarRainbow.dropLast(1).withIndex()) {
-        val d = front - band * (0.25f + 0.18f * j)
-        if (d <= 0f) continue
-        drawPath(k.arc(d), color.copy(alpha = 0.55f * alpha), style = Stroke(band * 0.2f, cap = StrokeCap.Round))
+    // La onda: tramos de la fila de estela a lo largo del frente, con lo alto del frame hacia fuera
+    // (por delante, la franja blanca; detrás, el arcoíris del prisma).
+    if (front > 2f) {
+        val pts = k.arcPoints(front - band * 0.55f, 14)
+        val thick = band * 1.6f
+        for (j in 0 until pts.size - 1) {
+            val out = (pts[j] + pts[j + 1]) / 2f - k.origin
+            val tangent = pts[j + 1] - pts[j]
+            // El tramo se dibuja de [a] a [b]: su parte alta queda a la izquierda de ese sentido, que debe ser hacia fuera.
+            val outward = tangent.x * out.y - tangent.y * out.x < 0f
+            drawRowSegment(k.image, ParticleSheet.TRAIL_ROW, j, if (outward) pts[j] else pts[j + 1], if (outward) pts[j + 1] else pts[j], thick, alpha)
+        }
     }
-    drawFrontBand(k, front, band * 0.6f, Color.White, 0.95f * alpha)
-    drawPath(k.arc(front), Color.White.copy(alpha = alpha), style = Stroke(3f * k.scale, cap = StrokeCap.Round))
     // Destellos que se encienden al pasar la onda.
     for (i in 0 until 7) {
         val d = k.full * (0.2f + 0.75f * coneNoise(i, 7))
@@ -1932,28 +1543,14 @@ private fun DrawScope.drawSolarBurst(game: DuelGame, k: ConeDraw, rules: SolarBu
     coneSprite(k, (k.c.age / 0.07).toInt(), ParticleSheet.PROJECTILE_ROW, k.origin, sun * 1.2f, 0f, alpha * (1f - (k.c.age - rules.warnSeconds).toFloat() / rules.waveSeconds.toFloat()).coerceIn(0f, 1f))
 }
 
-private val SolarRainbow = listOf(
-    Color(0xFFFF7A7A), Color(0xFFFFC266), Color(0xFFFFF27A), Color(0xFF8BEA8B), Color(0xFF7AC4FF), Color(0xFFB78CFF), Color(0xFFFF7A7A),
-)
-
-/** Zarcillos de oscuridad: tentáculos de sombra que serpentean desde el pico y crecen, con su punta. */
+/** Zarcillos de oscuridad: tentáculos de sombra (tramos de su fila de estela) que serpentean desde el pico y crecen, con su punta. */
 private fun DrawScope.drawTendrils(game: DuelGame, k: ConeDraw, rules: ShadowTendrilsSkill) {
     val grown = (k.c.age / rules.growSeconds).coerceIn(0.0, 1.0)
     val col0 = floor(k.c.age / 0.08).toInt()
     for ((ti, t) in k.c.tendrils.withIndex()) {
         val pts = game.tendrilPoints(k.c, t, grown, 24).map { (x, y) -> Offset(x.toFloat() * k.scale, y.toFloat() * k.scale) }
-        val base = game.birdSize.toFloat() * 0.16f * k.scale
-        for (layer in 0..2) {
-            val (color, widthK, alpha) = when (layer) {
-                0 -> Triple(Color(0xFF6A2C9A), 2.2f, 0.3f)
-                1 -> Triple(Color(0xFF1A0826), 1f, 0.95f)
-                else -> Triple(Color(0xFF9B5FD0), 0.25f, 0.7f)
-            }
-            for (i in 0 until pts.size - 1) {
-                val w = base * widthK * (1f - 0.8f * i / (pts.size - 1))
-                drawLine(color.copy(alpha = alpha * k.fade), pts[i], pts[i + 1], w, cap = StrokeCap.Round)
-            }
-        }
+        val base = game.birdSize.toFloat() * 0.16f * k.scale * 2.2f
+        drawRowPath(k.image, ParticleSheet.TRAIL_ROW, pts, col0 + ti, { i -> base * (1f - 0.8f * i / (pts.size - 1)) }, { k.fade })
         val tip = pts.last()
         val prev = pts[pts.size - 2]
         val degrees = (atan2((tip.y - prev.y).toDouble(), (tip.x - prev.x).toDouble()) * 180 / PI).toFloat()
@@ -1962,21 +1559,20 @@ private fun DrawScope.drawTendrils(game: DuelGame, k: ConeDraw, rules: ShadowTen
 }
 
 /**
- * Fauces: el zarpazo de una rapaz. Tres uñas espectrales (fila 0 de su hoja) aparecen en el cono y
- * se echan atrás tomando impulso; en el zarpazo bajan de golpe, una tras otra, y cada una deja un
- * arañazo con el filo blanco que se queda rojo hasta apagarse, con una salpicadura en el centro.
+ * Fauces: el zarpazo de una rapaz. Mientras canaliza, una bruma carmesí (fila de canalización) crece
+ * en el cono y tres uñas espectrales (fila 0 de su hoja) aparecen y se echan atrás tomando impulso;
+ * en el zarpazo bajan de golpe, una tras otra, y cada una deja un arañazo (tramos de su fila de
+ * estela) que se apaga, con una salpicadura en el centro.
  */
 private fun DrawScope.drawFangs(k: ConeDraw, rules: FangsConeSkill) {
     val snap = rules.snapSeconds
     val windUp = (k.c.age / snap).toFloat().coerceIn(0f, 1f)
-    // Bruma carmesí que crece hasta el zarpazo.
-    drawPath(
-        k.sector(k.full * 0.95f),
-        Brush.radialGradient(
-            0f to Color(0x00B0102A), 0.55f to Color(0xFFB0102A).copy(alpha = 0.22f * windUp * k.fade), 1f to Color(0x00B0102A),
-            center = k.origin, radius = k.full * 0.95f,
-        ),
-    )
+    // Bruma carmesí que crece hasta el zarpazo (y se apaga con él).
+    val mist = windUp * (1f - ((k.c.age - snap) / 0.3).toFloat().coerceIn(0f, 1f)) * k.fade
+    for (i in 0 until 4) {
+        val at = k.local(k.full * (0.3f + 0.17f * i), k.full * 0.12f * (coneNoise(i, 70) * 2 - 1))
+        coneSprite(k, (k.c.age / 0.1).toInt() + i, ParticleSheet.CHANNEL_ROW, at, k.full * (0.35f + 0.1f * i), 0f, mist)
+    }
     val claw = ParticleSheet.SIZE * k.scale * 2.6f
     for (i in 0 until 3) {
         val shift = (i - 1) * k.full * 0.13f
@@ -2000,13 +1596,10 @@ private fun DrawScope.drawFangs(k: ConeDraw, rules: FangsConeSkill) {
         val fadeOut = ((k.c.age - begin - 0.12) / (rules.seconds - begin - 0.12)).toFloat().coerceIn(0f, 1f)
         val pts = (0..16).map { j -> slash(j / 16f * draw) }
         // Ancho en forma de media luna: fino en las puntas, grueso en el medio.
-        for (j in 0 until pts.size - 1) {
-            val m = sin(PI * (j + 0.5) / (pts.size - 1)).toFloat()
-            drawLine(Color(0xFF7A0A1C).copy(alpha = 0.55f * (1f - fadeOut) * k.fade), pts[j], pts[j + 1], (4f + 14f * m) * k.scale, cap = StrokeCap.Round)
-            drawLine(Color(0xFFE0203C).copy(alpha = (1f - fadeOut) * k.fade), pts[j], pts[j + 1], (2f + 8f * m) * k.scale, cap = StrokeCap.Round)
-            // El filo blanco solo mientras rasga.
-            drawLine(Color.White.copy(alpha = (1f - draw * 0.6f) * (1f - fadeOut) * k.fade), pts[j], pts[j + 1], (1f + 3f * m) * k.scale, cap = StrokeCap.Round)
-        }
+        drawRowPath(
+            k.image, ParticleSheet.TRAIL_ROW, pts, i * 5,
+            { j -> (5f + 19f * sin(PI * (j + 0.5) / (pts.size - 1)).toFloat()) * k.scale }, { (1f - fadeOut) * k.fade },
+        )
         // La uña va delante del arañazo y se desvanece al acabar.
         val clawAlpha = (1f - ((k.c.age - begin - 0.09) / 0.12).toFloat().coerceIn(0f, 1f)) * k.fade
         coneSprite(k, (k.c.age / 0.07).toInt() + i, ParticleSheet.PROJECTILE_ROW, pts.last(), claw, heading(draw), clawAlpha)
@@ -2019,17 +1612,14 @@ private fun DrawScope.drawFangs(k: ConeDraw, rules: FangsConeSkill) {
 }
 
 /**
- * Pájaro oscuro: la sombra pequeña del pájaro que lo soltó, envuelta en la niebla de la oscuridad. Al
+ * Pájaro oscuro: la sombra pequeña del pájaro que lo soltó, envuelta en el halo de su habilidad (fila especial). Al
  * salir se va formando (empieza transparente).
  */
 private fun DrawScope.drawDarkBird(game: DuelGame, b: DuelDarkBird, sprites: DuelSprites, scale: Float) {
     val formed = min(1.0, 0.35 + 0.65 * b.age / DuelBalance.DARK_BIRD_GRACE_SECONDS).toFloat()
     val center = Offset(b.x.toFloat() * scale, b.y.toFloat() * scale)
-    val halo = (game.birdSize * b.size * 0.6).toFloat() * scale
-    drawCircle(
-        Brush.radialGradient(listOf(Color(0xFFB45CFF).copy(alpha = 0.75f * formed), Color.Transparent), center, halo),
-        halo, center,
-    )
+    val halo = (game.birdSize * b.size * 1.3).toFloat() * scale
+    sprites.sheetOf(b.skill)?.let { drawRowFrame(it, ParticleSheet.SPECIAL_ROW, floor(game.time / 0.1).toInt(), center, halo, alpha = formed) }
     drawShadowBird(game, b.owner, b.x, b.y, b.dirX, b.dirY, b.size, formed, sprites, scale)
 }
 

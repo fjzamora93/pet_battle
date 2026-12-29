@@ -180,6 +180,9 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     var slowSeconds = 0.0
     var slowLeft = 0.0
 
+    /** La habilidad que lo ha enfriado la última vez: su hoja pinta el enfriado (fila de estado). */
+    var slowSkill: PetSkillEntity? = null
+
     /**
      * Lo que frena ahora el agua (fracción): la entera (1 − [slowFactor], la suma de los enfriados al
      * recibir el último) por los ticks que le quedan sobre los que tenía. Con 30 % y 12 ticks: 30 %
@@ -260,6 +263,9 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     val isCasting get() = castingLeft > 0.0
     var paralysis: DuelParalysis? = null
 
+    /** La habilidad que lo ha congelado o petrificado: su hoja pinta el bloque (fila del segundo estado). */
+    var paralysisSkill: PetSkillEntity? = null
+
     /**
      * Toque helado y Vampirismo: segundos que faltan para que vuelva el siguiente virote que le
      * falta (vuelven de uno en uno, ver DuelBalance.BOLT_REGROW_SECONDS).
@@ -317,6 +323,9 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
 
     /** Marca de oscuridad: los segundos que le quedan (0, sin marca). Ver DuelGame.darkHit. */
     var darkMark = 0.0
+
+    /** La habilidad que le ha puesto la marca de oscuridad: su hoja la pinta (fila de estado). */
+    var darkSkill: PetSkillEntity? = null
 
     /** Confianza que le ha quitado la oscuridad: le vuelve entera cuando se acaba la marca ([darkMark]). */
     var darkLoss = 0.0
@@ -472,9 +481,10 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
 
 /**
  * Daño por ticks (quemadura del fuego o robo de vida de la sangre): [perTick] de daño en cada
- * tick, uno cada DuelBalance.DOT_TICK_SECONDS, durante los [ticksLeft] ticks que le quedan.
+ * tick, uno cada DuelBalance.DOT_TICK_SECONDS, durante los [ticksLeft] ticks que le quedan. [skill]
+ * es la habilidad que lo ha causado: su hoja pinta el estado (ardiendo, sangrando).
  */
-class DuelBurn(val perTick: Double, var ticksLeft: Int) {
+class DuelBurn(val perTick: Double, var ticksLeft: Int, val skill: PetSkillEntity? = null) {
     /** Robo de vida: cuánto más se cura el que lo causó (su mejora de utilidad; 1 sin ella). */
     var healFactor = 1.0
 
@@ -687,6 +697,9 @@ class DuelShot(
 
     /** Segundos que le quedan helado (quieto) por un aura de Círculo polar. */
     var frozenLeft = 0.0
+
+    /** El anillo que lo ha helado: su hoja pinta el bloque de hielo (fila del segundo estado). */
+    var frozenSkill: PetSkillEntity? = null
 
     /**
      * Pesadilla que vuelve tras golpear: va en línea recta hacia donde estaba su dueño al impactar
@@ -1930,7 +1943,7 @@ class DuelGame(
             is SpectralArmySkill ->
                 if (f.darkBirdsReleased > 0) {
                     armies += DuelSpectralArmy(
-                        f, f.darkBirdsReleased, special.seconds / f.darkBirdsReleased,
+                        f, skill, f.darkBirdsReleased, special.seconds / f.darkBirdsReleased,
                         size = f.sizeOf(skill), damage = f.damageFactorOf(skill),
                     )
                 } else fire(f, aimX, aimY, PetSkillsCatalog.nightmare)
@@ -2436,7 +2449,7 @@ class DuelGame(
         if (!s.canHit) return
         for (e in enemiesOf(s.owner)) {
             if (e in s.beamStruck || e in s.passed || hypot(e.x - s.x, e.y - s.y) > radius + hitRadiusOf(e)) continue
-            soak(e, flyer(s.owner), slow)
+            soak(e, flyer(s.owner), slow, s.skill)
         }
     }
 
@@ -2698,7 +2711,7 @@ class DuelGame(
             } else if (struck != null) {
                 if (s.shard) {
                     // Esquirla de la Aguja de hielo: sin daño, solo el efecto del agua.
-                    (s.skill.effect as? SlowEffect)?.let { soak(struck, flyer(s.owner), it) }
+                    (s.skill.effect as? SlowEffect)?.let { soak(struck, flyer(s.owner), it, s.skill) }
                     effects += DuelEffect(DuelEffect.Kind.Impact, s.x, s.y, skill = s.skill, side = s.owner)
                 } else {
                     directHit(s, struck, s.vx, s.vy)
@@ -3194,7 +3207,7 @@ class DuelGame(
             }
             is SlowEffect -> {
                 target.health -= damage
-                soak(target, attacker, effect, boost)
+                soak(target, attacker, effect, skill, boost)
                 attacker.waterHits++
             }
             is KnockbackEffect -> {
@@ -3221,7 +3234,7 @@ class DuelGame(
                 // Sin daño instantáneo, como el fuego: el daño del golpe se reparte en ticks que
                 // le roban vida (la resistencia se aplica en cada tick, en [hurt]). Ver [bleed].
                 val raw = damage / (1 - target.resistance).coerceAtLeast(1e-9)
-                bleed(target, attacker, raw, vampiric = skill.special is VampirismSkill)
+                bleed(target, attacker, raw, vampiric = skill.special is VampirismSkill, skill = skill)
                 target.bleed?.healFactor = boost
                 attacker.bloodHits++
             }
@@ -3459,7 +3472,7 @@ class DuelGame(
      * arder. Devuelve el daño del estallido (con la resistencia), o null si solo empieza a arder.
      */
     private fun burn(target: DuelFlyer, by: DuelFlyer, hit: Double, skill: PetSkillEntity, combustion: Double = 1.0): Double? {
-        val next = dot(0.0, hit, by.fireHits)
+        val next = dot(0.0, hit, by.fireHits, skill)
         if (!target.isBurning) {
             target.burns += next
             return null
@@ -3478,9 +3491,9 @@ class DuelGame(
      * quemadura (ver [dot]); de cada tick, [by] se cura su DuelFlyer.bloodHeal (ver [drainLife]). Se acumula con el que le quedaba. Con [vampiric] (o si ya lo era el que tenía),
      * no se gasta mientras esté dentro del círculo del Vampirismo del rival.
      */
-    private fun bleed(target: DuelFlyer, by: DuelFlyer, hit: Double, vampiric: Boolean) {
+    private fun bleed(target: DuelFlyer, by: DuelFlyer, hit: Double, vampiric: Boolean, skill: PetSkillEntity) {
         target.lifeStealAnchored = vampiric || (target.isBleeding && target.lifeStealAnchored)
-        target.bleed = dot(target.bleed?.remaining ?: 0.0, hit, by.bloodHits)
+        target.bleed = dot(target.bleed?.remaining ?: 0.0, hit, by.bloodHits, skill)
     }
 
     /**
@@ -3490,9 +3503,9 @@ class DuelGame(
      * golpea (con 4 aciertos, 16 ticks: 16/12 del golpe en 4 s). **Se acumula**: lo que quedaba
      * por hacer ([leftover]) se suma y se reparte en los ticks nuevos (pega más fuerte, en el mismo tiempo).
      */
-    private fun dot(leftover: Double, hit: Double, hits: Int): DuelBurn {
+    private fun dot(leftover: Double, hit: Double, hits: Int, skill: PetSkillEntity): DuelBurn {
         val ticks = DuelBalance.DOT_BASE_TICKS + hits
-        return DuelBurn(hit / DuelBalance.DOT_BASE_TICKS + leftover / ticks, ticks)
+        return DuelBurn(hit / DuelBalance.DOT_BASE_TICKS + leftover / ticks, ticks, skill)
     }
 
     /**
@@ -3502,7 +3515,8 @@ class DuelGame(
      * al que le quedaba ahora (con −30 % y −30 %, hasta DuelBalance.WATER_MAX_SLOW, −50 %)
      * y sus ticks se suman a los que le quedaban; desde ahí baja a partes iguales en cada tick.
      */
-    private fun soak(target: DuelFlyer, by: DuelFlyer, effect: SlowEffect, boost: Double = 1.0) {
+    private fun soak(target: DuelFlyer, by: DuelFlyer, effect: SlowEffect, skill: PetSkillEntity, boost: Double = 1.0) {
+        target.slowSkill = skill
         val tick = DuelBalance.DOT_TICK_SECONDS
         val ticks = DuelBalance.DOT_BASE_TICKS + by.waterHits
         // Los ticks enteros que le quedaban (el que está en curso cuenta entero).
@@ -3676,9 +3690,10 @@ class DuelGame(
     // --- Habilidades especiales --------------------------------------------------------------
 
     /** Paraliza a [target] [seconds] s. Congelarlo ([DuelParalysis.Frozen]) le quita además el enfriado entero. */
-    private fun paralyze(target: DuelFlyer, seconds: Double, kind: DuelParalysis) {
+    private fun paralyze(target: DuelFlyer, seconds: Double, kind: DuelParalysis, skill: PetSkillEntity? = null) {
         target.paralyzedLeft = max(target.paralyzedLeft, seconds)
         target.paralysis = kind
+        target.paralysisSkill = skill
         if (kind == DuelParalysis.Frozen) {
             target.slowLeft = 0.0
             target.slowSeconds = 0.0
@@ -3904,9 +3919,12 @@ class DuelGame(
     private fun darkHit(target: DuelFlyer, by: DuelSide, skill: PetSkillEntity, points: Double) {
         if (target.isDarkened) {
             flyer(by).darkBirdsReleased++
-            releaseDarkBird(by, target.x, target.y, from = target)
+            releaseDarkBird(by, skill, target.x, target.y, from = target)
         }
-        if (!PetSkillsCatalog.isPassive(skill)) target.darkMark = DuelBalance.DARK_MARK_SECONDS
+        if (!PetSkillsCatalog.isPassive(skill)) {
+            target.darkMark = DuelBalance.DARK_MARK_SECONDS
+            target.darkSkill = skill
+        }
         target.darkHitsTaken++
         silence(target, DuelBalance.DARK_SILENCE_SECONDS)
         if (!target.isDarkened) return
@@ -3921,9 +3939,9 @@ class DuelGame(
      * Suelta un pájaro oscuro de [by] en ([x], [y]), hacia un lado al azar (en diagonal, para que recorra la
      * arena). [from] es el enemigo del que sale (null: lo invoca el Ejército espectral).
      */
-    private fun releaseDarkBird(by: DuelSide, x: Double, y: Double, from: DuelFlyer? = null, size: Double = 1.0, damage: Double = 1.0) {
+    private fun releaseDarkBird(by: DuelSide, skill: PetSkillEntity, x: Double, y: Double, from: DuelFlyer? = null, size: Double = 1.0, damage: Double = 1.0) {
         val angle = PI / 4 + PI / 2 * random.nextInt(4) + (random.nextDouble() - 0.5) * PI / 4
-        darkBirds += DuelDarkBird(by, from, x, y, cos(angle), sin(angle), DuelBalance.DARK_BIRD_SIZE * size, damage)
+        darkBirds += DuelDarkBird(by, skill, from, x, y, cos(angle), sin(angle), DuelBalance.DARK_BIRD_SIZE * size, damage)
     }
 
     /** Ejército espectral: cada uno va soltando sus pájaros oscuros desde donde esté quien lo lanzó, mientras siga vivo. */
@@ -3931,7 +3949,7 @@ class DuelGame(
         for (a in armies) {
             a.nextIn -= dt
             while (a.nextIn <= 0.0 && a.left > 0) {
-                releaseDarkBird(a.owner, a.caster.x, a.caster.y, size = a.size, damage = a.damage)
+                releaseDarkBird(a.owner, a.skill, a.caster.x, a.caster.y, size = a.size, damage = a.damage)
                 a.left--
                 a.nextIn += a.interval
             }
@@ -3964,7 +3982,8 @@ class DuelGame(
             target.health -= damage
             target.flash = DuelBalance.HURT_FLASH
             target.darkMark = DuelBalance.DARK_MARK_SECONDS
-            effects += DuelEffect(DuelEffect.Kind.Impact, target.x, target.y, skill = PetSkillsCatalog.spectralArmy, side = b.owner)
+            target.darkSkill = b.skill
+            effects += DuelEffect(DuelEffect.Kind.Impact, target.x, target.y, skill = b.skill, side = b.owner)
             effects += DuelEffect(
                 DuelEffect.Kind.DamageText, target.x + birdSize * 0.3, target.y - birdSize * 0.7,
                 side = target.side, text = "-${damage.toInt().coerceAtLeast(1)}",
@@ -4144,7 +4163,7 @@ class DuelGame(
             breakAura(f)
             strike(target, f.side, skill, target.x - f.x, target.y - f.y, damageFactor = DuelBalance.AURA_DAMAGE_FACTOR)
             bounceApart(f, target)
-            if (freezes) paralyze(target, DuelBalance.POLAR_FREEZE_SECONDS, DuelParalysis.Frozen)
+            if (freezes) paralyze(target, DuelBalance.POLAR_FREEZE_SECONDS, DuelParalysis.Frozen, skill)
         }
     }
 
@@ -4219,7 +4238,10 @@ class DuelGame(
                 f.vy = sin(angle) * speed
                 if (abs(f.vx) > 1e-6) f.facingRight = f.vx > 0
             }
-            PetElement.water -> thing.shot?.let { it.frozenLeft = DuelBalance.CHILL_FREEZE_SECONDS }
+            PetElement.water -> thing.shot?.let {
+                it.frozenLeft = DuelBalance.CHILL_FREEZE_SECONDS
+                it.frozenSkill = aura
+            }
             PetElement.electric -> {
                 val back = atan2(thing.fromY - thing.y, thing.fromX - thing.x) +
                     random.nextDouble(-DuelBalance.STATIC_RAY_SPREAD, DuelBalance.STATIC_RAY_SPREAD)
@@ -4483,7 +4505,7 @@ class DuelGame(
         when (val kind = SkillUpgrades.zoneOf(b.skill)) {
             null -> Unit
             ZoneKind.mist -> mists += DuelMist(b.owner, b.x, b.y, dark = false)
-            else -> zones += DuelZone(b.owner, kind, b.x, b.y, radius)
+            else -> zones += DuelZone(b.owner, b.skill, kind, b.x, b.y, radius)
         }
     }
 
@@ -4571,7 +4593,7 @@ class DuelGame(
         }
         if (b.age - b.firstHitAge < DuelBalance.RUNE_CIRCLE_SECONDS) return false
         if (SkillUpgrade.petrification in flyer(b.owner).upgradesOf(b.skill)) {
-            for (f in b.trapped) if (f.alive && f in flyers) paralyze(f, SkillUpgrades.PETRIFY_SECONDS, DuelParalysis.Petrified)
+            for (f in b.trapped) if (f.alive && f in flyers) paralyze(f, SkillUpgrades.PETRIFY_SECONDS, DuelParalysis.Petrified, b.skill)
         }
         return true
     }
@@ -4652,7 +4674,7 @@ class DuelGame(
                 target, b.owner, b.skill, target.x - b.x, target.y - b.y,
                 damageFactor = hits, showImpact = false, critical = b.critical,
             )
-            if (freezes) paralyze(target, DuelBalance.POLAR_FREEZE_SECONDS, DuelParalysis.Frozen)
+            if (freezes) paralyze(target, DuelBalance.POLAR_FREEZE_SECONDS, DuelParalysis.Frozen, b.skill)
             onBlastHit(b, target)
         }
         // Juicio: quita además los ataques del rival que haya en el círculo.
@@ -4862,8 +4884,8 @@ class DuelGame(
         val effect = c.skill.effect as? SlowEffect ?: return
         for (e in enemiesOf(c.owner).filter { inCone(c, it) }) {
             val freezes = e.isSlowed
-            soak(e, owner, effect)
-            if (freezes) paralyze(e, DuelBalance.POLAR_FREEZE_SECONDS, DuelParalysis.Frozen)
+            soak(e, owner, effect, c.skill)
+            if (freezes) paralyze(e, DuelBalance.POLAR_FREEZE_SECONDS, DuelParalysis.Frozen, c.skill)
             effects += DuelEffect(DuelEffect.Kind.Impact, e.x, e.y, skill = c.skill, side = c.owner, scale = c.size)
         }
     }

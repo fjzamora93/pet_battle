@@ -4,15 +4,20 @@
 Uso:
     python3 tools/skill_sprites/exportar_particulas.py
 
-Lee la cuadrícula de habilidades (PetSkillsCatalog.kt) y qué imagen usa cada una (SkillAssets.kt), y
-copia de composeResources/drawable, para cada habilidad, su icono, su hoja propia (si la tiene), la
-de su elemento y la de luz cargada (si la tiene), con un LEEME.md. Borra y rehace la carpeta entera:
-hay que lanzarlo cada vez que cambie una partícula (generate_skills.py) o la cuadrícula.
-Solo necesita Python (sin dependencias).
+Lee la cuadrícula de habilidades (PetSkillsCatalog.kt) y, para cada habilidad, copia de
+composeResources/drawable su hoja de partícula (una por habilidad, con las filas de particles.ROWS) y
+su icono, con un LEEME.md que dice qué lleva cada fila. Borra y rehace la carpeta entera: hay que
+lanzarlo cada vez que cambie una partícula (generate_skills.py) o la cuadrícula. Necesita Pillow
+(importa particles.py).
 """
 import os
 import re
 import shutil
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import particles  # noqa: E402
+from generate_skills import scenario_sheets  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 KT = os.path.join(ROOT, "composeApp", "src", "commonMain", "kotlin", "com", "petbattle", "shared_features", "pet_skills")
@@ -29,26 +34,21 @@ COLUMNS = [
 # En el orden de las filas de PetSkillsCatalog.combatGrid (el orden en que se aprenden en la campaña).
 ELEMENTS = [("fire", "Fuego"), ("air", "Aire"), ("water", "Agua"), ("earth", "Tierra"),
             ("electric", "Electricidad"), ("light", "Luz"), ("darkness", "Oscuridad"), ("blood", "Sangre")]
-STATUS = {"fire": "ardiendo", "air": "—", "electric": "paralizado", "water": "enfriado", "earth": "—",
-          "light": "—", "darkness": "oscurecido", "blood": "sangrando"}
-
-# Lo que el duelo dibuja por código (no son imágenes), por id de habilidad. Ver DuelRenderer.kt.
-DRAWN = {
-    "fire_torch": "Estallido de fuego donde el anillo toca un ataque (FireBurst).",
-    "darkness_drain": "Estallido del anillo al tocar un ataque: se abre hasta 2 veces su radio y se desvanece (VeilBurst, con la fila 0 de su hoja).",
-    "air_megaspark": "El rayo entero: la fila 0 de su hoja (un tramo que empalma) se repite en mosaico desde el borde hasta la cabeza, más un fogonazo en la cabeza (drawRay).",
-    "fire_heat_laser": "Zona de fuego donde choca con el borde: resplandor naranja y llamas de la fila 2 de la hoja de fuego (drawFireZone).",
-    "water_ice_needle": "Las esquirlas en que se parte son su misma fila 0, al 60 % de tamaño (más grandes mientras están clavadas en el borde).",
-    "light_spear": "Primero, durante 0,5 s, un láser fino dibujado por código (blanco cálido; arcoíris si ya absorbió algo) persigue al enemigo. Luego sale el rayo: la cabeza es su fila 0 y la estela arcoíris, que se diluye hacia atrás, se dibuja por código (drawAimLaser, drawBeam).",
-    "blood_charm": "Su hoja tiene fila 2: los corazones que giran sobre el hechizado. El hilo que lo une a quien lo hechizó (carmesí, ondulante, con halo rosa) se dibuja por código, y por él viajan corazones alados de su fila 0 en pequeño (drawCharmLink).",
-    "air_tornado": "El aro de hasta dónde atrae.",
-    "air_chain_lightning": "Los rayos entre nodos.",
-    "water_frost_touch": "Los virotes que giran usan la fila 0.",
-    "blood_vampirism": "El círculo de succión.",
-    "darkness_clone": "Los pájaros oscuros son el pájaro que los suelta, oscurecido; al golpear, la fila de impacto.",
-    "light_prism": "El prisma alrededor del pájaro.",
+# Nombre de cada fila de la hoja (particles.ROWS), para los LEEME.
+ROW_NAMES = {
+    "projectile": "proyectil", "impact": "impacto", "status": "estado", "trail": "estela",
+    "special": "especial", "channel": "canalización", "burst": "estallido", "status2": "segundo estado",
 }
-RING = "Anillo: en el duelo solo se pinta la fila 0, girando alrededor del pájaro; al apagarse se abre y se desvanece (AuraBreak)."
+
+# Lo que el duelo dibuja por código de cada habilidad: solo avisos de juego (aros de alcance...), nunca
+# una partícula. Ver DuelRenderer.kt.
+AVISOS = {
+    "air_tornado": "el aro de hasta dónde atrae.",
+    "blood_vampirism": "el círculo de succión.",
+    "earth_meteor_shower": "la sombra del meteorito y el aro de hasta dónde golpea.",
+    "air_cone": "el camino que le falta a la ráfaga, muy tenue.",
+}
+AREA = "el aro de lo que alcanzará el área y su sombra, mientras cae."
 
 
 def parse_catalog():
@@ -65,15 +65,18 @@ def parse_catalog():
     return skills, rows
 
 
-def parse_assets():
-    """Por cada propiedad (icon, particleSheet, absorbSheet, reboundSheet): id de habilidad → nombre del drawable."""
+def parse_icons():
+    """Id de habilidad → nombre del drawable de su icono."""
     text = open(ASSETS, encoding="utf-8").read()
-    maps = {}
-    for prop in ("icon", "particleSheet", "absorbSheet", "reboundSheet"):
-        start = text.index(f"val PetSkillEntity.{prop}:")
-        block = text[start:text.index("else ->", start)]
-        maps[prop] = dict(re.findall(r'"([^"]+)" -> Res\.drawable\.(\w+)', block))
-    return maps
+    start = text.index("val PetSkillEntity.icon:")
+    block = text[start:text.index("else ->", start)]
+    return dict(re.findall(r'"([^"]+)" -> Res\.drawable\.(\w+)', block))
+
+
+def summary(fn):
+    """La primera frase del docstring de una función de partícula."""
+    doc = " ".join((fn.__doc__ or "").split())
+    return doc.split(". ")[0].rstrip(".") + "." if doc else ""
 
 
 def copy(name, folder, as_name):
@@ -86,48 +89,59 @@ def copy(name, folder, as_name):
 
 def main():
     skills, rows = parse_catalog()
-    assets = parse_assets()
+    icons = parse_icons()
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT)
     index = ["# Partículas de las habilidades", "",
              "Generado por `tools/skill_sprites/exportar_particulas.py` (no editar a mano: se borra y rehace).",
-             "Cada hoja tiene 6 frames por fila: fila 0, el proyectil (o el anillo de las pasivas 2); fila 1, el",
-             "impacto; fila 2 (las hojas de elemento y alguna propia, como Encanto carmesí), la capa de estado sobre el pájaro golpeado.", ""]
+             "Cada habilidad tiene **una hoja** (`skill_<id>.png`) con 6 frames por fila y las mismas 8 filas:",
+             "", "| Fila | Qué lleva |", "|---|---|",
+             "| 0 | Proyectil (el anillo de las pasivas 2, la carga de un área), en bucle |",
+             "| 1 | Impacto, una vez |",
+             "| 2 | Estado que pone sobre el golpeado (ardiendo, enfriado, marcado, sangrando), en bucle |",
+             "| 3 | Estela, o el tramo que se repite a lo largo de un haz o un camino, en bucle |",
+             "| 4 | Especial: luz cargada, rebote, la zona que deja en el suelo..., en bucle |",
+             "| 5 | Canalización: lo que se ve antes de lanzarla, en bucle |",
+             "| 6 | Estallido (la quemadura que se colapsa, el frío de la Nevada), una vez |",
+             "| 7 | Segundo estado (congelado, petrificado, hechizado, crítico guardado), en bucle |",
+             "", "Las filas que no usa son transparentes. En el duelo todo sale de la hoja; por código solo se",
+             "dibujan los avisos de juego (aros de alcance, la mira de Marcar...).", ""]
     count = 0
     for c, column in enumerate(COLUMNS):
-        index += [f"## {column}", "", "| Elemento | Habilidad | Hoja propia | Icono |", "|---|---|---|---|"]
+        index += [f"## {column}", "", "| Elemento | Habilidad | Filas | Hoja | Icono |", "|---|---|---|---|---|"]
+        scenario = scenario_sheets()
         for r, (element, label) in enumerate(ELEMENTS):
             sid, name = skills[rows[r][c]]
             folder_name = f"{r + 1} {label} - {name}"
             folder = os.path.join(OUT, column, folder_name)
             os.makedirs(folder)
             rel = f"{column}/{folder_name}".replace(" ", "%20")
-            notes = []
-            own = assets["particleSheet"].get(sid)
-            if own and copy(own, folder, "particula_propia.png"):
-                notes.append("- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).")
-            copy(f"skill_{element}", folder, "particula_elemento.png")
-            notes.append(f"- `particula_elemento.png`: la del elemento ({label.lower()}); "
-                         + ("se usa en lugar de una propia; " if not own else "")
-                         + f"su fila 2 es la capa de estado ({STATUS[element]}).")
-            absorb = assets["absorbSheet"].get(sid)
-            if absorb and copy(absorb, folder, "particula_luz_cargada.png"):
-                notes.append("- `particula_luz_cargada.png`: la que rodea al proyectil cuando ha absorbido un ataque.")
-            rebound = assets["reboundSheet"].get(sid)
-            if rebound and copy(rebound, folder, "particula_rebote.png"):
-                notes.append("- `particula_rebote.png`: la del rayo que devuelve el anillo al tocar un ataque.")
-            icon = assets["icon"].get(sid)
+            own = copy(f"skill_{sid}", folder, "particula.png")
+            used = particles.rows_of(sid)
+            notes = ["`particula.png`: su hoja. Filas que usa:", ""]
+            if sid in scenario:
+                notes = ["`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es"
+                         " lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:", ""]
+            for i, row in enumerate(particles.ROWS):
+                if row in used:
+                    fn = used[row]
+                    what = summary(fn) if fn else "frames de Forge (forge_sheet.py)."
+                    notes.append(f"- Fila {i}, {ROW_NAMES[row]}: {what}")
+            if len(notes) == 2:
+                notes = ["`particula.png`: su hoja, vacía (no se ve nada de ella en el duelo)."]
+            icon = icons.get(sid)
             if icon and copy(icon, folder, "icono.png"):
-                notes.append("- `icono.png`: el del libro de habilidades (no sale en el duelo).")
-            drawn = [d for d in ([RING] if c == 1 else []) + ([DRAWN[sid]] if sid in DRAWN else [])]
-            if drawn:
-                notes.append("- Dibujado por código: " + " ".join(drawn))
+                notes += ["", "`icono.png`: el del libro de habilidades (no sale en el duelo)."]
+            avisos = ([AREA] if column.startswith("7") else []) + ([AVISOS[sid]] if sid in AVISOS else [])
+            if avisos:
+                notes += ["", "Avisos dibujados por código (no son partículas): " + " ".join(avisos)]
             with open(os.path.join(folder, "LEEME.md"), "w", encoding="utf-8") as f:
                 f.write(f"# {name} ({label}, {column[4:]})\n\n`{sid}`\n\n" + "\n".join(notes) + "\n")
-            sheet = f"![]({rel}/particula_propia.png)" if own else "(la del elemento)"
+            filas = ", ".join(str(i) for i, row in enumerate(particles.ROWS) if row in used) or "—"
+            sheet = f"![]({rel}/particula.png)" if own else ""
             ic = f"![]({rel}/icono.png)" if icon else ""
-            index.append(f"| {label} | [{name}]({rel}/LEEME.md) | {sheet} | {ic} |")
+            index.append(f"| {label} | [{name}]({rel}/LEEME.md) | {filas} | {sheet} | {ic} |")
             count += 1
         index.append("")
     with open(os.path.join(OUT, "README.md"), "w", encoding="utf-8") as f:

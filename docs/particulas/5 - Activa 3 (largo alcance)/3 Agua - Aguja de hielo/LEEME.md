@@ -2,7 +2,10 @@
 
 `water_ice_needle`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (agua); su fila 2 es la capa de estado (enfriado).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
-- Dibujado por código: Las esquirlas en que se parte son su misma fila 0, al 60 % de tamaño (más grandes mientras están clavadas en el borde).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Aguja de hielo: cristal facetado con un destello que la recorre y escarcha detrás.
+- Fila 1, impacto: Aguja de hielo: la aguja estalla en esquirlas angulosas que salen girando.
+- Fila 2, estado: Capa de enfriado: copos de nieve que caen despacio alrededor del pájaro, girando y con un brillo frío, y aparecen y se desvanecen al bajar.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

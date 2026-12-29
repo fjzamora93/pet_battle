@@ -2,8 +2,10 @@
 
 `air_static`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (electricidad); su fila 2 es la capa de estado (paralizado).
-- `particula_rebote.png`: la del rayo que devuelve el anillo al tocar un ataque.
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
-- Dibujado por código: Anillo: en el duelo solo se pinta la fila 0, girando alrededor del pájaro; al apagarse se abre y se desvanece (AuraBreak).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Electricidad estática: anillo eléctrico alrededor del pájaro (centro libre) con arcos que chisporrotean.
+- Fila 1, impacto: Electricidad estática: fogonazo con descargas ramificadas que parpadean.
+- Fila 4, especial: Electricidad estática: el rayo que devuelve el anillo al tocar un ataque.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

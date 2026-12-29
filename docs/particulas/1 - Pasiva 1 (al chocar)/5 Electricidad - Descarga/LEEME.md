@@ -2,5 +2,6 @@
 
 `electric_charge`
 
-- `particula_elemento.png`: la del elemento (electricidad); se usa en lugar de una propia; su fila 2 es la capa de estado (paralizado).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja, vacía (no se ve nada de ella en el duelo).
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

@@ -27,6 +27,7 @@ import com.petbattle.features.combat.presentation.game.DuelSide
 import com.petbattle.features.combat.presentation.game.DuelMark
 import com.petbattle.features.combat.presentation.game.DuelZone
 import com.petbattle.shared_features.pet_skills.domain.ZoneKind
+import com.petbattle.features.combat.zoneSkill
 import com.petbattle.features.combat.presentation.game.DuelSprites
 import com.petbattle.features.combat.presentation.game.drawDuel
 import com.petbattle.design_system.components.DuelSidebarWidth
@@ -75,17 +76,12 @@ class DuelVisualTest {
         background = img("biome_woodland"),
         team = mapOf(game.player.fighter.species to img(sheetOf(game.player.fighter.species))),
         opponents = game.allOpponentFighters.map { it.species }.distinct().associateWith { img("pet_cernicalo") },
-        sheets = (game.player.fighter.skills + game.opponent.fighter.skills + listOfNotNull(game.player.fighter.passiveSkill, game.opponent.fighter.passiveSkill))
+        // La hoja de cada habilidad de los dos (también sus pasivas y la pasiva 1 del elemento de su anillo).
+        sheets = game.flyers.flatMap { f ->
+            f.fighter.skills + listOfNotNull(f.fighter.passiveSkill, f.fighter.passiveSkill?.element?.let(PetSkillsCatalog.touchByElement::get))
+        }.distinct()
             .filter { File(res, "skill_${it.id}.png").exists() }
             .associate { it.id to img("skill_${it.id}") },
-        elements = PetElement.entries.associateWith { img("skill_${it.name}") },
-        absorbs = (game.player.fighter.skills + game.opponent.fighter.skills)
-            .filter { File(res, "skill_${it.id}_absorb.png").exists() }
-            .associate { it.id to img("skill_${it.id}_absorb") },
-        rebounds = listOfNotNull(game.player.fighter.passiveSkill, game.opponent.fighter.passiveSkill)
-            .filter { File(res, "skill_${it.id}_rebound.png").exists() }
-            .associate { it.id to img("skill_${it.id}_rebound") },
-        flameTongues = img("skill_fire_tongues"),
     )
 
     @Test
@@ -418,7 +414,7 @@ class DuelVisualTest {
         game.player.x = 300.0; game.player.y = 450.0
         game.opponent.x = 900.0; game.opponent.y = 380.0
         val kinds = listOf(ZoneKind.blood, ZoneKind.light, ZoneKind.static, ZoneKind.heat)
-        for ((i, kind) in kinds.withIndex()) game.zones += DuelZone(DuelSide.Player, kind, 200.0 + 250.0 * i, 170.0, game.birdSize * 0.69)
+        for ((i, kind) in kinds.withIndex()) game.zones += DuelZone(DuelSide.Player, zoneSkill(kind), kind, 200.0 + 250.0 * i, 170.0, game.birdSize * 0.69)
         game.marks += DuelMark(DuelSide.Player, PetSkillsCatalog.runeCircle, game.player)
         game.opponent.paralysis = DuelParalysis.Petrified
         var t = 0.0

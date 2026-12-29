@@ -2,8 +2,12 @@
 
 `light_spear`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (luz); su fila 2 es la capa de estado (—).
-- `particula_luz_cargada.png`: la que rodea al proyectil cuando ha absorbido un ataque.
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
-- Dibujado por código: Primero, durante 0,5 s, un láser fino dibujado por código (blanco cálido; arcoíris si ya absorbió algo) persigue al enemigo. Luego sale el rayo: la cabeza es su fila 0 y la estela arcoíris, que se diluye hacia atrás, se dibuja por código (drawAimLaser, drawBeam).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Lanza de luz: la cabeza del rayo arcoíris (la estela la dibuja el juego detrás).
+- Fila 1, impacto: Lanza de luz: el rayo estalla en luz.
+- Fila 3, estela: Lanza de luz, la estela del rayo arcoíris: bandas de colores con un halo blanco y un núcleo que reluce (el juego la repite de la cabeza hacia atrás, cada vez más fina y transparente).
+- Fila 4, especial: Lanza cargada: vaina de luz alargada a lo largo de la lanza, con energía que corre hacia atrás y esquirlas absorbidas.
+- Fila 5, canalización: Lanza de luz, el láser con que apunta (canalización): una línea fina de luz cálida con su halo y una mota que corre por ella.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

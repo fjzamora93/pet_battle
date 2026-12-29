@@ -2,6 +2,10 @@
 
 `earth_cone`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (tierra); su fila 2 es la capa de estado (—).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Perdigonada: una piedra de grava que gira, con un rastro de polvo detrás.
+- Fila 1, impacto: Perdigonada al golpear: la grava rebota en trocitos y deja una nube de polvo.
+- Fila 3, estela: Perdigonada, el reguero de polvo de una perdigonada: de transparente (izquierda, la cola) a polvo (derecha, la cabeza).
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

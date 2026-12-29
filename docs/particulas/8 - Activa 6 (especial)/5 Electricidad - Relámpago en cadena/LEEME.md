@@ -2,7 +2,10 @@
 
 `air_chain_lightning`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (electricidad); su fila 2 es la capa de estado (paralizado).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
-- Dibujado por código: Los rayos entre nodos.
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Relámpago en cadena: orbe de plasma violeta con tres nodos en órbita unidos por chispas.
+- Fila 1, impacto: Relámpago en cadena: el nodo se enciende con un anillo violeta y chispas en cruz.
+- Fila 3, estela: Relámpago en cadena, un tramo del rayo entre dos nodos (cambia de forma en cada frame).
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

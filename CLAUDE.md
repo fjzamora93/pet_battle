@@ -21,6 +21,10 @@ para comandos de compilación y reglas del juego.
   su propio estilo, distinto de todo lo demás: **rojo y en Courier New** (`GameUi.debugText`, `DebugText`,
   `WoodButton(debug = true)`), y solo se pinta con `LocalDebug.current`. Nunca con los estilos normales.
 - **Textos para el jugador**: frases muy cortas, que digan lo que algo hace (no lo que no hace), sin repetir ni detallar de más.
+- **Partículas**: cada habilidad tiene una sola hoja `skill_<id>.png` de 8 filas (proyectil, impacto,
+  estado, estela, especial, canalización, estallido, segundo estado; `ParticleSheet`, `particles.SKILL_ROWS`).
+  Ninguna partícula se dibuja por código; por código solo van los avisos de juego (aros, mira, barras).
+  El estado se pinta con la hoja de la habilidad que lo puso, no la del elemento.
 - **Ventanas**: todo se ve de un vistazo en horizontal (800×400 dp), sin desplazamiento vertical; las listas largas, en una fila horizontal.
 
 ## Documentación

@@ -20,6 +20,7 @@ import com.petbattle.design_system.components.TutorialArrow
 import com.petbattle.shared_features.pet_status.domain.SpeciesShopRules
 import com.petbattle.core.audio.SoundEffect
 import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
+import com.petbattle.shared_features.pet_skills.domain.entities.SpectralArmySkill
 import com.petbattle.shared_features.pet_skills.domain.entities.PetSkillEntity
 import com.petbattle.shared_features.pet_status.domain.entities.RivalSkillIds
 import androidx.compose.foundation.Canvas
@@ -53,7 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -97,18 +97,8 @@ import com.petbattle.resources.upgrade_dark_mist
 import com.petbattle.resources.upgrade_lightning
 import com.petbattle.resources.upgrade_mist
 import com.petbattle.resources.upgrade_static
-import com.petbattle.resources.skill_air
-import com.petbattle.resources.skill_electric
-import com.petbattle.resources.skill_earth
-import com.petbattle.resources.skill_blood
-import com.petbattle.resources.skill_darkness
-import com.petbattle.resources.skill_fire
-import com.petbattle.resources.skill_light
-import com.petbattle.resources.skill_water
 import com.petbattle.shared_features.biomes.presentation.background
 import com.petbattle.shared_features.pet_skills.domain.PetElement
-import com.petbattle.shared_features.pet_skills.presentation.absorbSheet
-import com.petbattle.shared_features.pet_skills.presentation.reboundSheet
 import com.petbattle.shared_features.pet_skills.presentation.particleSheet
 import com.petbattle.shared_features.pet_species.domain.isChick
 import com.petbattle.shared_features.pet_species.presentation.BirdSheet
@@ -586,21 +576,19 @@ internal fun DuelBackdrop(background: DrawableResource) {
 
 @Composable
 internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, team: List<PetEntity>, referenceModel: Boolean, decoys: Boolean = false): DuelSprites {
-    val elements: Map<PetElement, ImageBitmap> = PetElement.entries.associateWith { imageResource(it.particles) }
-    // Las hojas propias de las habilidades de todos, también la pasiva (el anillo de las auras);
-    // las básicas usan la de su elemento.
+    // La hoja de cada habilidad de todos, también la pasiva (el anillo de las auras): todo lo que se
+    // ve de una habilidad sale de su hoja, también el estado que pone sobre el golpeado.
     val rivals = game.allOpponentFighters
     val fighters = listOf(game.player.fighter) + game.reservesLeft + rivals
-    val sheets = fighters.flatMap { listOfNotNull(it.passiveSkill) + it.skills }.distinct()
+    // Con la mejora de Enfriamiento del anillo, chocar aplica la pasiva 1 de su elemento (DuelGame.coolingTouchOf).
+    // El Ejército espectral, sin pájaros oscuros que soltar, lanza una Pesadilla (DuelGame.fire).
+    val sheets = fighters.flatMap { f ->
+        listOfNotNull(
+            f.passiveSkill, f.passiveSkill?.element?.let(PetSkillsCatalog.touchByElement::get),
+            PetSkillsCatalog.nightmare.takeIf { f.skills.any { it.special is SpectralArmySkill } },
+        ) + f.skills
+    }.distinct()
         .mapNotNull { skill -> skill.particleSheet?.let { skill.id to imageResource(it) } }
-        .toMap()
-    // Las de luz cargada (absorción) de las habilidades de luz con proyectil.
-    val absorbs = fighters.flatMap { it.skills }.distinct()
-        .mapNotNull { skill -> skill.absorbSheet?.let { skill.id to imageResource(it) } }
-        .toMap()
-    // Las de rebote de los anillos (la Electricidad estática), de las pasivas de todos.
-    val rebounds = fighters.mapNotNull { it.passiveSkill }.distinct()
-        .mapNotNull { skill -> skill.reboundSheet?.let { skill.id to imageResource(it) } }
         .toMap()
     return DuelSprites(
         background = imageResource(background),
@@ -609,11 +597,6 @@ internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, t
         opponents = rivals.map { it.species }.distinct()
             .associateWith { imageResource(if (referenceModel) BirdSheet.sheet else it.sheet) },
         sheets = sheets,
-        elements = elements,
-        absorbs = absorbs,
-        rebounds = rebounds,
-        // Las llamas de los estallidos en llamas: las de las Lenguas de fuego.
-        flameTongues = PetSkillsCatalog.fireTongues.particleSheet?.let { imageResource(it) },
         // Las mejoras del árbol: las Brumas y las capas de Estática y de Velocidad del rayo.
         upgrades = mapOf(
             "mist" to imageResource(Res.drawable.upgrade_mist),
@@ -626,19 +609,6 @@ internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, t
             .associate { it.sheet to imageResource(it.image) },
     )
 }
-
-/** Hoja de partícula de cada elemento (la de las habilidades básicas y las capas de estado). */
-private val PetElement.particles: DrawableResource
-    get() = when (this) {
-        PetElement.fire -> Res.drawable.skill_fire
-        PetElement.water -> Res.drawable.skill_water
-        PetElement.air -> Res.drawable.skill_air
-        PetElement.electric -> Res.drawable.skill_electric
-        PetElement.earth -> Res.drawable.skill_earth
-        PetElement.blood -> Res.drawable.skill_blood
-        PetElement.darkness -> Res.drawable.skill_darkness
-        PetElement.light -> Res.drawable.skill_light
-    }
 
 /**
  * El sonido del golpe de [skill] (suena al impactar, no al lanzar): el suyo (SoundEffect, uno por habilidad) o, si no tiene,

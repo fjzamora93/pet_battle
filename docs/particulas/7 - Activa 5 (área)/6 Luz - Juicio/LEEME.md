@@ -2,6 +2,12 @@
 
 `light_judgment`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (luz); su fila 2 es la capa de estado (—).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Juicio (carga): un sello de luz que se traza en el aire: doble círculo dorado fino, estrella de seis puntas que gira despacio, runas que destellan y un resplandor tenue.
+- Fila 1, impacto: Juicio (golpe): baja del cielo una columna de luz que llena el círculo y, al tocar el centro, suelta una onda dorada hasta el borde, rayos y destellos que se apagan.
+- Fila 4, especial: Juicio, zona de su Réplica: suelo iluminado con rayos que giran despacio y motas que suben.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).
+
+Avisos dibujados por código (no son partículas): el aro de lo que alcanzará el área y su sombra, mientras cae.

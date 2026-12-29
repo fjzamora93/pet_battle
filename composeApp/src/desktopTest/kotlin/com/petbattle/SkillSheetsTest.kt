@@ -7,16 +7,15 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.petbattle.shared_features.pet_skills.domain.PetSkillsCatalog
 
 /**
- * Las hojas de partícula (`skill_<elemento>.png` y `skill_<id>.png`, no los iconos) tienen
- * [ParticleSheet.COLUMNS] frames cuadrados por fila (las de luz cargada, `skill_<id>_absorb.png`,
- * una sola fila), todos con dibujo (si no, la partícula
- * parpadearía al pasar por un frame vacío). Las montan tools/skill_sprites/generate_skills.py y
- * forge_sheet.py.
+ * Las hojas de partícula (`skill_<id>.png`, no los iconos): una por cada habilidad de la cuadrícula,
+ * todas con [ParticleSheet.COLUMNS] frames cuadrados por fila y [ParticleSheet.ROWS] filas. Cada fila
+ * está entera o vacía (una a medias parpadearía al pasar por un frame vacío). Las montan
+ * tools/skill_sprites/generate_skills.py y forge_sheet.py.
  */
 class SkillSheetsTest {
-    private val elements = setOf("skill_fire", "skill_water", "skill_air", "skill_electric", "skill_earth", "skill_blood", "skill_darkness", "skill_light")
     private val sheets = File("src/commonMain/composeResources/drawable")
         .listFiles { f -> f.name.startsWith("skill_") && !f.name.startsWith("skill_icon_") && f.name.endsWith(".png") }!!
         .associate { it.nameWithoutExtension to Bitmap.makeFromImage(Image.makeFromEncoded(it.readBytes())) }
@@ -30,13 +29,10 @@ class SkillSheetsTest {
     }
 
     @Test
-    fun thereIsASheetPerElementAndSkill() {
-        // 8 de elemento, 42 propias de habilidad (de las básicas solo tienen la suya Bola de fuego y
-        // Disparo de agua) y 3 de luz cargada
-        // (Resplandor, Destello y Lanza de luz).
-        // Más 1 de rebote (Electricidad estática) y 8 de los conos.
-        assertEquals(8 + 42 + 3 + 1 + 8, sheets.size, sheets.keys.sorted().toString())
-        assertEquals(3, sheets.keys.count { it.endsWith("_absorb") })
+    fun thereIsASheetPerSkill() {
+        val skills = PetSkillsCatalog.combatGrid.flatten().map { "skill_${it.id}" }.toSet()
+        assertEquals(64, skills.size)
+        assertEquals(skills, sheets.keys)
     }
 
     @Test
@@ -44,27 +40,17 @@ class SkillSheetsTest {
         for ((name, sheet) in sheets) {
             val s = sheet.width / ParticleSheet.COLUMNS
             assertEquals(ParticleSheet.COLUMNS * s, sheet.width, name)
-            val rows = when {
-                name in elements -> 3
-                // Hojas propias con capa de estado (fila 2) sobre el pájaro afectado.
-                name == "skill_blood_charm" || name == "skill_water_healing" || name == "skill_earth_bugs" -> 3
-                // Lenguas de fuego y Marea: la fila 2 es el trozo de estela.
-                name == "skill_fire_tongues" || name == "skill_water_tide" -> 3
-                // Deflagración: la fila 2 es el humo que deja el frente.
-                name == "skill_fire_cone" -> 3
-                name.endsWith("_absorb") || name.endsWith("_rebound") -> 1
-                else -> 2
-            }
-            assertEquals(rows * s, sheet.height, name)
+            assertEquals(ParticleSheet.ROWS * s, sheet.height, name)
         }
     }
 
     @Test
-    fun everyFrameHasDrawing() {
+    fun everyRowIsWholeOrEmpty() {
         for ((name, sheet) in sheets) {
             val s = sheet.width / ParticleSheet.COLUMNS
-            for (row in 0 until sheet.height / s) for (col in 0 until ParticleSheet.COLUMNS) {
-                assertTrue(hasDrawing(sheet, s, col, row), "$name: frame $col de la fila $row vacío")
+            for (row in 0 until ParticleSheet.ROWS) {
+                val drawn = (0 until ParticleSheet.COLUMNS).map { hasDrawing(sheet, s, it, row) }
+                assertTrue(drawn.all { it } || drawn.none { it }, "$name: la fila $row está a medias ($drawn)")
             }
         }
     }

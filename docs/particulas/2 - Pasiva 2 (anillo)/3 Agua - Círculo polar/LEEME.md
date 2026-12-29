@@ -2,7 +2,11 @@
 
 `water_healing`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (agua); su fila 2 es la capa de estado (enfriado).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
-- Dibujado por código: Anillo: en el duelo solo se pinta la fila 0, girando alrededor del pájaro; al apagarse se abre y se desvanece (AuraBreak).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Círculo polar: nieve que gira alrededor del pájaro (centro libre).
+- Fila 1, impacto: Círculo polar: ráfaga de nieve.
+- Fila 2, estado: Capa de enfriado: copos de nieve que caen despacio alrededor del pájaro, girando y con un brillo frío, y aparecen y se desvanecen al bajar.
+- Fila 7, segundo estado: Capa de congelado (Círculo polar): bloque de hielo translúcido sobre el pájaro, con caras, aristas claras, carámbanos abajo y un destello que recorre la superficie.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

@@ -2,6 +2,13 @@
 
 `electric_storm`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (electricidad); su fila 2 es la capa de estado (paralizado).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Tormenta eléctrica (carga): el aire se carga en anillo: una bruma tormentosa con arcos eléctricos que saltan por el borde (distintos en cada frame) y chispas que se acercan al centro.
+- Fila 1, impacto: Tormenta eléctrica (golpe): caen tres rayos del cielo, uno tras otro, sobre el círculo; cada uno deja un fogonazo y descargas que corren por el suelo hasta el borde, con chispas.
+- Fila 4, especial: Tormenta eléctrica, zona de su Réplica: suelo azul con chispas quebradas que saltan.
+- Fila 5, canalización: Tormenta eléctrica antes de estallar (canalización): un rayo que cae de lo alto del frame hasta su punta, a 0,78, quebrado (el juego lo estira desde el cielo hasta el centro del área).
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).
+
+Avisos dibujados por código (no son partículas): el aro de lo que alcanzará el área y su sombra, mientras cae.

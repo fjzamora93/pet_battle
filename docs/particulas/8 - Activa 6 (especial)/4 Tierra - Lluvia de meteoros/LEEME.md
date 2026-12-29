@@ -2,6 +2,11 @@
 
 `earth_meteor_shower`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (tierra); su fila 2 es la capa de estado (—).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Lluvia de meteoros: roca con cráteres que entra con una larga cola de fuego y polvo.
+- Fila 1, impacto: Lluvia de meteoros: fogonazo, cráter en el suelo, onda expansiva y rocas que salen despedidas.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).
+
+Avisos dibujados por código (no son partículas): la sombra del meteorito y el aro de hasta dónde golpea.

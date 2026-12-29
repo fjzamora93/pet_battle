@@ -2,6 +2,9 @@
 
 `electric_spark`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (electricidad); su fila 2 es la capa de estado (paralizado).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Chispazo: una chispa de plasma sin contorno: núcleo blanco que vibra, halo amarillo y arcos finos y quebrados que saltan en todas direcciones y cambian en cada frame, con chispas que se quedan atrás.
+- Fila 1, impacto: Chispazo: estalla en rayos ramificados finos que restallan hasta el borde del frame (el juego lo dibuja del tamaño del estallido), con un fogonazo blanco en el centro que se apaga rápido y chispas que saltan.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

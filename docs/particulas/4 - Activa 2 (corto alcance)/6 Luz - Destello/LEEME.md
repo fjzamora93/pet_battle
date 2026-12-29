@@ -2,7 +2,11 @@
 
 `light_flash`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (luz); su fila 2 es la capa de estado (—).
-- `particula_luz_cargada.png`: la que rodea al proyectil cuando ha absorbido un ataque.
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Destello: una estrella de luz etérea, sin contorno: un brillo blando con rayos finos y difuminados que laten y giran despacio, un núcleo blanco y destellos tenues del arcoíris en órbita (el juego le pone un halo de arcoíris alrededor cuando se queda quieta).
+- Fila 1, impacto: Destello: colapsa.
+- Fila 4, especial: Destello cargado: estrella de ocho puntas que gira detrás, con anillo y esquirlas.
+- Fila 5, canalización: Destello quieto al final de su alcance (canaliza antes de colapsar): un halo de arcoíris sutil, anchos anillos muy transparentes que giran despacio y laten.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

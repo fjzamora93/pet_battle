@@ -2,7 +2,10 @@
 
 `air_megaspark`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (electricidad); su fila 2 es la capa de estado (paralizado).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
-- Dibujado por código: El rayo entero: la fila 0 de su hoja (un tramo que empalma) se repite en mosaico desde el borde hasta la cabeza, más un fogonazo en la cabeza (drawRay).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Megalochispa: un **tramo de rayo** que se repite a lo largo de todo el rayo (DuelRenderer lo dibuja en mosaico desde el borde hasta la cabeza).
+- Fila 1, impacto: Megalochispa: un rayo cae del cielo sobre el punto, fogonazo y onda en el suelo.
+- Fila 4, especial: Megalochispa, el fogonazo en la cabeza del rayo.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

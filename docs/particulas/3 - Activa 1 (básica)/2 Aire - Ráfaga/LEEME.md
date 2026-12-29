@@ -2,5 +2,9 @@
 
 `air_gust`
 
-- `particula_elemento.png`: la del elemento (aire); se usa en lugar de una propia; su fila 2 es la capa de estado (—).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Básica: bola de viento con un remolino dentro y líneas de velocidad detrás.
+- Fila 1, impacto: Básica: anillo de viento discontinuo que se abre desde un soplo central.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

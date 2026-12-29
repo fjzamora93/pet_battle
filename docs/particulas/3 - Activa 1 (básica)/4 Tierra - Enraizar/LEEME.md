@@ -2,5 +2,9 @@
 
 `earth_rock`
 
-- `particula_elemento.png`: la del elemento (tierra); se usa en lugar de una propia; su fila 2 es la capa de estado (—).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Enraizar (la básica de tierra): una raíz gruesa y nudosa que avanza serpenteando, con la punta afilada delante, raicillas que salen hacia atrás, dos hojas que se mecen y terrones que se le caen por detrás.
+- Fila 1, impacto: Enraizar (la básica de tierra): del suelo brotan raíces que se curvan hacia dentro y forman una jaula.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

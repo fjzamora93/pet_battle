@@ -2,7 +2,11 @@
 
 `darkness_drain`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (oscuridad); su fila 2 es la capa de estado (oscurecido).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
-- Dibujado por código: Anillo: en el duelo solo se pinta la fila 0, girando alrededor del pájaro; al apagarse se abre y se desvanece (AuraBreak). Estallido del anillo al tocar un ataque: se abre hasta 2 veces su radio y se desvanece (VeilBurst, con la fila 0 de su hoja).
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Drenar: halo de oscuridad (va alrededor del pájaro) con tentáculos que se mecen hacia dentro.
+- Fila 1, impacto: Drenar: la confianza robada (motas claras) se va absorbida hacia el centro.
+- Fila 2, estado: Capa de oscuridad (ha perdido confianza): jirones de sombra que suben enroscándose.
+- Fila 4, especial: Pájaro oscuro: el halo violeta que lo envuelve (el pájaro es la sombra del que lo soltó).
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).

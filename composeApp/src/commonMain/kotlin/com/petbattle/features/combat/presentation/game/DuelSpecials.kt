@@ -54,10 +54,10 @@ class DuelMist(val owner: DuelSide, val x: Double, val y: Double, val dark: Bool
 }
 
 /**
- * Zona que deja la Réplica de una activa 5 de [owner] (SkillUpgrades.zoneOf) para todo el combate, del tamaño del
- * área. Lo que hace depende de [kind] (ver DuelGame.updateZones); las de tipo Bruma son [DuelMist].
+ * Zona que deja la Réplica de la activa 5 [skill] de [owner] (SkillUpgrades.zoneOf) para todo el combate, del tamaño del
+ * área (se pinta con la fila especial de su hoja). Lo que hace depende de [kind] (ver DuelGame.updateZones); las de tipo Bruma son [DuelMist].
  */
-class DuelZone(val owner: DuelSide, val kind: ZoneKind, val x: Double, val y: Double, val radius: Double) {
+class DuelZone(val owner: DuelSide, val skill: PetSkillEntity, val kind: ZoneKind, val x: Double, val y: Double, val radius: Double) {
     var age = 0.0
 }
 
@@ -127,6 +127,8 @@ class DuelChainLine(
  */
 class DuelDarkBird(
     val owner: DuelSide,
+    /** La habilidad de oscuridad que lo ha soltado: su hoja pinta su halo (fila especial) y su golpe. */
+    val skill: PetSkillEntity,
     val from: DuelFlyer?,
     var x: Double,
     var y: Double,
@@ -147,6 +149,8 @@ class DuelDarkBird(
  */
 class DuelSpectralArmy(
     val caster: DuelFlyer,
+    /** El Ejército espectral: sus pájaros oscuros son de él (su hoja pinta su halo y su golpe). */
+    val skill: PetSkillEntity,
     var left: Int,
     val interval: Double,
     val size: Double,

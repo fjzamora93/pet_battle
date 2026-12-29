@@ -2,7 +2,11 @@
 
 `air_tornado`
 
-- `particula_propia.png`: su hoja (fila 0 proyectil o anillo, fila 1 impacto).
-- `particula_elemento.png`: la del elemento (aire); su fila 2 es la capa de estado (—).
-- `icono.png`: el del libro de habilidades (no sale en el duelo).
-- Dibujado por código: El aro de hasta dónde atrae.
+`particula.png`: su hoja. Filas que usa:
+
+- Fila 0, proyectil: Tornado: embudo con bandas que bajan girando y piedrecitas en órbita.
+- Fila 1, impacto: Tornado: remolino de polvo que gira y se abre, despidiendo piedras.
+
+`icono.png`: el del libro de habilidades (no sale en el duelo).
+
+Avisos dibujados por código (no son partículas): el aro de hasta dónde atrae.
