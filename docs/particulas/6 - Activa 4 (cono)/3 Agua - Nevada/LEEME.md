@@ -2,7 +2,7 @@
 
 `water_cone`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Nevada: un copo de nieve nítido (nada de vapor): estrella de seis brazos blanca con ramitas, un filo azul hielo que la recorta del fondo, un brillo frío detrás y un destello que la cruza.
 - Fila 1, impacto: Nevada al golpear: una ráfaga de copos nítidos y granos de hielo que salen despedidos, girando y cayendo, con un destello frío que se apaga (sin nube de vapor).

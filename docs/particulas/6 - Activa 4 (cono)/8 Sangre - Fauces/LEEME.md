@@ -2,7 +2,7 @@
 
 `blood_cone`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Fauces: una uña de rapaz espectral (mira a la derecha, con el gancho hacia abajo): ancha en la base, curva y muy afilada, color hueso con el filo carmesí, una bruma roja detrás y un destello que recorre el filo.
 - Fila 1, impacto: Colmillo: estalla con un mordisco de sangre: fogonazo carmesí, un anillo de bruma roja que se abre, gotas grandes que salen disparadas dejando un rastro y caen, y salpicaduras finas.

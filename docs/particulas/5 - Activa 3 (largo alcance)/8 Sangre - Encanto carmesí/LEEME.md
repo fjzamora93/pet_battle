@@ -2,7 +2,7 @@
 
 `blood_charm`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Encanto carmesí: corazón de sangre con alas de murciélago que late y bate las alas, la punta hacia delante.
 - Fila 1, impacto: Encanto carmesí: el hechizo prende.

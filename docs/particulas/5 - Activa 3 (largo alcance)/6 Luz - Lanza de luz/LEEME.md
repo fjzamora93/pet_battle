@@ -2,7 +2,7 @@
 
 `light_spear`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Lanza de luz: la cabeza del rayo arcoíris (la estela la dibuja el juego detrás).
 - Fila 1, impacto: Lanza de luz: el rayo estalla en luz.

@@ -2,7 +2,7 @@
 
 `air_cone`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Corriente infinita: una racha de viento (trazos finos, blancos y translúcidos que se afinan hacia atrás) que arrastra una hojita dando vueltas.
 - Fila 1, impacto: Corriente infinita al golpear: un golpe de aire que se abre en arcos y suelta hojitas.

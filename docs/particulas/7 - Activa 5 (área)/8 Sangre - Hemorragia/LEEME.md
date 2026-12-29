@@ -2,7 +2,7 @@
 
 `blood_hemorrhage`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Hemorragia (carga): un remolino de bruma carmesí en anillo, con hilos de sangre que se enroscan hacia dentro y gotas que giran por el borde.
 - Fila 1, impacto: Hemorragia (golpe): un fogonazo carmesí y la sangre revienta hacia el borde en bruma y gotas grandes con rastro, con salpicaduras finas que se apagan.

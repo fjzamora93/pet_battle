@@ -2,7 +2,7 @@
 
 `fire_tower`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Torre de fuego (carga): un anillo de calor con lenguas de fuego que lamen hacia dentro y ascuas que giran hacia el centro, donde el aire empieza a brillar.
 - Fila 1, impacto: Torre de fuego (golpe): brota una columna de fuego que llena el círculo y sube hasta salirse por arriba, con un aro de llamas en la base, ascuas que suben y humo al apagarse.

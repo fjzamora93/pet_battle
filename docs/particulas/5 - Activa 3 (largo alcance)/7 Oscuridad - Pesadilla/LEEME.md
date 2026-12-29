@@ -2,7 +2,7 @@
 
 `darkness_nightmare`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Pesadilla: un murciélago espectral grande que bate las alas, con ecos fantasma de sí mismo detrás, humo violeta que se arremolina en la estela y motas de pesadilla.
 - Fila 1, impacto: Pesadilla: estalla una nube de sombra; en ella se abren unos ojos enormes que miran y se cierran, mientras salen murcielaguitos en todas direcciones.

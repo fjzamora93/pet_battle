@@ -2,7 +2,7 @@
 
 `darkness_orb`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Orbe oscuro: esfera negra con un remolino violeta dentro y dos motas en órbita.
 - Fila 1, impacto: Orbe oscuro: salpicadura de tinta oscura con gotas que caen.

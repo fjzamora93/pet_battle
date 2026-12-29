@@ -2,7 +2,7 @@
 
 `darkness_shade`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Básica (Sombra): orbe de sombra con jirones de humo detrás.
 - Fila 1, impacto: Básica (Sombra): las motas de sombra se cierran hacia el centro y estallan en humo.

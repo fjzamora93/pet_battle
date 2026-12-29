@@ -2,7 +2,7 @@
 
 `darkness_drain`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Drenar: halo de oscuridad (va alrededor del pájaro) con tentáculos que se mecen hacia dentro.
 - Fila 1, impacto: Drenar: la confianza robada (motas claras) se va absorbida hacia el centro.

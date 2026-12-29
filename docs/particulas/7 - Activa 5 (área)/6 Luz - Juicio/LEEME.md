@@ -2,7 +2,7 @@
 
 `light_judgment`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Juicio (carga): un sello de luz que se traza en el aire: doble círculo dorado fino, estrella de seis puntas que gira despacio, runas que destellan y un resplandor tenue.
 - Fila 1, impacto: Juicio (golpe): baja del cielo una columna de luz que llena el círculo y, al tocar el centro, suelta una onda dorada hasta el borde, rayos y destellos que se apagan.

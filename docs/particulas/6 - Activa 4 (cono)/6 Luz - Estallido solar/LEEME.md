@@ -2,7 +2,7 @@
 
 `light_cone`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Estallido solar: un destello de sol etéreo, sin contorno: brillo blando, rayos finos que laten y un núcleo blanco.
 - Fila 1, impacto: Estallido solar al golpear: un fogonazo blando que se abre en un anillo de luz.

@@ -2,7 +2,7 @@
 
 `blood_bind`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Amarre: halo de espinas de sangre (va alrededor del pájaro; el centro queda libre).
 - Fila 1, impacto: Amarre: el halo se cierra de golpe en un aro de sangre y salpica.

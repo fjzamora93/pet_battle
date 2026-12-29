@@ -2,7 +2,7 @@
 
 `electric_storm`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Tormenta eléctrica (carga): el aire se carga en anillo: una bruma tormentosa con arcos eléctricos que saltan por el borde (distintos en cada frame) y chispas que se acercan al centro.
 - Fila 1, impacto: Tormenta eléctrica (golpe): caen tres rayos del cielo, uno tras otro, sobre el círculo; cada uno deja un fogonazo y descargas que corren por el suelo hasta el borde, con chispas.

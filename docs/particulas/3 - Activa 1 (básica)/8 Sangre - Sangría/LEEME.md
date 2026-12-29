@@ -2,7 +2,7 @@
 
 `blood_leech`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Básica (Sangría): una gota de sangre que vuela, con gotitas detrás.
 - Fila 1, impacto: Básica (Sangría): salpicadura de gotas que salen en todas direcciones y caen.

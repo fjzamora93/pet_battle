@@ -2,7 +2,7 @@
 
 `earth_bugs`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Círculo de runas (en pie): nueve piedras hincadas en corro, con el centro libre, unidas por un aro de luz en el suelo; las runas laten por turnos y sueltan motas de luz.
 - Fila 1, impacto: Círculo de runas (golpe): las piedras salen del suelo de golpe, con una onda de luz que se cierra hacia dentro y polvo y cascotes que saltan.

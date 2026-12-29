@@ -2,7 +2,7 @@
 
 `fire_cone`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Deflagración: el frente de llamas con su resplandor y unas brasas que saltan por delante.
 - Fila 1, impacto: Lenguas de fuego: estallido blando y algo transparente, como su estela: bocanadas de llama que se abren y se deshacen en humo, con brasas que saltan.

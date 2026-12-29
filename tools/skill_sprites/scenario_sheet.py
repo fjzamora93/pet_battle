@@ -42,6 +42,38 @@ def used_rows(skill_id):
     return used
 
 
+def _drawn(cell):
+    """Si el frame tiene dibujo visible: alfa > 40 (como `SkillSheetsTest`) en al menos el 1 % del frame.
+
+    Con unos pocos píxeles sueltos no basta: el test muestrea cada 2 px y podría no verlos.
+    """
+    hist = cell.getchannel("A").histogram()
+    return sum(hist[41:]) >= cell.width * cell.height // 100
+
+
+def fill_empty_frames(sheet, f, used):
+    """Rellena los frames vacíos de una fila usada con una copia tenue del frame vecino.
+
+    A veces el modelo apaga del todo el último frame de una fila de una sola vez (impacto,
+    estallido); el juego pide que cada fila esté entera o vacía.
+    """
+    for r in used:
+        cells = [(c * f, r * f, (c + 1) * f, (r + 1) * f) for c in range(COLS)]
+        full = [_drawn(sheet.crop(b)) for b in cells]
+        if not any(full):
+            continue
+        for c in range(COLS):
+            if full[c]:
+                continue
+            # El vecino más cercano con dibujo, mejor el anterior.
+            near = min((k for k in range(COLS) if full[k]), key=lambda k: (abs(k - c), k > c))
+            ghost = sheet.crop(cells[near])
+            ghost.putalpha(ghost.getchannel("A").point(lambda v: v // 2))
+            # Se pone debajo de lo poco que quede en el frame, sin borrarlo.
+            sheet.paste(Image.alpha_composite(ghost, sheet.crop(cells[c])), cells[c][:2])
+    return sheet
+
+
 def build(skill_id, src):
     f = frame_of(skill_id)
     im = Image.open(src).convert("RGBA").resize((COLS * f, ROWS * f), Image.LANCZOS)
@@ -52,7 +84,7 @@ def build(skill_id, src):
     sheet = Image.new("RGBA", im.size, (0, 0, 0, 0))
     for r in sorted(used):
         sheet.paste(im.crop((0, r * f, COLS * f, (r + 1) * f)), (0, r * f))
-    return sheet
+    return fill_empty_frames(sheet, f, used)
 
 
 def copy_rows(skill_id, other_id):
@@ -63,7 +95,7 @@ def copy_rows(skill_id, other_id):
     for r in sorted(used_rows(skill_id)):
         row = src.crop((0, r * fo, COLS * fo, (r + 1) * fo)).resize((COLS * f, f), Image.LANCZOS)
         sheet.paste(row, (0, r * f))
-    return sheet
+    return fill_empty_frames(sheet, f, used_rows(skill_id))
 
 
 def main():

@@ -2,7 +2,7 @@
 
 `darkness_shadows`
 
-`particula.png`: su hoja. Filas que usa:
+`particula.png`: su hoja, **hecha con Scenario** (`scenario_sheet.py`); lo de abajo es lo que dibuja la versión procedural de cada fila, que sirvió de referencia. Filas que usa:
 
 - Fila 0, proyectil: Tinieblas (carga): un remolino de niebla oscura en anillo, con jirones que se enroscan hacia dentro y ojos que se abren y cierran en la bruma.
 - Fila 1, impacto: Tinieblas (golpe): la oscuridad revienta desde el centro y se extiende hasta el borde en bocanadas de niebla, con jirones que se retuercen hacia fuera y ojos que se abren un instante.
