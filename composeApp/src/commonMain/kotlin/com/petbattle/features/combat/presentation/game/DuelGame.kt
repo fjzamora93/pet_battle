@@ -2,12 +2,6 @@ package com.petbattle.features.combat.presentation.game
 
 import com.petbattle.features.combat.domain.BetaCard
 import com.petbattle.features.combat.domain.DuelBalance
-import com.petbattle.features.decoy.domain.DecoyKind
-import com.petbattle.features.decoy.domain.DecoyModifier
-import com.petbattle.features.decoy.domain.DecoyReaction
-import com.petbattle.features.decoy.domain.DecoyRules
-import com.petbattle.features.decoy.domain.DecoySpec
-import com.petbattle.features.decoy.domain.DecoyCard
 import com.petbattle.features.combat.domain.DuelFighter
 import com.petbattle.shared_features.pet_skills.domain.PetElement
 import com.petbattle.shared_features.pet_skills.domain.SkillRange
@@ -149,15 +143,12 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
     /** Segundos que quedan de parpadeo tras un golpe. */
     var flash = 0.0
 
-    /** Señuelo: segundos en que aún no puede perder otra capa (DecoyRules.HIT_GRACE_SECONDS). */
-    var decoyGrace = 0.0
-
     /**
-     * En el señuelo y en la campaña Beta (1 en los demás duelos): factor de su velocidad de vuelo (cartas, placas de
-     * hielo, el fuego acelerado) y de lo rápido que corren sus recargas (cartas, brasas). Ver DuelGame.updateDecoys.
+     * En la campaña Beta (1 en los demás duelos): factor de su velocidad de vuelo y de lo rápido que corren sus recargas
+     * (las cartas; ver BetaRun).
      */
-    var decoySpeed = 1.0
-    var decoyAttackRate = 1.0
+    var bonusSpeed = 1.0
+    var bonusAttackRate = 1.0
 
     /** Su quemadura activa (como mucho una: si le llega otra mientras arde, estalla; ver DuelGame.burn). */
     val burns = mutableListOf<DuelBurn>()
@@ -399,7 +390,7 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
 
     /** Ataques por segundo de ahora: los de sus stats, con lo ganado con la electricidad y lo que frena el agua. */
     val currentAttacksPerSecond: Double
-        get() = fighter.stats.attacksPerSecond * (1 + attackHaste) * flightFactor * decoyAttackRate
+        get() = fighter.stats.attacksPerSecond * (1 + attackHaste) * flightFactor * bonusAttackRate
 
     /**
      * Velocidad de vuelo de ahora sobre la normal (1 = 100 %): con el aire, lo que frena el agua, su
@@ -407,7 +398,7 @@ class DuelFlyer(val fighter: DuelFighter, val side: DuelSide, var x: Double, var
      */
     val currentFlightFactor: Double
         get() = flightFactor * (1 + flightHaste) * fighter.speedFactor * (1 - mistSlow) * zoneSpeed *
-            (if (isLightningFast) SkillUpgrades.LIGHTNING_SPEED_FACTOR else 1.0) * decoySpeed
+            (if (isLightningFast) SkillUpgrades.LIGHTNING_SPEED_FACTOR else 1.0) * bonusSpeed
 
     /** Ticks de más que llevan sus quemaduras siguientes: uno por acierto de fuego, dos si hizo estallar una. */
     var fireHits = 0
@@ -692,9 +683,6 @@ class DuelShot(
     /** Se ve semitransparente: ya ha golpeado y puede fallar el siguiente golpe. */
     val ghost get() = pierced && rehitChance < 1.0
 
-    /** Señuelo: señuelos que ya ha atravesado con la carta Perforar (DecoyCard.pierce). */
-    var decoyPierced = 0
-
     /** Segundos que le quedan helado (quieto) por un aura de Círculo polar. */
     var frozenLeft = 0.0
 
@@ -808,12 +796,6 @@ class DuelGame(
     private val random: Random = Random.Default,
     reserves: List<DuelFighter> = emptyList(),
     waves: List<List<DuelFighter>> = listOf(listOf(opponent)),
-    /**
-     * Minijuego del señuelo: los rivales son señuelos (no atacan, cada golpe les quita capas según
-     * su tipo), las oleadas las crea [DecoyRun] y cada una dura lo que diga
-     * DecoyRules.secondsFor. Sin frenesí. Null en los duelos.
-     */
-    val decoyRun: DecoyRun? = null,
     /** Campaña Beta: el oro, las mejoras compradas y las cartas de este combate. Null en los demás. */
     val beta: BetaRun? = null,
 ) {
@@ -855,12 +837,6 @@ class DuelGame(
     /** Los rivales de la oleada de ahora (los que caen se quitan). */
     val opponents: MutableList<DuelFlyer> = spawn(waves.first())
 
-    init {
-        // Señuelo: lo que lleva cada uno de la primera oleada (en el orden de DecoyRun.fighters).
-        decoyRun?.let { run -> opponents.forEachIndexed { i, o -> run.wave.decoys.getOrNull(i)?.let { run.states[o] = decoyState(it) } } }
-        decoyRun?.let(::countDecoyPlayer)
-    }
-
     /** Oleadas que faltan por salir (sin contar la de ahora). */
     private val pendingWaves = ArrayDeque(waves.drop(1))
 
@@ -897,12 +873,10 @@ class DuelGame(
 
     /** Los enemigos de un bando: los rivales en pie para el jugador, o el jugador para los rivales. */
     fun enemiesOf(side: DuelSide): List<DuelFlyer> =
-        // Señuelo: a la sombra escondida no se le puede dar.
-        if (side == DuelSide.Player) opponents.filter { it.alive && decoyRun?.states?.get(it)?.hidden != true } else listOf(player)
+        if (side == DuelSide.Player) opponents.filter { it.alive } else listOf(player)
 
-    /** Radio de golpe de [f]: el de un pájaro normal por su tamaño (los señuelos, algo mayor: DecoyRules.HITBOX_FACTOR). */
-    fun hitRadiusOf(f: DuelFlyer): Double =
-        hitRadius * f.fighter.sizeFactor * (if (f.fighter.decoy) DecoyRules.HITBOX_FACTOR else 1.0)
+    /** Radio de golpe de [f]: el de un pájaro normal por su tamaño. */
+    fun hitRadiusOf(f: DuelFlyer): Double = hitRadius * f.fighter.sizeFactor
 
     /** El primer enemigo de [side] al que toca algo en ([x], [y]) de radio [extra] (cuenta su radio de golpe). */
     private fun enemyAt(side: DuelSide, x: Double, y: Double, extra: Double): DuelFlyer? =
@@ -1052,27 +1026,18 @@ class DuelGame(
                 if (beta.wantsNext) nextBetaWave(beta)
                 return
             }
-            player.decoySpeed = beta.flight
-            player.decoyAttackRate = beta.attackRate
+            player.bonusSpeed = beta.flight
+            player.bonusAttackRate = beta.attackRate
         }
         fightClock += dt
         totalFightSeconds += dt
         // Vida de cada pájaro al empezar el paso, para medir al final el daño y la curación.
         val before = flyers.associateWith { max(0.0, it.health) }
 
-        // En el señuelo no hay frenesí.
-        if (decoyRun == null) growFrenzy(dt)
-        val escaping = decoyRun?.phase == DecoyRun.Phase.Escaping
+        growFrenzy(dt)
         updateMists(dt)
         updateZones(dt)
         for (f in flyers) {
-            if (escaping && f.side == DuelSide.Opponent) {
-                // Los señuelos que quedan salen en línea recta de la pantalla, sin rebotar.
-                f.x += f.vx * dt
-                f.y += f.vy * dt
-                tickStatus(f, dt)
-                continue
-            }
             // Paralizado, lanzando un cono o justo después de chocar, se queda quieto.
             if (!f.isParalyzed && !f.isCasting && f.bumpLeft <= 0.0) fly(f, dt)
             recoil(f, dt)
@@ -1081,11 +1046,9 @@ class DuelGame(
         bumpCollisions()
         for (f in flyers) {
             // Megalochispa: mientras su rayo no ha llegado a su dueño, su recarga no corre.
-            if (!rayOut(f, f.manualSkill)) f.manualCooldown = max(0.0, f.manualCooldown - dt * f.decoyAttackRate)
+            if (!rayOut(f, f.manualSkill)) f.manualCooldown = max(0.0, f.manualCooldown - dt * f.bonusAttackRate)
             if (f.isParalyzed) continue // paralizado: tampoco ataca
-            // Señuelo: entre oleadas y mientras huyen, no se ataca.
-            if (decoyRun != null && decoyRun.phase != DecoyRun.Phase.Fighting) continue
-            if (!rayOut(f, f.autoSkill)) f.cooldown -= dt * f.decoyAttackRate
+            if (!rayOut(f, f.autoSkill)) f.cooldown -= dt * f.bonusAttackRate
             val auto = f.autoSkill ?: continue // sin automática (la única está como manual)
             if (f.cooldown <= 0.0) {
                 val interval = f.autoInterval
@@ -1105,8 +1068,8 @@ class DuelGame(
         // En las simulaciones, tu pájaro la lanza con la misma IA ([playerManualAi]).
         if (playerManualAi && player.alive) {
             opponents.firstOrNull { it.alive }?.let { t -> if (wantsManual(player, t)) useManual(player, t.x, t.y) }
-        } else if (autoAttack && player.alive && (decoyRun == null || decoyRun.phase == DecoyRun.Phase.Fighting)) {
-            // Ataque automático: también la manual se lanza sola, al rival más cercano (en el señuelo, solo durante la oleada).
+        } else if (autoAttack && player.alive) {
+            // Ataque automático: también la manual se lanza sola, al rival más cercano.
             other(player).let { t -> if (t.alive && wantsManual(player, t)) useManual(player, t.x, t.y) }
         }
         // Las placas de las auras atrapan lo que les llega antes de que se mueva y golpee.
@@ -1134,296 +1097,7 @@ class DuelGame(
             if (change < 0.0) statsOf(rivalOf(f.side)).damageDealt -= change
             if (health > 0.0 && !f.alive) statsOf(rivalOf(f.side)).knockouts++
         }
-        if (decoyRun != null) updateDecoys(decoyRun, dt) else checkWinner()
-    }
-
-    /** Segundos que quedan de la oleada del señuelo. */
-    val decoyTimeLeft: Double get() = max(0.0, (decoyRun?.wave?.seconds ?: 0.0) - fightClock)
-
-    /** Hoja de dibujo del señuelo [f] ahora (la del tipo que se ve con sus capas); null si no es un señuelo. */
-    fun decoySheetOf(f: DuelFlyer): String? = decoyRun?.states?.get(f)?.shown(ceil(f.health - 1e-9).toInt())?.sheet
-
-    /** Lo que lleva un señuelo nuevo de [spec], con el reloj desfasado al azar (no se esconden todas a la vez). */
-    private fun decoyState(spec: DecoySpec) = DecoyRun.DecoyState(spec.kind, spec.layers).apply {
-        clock = random.nextDouble(0.0, DecoyRun.SHADOW_CYCLE)
-        nextTrick = random.nextDouble(0.0, DecoyRun.ZIGZAG_EVERY)
-    }
-
-    /**
-     * Saca señuelos de [specs] (con la velocidad de la oleada): repartidos en alto a la derecha o,
-     * con ([x], [y]), alrededor de ese punto (los que suelta el nido o el gran señuelo).
-     */
-    private fun spawnDecoys(run: DecoyRun, specs: List<DecoySpec>, x: Double? = null, y: Double? = null): List<DuelFlyer> =
-        specs.mapIndexed { i, spec ->
-            val px = x?.let { it + random.nextDouble(-0.5, 0.5) * birdSize } ?: (width * 0.75)
-            val py = y?.let { it + random.nextDouble(-0.5, 0.5) * birdSize } ?: (height * (i + 1) / (specs.size + 1))
-            DuelFlyer(run.decoyFor(spec, run.wave.speed), DuelSide.Opponent, px, py).also {
-                clampInside(it)
-                startOpponent(it)
-                run.states[it] = decoyState(spec)
-            }
-        }
-
-    /**
-     * Un golpe de [element] con [skill] a un señuelo: según su tipo (el que se ve con sus capas) le
-     * quita 1 capa o 2 si es débil (3 con Afilado). Si resiste, solo acierta la mitad de las veces
-     * (DecoyRules.RESISTED_HIT_CHANCE) y, a algunos, el golpe fallado los acelera. La luz deja a la
-     * sombra a la vista.
-     */
-    private fun decoyHit(run: DecoyRun, target: DuelFlyer, skill: PetSkillEntity, element: PetElement) {
-        val st = run.states[target]
-        val layersLeft = ceil(target.health - 1e-9).toInt()
-        val kind = st?.shown(layersLeft) ?: DecoyKind.wood
-        if (element == PetElement.light && st != null) st.revealed = true
-        val reaction = kind.reactionTo(element, skill.range?.takeIf { !it.isPassive })
-        if (reaction.resists && random.nextDouble() >= DecoyRules.RESISTED_HIT_CHANCE) {
-            if (reaction == DecoyReaction.Hasted) {
-                st?.hasteLeft = DecoyRun.HASTE_SECONDS
-                decoyText(target, "¡Más rápido!", 0xFFFF7A3AL)
-            } else {
-                decoyText(target, "Resiste", 0xFFB8B8B8L)
-            }
-            return
-        }
-        if (reaction == DecoyReaction.Weak) decoyText(target, "¡Eficaz!", 0xFFFFA43AL)
-        target.health -= min(DecoyRules.layersFor(reaction, run.has(DecoyCard.sharpen)), layersLeft)
-        target.flash = DuelBalance.HURT_FLASH
-    }
-
-    private fun decoyText(target: DuelFlyer, text: String, color: Long) {
-        effects += DuelEffect(DuelEffect.Kind.DamageText, target.x, target.y, text = text, color = color)
-    }
-
-    /** Señuelo: la mascota que lucha ahora cuenta como participante (aunque aún no haya derribado ninguno). */
-    private fun countDecoyPlayer(run: DecoyRun) {
-        player.fighter.petId?.let { run.downedBy[it] = run.downedBy[it] ?: 0 }
-    }
-
-    /**
-     * El jugador deja la partida del señuelo: se acaba aquí, con todo lo conseguido hasta ahora.
-     */
-    fun stopDecoy() {
-        val run = decoyRun ?: return
-        if (run.phase != DecoyRun.Phase.Over) endDecoy(run)
-    }
-
-    /** Se acaba la partida del señuelo (no la "pierde" tu pájaro: el resumen es el del señuelo). */
-    private fun endDecoy(run: DecoyRun) {
-        run.phase = DecoyRun.Phase.Over
-        winner = DuelSide.Player
-        clearArena()
-    }
-
-    /** Oleada del señuelo superada o aguantada: a la pausa o, si era la última del reto diario, al final. */
-    private fun decoyWaveDone(run: DecoyRun) {
-        run.wavesCleared++
-        if (run.daily && run.wavesCleared >= run.goal) endDecoy(run) else toDecoyPause(run)
-    }
-
-    /**
-     * Entre oleadas del señuelo, cambia las habilidades de tu pájaro o el pájaro entero: sale [fighter]
-     * en el mismo sitio y con el mismo rumbo, listo para atacar. Lo lanzado antes se va de la arena.
-     */
-    fun decoySwapPlayer(fighter: DuelFighter) {
-        if (decoyRun == null || decoyRun.phase == DecoyRun.Phase.Over) return
-        clearPlayerAttacks()
-        val old = player
-        destination = null
-        player = DuelFlyer(fighter, DuelSide.Player, old.x, old.y).apply {
-            vx = old.vx
-            vy = old.vy
-            facingRight = old.facingRight
-            hitsLanded = old.hitsLanded
-        }
-        player.cooldown = DuelBalance.FIRST_SHOT_DELAY
-        player.manualCooldown = 0.0
-        applySlotPreference(player)
-        for (skill in player.fighter.skills) {
-            val bolts = skill.special.orbitingBolts ?: continue
-            repeat(bolts) { addIceBolt(player, bolts, skill) }
-        }
-    }
-
-    /** Quita de la arena todo lo que ha lanzado tu pájaro. */
-    private fun clearPlayerAttacks() {
-        val mine = DuelSide.Player
-        shots.removeAll { it.owner == mine }
-        purgatories.removeAll { it.owner == mine }
-        fireZones.removeAll { it.owner == mine }
-        aimLasers.removeAll { it.owner == mine }
-        iceBolts.removeAll { it.owner == mine }
-        meteors.removeAll { it.owner == mine }
-        chainBolts.removeAll { it.owner == mine }
-        chainLines.removeAll { it.owner == mine }
-        armies.removeAll { it.owner == mine }
-        darkBirds.removeAll { it.owner == mine }
-        tornadoes.removeAll { it.owner == mine }
-        blasts.removeAll { it.owner == mine }
-        marks.removeAll { it.owner == mine }
-        cones.removeAll { it.owner == mine }
-        replicas.clear()
-    }
-
-    /**
-     * El señuelo ([decoyRun]) en cada paso: lo propio de cada tipo (brasas, quiebros, el gran
-     * señuelo que suelta otros), el viento, las placas de hielo y las brasas, los derribados (con lo
-     * que dejan) y las fases: oleada superada → pausa; se acaba el tiempo → huida (quita vidas) →
-     * pausa o, sin vidas, final; y de la pausa a la siguiente oleada cuando lo pide el jugador.
-     */
-    private fun updateDecoys(run: DecoyRun, dt: Double) {
-        val fighting = run.phase == DecoyRun.Phase.Fighting
-        val spawned = mutableListOf<DuelFlyer>()
-        for (o in opponents) {
-            val st = run.states[o] ?: continue
-            st.clock += dt
-            st.hasteLeft = max(0.0, st.hasteLeft - dt)
-            o.decoySpeed = if (st.hasteLeft > 0.0) DecoyRun.HASTE_FACTOR else 1.0
-            if (!fighting || !o.alive) continue
-            st.nextTrick -= dt
-            if (st.nextTrick <= 0.0) when (st.kind) {
-                DecoyKind.flame -> {
-                    run.hazards += DecoyRun.Hazard(DecoyRun.Hazard.Kind.Ember, o.x, o.y, DecoyRun.EMBER_SECONDS)
-                    st.nextTrick = DecoyRun.EMBER_EVERY
-                }
-                DecoyKind.paper -> {
-                    // Quiebro: gira al azar sin cambiar de velocidad.
-                    val speed = hypot(o.vx, o.vy)
-                    val angle = atan2(o.vy, o.vx) + random.nextDouble(-DecoyRun.ZIGZAG_ANGLE, DecoyRun.ZIGZAG_ANGLE)
-                    o.vx = cos(angle) * speed
-                    o.vy = sin(angle) * speed
-                    st.nextTrick = DecoyRun.ZIGZAG_EVERY
-                }
-                else -> st.nextTrick = Double.MAX_VALUE
-            }
-            if (st.kind == DecoyKind.boss) {
-                // Cada BOSS_DROP_EVERY capas perdidas suelta señuelos de los tipos de la oleada.
-                val lost = st.maxLayers - ceil(o.health - 1e-9).toInt()
-                val pool = run.wave.kinds.filter { it != DecoyKind.boss }.ifEmpty { listOf(DecoyKind.wood) }
-                while (lost >= (st.drops + 1) * DecoyRules.BOSS_DROP_EVERY) {
-                    st.drops++
-                    spawned += spawnDecoys(run, List(DecoyRules.BOSS_DROP_COUNT) { DecoySpec(pool[random.nextInt(pool.size)]) }, o.x, o.y)
-                }
-            }
-        }
-        // Viento: todo deriva hacia un lado (los pájaros y lo que vuela).
-        if (fighting && run.wind != 0.0) {
-            for (f in flyers) {
-                f.x += run.wind * dt
-                clampInside(f)
-            }
-            for (s in shots) s.x += run.wind * dt
-        }
-        // Placas de hielo y brasas: se apagan solas; tu pájaro, al pisarlas, se frena o se le enfrían las habilidades.
-        run.hazards.forEach { it.left -= dt }
-        run.hazards.removeAll { it.left <= 0.0 }
-        run.iceSlowLeft = max(0.0, run.iceSlowLeft - dt)
-        run.emberLeft = max(0.0, run.emberLeft - dt)
-        if (fighting) {
-            for (h in run.hazards) {
-                val radius = birdSize * (if (h.kind == DecoyRun.Hazard.Kind.Ice) DecoyRun.ICE_PLATE_RADIUS else DecoyRun.EMBER_RADIUS)
-                if (hypot(player.x - h.x, player.y - h.y) > radius + hitRadius * 0.5) continue
-                if (h.kind == DecoyRun.Hazard.Kind.Ice) run.iceSlowLeft = DecoyRun.ICE_SLOW_SECONDS
-                else run.emberLeft = DecoyRun.EMBER_COOL_SECONDS
-            }
-        }
-        player.decoySpeed = run.flightBonus * (if (run.iceSlowLeft > 0.0) 1 - DecoyRun.ICE_SLOW else 1.0)
-        player.decoyAttackRate = run.attackBonus * (if (run.emberLeft > 0.0) 1 - DecoyRun.EMBER_COOL else 1.0)
-
-        // Los derribados: lo que dejan (placa de hielo, los pequeños del nido, la metralla).
-        val fallen = opponents.filter { !it.alive }
-        for (d in fallen) {
-            run.downed++
-            player.fighter.petId?.let { run.downedBy[it] = (run.downedBy[it] ?: 0) + 1 }
-            effects += DuelEffect(DuelEffect.Kind.Impact, d.x, d.y, side = DuelSide.Player, scale = 1.6)
-            lastOpponent = d
-            when (run.states.remove(d)?.kind) {
-                DecoyKind.ice -> run.hazards += DecoyRun.Hazard(DecoyRun.Hazard.Kind.Ice, d.x, d.y, DecoyRun.ICE_PLATE_SECONDS)
-                DecoyKind.nest -> spawned += spawnDecoys(
-                    run, List(DecoyRules.NEST_CHICKS) { DecoySpec(DecoyKind.wood, 1, DecoyRules.NEST_CHICK_SIZE) }, d.x, d.y,
-                )
-                else -> Unit
-            }
-            if (run.has(DecoyCard.shrapnel)) {
-                for (o in opponents) {
-                    if (!o.alive || o in fallen || hypot(o.x - d.x, o.y - d.y) > birdSize * DecoyRun.SHRAPNEL_RADIUS) continue
-                    o.health -= 1.0
-                    o.flash = DuelBalance.HURT_FLASH
-                }
-            }
-        }
-        opponents.removeAll(fallen)
-        opponents += spawned
-
-        when (run.phase) {
-            DecoyRun.Phase.Fighting -> when {
-                opponents.isEmpty() -> {
-                    val gained = DecoyRules.livesForClearing(run.level, run.wave.modifier)
-                    run.lives += gained
-                    run.lastGained = gained
-                    run.lastLost = 0
-                    decoyWaveDone(run)
-                }
-                fightClock >= run.wave.seconds -> {
-                    run.phase = DecoyRun.Phase.Escaping
-                    run.timer = DecoyRules.ESCAPE_SECONDS
-                    var lost = 0
-                    // Cada uno huye alejándose del centro, lo bastante rápido para salir a tiempo, y quita sus vidas.
-                    val speed = width / DecoyRules.ESCAPE_SECONDS
-                    for (o in opponents) {
-                        val kind = run.states[o]?.kind ?: DecoyKind.wood
-                        val cost = DecoyRules.escapeCost(kind, ceil(o.health - 1e-9).toInt(), run.has(DecoyCard.doubleEdge))
-                        lost += cost
-                        effects += DuelEffect(DuelEffect.Kind.DamageText, o.x, o.y, text = "−$cost ♥")
-                        var dx = o.x - width / 2
-                        var dy = o.y - height / 2
-                        val d = hypot(dx, dy)
-                        if (d < 1e-6) { dx = 1.0; dy = 0.0 } else { dx /= d; dy /= d }
-                        o.vx = dx * speed
-                        o.vy = dy * speed
-                        if (abs(o.vx) > 1e-6) o.facingRight = o.vx > 0
-                    }
-                    run.lives = max(0, run.lives - lost)
-                    run.lastLost = lost
-                    run.lastGained = 0
-                }
-            }
-            DecoyRun.Phase.Escaping -> {
-                run.timer -= dt
-                if (run.timer <= 0.0) {
-                    opponents.firstOrNull()?.let { lastOpponent = it }
-                    opponents.clear()
-                    run.states.clear()
-                    // Aguantada con vidas: cuenta como pasada y sigue.
-                    if (run.lives <= 0) endDecoy(run) else decoyWaveDone(run)
-                }
-            }
-            DecoyRun.Phase.Pause -> if (run.wantsNext) {
-                run.wantsNext = false
-                run.advance()
-                countDecoyPlayer(run)
-                opponents.clear()
-                run.states.clear()
-                opponents += spawnDecoys(run, run.wave.decoys)
-                wave++
-                fightClock = 0.0
-                run.wind = if (run.wave.modifier == DecoyModifier.wind) {
-                    height * DecoyRun.WIND_FRACTION * (if (random.nextBoolean()) 1 else -1)
-                } else 0.0
-                run.phase = DecoyRun.Phase.Fighting
-            }
-            DecoyRun.Phase.Over -> Unit
-        }
-    }
-
-    /** Pasa a la pausa entre oleadas: limpia la arena y, si toca, saca las cartas para elegir una. */
-    private fun toDecoyPause(run: DecoyRun) {
-        run.phase = DecoyRun.Phase.Pause
-        run.hazards.clear()
-        run.iceSlowLeft = 0.0
-        run.emberLeft = 0.0
-        run.wind = 0.0
-        clearPlayerAttacks()
-        if (DecoyRules.cardAfter(run.round)) run.cardChoices = DecoyRules.cardChoices(run.cards, run.random)
+        checkWinner()
     }
 
     private fun rivalOf(side: DuelSide) = if (side == DuelSide.Player) DuelSide.Opponent else DuelSide.Player
@@ -1626,7 +1300,6 @@ class DuelGame(
 
     private fun tickStatus(f: DuelFlyer, dt: Double) {
         f.flash = max(0.0, f.flash - dt)
-        f.decoyGrace = max(0.0, f.decoyGrace - dt)
         if (f.darkMark > 0.0) {
             f.darkMark = max(0.0, f.darkMark - dt)
             // Se acaba la marca de oscuridad: recupera la confianza que le quitó.
@@ -1680,8 +1353,8 @@ class DuelGame(
      * lista, la lanza hacia ese punto. Devuelve si la ha lanzado.
      */
     fun tapManual(x: Double, y: Double): Boolean =
-        // Con el ataque automático no se lanza a mano. Señuelo: entre oleadas y mientras huyen, tampoco.
-        if (autoAttack || decoyRun != null && decoyRun.phase != DecoyRun.Phase.Fighting) false else useManual(player, x, y)
+        // Con el ataque automático no se lanza a mano.
+        if (autoAttack) false else useManual(player, x, y)
 
     /**
      * Si en las simulaciones tu pájaro lanza su manual solo, con la misma IA que el rival (y el
@@ -1889,7 +1562,6 @@ class DuelGame(
         for (p in due) {
             val f = p.flyer
             if (!f.alive || winner != null) continue
-            if (decoyRun != null && decoyRun.phase != DecoyRun.Phase.Fighting) continue
             when {
                 SkillUpgrades.isProjectile(p.skill) -> fire(f, f.x + cos(p.angle), f.y + sin(p.angle), p.skill, fixedAngle = p.angle)
                 p.skill.range == SkillRange.cone -> castCone(f, p.skill, p.aimX, p.aimY, p.originX, p.originY, replica = true)
@@ -2503,13 +2175,8 @@ class DuelGame(
             // Si ya ha golpeado, cada contacto se tira; si falla, lo atraviesa.
             if (!rehits(s)) continue
             directHit(s, e, s.vx, s.vy)
-            val decoys = decoyRun
             if (SkillUpgrade.split in upgrades && !s.pierced) {
                 halves += splitShots(s, e, p.angle)
-            } else if (decoys != null && s.decoyPierced < decoys.pierce) {
-                // Señuelo con Perforar: atraviesa uno más.
-                s.decoyPierced++
-                continue
             } else if (chance > 0.0) {
                 s.pierced = true
                 s.rehitChance = chance
@@ -2737,7 +2404,7 @@ class DuelGame(
                     // Bifurcación (activas 1 y 2): se divide en dos que salen por la espalda del golpeado.
                     reflected += splitShots(s, struck, atan2(s.vy, s.vx))
                     it.remove()
-                } else if (pierce > 0.0 && (decoyRun == null || s.decoyPierced >= decoyRun.pierce)) {
+                } else if (pierce > 0.0) {
                     // Penetración: sigue su camino (el bumerán también) y puede volver a golpear.
                     s.pierced = true
                     s.rehitChance = pierce
@@ -2746,10 +2413,6 @@ class DuelGame(
                     // Bumerán: tras golpear sigue su camino (o empieza ya la vuelta) sin volver a golpear.
                     s.canHit = false
                     if (path.phase == ShortPath.Phase.Out) startBoomerangBack(s, path, hit = true)
-                } else if (decoyRun != null && s.decoyPierced < decoyRun.pierce) {
-                    // Señuelo con Perforar: sigue adelante y no vuelve a tocar al que acaba de atravesar.
-                    s.decoyPierced++
-                    s.ignore = struck
                 } else {
                     it.remove()
                 }
@@ -3139,15 +2802,6 @@ class DuelGame(
         if (time - (lastImpactSound[skill.id] ?: Double.NEGATIVE_INFINITY) >= IMPACT_SOUND_GAP) {
             lastImpactSound[skill.id] = time
             onImpact?.invoke(skill, skill.element ?: attacker.fighter.element)
-        }
-        // Señuelo: cada golpe le quita capas según su tipo (con un momento de gracia), sin efectos ni daño.
-        if (decoyRun != null && target.side == DuelSide.Opponent) {
-            if (target.decoyGrace > 0.0 || !target.alive) return
-            target.decoyGrace = DecoyRules.HIT_GRACE_SECONDS
-            attacker.hitsLanded++
-            statsOf(by).hits++
-            decoyHit(decoyRun, target, skill, skill.element ?: attacker.fighter.element)
-            return
         }
         attacker.hitsLanded++
         statsOf(by).hits++
@@ -4110,8 +3764,6 @@ class DuelGame(
 
     /** [amount] de daño a [target] que no viene de un golpe (quemaduras, zonas): menos lo que ahorra su resistencia. */
     private fun hurt(target: DuelFlyer, amount: Double) {
-        // A los señuelos solo les quitan vida los golpes.
-        if (decoyRun != null && target.side == DuelSide.Opponent) return
         target.health -= amount * (1 - target.resistance)
     }
 

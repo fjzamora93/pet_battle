@@ -855,16 +855,15 @@ class GameStateAndSkillsTest {
         assertEquals(DecoyReaction.Normal, DecoyKind.lead.reactionTo(PetElement.earth, SkillRange.long))
         assertEquals(DecoyReaction.Normal, DecoyKind.lead.reactionTo(PetElement.earth, null), "las pasivas sí le hacen")
         assertEquals(listOf(DecoyKind.steel, DecoyKind.iron, DecoyKind.wood), listOf(3, 2, 1).map(DecoyKind.steel::shownAt))
-        assertEquals(2, DecoyRules.layersFor(DecoyReaction.Weak, sharpened = false))
-        assertEquals(3, DecoyRules.layersFor(DecoyReaction.Weak, sharpened = true))
-        assertEquals(1, DecoyRules.layersFor(DecoyReaction.Resisted, sharpened = true))
+        assertEquals(2, DecoyRules.layersFor(DecoyReaction.Weak))
+        assertEquals(1, DecoyRules.layersFor(DecoyReaction.Resisted))
         // Ningún elemento vale para todo: cada uno es resistido (o beneficia) a algún tipo.
         for (e in PetElement.entries) {
             assertTrue(DecoyKind.entries.any { it.reactionTo(e, null).resists }, "$e")
         }
         // Huidas: las capas que quedan (el gran señuelo, con tope), y una más con Doble filo.
-        assertEquals(3, DecoyRules.escapeCost(DecoyKind.steel, 3, doubleEdge = false))
-        assertEquals(DecoyRules.BOSS_ESCAPE_MAX + 1, DecoyRules.escapeCost(DecoyKind.boss, 18, doubleEdge = true))
+        assertEquals(3, DecoyRules.escapeCost(DecoyKind.steel, 3))
+        assertEquals(DecoyRules.BOSS_ESCAPE_MAX, DecoyRules.escapeCost(DecoyKind.boss, 18))
         // Récord por mascota, solo del modo normal: no baja.
         val s0 = DecoySettings()
         val s1 = DecoyRules.recordRun(DecoyRules.recordRun(s0, "a", 7), "a", 4)

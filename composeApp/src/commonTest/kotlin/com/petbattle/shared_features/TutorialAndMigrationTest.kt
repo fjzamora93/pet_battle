@@ -26,6 +26,7 @@ import com.petbattle.shared_features.pet_status.domain.entities.GameStateEntity
 import com.petbattle.shared_features.pet_status.domain.entities.PetEntity
 import com.petbattle.shared_features.tutorial.domain.TutorialRules
 import com.petbattle.shared_features.tutorial.domain.TutorialStep
+import com.petbattle.shared_features.pet_species.domain.isChick
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
@@ -305,6 +306,33 @@ class TutorialAndMigrationTest {
     }
 
     @Test
+    fun skippingTheTutorialFromTheOptionsGivesThreeAdultPets() = runTest {
+        val controller = newGame()
+        controller.buyEgg("Uno")
+        controller.skipTutorial { it.name }
+        assertNull(controller.step)
+        val pets = controller.state.pets
+        assertEquals(TutorialRules.SKIP_PETS, pets.size)
+        assertEquals(2, pets.count { !it.isEgg && !it.species.isChick }, "el huevo se queda y se añaden dos adultos")
+        assertNotNull(controller.state.activeId)
+        // Una segunda vez ya no da nada.
+        controller.skipTutorial { it.name }
+        assertEquals(pets, controller.state.pets)
+    }
+
+    @Test
+    fun resettingTheGameStartsANewOneWithTheTutorial() = runTest {
+        val store = InMemoryKeyValueStore()
+        val controller = newGame(store)
+        controller.skipTutorial { it.name }
+        testScheduler.advanceUntilIdle()
+        controller.reset()
+        testScheduler.advanceUntilIdle()
+        assertEquals(GameStateEntity.newGuidedGame, controller.state)
+        assertEquals(TutorialStep.buyEgg, newGame(store).step)
+    }
+
+    @Test
     fun aPetMigratesOnlyToOwnedBiomesOfItsSpecies() {
         // El petirrojo vive en los dos bosques, en la pradera y en otros biomas.
         val robin = PetEntity.newborn("Rojo", PetSpecies.robin, now, id = "rojo", biome = Biome.grassland)
@@ -332,7 +360,6 @@ class TutorialAndMigrationTest {
             val rival = CampaignBoss.stage(level, listOf(pet), { it.name }, Random(seed))
             assertEquals(DecoyKind.lookOf(rival.element), rival.look)
             assertTrue((rival.skills + listOfNotNull(rival.passiveSkill)).all { it.element == rival.element })
-            assertFalse(rival.decoy)
             // Los jefes siguen siendo pájaros.
             assertNull(CampaignBoss.boss(level, listOf(pet), { it.name }, Random(seed)).look)
         }

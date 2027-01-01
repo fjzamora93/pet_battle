@@ -1,6 +1,6 @@
 package com.petbattle
 
-import com.petbattle.features.combat.presentation.game.ParticleSheet
+import com.petbattle.shared_features.pet_skills.presentation.ParticleSheet
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
 import java.io.File

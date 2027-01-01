@@ -575,7 +575,7 @@ internal fun DuelBackdrop(background: DrawableResource) {
 }
 
 @Composable
-internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, team: List<PetEntity>, referenceModel: Boolean, decoys: Boolean = false): DuelSprites {
+internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, team: List<PetEntity>, referenceModel: Boolean): DuelSprites {
     // La hoja de cada habilidad de todos, también la pasiva (el anillo de las auras): todo lo que se
     // ve de una habilidad sale de su hoja, también el estado que pone sobre el golpeado.
     val rivals = game.allOpponentFighters
@@ -604,8 +604,8 @@ internal fun rememberDuelSprites(game: DuelGame, background: DrawableResource, t
             "static" to imageResource(Res.drawable.upgrade_static),
             "lightning" to imageResource(Res.drawable.upgrade_lightning),
         ),
-        // Los señuelos: todos en el minijuego; en la campaña, los de los rivales que se dibujan así.
-        decoys = (if (decoys) DecoyKind.entries else rivals.mapNotNull { it.look }.distinct())
+        // Los rivales de la campaña que se dibujan como señuelos.
+        decoys = rivals.mapNotNull { it.look }.distinct()
             .associate { it.sheet to imageResource(it.image) },
     )
 }

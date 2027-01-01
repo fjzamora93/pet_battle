@@ -2308,6 +2308,39 @@ elemento, antes (paso 99) → ahora, 300 duelos por pareja, sin mejoras:
 Con un elemento escrito dentro del disparador (p. ej. `echo darkness > composeApp/build/sim/RUN_P2_3`) solo se repiten sus parejas
 y las demás se dejan como estaban: once códigos en 1 min.
 
+### Paso 102: el señuelo como defensa de la torre (2027-01-01)
+
+`DecoyDefenseSimulation` (disparador `RUN_DECOY_DEFENSE`): el equipo de ocho puntos de la campaña (`CampaignStart`)
+juega el modo normal 4 veces con un jugador automático. Coloca primero las mejores mascotas en los puntos de apoyo
+más centrados y ahorra hasta tener 3; luego compra la mejora más barata. Se mide cuántas oleadas aguanta
+empezando en el 1 y empezando donde le toca (`DecoyRules.startLevel`), media (mínimo). Escribe
+`build/sim/decoy_defense.csv`.
+
+Ajustes previos, probados por el camino:
+- Con las recargas del duelo y poco oro, los equipos fuertes duraban **menos** (unas 6 oleadas): pocos golpes y
+  sin ahorrar para colocar. Se les dieron recargas propias por columna (`DecoyDefenseRules.cooldownOf`) y
+  más oro: 55 al empezar, 12 + nivel por oleada y mejoras de 10 a 25.
+- Así, el equipo completo llegaba a unas **88 oleadas** (bola de nieve). Desde el nivel **12**, las capas crecen
+  un **5 % más por nivel** (`GROWTH_FROM`, `GROWTH_PER_LEVEL`).
+
+Nivel esperado del equipo (`expectedLevel`), con 10 de calentamiento:
+
+| Punto | Mascotas | Puntuación | Desde el 1 | Con 3 + puntuación: empieza, oleadas | Con la puntuación: empieza, oleadas |
+|---|---|---|---|---|---|
+| 0 | 1 | 1 | 7,8 (7) | 1 · 7,0 (7) | 1 · 7,0 (7) |
+| 1 | 2 | 5 | 14,0 (10) | 1 · 13,3 (11) | 1 · 13,3 (11) |
+| 2 | 2 | 6 | 17,5 (12) | 1 · 16,8 (13) | 1 · 16,8 (13) |
+| 4 | 3 | 11 | 22,3 (17) | 4 · 15,0 (13) | 1 · 17,8 (13) |
+| 6 | 3 | 14 | 16,0 (11) | 7 · 7,3 (3) | 4 · 9,5 (5) |
+| 9 | 4 | 15 | 21,0 (15) | 8 · 9,0 (2) | 5 · 17,3 (12) |
+| 13 | 4 | 18 | 27,5 (13) | 11 · 14,0 (2) | 8 · 16,8 (4) |
+| 55 | 5 | 30 | 52,3 (40) | 23 · 20,3 (15) | 20 · 31,0 (21) |
+
+- **Elegido**: nivel esperado = **puntuación del equipo** (`teamScore`: media de las 3 mejores + cuántas son).
+  La media aguanta entre 9,5 y 31 oleadas desde donde empieza, alrededor de las 10 del cofre o más.
+- **Descartado**: 3 + puntuación: varios equipos medios se quedaban de media en 7–9 oleadas, con partidas de 2.
+- El punto 6 (3 mascotas) es el más flojo; hay que volver a mirarlo al afinar los mapas y las habilidades.
+
 ## Pendiente
 
 Lo más reciente (pasos 99 y 100) manda sobre los números de los puntos de abajo:

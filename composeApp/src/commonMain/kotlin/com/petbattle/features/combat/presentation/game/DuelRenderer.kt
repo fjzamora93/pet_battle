@@ -1,5 +1,7 @@
 package com.petbattle.features.combat.presentation.game
 
+import com.petbattle.shared_features.pet_skills.presentation.ParticleSheet
+
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -77,9 +79,8 @@ class DuelSprites(
     val opponents: Map<PetSpecies, ImageBitmap>,
     val sheets: Map<String, ImageBitmap>,
     /**
-     * Hojas del señuelo por nombre de fichero (DecoyKind.sheet: ver tools/decoy_sprites). Se elige
-     * por el tipo que se ve con sus capas (DuelGame.decoySheetOf), así que el acero, al perder una,
-     * cambia de material en el acto.
+     * Hojas de señuelo por nombre de fichero (DecoyKind.sheet: ver tools/decoy_sprites), para los rivales de los
+     * escenarios intermedios de la campaña que se dibujan así (DuelFighter.look).
      */
     val decoys: Map<String, ImageBitmap> = emptyMap(),
     /**
@@ -89,55 +90,14 @@ class DuelSprites(
      */
     val upgrades: Map<String, ImageBitmap> = emptyMap(),
 ) {
-    /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales); el señuelo, la de su tipo ([decoySheet], o DuelFighter.look). */
-    fun birdOf(f: DuelFlyer, decoySheet: String? = null): ImageBitmap =
+    /** Hoja del pájaro [f]: la de su especie (la de tu equipo o la de los rivales), o la del señuelo con que se dibuja (DuelFighter.look). */
+    fun birdOf(f: DuelFlyer): ImageBitmap =
         if (f.fighter.look != null && decoys.isNotEmpty()) decoys[f.fighter.look.sheet] ?: decoys.values.first()
-        else if (f.fighter.decoy && decoys.isNotEmpty()) decoys[decoySheet ?: "decoy_1"] ?: decoys.values.first()
         else if (f.side == DuelSide.Opponent) opponents[f.fighter.species] ?: opponents.values.first()
         else team[f.fighter.species] ?: team.values.first()
 
     /** Hoja de partícula de [skill] (null si no está cargada). */
     fun sheetOf(skill: PetSkillEntity?): ImageBitmap? = skill?.let { sheets[it.id] }
-}
-
-/**
- * Hojas de partícula (`skill_<id>.png`, una por habilidad): 6 columnas y las mismas 8 filas en todas
- * (las que una habilidad no usa son transparentes). El lado del frame se deduce del ancho. Las
- * genera tools/skill_sprites (particles.ROWS). Lo único que se dibuja por código son los avisos de
- * juego (los aros de alcance, la mira de Marcar...), nunca una partícula.
- */
-internal object ParticleSheet {
-    const val COLUMNS = 6
-    const val ROWS = 8
-
-    /** El proyectil en bucle (el anillo de las pasivas 2, la carga de un área). */
-    const val PROJECTILE_ROW = 0
-
-    /** El impacto, de principio a fin. */
-    const val IMPACT_ROW = 1
-
-    /** El estado que pone sobre el pájaro golpeado (ardiendo, enfriado, marcado, sangrando), en bucle. */
-    const val STATUS_ROW = 2
-
-    /** La estela, o el tramo que se repite a lo largo de un haz o de un camino, en bucle. */
-    const val TRAIL_ROW = 3
-
-    /** Su partícula propia: luz cargada, rebote, la zona que deja en el suelo..., en bucle. */
-    const val SPECIAL_ROW = 4
-
-    /** La canalización: lo que se ve antes de lanzarla, en bucle. */
-    const val CHANNEL_ROW = 5
-
-    /** El estallido (la quemadura que se colapsa, el frío de la Nevada), de principio a fin. */
-    const val BURST_ROW = 6
-
-    /** El segundo estado (congelado, petrificado, hechizado, crítico guardado), en bucle. */
-    const val SECOND_STATUS_ROW = 7
-
-    /** Lado con el que se dibuja una partícula (unidades de arena). */
-    const val SIZE = 84f
-
-    fun frameOf(image: ImageBitmap) = image.width / COLUMNS
 }
 
 /** El frame [col] (en bucle) de la fila [row] de [image], centrado en [center], de lado [size] y girado [degrees]. */
@@ -211,7 +171,6 @@ fun DrawScope.drawDuel(game: DuelGame, sprites: DuelSprites, text: TextMeasurer,
     drawRect(Color.Black.copy(alpha = 0.18f))
 
     drawZonesAndAuras(game, sprites, scale)
-    drawDecoyHazards(game, scale)
     drawBlasts(game, sprites, scale)
     drawCones(game, sprites, scale)
     drawTornadoes(game, sprites, scale)
@@ -391,48 +350,6 @@ internal fun DrawScope.drawCover(image: ImageBitmap) {
     )
 }
 
-/** Las capas de un señuelo debajo de él: hasta 6, una bolita por capa; con más, una barra. */
-private fun DrawScope.drawDecoyLayers(f: DuelFlyer, center: Offset, topLeft: Offset, side: Float) {
-    val layers = ceil(f.health - 1e-9).toInt().coerceAtLeast(0)
-    val max = ceil(f.maxHealth).toInt().coerceAtLeast(1)
-    val top = topLeft.y + side * 1.02f
-    if (max <= 6) {
-        val r = max(3f, side * 0.04f)
-        val gap = r * 2.6f
-        val left = center.x - gap * (max - 1) / 2
-        for (i in 0 until max) {
-            val c = Offset(left + gap * i, top)
-            drawCircle(HealthBack, r + 1.5f, c)
-            if (i < layers) drawCircle(DecoyLayer, r, c)
-        }
-    } else {
-        val w = side * 0.8f
-        val h = max(5f, side * 0.06f)
-        drawRoundRect(HealthBack, Offset(center.x - w / 2 - 1.5f, top - 1.5f), Size(w + 3f, h + 3f), CornerRadius(h))
-        drawRoundRect(DecoyLayer, Offset(center.x - w / 2, top), Size(w * layers / max, h), CornerRadius(h))
-    }
-}
-
-/** Placas de hielo y brasas del señuelo, en el suelo de la arena (por debajo de los pájaros). */
-private fun DrawScope.drawDecoyHazards(game: DuelGame, scale: Float) {
-    val run = game.decoyRun ?: return
-    for (h in run.hazards) {
-        val fade = (h.left / h.life).toFloat().coerceIn(0f, 1f)
-        val at = Offset(h.x.toFloat() * scale, h.y.toFloat() * scale)
-        if (h.kind == DecoyRun.Hazard.Kind.Ice) {
-            val r = (game.birdSize * DecoyRun.ICE_PLATE_RADIUS).toFloat() * scale
-            drawCircle(Color(0xFFBFE8FF).copy(alpha = 0.45f * fade), r, at)
-            drawCircle(Color.White.copy(alpha = 0.8f * fade), r, at, style = Stroke(width = max(2f, r * 0.06f)))
-            drawCircle(Color.White.copy(alpha = 0.5f * fade), r * 0.3f, at + Offset(-r * 0.3f, -r * 0.3f))
-        } else {
-            val r = (game.birdSize * DecoyRun.EMBER_RADIUS).toFloat() * scale
-            val pulse = 0.75f + 0.25f * sin(game.time * 9 + h.x).toFloat()
-            drawCircle(Color(0xFFFF5A1E).copy(alpha = 0.35f * fade), r * 1.3f * pulse, at)
-            drawCircle(Color(0xFFFFC14A).copy(alpha = 0.9f * fade), r * 0.5f * pulse, at)
-        }
-    }
-}
-
 /**
  * Un pájaro volando: de perfil hacia donde va, o de frente / de espaldas si va casi en
  * vertical. Parpadea al recibir un golpe y lleva encima la capa de su estado (quemado,
@@ -455,11 +372,8 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
     val (col, row) = animation.cell(animation.loopFrame(if (f.isParalyzed) 0.0 else game.time))
     val lost = game.finished && game.winner != f.side
     val flicker = f.flash > 0 && floor(f.flash / 0.05).toInt() % 2 == 0
-    // Señuelo: la sombra escondida casi no se ve.
-    val hidden = game.decoyRun?.states?.get(f)?.hidden == true
     val alpha = when {
         lost -> 0.35f
-        hidden -> 0.12f
         flicker -> 0.4f
         else -> 1f
     }
@@ -477,7 +391,7 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
         }
     }
     drawSpriteFrame(
-        sprites.birdOf(f, game.decoySheetOf(f)), BirdSheet.FRAME_SIZE, col, row, topLeft, side,
+        sprites.birdOf(f), BirdSheet.FRAME_SIZE, col, row, topLeft, side,
         flipX = animation.flipFor(f.facingRight), alpha = alpha, colorFilter = tint, filterQuality = BirdSheet.FILTER,
     )
 
@@ -496,24 +410,6 @@ private fun DrawScope.drawFlyer(game: DuelGame, f: DuelFlyer, sprites: DuelSprit
             },
             SelectedArrow,
         )
-    }
-
-    // Señuelo: en vez de la barra de vida, sus capas (una bolita por capa; el gran señuelo, una barra).
-    if (f.fighter.decoy && game.decoyRun != null) {
-        if (!hidden) drawDecoyLayers(f, center, topLeft, side)
-        return
-    }
-
-    // Señuelo: bajo tu pájaro, las vidas que quedan (él no pierde vida): en rojo vivo, las últimas.
-    game.decoyRun?.let { run ->
-        val lives = text.measure(
-            "♥ ${run.lives}",
-            TextStyle(color = if (run.lives <= 5) Color(0xFFFF4A4A) else Color(0xFFFF9A9A), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold),
-        )
-        val at = Offset(center.x - lives.size.width / 2, topLeft.y + side)
-        for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) drawText(lives, Color(0xFF1C110A), at + Offset(dx * 1.5.dp.toPx(), dy * 1.5.dp.toPx()))
-        drawText(lives, topLeft = at)
-        return
     }
 
     // Su barra de vida, justo debajo del pájaro (verde la tuya, roja la del rival). Mide en
@@ -726,8 +622,6 @@ private val VampirismRing = Color(0xFFD32F2F)
 
 /** Barras de vida bajo cada pájaro: fondo, la tuya y la del rival. */
 private val HealthBack = Color(0xCC1A120C)
-/** Las capas que le quedan a un señuelo (bolitas o barra, ver drawDecoyLayers). */
-private val DecoyLayer = Color(0xFFFFD24A)
 private val PlayerHealth = Color(0xFF5DBB46)
 private val RivalHealth = Color(0xFFE0533F)
 

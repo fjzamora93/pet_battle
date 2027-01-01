@@ -34,12 +34,10 @@ import com.petbattle.features.biome.presentation.BiomeScreen
 import com.petbattle.features.biome.presentation.widgets.MigrateDialog
 import com.petbattle.features.combat.presentation.CombatScreen
 import com.petbattle.features.combat.presentation.duelSkillInfo
-import com.petbattle.features.combat.presentation.game.DecoyRun
-import com.petbattle.features.decoy.domain.DecoyCard
+import com.petbattle.features.decoy.game.DecoyDefense
+import com.petbattle.features.decoy.domain.DecoyMaps
 import com.petbattle.features.decoy.domain.DecoyChest
-import com.petbattle.features.decoy.presentation.DecoyCardPicker
 import com.petbattle.features.decoy.presentation.DecoyResult
-import com.petbattle.features.decoy.presentation.DecoyPause
 import com.petbattle.features.decoy.domain.DecoyRules
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -455,30 +453,22 @@ class NewScreensVisualTest {
             tap(772, 28)
             tap(736, 220)
             wait(30)
-            shot("decoy-3-jugando")
-            // Los mismos controles que en el combate.
-            tap(710, 135)
-            tap(350, 120)
-            shot("decoy-3-moviendo")
-            assertTrue(controller.gameState.value!!.combatControls.mode == CombatMode.attack)
-            // El reloj de la oleada baja y, al final, late.
-            for (i in 1..4) {
-                wait(40)
+            shot("decoy-3-preparar")
+            // Se elige la primera mascota de la fila y se coloca en la rama de arriba a la izquierda (Arboleda).
+            tap(85, 30)
+            shot("decoy-3-colocando")
+            tap(152, 106)
+            shot("decoy-3-colocada")
+            // Empieza la oleada.
+            tap(704, 375)
+            wait(60)
+            shot("decoy-4-jugando")
+            for (i in 1..3) {
+                wait(60)
                 shot("decoy-4-reloj-$i")
             }
         }
-        val run = DecoyRun({ _, _ -> error("sin señuelos") }, daily = true).apply { cardChoices = listOf(DecoyCard.hourglass, DecoyCard.doubleEdge) }
-        play({ Box(Modifier.fillMaxSize(), Alignment.Center) { DecoyCardPicker(run, 5, Modifier) } }) {
-            shot("decoy-5-cartas")
-            tap(350, 190)
-            shot("decoy-6-carta-elegida")
-        }
-        // La pausa con la oleada de más tipos distintos, todos nuevos: cabe sin desplazarse.
-        val waves = (0..40).flatMap { seed -> (1..30).map { DecoyRules.wave(it, kotlin.random.Random(seed)) } }
-        val worst = waves.maxBy { it.kinds.size }
-        val pause = DecoyRun({ _, _ -> error("sin señuelos") }, daily = true).apply { cards += DecoyCard.entries }
-        play({ Box(Modifier.fillMaxSize(), Alignment.Center) { DecoyPause(pause, 5, 7, worst, {}, Modifier) } }) { shot("decoy-6-pausa") }
-        run.wavesCleared = 20
+        val run = DecoyDefense(DecoyMaps.grove, emptyList(), daily = true).apply { stop() }
         val chest = DecoyChest(15, energyBars = 1, feather = FeatherEntity(PetElement.fire, 3))
         play({ Box(Modifier.fillMaxSize(), Alignment.Center) { DecoyResult(run, chest, 0, {}, {}, Modifier) } }) {
             shot("decoy-7-cofre")

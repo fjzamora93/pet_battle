@@ -1,5 +1,8 @@
 package com.petbattle.shared_features.tutorial.domain
 
+import com.petbattle.shared_features.biomes.domain.Biome
+import com.petbattle.shared_features.pet_species.domain.biomes
+import com.petbattle.shared_features.species_cards.domain.SpeciesCardRules
 import com.petbattle.shared_features.pet_status.domain.GrowthRules
 import com.petbattle.shared_features.pet_status.domain.TrainingRules
 import com.petbattle.shared_features.diamonds.domain.DiamondRules
@@ -229,20 +232,47 @@ object TutorialRules {
             state
         }
 
+    /** Los pájaros que se tienen al omitir el tutorial con el botón de las opciones ([skip] con nombres). */
+    const val SKIP_PETS = 3
+
     /**
      * Omite el tutorial (el botón de las opciones, y siempre en el reloj, que no tiene combates): lo criado y lo avanzado
-     * se queda. Con [debugReward] (compilaciones de depuración) da además [DEBUG_SKIP_GOLD] y [DEBUG_SKIP_DIAMONDS],
-     * una sola vez: solo si el tutorial seguía en marcha.
+     * se queda. Con [nameOf] (el botón de las opciones; el nombre de cada especie), si el tutorial seguía en marcha, se
+     * completa el equipo hasta [SKIP_PETS] pájaros adultos de las especies iniciales, nacidos en [now]. Con
+     * [debugReward] (compilaciones de depuración) da además [DEBUG_SKIP_GOLD] y [DEBUG_SKIP_DIAMONDS], una sola vez:
+     * solo si el tutorial seguía en marcha.
      */
-    fun skip(state: GameStateEntity, debugReward: Boolean = false): GameStateEntity {
-        val rewarded = debugReward && isActive(state)
-        return state.copy(
+    fun skip(
+        state: GameStateEntity,
+        debugReward: Boolean = false,
+        now: Long = 0L,
+        nameOf: ((PetSpecies) -> String)? = null,
+    ): GameStateEntity {
+        val active = isActive(state)
+        val rewarded = debugReward && active
+        val team = if (active && nameOf != null) withStarterPets(state, now, nameOf) else state
+        return team.copy(
             tutorialStage = SKIPPED,
             gold = state.gold + if (rewarded) DEBUG_SKIP_GOLD else 0,
             diamonds = state.diamonds + if (rewarded) DEBUG_SKIP_DIAMONDS else 0,
             // Como al acabarlo ([advance]): el reto diario que pedía la última etapa vuelve a estar gratis.
             decoySettings = if (isUpgradeStage(state)) state.decoySettings.copy(dailyStartedAt = 0L) else state.decoySettings,
         )
+    }
+
+    /** [state] con pájaros adultos de las especies iniciales que no tenga, hasta [SKIP_PETS], en la pradera. */
+    private fun withStarterPets(state: GameStateEntity, now: Long, nameOf: (PetSpecies) -> String): GameStateEntity {
+        var next = state
+        for (species in SpeciesCardRules.starters) {
+            if (next.pets.count { !it.isBredChild } >= SKIP_PETS) break
+            if (next.pets.any { it.species == species }) continue
+            val biome = if (Biome.grassland in species.biomes) Biome.grassland else species.biomes.first()
+            val pet = PetEntity.newborn(GameRules.defaultName(next, nameOf(species)), species, now, id = "skip-${species.name}", biome = biome)
+            next = next.copy(pets = next.pets + pet, unlockedBiomes = (next.unlockedBiomes + biome).distinct())
+        }
+        val first = next.pets.firstOrNull() ?: return next
+        return if (next.activeId != null && next.pets.any { it.id == next.activeId }) next
+        else next.copy(activeId = first.id, currentBiome = next.currentBiome ?: first.biome)
     }
 
     /** Si ahora se puede coger el huevo gratis de la etapa. */

@@ -1,6 +1,5 @@
 package com.petbattle.features.decoy.presentation.widgets
 
-import com.petbattle.design_system.components.CardFace
 import com.petbattle.design_system.components.ChestImage
 import com.petbattle.design_system.components.DecoyKindPortrait
 import com.petbattle.design_system.components.gameIcon
@@ -32,7 +31,6 @@ import com.petbattle.design_system.GameIcon
 import com.petbattle.design_system.GameUi
 import com.petbattle.design_system.components.GameIconImage
 import com.petbattle.design_system.components.OutlinedText
-import com.petbattle.features.decoy.domain.DecoyCard
 import com.petbattle.features.decoy.domain.DecoyKind
 import com.petbattle.shared_features.pet_skills.presentation.icon
 import com.petbattle.shared_features.pet_species.presentation.label
@@ -41,31 +39,6 @@ import kotlin.math.ceil
 import kotlin.math.sin
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
-
-/** El icono de cada carta. */
-private val DecoyCard.icon: GameIcon get() = when (this) {
-    DecoyCard.pierce -> GameIcon.Range
-    DecoyCard.sharpen -> GameIcon.Damage
-    DecoyCard.shrapnel -> GameIcon.Elemental
-    DecoyCard.hourglass -> GameIcon.Hourglass
-    DecoyCard.heart -> GameIcon.Confidence
-    DecoyCard.doubleEdge -> GameIcon.Combat
-    DecoyCard.swiftFeathers -> GameIcon.Speed
-}
-
-/** El color de cada carta (el fondo de su dibujo). */
-private val DecoyCard.color: Color get() = when (this) {
-    DecoyCard.pierce -> Color(0xFF8E4A3A)
-    DecoyCard.sharpen -> Color(0xFF9A3B4E)
-    DecoyCard.shrapnel -> Color(0xFF7A5A2A)
-    DecoyCard.hourglass -> Color(0xFF2F6F7A)
-    DecoyCard.heart -> Color(0xFF3F7A45)
-    DecoyCard.doubleEdge -> Color(0xFF5A4796)
-    DecoyCard.swiftFeathers -> Color(0xFF34699A)
-}
-
-/** Lo que se ve de cada carta en el selector (CardPicker). */
-val DecoyCard.face: CardFace get() = CardFace(label, text, icon, color)
 
 /**
  * Botón grande de un modo de juego: su dibujo ([picture]), el nombre y una línea ([note]). El elegido

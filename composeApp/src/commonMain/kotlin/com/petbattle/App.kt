@@ -53,7 +53,7 @@ private val AppColors = darkColorScheme(
  * bucle. El botón de combatir del bioma lleva al combate y el del señuelo, a practicar.
  * En la variante [AppVariant.watch] hay una sola pantalla, WatchScreen (el bioma con una sola
  * mascota visible), y no se sale de ella. Con [debug] (compilación de depuración), las opciones llevan además el
- * interruptor del modo de pruebas, y omitir el tutorial da oro y diamantes.
+ * interruptor del modo de pruebas y el botón de resetear la partida, y omitir el tutorial da oro y diamantes.
  */
 @Composable
 fun App(controller: PetController, music: MusicController, variant: AppVariant = AppVariant.normal, debug: Boolean = false) {
@@ -104,8 +104,14 @@ fun App(controller: PetController, music: MusicController, variant: AppVariant =
                     },
                     onSkipTutorial = {
                         optionsOpen = false
-                        controller.skipTutorial(debugReward = debug)
+                        controller.skipTutorial(debugReward = debug) { it.label }
                     }.takeIf { loaded?.let(TutorialRules::isActive) == true },
+                    onReset = {
+                        optionsOpen = false
+                        tutorialSeen.clear()
+                        screen = Screen.Biome
+                        controller.reset()
+                    }.takeIf { debug },
                 )
             }
             if (pickingTest) {

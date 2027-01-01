@@ -279,10 +279,10 @@ class PetController(
         set(TutorialRules.giveFeather(gameState), saveNow = true)
     }
 
-    /** Omite el tutorial (TutorialRules.skip); con [debugReward], con el oro y los diamantes de las compilaciones de depuración. */
-    fun skipTutorial(debugReward: Boolean = false) {
+    /** Omite el tutorial (TutorialRules.skip); con [debugReward], con el oro y los diamantes de las compilaciones de depuración; con [nameOf], con el equipo de tres pájaros. */
+    fun skipTutorial(debugReward: Boolean = false, nameOf: ((PetSpecies) -> String)? = null) {
         val gameState = _gameState.value ?: return
-        set(TutorialRules.skip(gameState, debugReward), saveNow = true)
+        set(TutorialRules.skip(gameState, debugReward, clock.nowMillis(), nameOf), saveNow = true)
     }
 
     /** Viaja a [biome] si está comprado (vacío si nunca has criado allí). */
@@ -594,6 +594,9 @@ class PetController(
 
     /** Ayuda de depuración: borra la partida (todas las mascotas criadas). */
     fun reset() {
+        // Lo que iba a guardarse de la partida de antes ya no se guarda.
+        pendingSave?.cancel()
+        pendingSave = null
         scope.launch {
             repository.clear()
             savedState = null
